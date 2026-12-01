@@ -170,4 +170,25 @@ describe("zoom y desplazamiento", () => {
     expect(center.x).toBeCloseTo(stage.width);
     expect(center.y).toBeCloseTo(0);
   });
+
+  it("clampPan con zoom deja llegar a las esquinas: el borde del documento llega al centro del área", () => {
+    const zoomed: View = { x: 0, y: 0, scale: 4 }; // documento de 6400 × 4800
+
+    const towardTopLeft = clampPan(
+      { ...zoomed, x: 99999, y: 99999 },
+      stage,
+      doc
+    );
+    expect(towardTopLeft.x).toBeCloseTo(stage.width / 2);
+    expect(towardTopLeft.y).toBeCloseTo(stage.height / 2);
+
+    const towardBottomRight = clampPan(
+      { ...zoomed, x: -99999, y: -99999 },
+      stage,
+      doc
+    );
+    const corner = documentToScreen({ x: 1600, y: 1200 }, towardBottomRight);
+    expect(corner.x).toBeCloseTo(stage.width / 2);
+    expect(corner.y).toBeCloseTo(stage.height / 2);
+  });
 });

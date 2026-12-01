@@ -252,3 +252,12 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **e2e:** contar los renders de React al hacer zoom y al dibujar un trazo
   (con el gancho de React DevTools, `__REACT_DEVTOOLS_GLOBAL_HOOK__`) y
   comprobar que no se renderiza ningún componente del lienzo.
+
+## Con zoom se llega a cualquier parte del documento (`clampPan`)
+
+- **e2e:** dibujar un trazo cerca de una esquina, acercar hasta ~400 % y
+  desplazar con la rueda hasta verlo; la esquina se para en el centro del
+  área.
+- **e2e (móvil):** lo mismo arrastrando con dos dedos (`pinchView`).
+- **unit (`viewStore`):** al cambiar el tamaño de la ventana con zoom, la
+  vista no salta a otra parte del documento.
