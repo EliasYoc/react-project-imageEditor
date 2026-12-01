@@ -28,9 +28,14 @@ export const setTextBoxMeasurer = (measurer: TextBoxMeasurer | null) => {
   measureTextBox = measurer;
 };
 
-/** Los ajustes del estilo que cambian lo que mide la caja del texto. */
+/**
+ * Los ajustes del estilo que cambian lo que mide la caja del texto. El
+ * interlineado también la cambia, pero no pasa por aquí (se decidió dejarlo
+ * como está); de la caja de fondo, solo su margen y activarla o quitarla
+ * (el color y las esquinas no cambian el tamaño).
+ */
 export type TextSizeStylePatch = Partial<
-  Pick<TextStyle, "fontId" | "fontWeight" | "fontSize">
+  Pick<TextStyle, "fontId" | "fontWeight" | "fontSize" | "background">
 >;
 
 const findText = (id: string): TextElement | undefined => {
@@ -65,8 +70,8 @@ const applyKeepingCenter = (
 };
 
 /**
- * Cambia la fuente, el grosor o el tamaño de letra de un texto sin que su
- * centro se mueva: su caja crece o encoge hacia los dos lados en lugar de
+ * Cambia la fuente, el grosor, el tamaño de letra o el margen de la caja de
+ * fondo de un texto sin que su centro se mueva: su caja crece o encoge hacia los dos lados en lugar de
  * hacerlo solo hacia la derecha y hacia abajo (ver `editedTextPosition`).
  *
  * Si la fuente nueva aún no está cargada, espera a que lo esté: medir antes

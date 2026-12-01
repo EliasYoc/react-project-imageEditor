@@ -135,6 +135,29 @@ describe("TextStylePanel", () => {
     expect(text().background.isEnabled).toBe(false);
   });
 
+  it("caja de fondo: el margen y activarla o quitarla no mueven el centro del texto, y cada ajuste del slider es un solo paso", async () => {
+    editorStore.getState().editElement(text().id, { text: "Hola" });
+    const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
+    const before = centerX();
+    const { rerender } = render(<TextStylePanel text={text()} />);
+
+    const pastBefore = editorStore.getState().past.length;
+    screen.getByRole("slider", { name: "Margen" }).focus();
+    await userEvent.keyboard("{End}");
+    expect(text().background.padding).toBe(0.8);
+    // El margen creció: la esquina se movió hacia la izquierda.
+    expect(text().x).toBeLessThan(0);
+    expect(centerX()).toBeCloseTo(before);
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    rerender(<TextStylePanel text={text()} />);
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Caja de fondo" })
+    );
+    expect(text().background.isEnabled).toBe(false);
+    expect(centerX()).toBeCloseTo(before);
+  });
+
   it("degradado: activarlo, cambiar la forma y recuperarlo al reactivarlo", async () => {
     const { rerender } = render(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Degradado" });

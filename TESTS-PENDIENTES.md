@@ -284,6 +284,10 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **e2e (red lenta):** la primera vez que se elige una fuente que aún no se
   descargó, el cambio se aplica al llegar y el centro se conserva.
 - **unit:** `setTextBoxMeasurer` se registra al cargar `EditorShell`.
+- **e2e:** el margen de la caja de fondo en un texto girado o con ancho fijado
+  conserva el centro; y con el texto ya en varias líneas.
+- **e2e:** volver a activar la caja de fondo (tras quitarla) tampoco mueve las
+  letras.
 
 ## Un texto editado crece alrededor de su centro (`editedTextPosition`)
 

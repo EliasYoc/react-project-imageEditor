@@ -67,6 +67,26 @@ describe("editTextStyle", () => {
     expectSameCenter(text(), before);
   });
 
+  it("el margen de la caja de fondo, y activarla o quitarla, tampoco mueven el centro", () => {
+    const before = centerOf(text());
+    const { background } = text();
+    editTextStyle(text().id, { background: { ...background, padding: 0.8 } });
+    expect(text().background.padding).toBe(0.8);
+    expectSameCenter(text(), before);
+
+    // Sin caja, el margen es el del texto suelto (más pequeño que el de la caja).
+    editTextStyle(text().id, {
+      background: { ...text().background, isEnabled: false },
+    });
+    expect(text().background.isEnabled).toBe(false);
+    expectSameCenter(text(), before);
+
+    editTextStyle(text().id, {
+      background: { ...text().background, isEnabled: true, padding: 0.05 },
+    });
+    expectSameCenter(text(), before);
+  });
+
   it("girado y escalado, el centro tampoco se mueve", () => {
     editorStore.getState().editElement(text().id, { rotation: 35, scale: 1.4 });
     const before = centerOf(text());

@@ -282,7 +282,7 @@ test.describe("Texto", () => {
     expect(top.left - bottom.left).toBeLessThan(-20);
   });
 
-  test("al cambiar la fuente, el grosor y el tamaño, el centro del texto no se mueve", async ({
+  test("al cambiar la fuente, el grosor, el tamaño y la caja de fondo, el centro del texto no se mueve", async ({
     page,
     isMobile,
   }) => {
@@ -371,6 +371,27 @@ test.describe("Texto", () => {
       .poll(async () => (await letters()).width)
       .toBeGreaterThan(withShortcut.width * 1.15);
     await expectCenterKept(start.center, start.width);
+
+    // Caja de fondo: ensanchar su margen o quitarla cambia la caja, no las
+    // letras, que se quedan donde están. Cada paso por separado (si no, uno
+    // compensaría al otro) y con el panel cerrado.
+    const beforeBox = await letters();
+    const expectLettersStill = async () => {
+      const { center } = await letters();
+      expect(Math.abs(center.x - beforeBox.center.x)).toBeLessThan(3);
+      expect(Math.abs(center.y - beforeBox.center.y)).toBeLessThan(3);
+    };
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await panel.getByRole("slider", { name: "Margen" }).press("End");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expectLettersStill();
+
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await panel.getByRole("checkbox", { name: "Caja de fondo" }).uncheck();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expectLettersStill();
   });
 
   test("un texto nuevo queda donde se escribió", async ({ page, isMobile }) => {
