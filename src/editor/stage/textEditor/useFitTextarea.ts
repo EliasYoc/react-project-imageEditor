@@ -40,12 +40,19 @@ export const useFitTextarea = (
         // movido).
         const inlinePadding = textarea.style.padding;
         textarea.style.whiteSpace = "";
+        textarea.style.overflowWrap = "";
         textarea.style.padding = "0px";
         textarea.style.width = "0px";
         const textWidth = textarea.scrollWidth;
         textarea.style.padding = inlinePadding;
         const naturalWidth = Math.max(textWidth + 2 * padding, fontSize);
-        textarea.style.whiteSpace = naturalWidth > maxWidth ? "pre-wrap" : "";
+        // Desde el máximo se reparte en líneas, y una palabra más larga que la
+        // línea (sin espacios) se parte por letras, como hace Konva en el
+        // lienzo: con `wrap="off"` el textarea no lo hace por su cuenta
+        // (`overflow-wrap` es `normal`) y la palabra se salía por el lado.
+        const isWrapped = naturalWidth > maxWidth;
+        textarea.style.whiteSpace = isWrapped ? "pre-wrap" : "";
+        textarea.style.overflowWrap = isWrapped ? "break-word" : "";
         textarea.style.width = `${Math.min(naturalWidth, maxWidth)}px`;
       }
       textarea.style.height = "0px";

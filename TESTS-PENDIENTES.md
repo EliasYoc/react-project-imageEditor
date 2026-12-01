@@ -289,6 +289,16 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **e2e:** volver a activar la caja de fondo (tras quitarla) tampoco mueve las
   letras.
 
+## Palabras largas sin espacios en el editor de texto
+
+- **e2e:** un texto con ancho fijado con las asas laterales y una palabra más
+  larga que su ancho se parte por letras mientras se escribe.
+- **e2e:** una palabra larga después de otras con espacios: pasa a la línea de
+  abajo y allí se parte, igual en el editor y en el lienzo.
+- **Sin probar en Firefox ni Safari** (los e2e usan Edge): `overflow-wrap:
+break-word` es estándar, pero queda por comprobar a mano que las líneas
+  coinciden con las del lienzo.
+
 ## Un texto editado crece alrededor de su centro (`editedTextPosition`)
 
 - **e2e:** un texto girado y escalado, al escribir más, crece a lo largo de

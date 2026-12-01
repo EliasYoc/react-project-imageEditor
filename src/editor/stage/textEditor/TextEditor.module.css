@@ -18,8 +18,11 @@
   caret-color: rgb(68, 171, 255);
 }
 
+/* Con ancho fijado (asas laterales) las líneas se reparten siempre, y una
+   palabra más larga que la línea se parte por letras, como en el lienzo. */
 .editor[wrap="soft"] {
   white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 
 /* Safari antes de la 18.2 no entiende scrollbar-width. */
