@@ -12,7 +12,11 @@
   width: var(--size-touch);
 }
 
-/* Ancho fijo: la barra no se mueve al pasar de «Normal» a «Negrita». */
-.weightButton {
-  width: 4rem;
+/* El grosor se ve en el trazo de la «B»: fina en «Normal» y gruesa en «Negrita». */
+.weightButton[data-weight="normal"] svg {
+  stroke-width: 1.75;
+}
+
+.weightButton[data-weight="bold"] svg {
+  stroke-width: 3.25;
 }

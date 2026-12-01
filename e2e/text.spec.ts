@@ -193,15 +193,15 @@ test.describe("Texto", () => {
 
     await tapAt(page, centerOf(where), isMobile); // lo selecciona
     const weight = page.getByRole("button", { name: /^Grosor:/ });
-    await expect(weight).toHaveText("Normal");
+    await expect(weight).toHaveAccessibleName("Grosor: Normal");
     await weight.click();
-    await expect(weight).toHaveText("Negrita");
+    await expect(weight).toHaveAccessibleName("Grosor: Negrita");
     await expect
       .poll(() => textWidth(page, band))
       .toBeGreaterThan(normalWidth * 1.05);
 
     await weight.click();
-    await expect(weight).toHaveText("Normal");
+    await expect(weight).toHaveAccessibleName("Grosor: Normal");
     await expect
       .poll(async () => Math.abs((await textWidth(page, band)) - normalWidth))
       .toBeLessThan(3);
@@ -356,9 +356,9 @@ test.describe("Texto", () => {
     // Ctrl/⌘ + B es lo mismo que el botón (y en el build de producción, donde
     // el editor le da la medición): vuelve a «Normal» sin mover el centro.
     await page.keyboard.press("ControlOrMeta+B");
-    await expect(page.getByRole("button", { name: /^Grosor:/ })).toHaveText(
-      "Normal"
-    );
+    await expect(
+      page.getByRole("button", { name: /^Grosor:/ })
+    ).toHaveAccessibleName("Grosor: Normal");
     await waitForWidthChange(withWeight.width, 1);
     const withShortcut = await letters();
     await expectCenterKept(start.center, start.width, 0.015);

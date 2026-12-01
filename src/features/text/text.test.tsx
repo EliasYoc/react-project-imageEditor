@@ -242,21 +242,26 @@ describe("TextToolbar", () => {
   // Los tests de pantalla estrecha no deben dejar su matchMedia a los demás.
   afterEach(() => mockMediaQueries(() => false));
 
-  it("el grosor es un botón: «Normal» al empezar y cada clic alterna con «Negrita»", async () => {
+  it("el grosor es un botón de icono: «Normal» al empezar y cada clic alterna con «Negrita»", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
     expect(text().fontWeight).toBe(500);
     const weight = () => screen.getByRole("button", { name: /^Grosor:/ });
-    expect(weight()).toHaveTextContent("Normal");
+    // Es un icono (la «B»): el estado está en su nombre y en el atributo que
+    // pone el grosor del trazo.
+    expect(weight()).toHaveAccessibleName("Grosor: Normal");
+    expect(weight()).toHaveAttribute("data-weight", "normal");
+    expect(weight()).toHaveTextContent("");
 
     await user.click(weight());
     expect(text().fontWeight).toBe(900);
     expect(weight()).toHaveAccessibleName("Grosor: Negrita");
-    expect(weight()).toHaveTextContent("Negrita");
+    expect(weight()).toHaveAttribute("data-weight", "bold");
 
     await user.click(weight());
     expect(text().fontWeight).toBe(500);
-    expect(weight()).toHaveTextContent("Normal");
+    expect(weight()).toHaveAccessibleName("Grosor: Normal");
+    expect(weight()).toHaveAttribute("data-weight", "normal");
   });
 
   it("al pasar a «Negrita», el texto crece hacia los dos lados: su centro no se mueve", async () => {
@@ -307,7 +312,7 @@ describe("TextToolbar", () => {
     const weight = screen.getByRole("button", { name: /^Grosor:/ });
     const alignment = screen.getByRole("button", { name: /^Alineación:/ });
     expect(weight).toBeDisabled();
-    expect(weight).toHaveTextContent("Normal");
+    expect(weight).toHaveAccessibleName("Grosor: Normal");
     expect(alignment).toBeDisabled();
     expect(alignment).toHaveAccessibleName("Alineación: centrado");
   });

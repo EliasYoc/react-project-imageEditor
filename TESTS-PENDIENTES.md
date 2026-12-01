@@ -269,7 +269,7 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **e2e:** cambiar la alineación de un texto girado o con ancho fijado con las
   asas; y deshacer tras cambiarla.
 - **e2e (móvil de 375 px o menos):** la barra pasa a dos filas sin romperse
-  (con «Aa» solo cabe en una fila desde unos 381 px de ancho).
+  (con «Aa» cabe en una fila desde unos 362 px de ancho; a 360 px le faltan 2).
 - **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
 
 ## Fuente, grosor y tamaño conservan el centro (`editTextStyle`)

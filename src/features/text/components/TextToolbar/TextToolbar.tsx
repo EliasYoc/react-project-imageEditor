@@ -1,4 +1,5 @@
 import {
+  Bold,
   CircleQuestionMark,
   EllipsisVertical,
   ImagePlus,
@@ -34,7 +35,11 @@ import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { TEXT_ALIGN_OPTIONS } from "../../constants/textAlign";
 import { NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
-import { fontWeightLabel, toggledFontWeight } from "../../utils/fontWeight";
+import {
+  fontWeightLabel,
+  isBold,
+  toggledFontWeight,
+} from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
@@ -56,9 +61,9 @@ const addTextAtViewCenter = () => {
 /**
  * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación,
  * color, eliminar y el menú "Más opciones" (qué se puede insertar e insertar
- * un archivo). Todo se aplica al texto seleccionado. Grosor y alineación no
- * abren nada: cada clic cambia el estilo (normal ↔ negrita; centrado →
- * izquierda → derecha) y el botón muestra el actual.
+ * un archivo). Todo se aplica al texto seleccionado. Grosor y alineación son
+ * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
+ * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
  */
 const TextToolbar = () => {
   const selectedText = useEditorStore(selectSelectedText);
@@ -115,24 +120,24 @@ const TextToolbar = () => {
           </Button>
         </ToolbarButton>
       </Tooltip>
-      <Tooltip label="Grosor" shortcut={SHORTCUT_LABELS.bold}>
-        <ToolbarButton>
-          <Button
-            size="sm"
-            className={styles.weightButton}
-            disabled={!selectedText}
-            aria-label={`Grosor: ${weightLabel}`}
-            onClick={() =>
-              selectedText &&
-              editTextStyle(selectedText.id, {
-                fontWeight: toggledFontWeight(selectedText),
-              })
-            }
-          >
-            {weightLabel}
-          </Button>
-        </ToolbarButton>
-      </Tooltip>
+      <ToolbarButton>
+        <IconButton
+          icon={Bold}
+          title="Grosor"
+          shortcut={SHORTCUT_LABELS.bold}
+          aria-label={`Grosor: ${weightLabel}`}
+          // El trazo de la «B» dice el grosor actual (ver el CSS).
+          data-weight={isBold({ fontWeight }) ? "bold" : "normal"}
+          className={styles.weightButton}
+          disabled={!selectedText}
+          onClick={() =>
+            selectedText &&
+            editTextStyle(selectedText.id, {
+              fontWeight: toggledFontWeight(selectedText),
+            })
+          }
+        />
+      </ToolbarButton>
       <ToolbarButton>
         <IconButton
           icon={alignment.icon}
