@@ -7,12 +7,14 @@ import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { setTextBoxMeasurer } from "../../editor/stage/editTextStyle";
 import { selectSelectedText } from "../../editor/store/selectors";
 import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
+import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
 import { mockMediaQueries } from "../../test/media";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
@@ -43,6 +45,9 @@ vi.mock("./components/TextPreview/TextPreview", async () => {
 const text = () => selectSelectedText(editorStore.getState()) as TextElement;
 
 beforeEach(() => {
+  // Konva no puede medir texto en jsdom: el tamaño de la caja es de mentira (el
+  // real se comprueba en el e2e).
+  setTextBoxMeasurer(fakeMeasureTextBox);
   editorStore.setState({ ...createInitialState(), mode: "text" });
   editorStore.getState().addText({ x: 0, y: 0 }, 100);
 });
@@ -229,6 +234,20 @@ describe("TextToolbar", () => {
     await user.click(weight());
     expect(text().fontWeight).toBe(500);
     expect(weight()).toHaveTextContent("Normal");
+  });
+
+  it("al pasar a «Negrita», el texto crece hacia los dos lados: su centro no se mueve", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().editElement(text().id, { text: "Hola" });
+    const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
+    const before = centerX();
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: /^Grosor:/ }));
+    expect(text().fontWeight).toBe(900);
+    // El texto nuevo estaba en x = 0: ensanchó hacia la izquierda también.
+    expect(text().x).toBeLessThan(0);
+    expect(centerX()).toBeCloseTo(before);
   });
 
   it("la alineación es un botón: empieza centrada y cada clic pasa a izquierda, derecha y de nuevo al centro", async () => {

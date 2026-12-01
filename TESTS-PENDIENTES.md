@@ -272,6 +272,19 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
   (con «Aa» solo cabe en una fila desde unos 381 px de ancho).
 - **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
 
+## Fuente, grosor y tamaño conservan el centro (`editTextStyle`)
+
+- **e2e:** un texto girado y escalado conserva el centro al cambiar el tamaño
+  y la fuente (hoy solo se prueba sin giro; el cálculo con giro lo cubre el
+  test unitario).
+- **e2e:** un texto con ancho fijado con las asas laterales, al cambiar la
+  fuente o el tamaño, crece hacia arriba y hacia abajo por igual.
+- **e2e:** deshacer tras cambiar el tamaño con el slider (varios pasos)
+  devuelve el texto a su tamaño y su sitio en un solo paso.
+- **e2e (red lenta):** la primera vez que se elige una fuente que aún no se
+  descargó, el cambio se aplica al llegar y el centro se conserva.
+- **unit:** `setTextBoxMeasurer` se registra al cargar `EditorShell`.
+
 ## Un texto editado crece alrededor de su centro (`editedTextPosition`)
 
 - **e2e:** un texto girado y escalado, al escribir más, crece a lo largo de

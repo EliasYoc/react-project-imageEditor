@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BRUSH_SIZE_RANGE } from "../../../editor/model/factories";
+import { editTextStyle } from "../../../editor/stage/editTextStyle";
 import { ZOOM_STEP, viewStore } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { uiStore } from "../../../app/uiStore";
@@ -41,9 +42,7 @@ const run = (action: ShortcutAction) => {
     case "toggleBold": {
       const text = selectSelectedText(editor);
       if (!text) return;
-      return editor.editElement(text.id, {
-        fontWeight: toggledFontWeight(text),
-      });
+      return editTextStyle(text.id, { fontWeight: toggledFontWeight(text) });
     }
     case "deselect":
       return editor.selectElement(null);

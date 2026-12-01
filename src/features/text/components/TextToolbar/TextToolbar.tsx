@@ -19,6 +19,7 @@ import {
 } from "../../../../editor/model/factories";
 import type { Rgba } from "../../../../editor/model/types";
 import { useMediaQuery } from "../../../../hooks/useMediaQuery";
+import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { documentPointAtViewCenter } from "../../../../editor/stage/viewStore";
 import {
   editorStore,
@@ -123,7 +124,7 @@ const TextToolbar = () => {
             aria-label={`Grosor: ${weightLabel}`}
             onClick={() =>
               selectedText &&
-              editElement(selectedText.id, {
+              editTextStyle(selectedText.id, {
                 fontWeight: toggledFontWeight(selectedText),
               })
             }

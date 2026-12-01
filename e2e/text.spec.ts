@@ -282,6 +282,97 @@ test.describe("Texto", () => {
     expect(top.left - bottom.left).toBeLessThan(-20);
   });
 
+  test("al cambiar la fuente, el grosor y el tamaño, el centro del texto no se mueve", async ({
+    page,
+    isMobile,
+  }) => {
+    // Lee muchos píxeles de pantalla: con toda la suite en paralelo, en
+    // escritorio no le bastan 30 s.
+    test.slow();
+    const doc = await documentRect(page);
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    // Un texto algo largo: los cambios de ancho se notan más.
+    await page.keyboard.type("Hola mundo");
+    const where = (await editor.boundingBox()) as Rect;
+    await tapAt(page, pointIn(doc, 0.5, 0.97), isMobile);
+    await expect(editor).toBeHidden();
+
+    // Una franja de tres alturas del texto, a todo el ancho del documento: le
+    // caben el texto más grande y el de otra fuente.
+    const band = {
+      x: doc.x,
+      width: doc.width,
+      y: where.y - where.height,
+      height: where.height * 3,
+    };
+    const letters = async () => {
+      const { left, right, top, bottom } = await darkBounds(page, band);
+      return {
+        width: right - left,
+        center: { x: (left + right) / 2, y: (top + bottom) / 2 },
+      };
+    };
+    /** Espera a que el ancho de las letras cambie (más de `minimum` px). */
+    const waitForWidthChange = (previous: number, minimum = 3) =>
+      expect
+        .poll(async () => Math.abs((await letters()).width - previous))
+        .toBeGreaterThan(minimum);
+    const expectCenterKept = async (
+      start: Point,
+      width: number,
+      margin = 0.03
+    ) => {
+      const { center } = await letters();
+      const tolerance = 3 + margin * width;
+      expect(Math.abs(center.x - start.x)).toBeLessThan(tolerance);
+      expect(Math.abs(center.y - start.y)).toBeLessThan(tolerance);
+    };
+
+    await expect.poll(async () => (await letters()).width).toBeGreaterThan(0);
+    const start = await letters();
+    await tapAt(page, centerOf(where), isMobile); // lo selecciona
+
+    // Fuente: Cinzel es un 20 % más ancha que la del sistema. Se mide con el
+    // panel ya cerrado: es oscuro y tapa parte de la franja, y sus píxeles
+    // contarían como letras.
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("radio", { name: "Cinzel" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await waitForWidthChange(start.width);
+    const withFont = await letters();
+    expect(withFont.width).toBeGreaterThan(start.width * 1.1);
+    await expectCenterKept(start.center, start.width);
+
+    // Grosor: un cambio pequeño, así que el margen también lo es.
+    await page.getByRole("button", { name: /^Grosor:/ }).click();
+    await waitForWidthChange(withFont.width, 1);
+    const withWeight = await letters();
+    await expectCenterKept(start.center, start.width, 0.015);
+
+    // Ctrl/⌘ + B es lo mismo que el botón (y en el build de producción, donde
+    // el editor le da la medición): vuelve a «Normal» sin mover el centro.
+    await page.keyboard.press("ControlOrMeta+B");
+    await expect(page.getByRole("button", { name: /^Grosor:/ })).toHaveText(
+      "Normal"
+    );
+    await waitForWidthChange(withWeight.width, 1);
+    const withShortcut = await letters();
+    await expectCenterKept(start.center, start.width, 0.015);
+
+    // Tamaño: cada RePág sube un paso del slider (86 → 110 px con dos). Con
+    // más, el texto pasaría del 90 % del lienzo y se repartiría en líneas.
+    const slider = page.getByRole("slider", { name: "Tamaño del texto" });
+    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await expect
+      .poll(async () => (await letters()).width)
+      .toBeGreaterThan(withShortcut.width * 1.15);
+    await expectCenterKept(start.center, start.width);
+  });
+
   test("un texto nuevo queda donde se escribió", async ({ page, isMobile }) => {
     const doc = await documentRect(page);
     await page.getByRole("button", { name: "Agregar texto" }).click();

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Toolbar } from "../components/ui/Toolbar";
+import { measureTextBox } from "../editor/elements/textMeasure";
 import { NO_INSETS } from "../editor/engine/viewport";
 import EditorStage from "../editor/stage/EditorStage";
+import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
 import { useEditorStore } from "../editor/store/editorStore";
 import { selectVideo } from "../editor/store/selectors";
@@ -14,6 +16,11 @@ import { ViewMenu } from "../features/view";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import styles from "./EditorShell.module.css";
 import { useUiStore } from "./uiStore";
+
+// Cambiar la fuente, el grosor o el tamaño de un texto mide su caja con Konva,
+// que solo está en el editor: se lo damos a `editTextStyle`, que usan también
+// los atajos de teclado (del inicio).
+setTextBoxMeasurer(measureTextBox);
 
 /**
  * El editor: el lienzo a pantalla completa, con la cabecera y la barra

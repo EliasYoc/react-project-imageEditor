@@ -4,7 +4,7 @@ import { Button } from "../../../../components/ui/Button";
 import { ensureFont } from "../../../../editor/elements/fontLoader";
 import { FONTS, type FontId } from "../../../../editor/elements/fonts";
 import type { TextElement } from "../../../../editor/model/types";
-import { useEditorStore } from "../../../../editor/store/editorStore";
+import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { NORMAL_WEIGHT } from "../../utils/fontWeight";
 import styles from "./FontPicker.module.css";
 
@@ -18,8 +18,6 @@ import styles from "./FontPicker.module.css";
  * (antes cada fuente era una parada de Tab).
  */
 const FontPicker = ({ text }: { text: TextElement }) => {
-  const editElement = useEditorStore((state) => state.editElement);
-
   useEffect(function loadPreviews() {
     for (const font of FONTS) void ensureFont(font.id, NORMAL_WEIGHT);
   }, []);
@@ -31,7 +29,7 @@ const FontPicker = ({ text }: { text: TextElement }) => {
       value={text.fontId}
       // Volver a pulsar la fuente elegida no la deselecciona (llegaría "").
       onValueChange={(fontId) =>
-        fontId && editElement(text.id, { fontId: fontId as FontId })
+        fontId && editTextStyle(text.id, { fontId: fontId as FontId })
       }
       className={styles.fontList}
     >
