@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   Image as KonvaImage,
@@ -147,6 +148,8 @@ interface ElementsLayerProps {
    * pincel): así no hace falta otra capa, que es otro <canvas>.
    */
   overlay?: ReactNode;
+  /** El marco de selección: lo sigue la barra de acciones del elemento. */
+  transformerRef: RefObject<KonvaTransformer | null>;
 }
 
 /**
@@ -156,12 +159,15 @@ interface ElementsLayerProps {
  * El Transformer (marco de selección) va en una capa aparte sin
  * transformar: así sus asas miden lo mismo con cualquier zoom.
  */
-const ElementsLayer = ({ isInteractive, overlay }: ElementsLayerProps) => {
+const ElementsLayer = ({
+  isInteractive,
+  overlay,
+  transformerRef,
+}: ElementsLayerProps) => {
   const elements = useEditorStore(selectElements);
   const selectedId = useEditorStore((state) => state.selectedElementId);
   const editingId = useEditorStore((state) => state.editingTextId);
   const layerRef = useRef<KonvaLayer>(null);
-  const transformerRef = useRef<KonvaTransformer>(null);
   const [guides, setGuides] = useState(NO_GUIDES);
   const handlers = useElementHandlers(setGuides);
   useViewTransform(layerRef);

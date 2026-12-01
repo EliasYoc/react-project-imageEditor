@@ -374,6 +374,42 @@ describe("elementos", () => {
     expect(selectElements(state())[0].id).toBe(id);
   });
 
+  it("duplicateElement copia el elemento movido, encima de todos y seleccionado; deshacer lo quita", () => {
+    const id = addText();
+    state().editElement(id, { text: "Hola", rotation: 30, scale: 2 });
+    addImage();
+    const copyId = state().duplicateElement(id, { x: 10, y: 20 });
+
+    const elements = selectElements(state());
+    const original = elements.find((element) => element.id === id);
+    const copy = elements.find((element) => element.id === copyId);
+    expect(copy).toEqual({
+      ...original,
+      id: copyId,
+      x: (original?.x ?? 0) + 10,
+      y: (original?.y ?? 0) + 20,
+      zIndex: Math.max(...elements.map((element) => element.zIndex)),
+    });
+    expect(copy?.zIndex).toBeGreaterThan(
+      Math.max(
+        ...elements
+          .filter((element) => element.id !== copyId)
+          .map((element) => element.zIndex)
+      )
+    );
+    expect(state().selectedElementId).toBe(copyId);
+
+    state().undo();
+    expect(selectElements(state())).toHaveLength(2);
+    expect(state().selectedElementId).toBeNull();
+  });
+
+  it("duplicateElement no hace nada si el elemento no existe", () => {
+    const pastLength = state().past.length;
+    expect(state().duplicateElement("no-existe", { x: 10, y: 10 })).toBeNull();
+    expect(state().past).toHaveLength(pastLength);
+  });
+
   it("discardNewText quita un texto recién creado sin dejar rastro en el historial", () => {
     state().addStroke(stroke());
     const pastLength = state().past.length;

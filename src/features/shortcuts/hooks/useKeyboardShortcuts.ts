@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BRUSH_SIZE_RANGE } from "../../../editor/model/factories";
 import { editTextStyle } from "../../../editor/stage/editTextStyle";
+import { removeSelectedElement } from "../../../editor/stage/selectedElementActions";
 import { ZOOM_STEP, viewStore } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { uiStore } from "../../../app/uiStore";
@@ -35,10 +36,8 @@ const run = (action: ShortcutAction) => {
       return editor.selectDrawBrush();
     case "eraser":
       return editor.selectEraser();
-    case "deleteElement": {
-      const { selectedElementId, removeElement } = editor;
-      return selectedElementId ? removeElement(selectedElementId) : undefined;
-    }
+    case "deleteElement":
+      return removeSelectedElement();
     case "toggleBold": {
       const text = selectSelectedText(editor);
       if (!text) return;

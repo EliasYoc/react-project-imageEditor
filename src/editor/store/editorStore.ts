@@ -18,6 +18,7 @@ import {
   type BrushPresetId,
   type BrushState,
   type BrushSettings,
+  type EditorElement,
   type ImageAnimation,
   type ImageElement,
   type LogEntry,
@@ -122,6 +123,12 @@ export interface EditorActions {
    * cambios seguidos con la misma clave se juntan en un solo paso.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
+  /**
+   * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
+   * documento), por encima de los demás, y la selecciona. Es un paso del
+   * historial. Devuelve el id de la copia (null si el elemento no existe).
+   */
+  duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). */
   removeElement: (id: string) => void;
   /**
@@ -195,6 +202,11 @@ const keepElementUi = (
     : null,
   editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
 });
+
+const findElement = (log: LogEntry[], id: string) =>
+  log.find(
+    (entry): entry is EditorElement => isEditorElement(entry) && entry.id === id
+  );
 
 const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
   log.map((entry) =>
@@ -462,6 +474,30 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               false,
               "editElement"
             ),
+
+          duplicateElement: (id, offset) => {
+            const original = findElement(get().log, id);
+            if (!original) return null;
+            const copyId = createId();
+            set(
+              (state) => ({
+                ...commit(state, [
+                  ...state.log,
+                  {
+                    ...original,
+                    id: copyId,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                    x: original.x + offset.x,
+                    y: original.y + offset.y,
+                  },
+                ]),
+                selectedElementId: copyId,
+              }),
+              false,
+              "duplicateElement"
+            );
+            return copyId;
+          },
 
           removeElement: (id) =>
             set(

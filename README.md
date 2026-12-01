@@ -62,6 +62,7 @@ e2e/            Tests de punta a punta (Playwright) y sus archivos de prueba (fi
 - **Deshacer/rehacer** guarda versiones del log (que es inmutable, así que solo copia referencias). El raster guarda una copia cada 20 trazos para no repintar todo al deshacer.
 - La entrada usa **Pointer Events** (ratón, dedo y lápiz con el mismo código). `editor/stage/useStageInput.ts` decide si un puntero dibuja, desplaza o hace zoom.
 - Los **textos e imágenes** también son nodos de Konva en coordenadas del documento (posición, giro y escala). `editor/elements/nodeConfig.ts` traduce cada elemento a Konva; lo usan el lienzo y la exportación, así que lo que se ve es lo que se exporta (texto vectorial, nítido a la resolución de la foto). Mover, girar, escalar o cambiar el estilo de un elemento es un paso del historial.
+- **Debajo del elemento seleccionado** (texto, imagen, GIF o sticker) flota una barra con **Duplicar** y **Eliminar** (`features/text`, `ElementActions`). La coloca `editor/stage/SelectionOverlay.tsx`: sigue el marco de selección fuera de React (cada vez que Konva dibuja su capa, también con zoom) y, si debajo la taparía la barra inferior, pasa encima del marco y de su asa de girar (`placeSelectionBar`). Se oculta mientras se aprieta el lienzo (arrastrar, girar o escalar con las asas, pellizcar) y vuelve al soltar; tampoco se ve mientras se escribe un texto ni con las barras ocultas. La copia es igual que el original, sale 24 px de pantalla más abajo y a la derecha, por encima de los demás y seleccionada, en un solo paso del historial.
 - La **vista** (zoom y desplazamiento) vive en su propio store (`editor/stage/viewStore.ts`): no es parte del dibujo ni del historial.
 
 ## Pinceles
@@ -101,7 +102,8 @@ Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del
 | Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                |
 | Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado |
 | Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado        |
-| Eliminar un elemento         | Supr / Retroceso (modo Texto)                                                         | Botón de la papelera                  |
+| Eliminar un elemento         | Supr / Retroceso, o la papelera de debajo del elemento (modo Texto)                   | La papelera de debajo del elemento    |
+| Duplicar un elemento         | Botón «Duplicar» de debajo del elemento (modo Texto)                                  | Igual                                 |
 | Negrita                      | Ctrl/⌘ + B (modo Texto) o el botón «Grosor» de la barra                               | Botón «Grosor» de la barra            |
 | Alinear el texto             | Botón de alineación de la barra: centrado → izquierda → derecha                       | Igual                                 |
 | Pincel / borrador            | B / E (pulsa el botón activo para elegir otro preset)                                 | Barra inferior                        |
@@ -256,7 +258,7 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
   - exportar el video: que el MP4 se reproduce, su tamaño, su duración, su sonido y el dibujo en dos momentos distintos; en el móvil, también el paso "El video está listo";
   - el dibujo: el trazo, deshacer y rehacer, el slider de tamaño, el borrador, el resaltador sobre una foto y el zoom;
   - los pinceles: las figuras de Formas y su menú, y el Desenfoque sobre una foto y sobre la pintura (en pantalla y exportado);
-  - los textos: escribir, editar, el degradado y moverlos;
+  - los textos: escribir, editar, el degradado, moverlos, y duplicarlos y eliminarlos con la barra de debajo;
   - los GIFs: que uno insertado se mueve en el lienzo, y que un lienzo con un GIF se exporta como un MP4 de 15 s en el que el GIF se mueve;
   - los stickers: que uno `.json` y uno `.tgs` insertados se mueven en el lienzo, y que un lienzo con un sticker se exporta como un MP4 de 15 s en el que el sticker se mueve;
   - el fondo de color y de degradado;

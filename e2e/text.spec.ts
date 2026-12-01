@@ -664,6 +664,59 @@ test.describe("Texto", () => {
       .toBeGreaterThan(50);
     expect(await countPixels(page, where, isDark)).toBe(0);
   });
+
+  test("debajo del texto seleccionado, «Duplicar» hace una copia y «Eliminar» la quita; al arrastrar, la barra se oculta", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    await expect(actions).toBeHidden();
+    // «Eliminar» ya no está en la barra de abajo.
+    await expect(
+      page
+        .getByRole("toolbar", { name: "Herramientas de texto" })
+        .getByRole("button", { name: "Eliminar" })
+    ).toHaveCount(0);
+
+    // Seleccionado, la barra sale centrada debajo del texto.
+    const start = centerOf(where);
+    await tapAt(page, start, isMobile);
+    await expect(actions).toBeVisible();
+    const bar = (await actions.boundingBox()) as Rect;
+    expect(bar.y).toBeGreaterThan(where.y + where.height);
+    expect(Math.abs(bar.x + bar.width / 2 - start.x)).toBeLessThan(4);
+
+    // La copia sale un poco más abajo y a la derecha, seleccionada y encima:
+    // se puede arrastrar a otro sitio.
+    await actions.getByRole("button", { name: "Duplicar" }).click();
+    const copyStart = { x: start.x + 24, y: start.y + 24 };
+    const target = pointIn(doc, 0.5, 0.75);
+    if (isMobile) {
+      await drag(page, [copyStart, target], true);
+    } else {
+      await page.mouse.move(copyStart.x, copyStart.y);
+      await page.mouse.down();
+      await page.mouse.move(target.x, target.y, { steps: 8 });
+      await expect(actions).toBeHidden();
+      await page.mouse.up();
+    }
+    await expect(actions).toBeVisible();
+    const copy = shifted(where, start, target);
+    await expect
+      .poll(() => countPixels(page, copy, isDark))
+      .toBeGreaterThan(50);
+    expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
+
+    // «Eliminar» quita la copia (la seleccionada) y el original se queda.
+    await actions.getByRole("button", { name: "Eliminar" }).click();
+    await expect(actions).toBeHidden();
+    await expect.poll(() => countPixels(page, copy, isDark)).toBe(0);
+    expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
+  });
 });
 
 test.describe("Texto con dos dedos", () => {

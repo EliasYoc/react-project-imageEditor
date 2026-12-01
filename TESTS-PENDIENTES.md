@@ -3,6 +3,23 @@
 Casos que se apuntan al hacer una tarea para escribirlos cuando el dueño lo
 pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
+## Barra de debajo del elemento seleccionado (Duplicar y Eliminar)
+
+- **e2e:** también sale con una imagen, un GIF y un sticker, y «Duplicar»
+  copia el GIF animado.
+- **e2e:** un elemento cerca de la barra inferior la lleva encima del marco,
+  por encima del asa de girar.
+- **e2e:** un texto girado 180° (el asa queda abajo) la lleva debajo del asa.
+- **e2e:** se oculta mientras se gira o se escala con las asas, y mientras se
+  pellizca el elemento con dos dedos; vuelve al soltar.
+- **e2e:** con zoom (rueda o botones) sigue al elemento.
+- **e2e:** no se ve mientras se escribe un texto ni con las barras ocultas
+  (tecla O).
+- **e2e:** la copia sale 24 px de pantalla más abajo y a la derecha también
+  con zoom, y Ctrl+Z la quita.
+- **unit:** `duplicateSelectedElement` mueve la copia 24 px de pantalla
+  según la escala de la vista.
+
 ## Transición entre el texto del lienzo y el editor
 
 - **e2e:** un texto girado sale girado del lienzo y llega horizontal al

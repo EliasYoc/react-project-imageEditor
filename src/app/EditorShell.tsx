@@ -10,7 +10,7 @@ import { selectVideo } from "../editor/store/selectors";
 import { DrawingTools, ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
-import { TextToolbar } from "../features/text";
+import { ElementActions, TextToolbar } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
@@ -37,7 +37,8 @@ setTextBoxMeasurer(measureTextBox);
  * El lienzo es el Stage de Konva con el fondo, la pintura, los textos y las
  * imágenes. Encima, el slider de tamaño (borde izquierdo) y el menú de la
  * vista (derecha), colocados por encima de la barra inferior con su altura
- * (`--footer-height`, 0 con las barras ocultas). El selector de modo va en la
+ * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
+ * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
  * cabecera: con texto en escritorio y solo con iconos en el móvil. Con un
  * video abierto, la barra de reproducción va encima de las herramientas.
  *
@@ -98,7 +99,10 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
 
       <main ref={stageRef} className={styles.stage}>
         <div className={styles.canvas} hidden={!isOpen}>
-          <EditorStage />
+          <EditorStage
+            // Es una barra más: con las barras ocultas, no se ve.
+            selectionBar={isOpen && !areBarsHidden && <ElementActions />}
+          />
         </div>
         {isOpen && (
           <>

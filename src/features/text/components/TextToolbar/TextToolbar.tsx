@@ -3,7 +3,6 @@ import {
   CircleQuestionMark,
   EllipsisVertical,
   ImagePlus,
-  Trash2,
   Type,
 } from "lucide-react";
 import { useState } from "react";
@@ -26,10 +25,7 @@ import {
   editorStore,
   useEditorStore,
 } from "../../../../editor/store/editorStore";
-import {
-  selectSelectedElement,
-  selectSelectedText,
-} from "../../../../editor/store/selectors";
+import { selectSelectedText } from "../../../../editor/store/selectors";
 import { InsertHelpDialog, useInsertImage } from "../../../images";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
@@ -60,16 +56,15 @@ const addTextAtViewCenter = () => {
 
 /**
  * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación,
- * color, eliminar y el menú "Más opciones" (qué se puede insertar e insertar
- * un archivo). Todo se aplica al texto seleccionado. Grosor y alineación son
+ * color y el menú "Más opciones" (qué se puede insertar e insertar un
+ * archivo). Todo se aplica al texto seleccionado; duplicar y eliminar van en
+ * la barra de debajo del elemento (`ElementActions`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
  * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
  */
 const TextToolbar = () => {
   const selectedText = useEditorStore(selectSelectedText);
-  const selectedElement = useEditorStore(selectSelectedElement);
   const editElement = useEditorStore((state) => state.editElement);
-  const removeElement = useEditorStore((state) => state.removeElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
   const [isInsertHelpOpen, setIsInsertHelpOpen] = useState(false);
   const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
@@ -163,15 +158,6 @@ const TextToolbar = () => {
           editElement(selectedText.id, { color }, `color:${selectedText.id}`)
         }
       />
-      <ToolbarButton>
-        <IconButton
-          icon={Trash2}
-          aria-label="Eliminar"
-          shortcut={SHORTCUT_LABELS.deleteElement}
-          disabled={!selectedElement}
-          onClick={() => selectedElement && removeElement(selectedElement.id)}
-        />
-      </ToolbarButton>
       <Menu
         side="top"
         trigger={
