@@ -32,7 +32,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   fontId: DEFAULT_FONT_ID,
   fontWeight: 500,
   color: { r: 0, g: 0, b: 0, a: 1 },
-  align: "left",
+  align: "center",
   lineHeight: 1.15,
   stroke: {
     isEnabled: false,

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TextElement } from "../../editor/model/types";
 import {
   createInitialState,
@@ -13,7 +13,9 @@ import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
+import { mockMediaQueries } from "../../test/media";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
+import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
 
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
@@ -72,35 +74,17 @@ describe("FontPicker", () => {
 });
 
 describe("TextPanel", () => {
-  it("cambia el grosor entre normal y negrita", async () => {
-    render(<TextPanel text={text()} />);
-    // Grosor es un grupo de radio (hay otro "Normal": la fuente del sistema).
-    const weights = screen.getByRole("radiogroup", { name: "Grosor" });
-    await userEvent.click(
-      within(weights).getByRole("radio", { name: "Negrita" })
-    );
-    expect(text().fontWeight).toBe(900);
-  });
-
-  it("alinea el texto", async () => {
-    render(<TextPanel text={text()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Centrar" }));
-    expect(text().align).toBe("center");
-  });
-
-  it("junta fuente y estilo: vista previa arriba, grosor y alineación, fuentes y la sección «Estilo»", () => {
+  it("junta fuente y estilo: vista previa arriba, fuentes y la sección «Estilo»; grosor y alineación ya no están", () => {
     render(<TextPanel text={text()} />);
     const preview = screen.getByRole("img", { name: "Vista previa del texto" });
-    const weights = screen.getByRole("radiogroup", { name: "Grosor" });
+    const fonts = screen.getByRole("radiogroup", { name: "Fuentes" });
     expect(
-      preview.compareDocumentPosition(weights) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+      preview.compareDocumentPosition(fonts) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(weights).toBeVisible();
-    expect(
-      screen.getByRole("radiogroup", { name: "Alineación" })
-    ).toBeVisible();
-    expect(screen.getByRole("radiogroup", { name: "Fuentes" })).toBeVisible();
+    expect(fonts).toBeVisible();
+    // Son botones de la barra (TextToolbar), no segmentos del panel.
+    expect(screen.queryByRole("radiogroup", { name: "Grosor" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Alineación" })).toBeNull();
     const style = screen.getByRole("region", { name: "Estilo" });
     expect(
       within(style).getByRole("slider", { name: "Interlineado" })
@@ -227,6 +211,80 @@ describe("TextStylePanel", () => {
 });
 
 describe("TextToolbar", () => {
+  // Los tests de pantalla estrecha no deben dejar su matchMedia a los demás.
+  afterEach(() => mockMediaQueries(() => false));
+
+  it("el grosor es un botón: «Normal» al empezar y cada clic alterna con «Negrita»", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(text().fontWeight).toBe(500);
+    const weight = () => screen.getByRole("button", { name: /^Grosor:/ });
+    expect(weight()).toHaveTextContent("Normal");
+
+    await user.click(weight());
+    expect(text().fontWeight).toBe(900);
+    expect(weight()).toHaveAccessibleName("Grosor: Negrita");
+    expect(weight()).toHaveTextContent("Negrita");
+
+    await user.click(weight());
+    expect(text().fontWeight).toBe(500);
+    expect(weight()).toHaveTextContent("Normal");
+  });
+
+  it("la alineación es un botón: empieza centrada y cada clic pasa a izquierda, derecha y de nuevo al centro", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(text().align).toBe("center");
+    const alignment = () =>
+      screen.getByRole("button", { name: /^Alineación:/ });
+    expect(alignment()).toHaveAccessibleName("Alineación: centrado");
+
+    for (const [name, align] of [
+      ["Alineación: a la izquierda", "left"],
+      ["Alineación: a la derecha", "right"],
+      ["Alineación: centrado", "center"],
+    ] as const) {
+      await user.click(alignment());
+      expect(text().align).toBe(align);
+      expect(alignment()).toHaveAccessibleName(name);
+    }
+  });
+
+  it("grosor y alineación son un solo paso del historial cada uno", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(screen.getByRole("button", { name: /^Grosor:/ }));
+    await user.click(screen.getByRole("button", { name: /^Alineación:/ }));
+    expect(editorStore.getState().past.length).toBe(pastBefore + 2);
+  });
+
+  it("sin texto seleccionado, los dos botones están desactivados y muestran lo de un texto nuevo", () => {
+    editorStore.getState().selectElement(null);
+    renderInToolbar(<TextToolbar />);
+    const weight = screen.getByRole("button", { name: /^Grosor:/ });
+    const alignment = screen.getByRole("button", { name: /^Alineación:/ });
+    expect(weight).toBeDisabled();
+    expect(weight).toHaveTextContent("Normal");
+    expect(alignment).toBeDisabled();
+    expect(alignment).toHaveAccessibleName("Alineación: centrado");
+  });
+
+  it("el botón de fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {
+    const { unmount } = renderInToolbar(<TextToolbar />);
+    expect(screen.getByRole("button", { name: /^Fuente:/ })).toHaveTextContent(
+      "Sistema"
+    );
+    unmount();
+
+    mockMediaQueries((query) => query === NARROW_TOOLBAR_QUERY);
+    renderInToolbar(<TextToolbar />);
+    const font = screen.getByRole("button", { name: /^Fuente:/ });
+    expect(font).toHaveTextContent("Aa");
+    // El nombre accesible sigue diciendo qué fuente es.
+    expect(font).toHaveAccessibleName("Fuente: Sistema");
+  });
+
   it("un solo botón abre «Fuente y estilo»; ya no hay un botón aparte de estilo", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);

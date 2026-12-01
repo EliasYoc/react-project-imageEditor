@@ -8,7 +8,7 @@ import {
   selectSelectedText,
   selectVideo,
 } from "../../../editor/store/selectors";
-import { BOLD_WEIGHT, NORMAL_WEIGHT, isBold } from "../../text";
+import { toggledFontWeight } from "../../text";
 import { togglePlayback } from "../../video";
 import { isTypingTarget } from "../../../lib/isTypingTarget";
 import {
@@ -42,7 +42,7 @@ const run = (action: ShortcutAction) => {
       const text = selectSelectedText(editor);
       if (!text) return;
       return editor.editElement(text.id, {
-        fontWeight: isBold(text) ? NORMAL_WEIGHT : BOLD_WEIGHT,
+        fontWeight: toggledFontWeight(text),
       });
     }
     case "deselect":

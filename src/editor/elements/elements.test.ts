@@ -22,6 +22,7 @@ const text = (extra: Partial<TextNodeInput> = {}): TextNodeInput => ({
   fontId: "pacifico",
   fontSize: 100,
   fontWeight: 900,
+  align: "left",
   color: { r: 255, g: 0, b: 0, a: 1 },
   width: null,
   ...extra,

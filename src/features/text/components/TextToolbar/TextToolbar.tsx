@@ -13,8 +13,12 @@ import { Panel } from "../../../../components/ui/Panel";
 import { Tooltip } from "../../../../components/ui/Tooltip";
 import { getFont } from "../../../../editor/elements/fonts";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
-import { defaultFontSize } from "../../../../editor/model/factories";
+import {
+  DEFAULT_TEXT_STYLE,
+  defaultFontSize,
+} from "../../../../editor/model/factories";
 import type { Rgba } from "../../../../editor/model/types";
+import { useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { documentPointAtViewCenter } from "../../../../editor/stage/viewStore";
 import {
   editorStore,
@@ -27,6 +31,10 @@ import {
 import { InsertHelpDialog, useInsertImage } from "../../../images";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
+import { TEXT_ALIGN_OPTIONS } from "../../constants/textAlign";
+import { NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
+import { fontWeightLabel, toggledFontWeight } from "../../utils/fontWeight";
+import { nextTextAlign } from "../../utils/textAlign";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
@@ -45,9 +53,11 @@ const addTextAtViewCenter = () => {
 };
 
 /**
- * Barra del modo Texto: añadir texto, fuente y estilo, color, eliminar y el
- * menú "Más opciones" (qué se puede insertar e insertar un archivo). Fuente,
- * estilo y color se aplican al texto seleccionado.
+ * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación,
+ * color, eliminar y el menú "Más opciones" (qué se puede insertar e insertar
+ * un archivo). Todo se aplica al texto seleccionado. Grosor y alineación no
+ * abren nada: cada clic cambia el estilo (normal ↔ negrita; centrado →
+ * izquierda → derecha) y el botón muestra el actual.
  */
 const TextToolbar = () => {
   const selectedText = useEditorStore(selectSelectedText);
@@ -56,10 +66,15 @@ const TextToolbar = () => {
   const removeElement = useEditorStore((state) => state.removeElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
   const [isInsertHelpOpen, setIsInsertHelpOpen] = useState(false);
+  const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
 
   const { pickImage, fileInput } = useInsertImage();
 
   const font = getFont(selectedText?.fontId ?? "normal");
+  // Sin texto seleccionado, los botones (desactivados) muestran lo de un texto nuevo.
+  const { fontWeight, align } = selectedText ?? DEFAULT_TEXT_STYLE;
+  const weightLabel = fontWeightLabel({ fontWeight });
+  const alignment = TEXT_ALIGN_OPTIONS[align];
 
   const moreOptions: MenuItem[] = [
     {
@@ -88,17 +103,47 @@ const TextToolbar = () => {
         <ToolbarButton>
           <Button
             size="sm"
-            className={styles.fontButton}
+            className={isNarrow ? styles.fontButtonShort : styles.fontButton}
             style={{ fontFamily: font.family }}
             disabled={!selectedText}
             aria-haspopup="dialog"
             aria-label={`Fuente: ${font.label}`}
             onClick={() => setIsTextPanelOpen(true)}
           >
-            {font.label}
+            {isNarrow ? "Aa" : font.label}
           </Button>
         </ToolbarButton>
       </Tooltip>
+      <Tooltip label="Grosor" shortcut={SHORTCUT_LABELS.bold}>
+        <ToolbarButton>
+          <Button
+            size="sm"
+            className={styles.weightButton}
+            disabled={!selectedText}
+            aria-label={`Grosor: ${weightLabel}`}
+            onClick={() =>
+              selectedText &&
+              editElement(selectedText.id, {
+                fontWeight: toggledFontWeight(selectedText),
+              })
+            }
+          >
+            {weightLabel}
+          </Button>
+        </ToolbarButton>
+      </Tooltip>
+      <ToolbarButton>
+        <IconButton
+          icon={alignment.icon}
+          title="Alineación"
+          aria-label={`Alineación: ${alignment.label}`}
+          disabled={!selectedText}
+          onClick={() =>
+            selectedText &&
+            editElement(selectedText.id, { align: nextTextAlign(align) })
+          }
+        />
+      </ToolbarButton>
       <ColorControl
         label="Color del texto"
         isToolbarItem

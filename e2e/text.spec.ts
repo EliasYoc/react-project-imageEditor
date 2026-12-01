@@ -175,6 +175,113 @@ test.describe("Texto", () => {
     expect(Math.abs((await lettersCenter()) - centerBefore)).toBeLessThan(4);
   });
 
+  test("el botón «Grosor» alterna entre normal y negrita, y la barra cabe en una fila", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    // La franja del texto, a todo lo ancho del documento (la negrita ensancha).
+    const band = {
+      x: doc.x,
+      width: doc.width,
+      y: where.y,
+      height: where.height,
+    };
+    await expect.poll(() => textWidth(page, band)).toBeGreaterThan(0);
+    const normalWidth = await textWidth(page, band);
+
+    await tapAt(page, centerOf(where), isMobile); // lo selecciona
+    const weight = page.getByRole("button", { name: /^Grosor:/ });
+    await expect(weight).toHaveText("Normal");
+    await weight.click();
+    await expect(weight).toHaveText("Negrita");
+    await expect
+      .poll(() => textWidth(page, band))
+      .toBeGreaterThan(normalWidth * 1.05);
+
+    await weight.click();
+    await expect(weight).toHaveText("Normal");
+    await expect
+      .poll(async () => Math.abs((await textWidth(page, band)) - normalWidth))
+      .toBeLessThan(3);
+
+    // Con todos los botones, la barra sigue en una sola fila (en el móvil, el
+    // botón de fuente se resume en «Aa» para que quepa).
+    const toolbar = page.getByRole("toolbar", {
+      name: "Herramientas de texto",
+    });
+    expect(((await toolbar.boundingBox()) as Rect).height).toBeLessThan(80);
+    if (isMobile) {
+      await expect(page.getByRole("button", { name: /^Fuente:/ })).toHaveText(
+        "Aa"
+      );
+    }
+  });
+
+  test("un texto de varias líneas sale centrado; el botón de alineación lo pasa a la izquierda y a la derecha", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola mundo");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Hi");
+    const box = (await editor.boundingBox()) as Rect;
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await expect(editor).toBeHidden();
+
+    // Cada línea, por separado: la de arriba es la larga y la de abajo la corta.
+    const half = box.height / 2;
+    const lines = async () => {
+      const wide = { ...box, x: box.x - 12, width: box.width + 24 };
+      return {
+        top: await darkBounds(page, { ...wide, height: half }),
+        bottom: await darkBounds(page, {
+          ...wide,
+          y: box.y + half,
+          height: half,
+        }),
+      };
+    };
+    const middle = ({ left, right }: { left: number; right: number }) =>
+      (left + right) / 2;
+    await expect
+      .poll(async () => (await lines()).top.right)
+      .toBeGreaterThan(box.x);
+
+    // Un texto nuevo viene centrado: la línea corta queda bajo el medio de la larga.
+    let { top, bottom } = await lines();
+    expect(Math.abs(middle(bottom) - middle(top))).toBeLessThan(4);
+    expect(bottom.left - top.left).toBeGreaterThan(20);
+
+    await tapAt(page, centerOf(box), isMobile); // lo selecciona
+    const alignment = page.getByRole("button", { name: /^Alineación:/ });
+    await expect(alignment).toHaveAccessibleName("Alineación: centrado");
+
+    await alignment.click();
+    await expect(alignment).toHaveAccessibleName("Alineación: a la izquierda");
+    await expect
+      .poll(async () => {
+        ({ top, bottom } = await lines());
+        return Math.abs(bottom.left - top.left);
+      })
+      .toBeLessThan(4);
+
+    await alignment.click();
+    await expect(alignment).toHaveAccessibleName("Alineación: a la derecha");
+    await expect
+      .poll(async () => {
+        ({ top, bottom } = await lines());
+        return Math.abs(bottom.right - top.right);
+      })
+      .toBeLessThan(4);
+    expect(top.left - bottom.left).toBeLessThan(-20);
+  });
+
   test("un texto nuevo queda donde se escribió", async ({ page, isMobile }) => {
     const doc = await documentRect(page);
     await page.getByRole("button", { name: "Agregar texto" }).click();
@@ -253,14 +360,14 @@ test.describe("Texto", () => {
     };
     expect(await countPixels(page, outsideLeft, isDark)).toBe(0);
     expect(await countPixels(page, outsideRight, isDark)).toBe(0);
-    // Varias líneas: hay letras en la franja de la izquierda a lo alto de
-    // casi toda la caja.
-    const firstLetters = await darkBounds(page, {
+    // Varias líneas: hay letras a lo alto de casi toda la caja (el texto sale
+    // centrado, así que sus líneas no empiezan todas en el borde izquierdo).
+    const letters = await darkBounds(page, {
       x: box.x,
-      width: 30,
+      width: box.width,
       ...rows,
     });
-    expect(firstLetters.bottom - firstLetters.top).toBeGreaterThan(
+    expect(letters.bottom - letters.top).toBeGreaterThan(
       0.2 * Math.min(doc.width, doc.height)
     );
   });

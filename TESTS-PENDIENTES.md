@@ -262,6 +262,16 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **unit (`viewStore`):** al cambiar el tamaño de la ventana con zoom, la
   vista no salta a otra parte del documento.
 
+## Grosor y alineación en la barra del texto
+
+- **e2e:** Ctrl/⌘ + B y el botón «Grosor» están en sincronía (tras el atajo,
+  el botón dice «Negrita»).
+- **e2e:** cambiar la alineación de un texto girado o con ancho fijado con las
+  asas; y deshacer tras cambiarla.
+- **e2e (móvil de 375 px o menos):** la barra pasa a dos filas sin romperse
+  (con «Aa» solo cabe en una fila desde unos 381 px de ancho).
+- **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
+
 ## Un texto editado crece alrededor de su centro (`editedTextPosition`)
 
 - **e2e:** un texto girado y escalado, al escribir más, crece a lo largo de

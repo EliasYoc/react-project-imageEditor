@@ -5,3 +5,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* En pantallas estrechas la fuente se resume en «Aa» (en su tipo) para que la
+   barra quepa en una fila. */
+.fontButtonShort {
+  width: var(--size-touch);
+}
+
+/* Ancho fijo: la barra no se mueve al pasar de «Normal» a «Negrita». */
+.weightButton {
+  width: 4rem;
+}
