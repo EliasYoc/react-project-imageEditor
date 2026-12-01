@@ -296,7 +296,9 @@ test.describe("Texto", () => {
     // Un texto algo largo: los cambios de ancho se notan más.
     await page.keyboard.type("Hola mundo");
     const where = (await editor.boundingBox()) as Rect;
-    await tapAt(page, pointIn(doc, 0.5, 0.97), isMobile);
+    // Al borde izquierdo: abajo en el centro, la barra de herramientas tapa
+    // el documento en escritorio (y tocaría uno de sus botones).
+    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
     await expect(editor).toBeHidden();
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
@@ -647,7 +649,8 @@ test.describe("Texto", () => {
     // Con un margen: el de la caja se redondea a píxeles enteros.
     expect(Math.abs(box.height - where.height)).toBeLessThan(2);
 
-    await tapAt(page, pointIn(doc, 0.5, 0.97), isMobile);
+    // Al borde izquierdo: abajo en el centro está la barra de herramientas.
+    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
     await expect(editor).toBeHidden();
     await expect.poll(() => textWidth(page, band)).toBeCloseTo(enlarged, 0);
   });
