@@ -720,6 +720,24 @@ test.describe("Texto", () => {
     await expect.poll(() => countPixels(page, copy, isDark)).toBe(0);
     expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
   });
+
+  test("Ctrl+D duplica el texto seleccionado", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Solo con teclado físico");
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, false);
+    const start = centerOf(where);
+    await tapAt(page, start, false);
+    await page.keyboard.press("Control+d");
+
+    // La copia, encima del original y seleccionada, se lleva a otro sitio.
+    const target = pointIn(doc, 0.5, 0.75);
+    await drag(page, [{ x: start.x + 24, y: start.y + 24 }, target], false);
+    const copy = shifted(where, start, target);
+    await expect
+      .poll(() => countPixels(page, copy, isDark))
+      .toBeGreaterThan(50);
+    expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
+  });
 });
 
 test.describe("Texto con dos dedos", () => {

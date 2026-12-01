@@ -62,7 +62,7 @@ e2e/            Tests de punta a punta (Playwright) y sus archivos de prueba (fi
 - **Deshacer/rehacer** guarda versiones del log (que es inmutable, así que solo copia referencias). El raster guarda una copia cada 20 trazos para no repintar todo al deshacer.
 - La entrada usa **Pointer Events** (ratón, dedo y lápiz con el mismo código). `editor/stage/useStageInput.ts` decide si un puntero dibuja, desplaza o hace zoom.
 - Los **textos e imágenes** también son nodos de Konva en coordenadas del documento (posición, giro y escala). `editor/elements/nodeConfig.ts` traduce cada elemento a Konva; lo usan el lienzo y la exportación, así que lo que se ve es lo que se exporta (texto vectorial, nítido a la resolución de la foto). Mover, girar, escalar o cambiar el estilo de un elemento es un paso del historial.
-- **Debajo del elemento seleccionado** (texto, imagen, GIF o sticker) flota una barra con **Duplicar** y **Eliminar** (`features/text`, `ElementActions`). La coloca `editor/stage/SelectionOverlay.tsx`: sigue el marco de selección fuera de React (cada vez que Konva dibuja su capa, también con zoom) y, si debajo la taparía la barra inferior, pasa encima del marco y de su asa de girar (`placeSelectionBar`). Se oculta mientras se aprieta el lienzo (arrastrar, girar o escalar con las asas, pellizcar) y vuelve al soltar; tampoco se ve mientras se escribe un texto ni con las barras ocultas. La copia es igual que el original, sale 24 px de pantalla más abajo y a la derecha, por encima de los demás y seleccionada, en un solo paso del historial.
+- **Debajo del elemento seleccionado** (texto, imagen, GIF o sticker) flota una barra con **Duplicar** (también Ctrl/⌘ + D) y **Eliminar** (también Supr) (`features/text`, `ElementActions`). La coloca `editor/stage/SelectionOverlay.tsx`: sigue el marco de selección fuera de React (cada vez que Konva dibuja su capa, también con zoom) y, si debajo la taparía la barra inferior, pasa encima del marco y de su asa de girar (`placeSelectionBar`). Se oculta mientras se aprieta el lienzo (arrastrar, girar o escalar con las asas, pellizcar) y vuelve al soltar; tampoco se ve mientras se escribe un texto ni con las barras ocultas. La copia es igual que el original, sale 24 px de pantalla más abajo y a la derecha, por encima de los demás y seleccionada, en un solo paso del historial.
 - La **vista** (zoom y desplazamiento) vive en su propio store (`editor/stage/viewStore.ts`): no es parte del dibujo ni del historial.
 
 ## Pinceles
@@ -92,33 +92,33 @@ Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del
 
 ## Uso
 
-| Acción                       | Ratón / teclado                                                                       | Pantalla táctil                       |
-| ---------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
-| Dibujar                      | Clic izquierdo y arrastrar                                                            | Un dedo o el lápiz                    |
-| Acercar / alejar             | Ctrl/⌘ + rueda (o pellizco del trackpad), Ctrl/⌘ + = / −, o menú …                    | Pellizcar con dos dedos o menú …      |
-| Desplazar                    | Rueda, espacio + arrastrar o botón central                                            | Arrastrar con dos dedos               |
-| Ajustar a la pantalla        | Ctrl/⌘ + 0 o menú … → "Ajustar a la pantalla"                                         | Doble toque con dos dedos o menú …    |
-| Ocultar las barras           | O (otra vez para mostrarlas), o el botón del ojo junto al menú … (abajo a la derecha) | Botón del ojo junto al menú …         |
-| Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                |
-| Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado |
-| Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado        |
-| Eliminar un elemento         | Supr / Retroceso, o la papelera de debajo del elemento (modo Texto)                   | La papelera de debajo del elemento    |
-| Duplicar un elemento         | Botón «Duplicar» de debajo del elemento (modo Texto)                                  | Igual                                 |
-| Negrita                      | Ctrl/⌘ + B (modo Texto) o el botón «Grosor» de la barra                               | Botón «Grosor» de la barra            |
-| Alinear el texto             | Botón de alineación de la barra: centrado → izquierda → derecha                       | Igual                                 |
-| Pincel / borrador            | B / E (pulsa el botón activo para elegir otro preset)                                 | Barra inferior                        |
-| Figura de "Formas"           | Botón ⋮ de su tarjeta, en la biblioteca de pinceles                                   | Igual                                 |
-| Tamaño del pincel            | [ / ], o el slider del borde izquierdo (se despliega al pasar el ratón)               | Tocar el slider del borde izquierdo   |
-| Exportar                     | Ctrl/⌘ + S o menú ⋮ → "Exportar" (Enter en el diálogo)                                | Menú ⋮ → "Exportar"                   |
-| Volver al inicio             | Menú ⋮ → "Volver al inicio" (el dibujo se conserva)                                   | Igual                                 |
-| Borrar el dibujo             | Menú ⋮ → "Borrar el dibujo" (se puede deshacer)                                       | Igual                                 |
-| Borrar todo                  | Menú ⋮ → "Borrar todo definitivamente" (también el color de fondo; no se deshace)     | Igual                                 |
-| Cerrar un panel              | Escape o ✕                                                                            | ✕, tocar fuera o deslizar abajo       |
-| Lista de atajos              | ? (o menú ⋮ → "Atajos de teclado")                                                    | —                                     |
-| Abrir una foto               | En el inicio: botón, arrastrarla a la ventana o Ctrl/⌘ + V                            | Botón "Abrir una foto"                |
-| Abrir un video               | En el inicio: botón "Agregar video"                                                   | Igual                                 |
-| Reproducir / pausar          | K, o el botón de la barra de reproducción (encima de las herramientas)                | Botón de la barra de reproducción     |
-| Ir a otro momento            | Arrastrar la barra de tiempo, o con el foco en ella: flechas, Inicio y Fin            | Arrastrar la barra de tiempo          |
+| Acción                       | Ratón / teclado                                                                       | Pantalla táctil                         |
+| ---------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- |
+| Dibujar                      | Clic izquierdo y arrastrar                                                            | Un dedo o el lápiz                      |
+| Acercar / alejar             | Ctrl/⌘ + rueda (o pellizco del trackpad), Ctrl/⌘ + = / −, o menú …                    | Pellizcar con dos dedos o menú …        |
+| Desplazar                    | Rueda, espacio + arrastrar o botón central                                            | Arrastrar con dos dedos                 |
+| Ajustar a la pantalla        | Ctrl/⌘ + 0 o menú … → "Ajustar a la pantalla"                                         | Doble toque con dos dedos o menú …      |
+| Ocultar las barras           | O (otra vez para mostrarlas), o el botón del ojo junto al menú … (abajo a la derecha) | Botón del ojo junto al menú …           |
+| Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                  |
+| Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado   |
+| Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado          |
+| Eliminar un elemento         | Supr / Retroceso, o la papelera de debajo del elemento (modo Texto)                   | La papelera de debajo del elemento      |
+| Duplicar un elemento         | Ctrl/⌘ + D, o el botón «Duplicar» de debajo del elemento (modo Texto)                 | Botón «Duplicar» de debajo del elemento |
+| Negrita                      | Ctrl/⌘ + B (modo Texto) o el botón «Grosor» de la barra                               | Botón «Grosor» de la barra              |
+| Alinear el texto             | Botón de alineación de la barra: centrado → izquierda → derecha                       | Igual                                   |
+| Pincel / borrador            | B / E (pulsa el botón activo para elegir otro preset)                                 | Barra inferior                          |
+| Figura de "Formas"           | Botón ⋮ de su tarjeta, en la biblioteca de pinceles                                   | Igual                                   |
+| Tamaño del pincel            | [ / ], o el slider del borde izquierdo (se despliega al pasar el ratón)               | Tocar el slider del borde izquierdo     |
+| Exportar                     | Ctrl/⌘ + S o menú ⋮ → "Exportar" (Enter en el diálogo)                                | Menú ⋮ → "Exportar"                     |
+| Volver al inicio             | Menú ⋮ → "Volver al inicio" (el dibujo se conserva)                                   | Igual                                   |
+| Borrar el dibujo             | Menú ⋮ → "Borrar el dibujo" (se puede deshacer)                                       | Igual                                   |
+| Borrar todo                  | Menú ⋮ → "Borrar todo definitivamente" (también el color de fondo; no se deshace)     | Igual                                   |
+| Cerrar un panel              | Escape o ✕                                                                            | ✕, tocar fuera o deslizar abajo         |
+| Lista de atajos              | ? (o menú ⋮ → "Atajos de teclado")                                                    | —                                       |
+| Abrir una foto               | En el inicio: botón, arrastrarla a la ventana o Ctrl/⌘ + V                            | Botón "Abrir una foto"                  |
+| Abrir un video               | En el inicio: botón "Agregar video"                                                   | Igual                                   |
+| Reproducir / pausar          | K, o el botón de la barra de reproducción (encima de las herramientas)                | Botón de la barra de reproducción       |
+| Ir a otro momento            | Arrastrar la barra de tiempo, o con el foco en ella: flechas, Inicio y Fin            | Arrastrar la barra de tiempo            |
 
 El zoom funciona en modo Dibujar y en modo Texto. En modo Texto, un dedo mueve el elemento y dos dedos hacen zoom. Al exportar desde el móvil se abre la hoja de "Compartir" del sistema. Con un video abierto, Exportar guarda el video en MP4 (ver [Video](#video)).
 

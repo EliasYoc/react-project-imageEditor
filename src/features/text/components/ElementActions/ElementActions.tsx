@@ -19,6 +19,7 @@ const ElementActions = () => (
       <IconButton
         icon={CopyPlus}
         aria-label="Duplicar"
+        shortcut={SHORTCUT_LABELS.duplicateElement}
         onClick={duplicateSelectedElement}
       />
     </ToolbarButton>
