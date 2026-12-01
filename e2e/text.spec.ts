@@ -134,6 +134,47 @@ test.describe("Texto", () => {
     ).toEqual([4, 4]);
   });
 
+  test("al escribir más en un texto, crece hacia los dos lados y su centro no se mueve", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    const center = centerOf(where);
+    // La franja del texto, a todo lo ancho del documento.
+    const band = {
+      x: doc.x,
+      width: doc.width,
+      y: where.y,
+      height: where.height,
+    };
+    const lettersCenter = async () => {
+      const { left, right } = await darkBounds(page, band);
+      return (left + right) / 2;
+    };
+    await expect.poll(() => textWidth(page, band)).toBeGreaterThan(0);
+    const centerBefore = await lettersCenter();
+    const widthBefore = await textWidth(page, band);
+
+    if (isMobile) {
+      await tapAt(page, center, true);
+      await tapAt(page, center, true);
+    } else {
+      await page.mouse.dblclick(center.x, center.y);
+    }
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type(" a todos");
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await expect(editor).toBeHidden();
+
+    await expect
+      .poll(() => textWidth(page, band))
+      .toBeGreaterThan(widthBefore * 2);
+    // Con un margen: el navegador y Konva no dibujan la letra idéntica.
+    expect(Math.abs((await lettersCenter()) - centerBefore)).toBeLessThan(4);
+  });
+
   test("un texto nuevo queda donde se escribió", async ({ page, isMobile }) => {
     const doc = await documentRect(page);
     await page.getByRole("button", { name: "Agregar texto" }).click();

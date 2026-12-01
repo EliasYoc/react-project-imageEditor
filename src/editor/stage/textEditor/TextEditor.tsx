@@ -7,7 +7,11 @@ import {
 } from "react";
 import { getFont } from "../../elements/fonts";
 import { textPadding } from "../../elements/nodeConfig";
-import { newTextPosition, type EditingBox } from "../../elements/textEditorBox";
+import {
+  editedTextPosition,
+  newTextPosition,
+  type EditingBox,
+} from "../../elements/textEditorBox";
 import { elementPose } from "../../elements/textEditorMotion";
 import { textEditorPaint } from "../../elements/textGradient";
 import type { TextElement } from "../../model/types";
@@ -27,8 +31,9 @@ import { useFitTextarea } from "./useFitTextarea";
  * pone encima: sale horizontal, centrado y un poco arriba, y al tamaño de un
  * texto nuevo (`useEditingBox`), para leerlo aunque el texto esté girado,
  * lejos, o sea muy grande o muy pequeño. En el móvil no queda debajo del
- * teclado. Al terminar, el texto sigue donde estaba y con su tamaño; uno
- * recién escrito se queda donde estaba el editor.
+ * teclado. Al terminar, el texto vuelve a su tamaño y su centro sigue donde
+ * estaba, aunque ahora sea más largo; uno recién escrito se queda donde
+ * estaba el editor.
  *
  * Una capa tapa el lienzo mientras se escribe. Se confirma al salir (tocar
  * fuera o la capa) o con Ctrl/⌘ + Enter; Escape cancela. Un texto nuevo que
@@ -55,7 +60,7 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   const [closingBox, setClosingBox] = useState<EditingBox | null>(null);
   const isClosing = closingBox !== null;
 
-  const contentSize = useFitTextarea(textareaRef, {
+  const { contentSize, initialSize } = useFitTextarea(textareaRef, {
     draft,
     fixedWidth: element.width,
     fontSize: element.fontSize,
@@ -111,25 +116,21 @@ const TextEditor = ({ element }: { element: TextElement }) => {
       return;
     }
     if (text !== element.text) {
-      // Un texto nuevo se queda donde estaba el editor, no donde se creó; en
-      // el mismo cambio, así que no añade un paso al historial.
-      editElement(
-        element.id,
-        isNewText
-          ? {
-              text,
-              ...newTextPosition(
-                position,
-                contentSize.width,
-                element.scale,
-                view
-              ),
-            }
-          : { text }
-      );
+      // La posición va en el mismo cambio: no añade un paso al historial.
+      editElement(element.id, { text, ...savedTextPosition() });
     }
     returnToCanvas();
   };
+
+  /**
+   * Dónde queda el texto al guardarlo: uno nuevo, donde estaba el editor (no
+   * donde se creó); uno que ya existía, con su centro donde estaba aunque
+   * ahora sea más largo o más corto.
+   */
+  const savedTextPosition = () =>
+    isNewText
+      ? newTextPosition(position, contentSize.width, element.scale, view)
+      : editedTextPosition(element, initialSize ?? contentSize, contentSize);
 
   /** Vuelve al texto (ya guardado) en el lienzo y, al llegar, termina la edición. */
   const returnToCanvas = () => {

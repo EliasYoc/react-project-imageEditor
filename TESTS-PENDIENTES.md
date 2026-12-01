@@ -261,3 +261,13 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **e2e (móvil):** lo mismo arrastrando con dos dedos (`pinchView`).
 - **unit (`viewStore`):** al cambiar el tamaño de la ventana con zoom, la
   vista no salta a otra parte del documento.
+
+## Un texto editado crece alrededor de su centro (`editedTextPosition`)
+
+- **e2e:** un texto girado y escalado, al escribir más, crece a lo largo de
+  su giro y su centro no se mueve.
+- **e2e:** al acortar un texto (borrar letras), su centro tampoco se mueve.
+- **e2e:** un texto con ancho fijado (asas laterales) que gana una línea
+  crece hacia arriba y hacia abajo por igual.
+- **e2e:** deshacer después de editar devuelve el texto anterior a su sitio
+  en un solo paso.

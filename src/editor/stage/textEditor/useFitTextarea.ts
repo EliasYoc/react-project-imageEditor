@@ -18,13 +18,15 @@ interface FitOptions {
  * reparte en líneas; el alto crece con las líneas.
  *
  * Devuelve su tamaño sin escalar y con todo el texto, aunque luego el editor
- * tenga un alto máximo: con él se decide si cabe en pantalla.
+ * tenga un alto máximo: con él se decide si cabe en pantalla. `initialSize` es
+ * la primera medida, la del texto antes de editarlo (null hasta medirlo).
  */
 export const useFitTextarea = (
   textareaRef: RefObject<HTMLTextAreaElement | null>,
   { draft, fixedWidth, fontSize, padding, maxWidth }: FitOptions
 ) => {
   const [contentSize, setContentSize] = useState<Size>({ width: 0, height: 0 });
+  const [initialSize, setInitialSize] = useState<Size | null>(null);
 
   useLayoutEffect(
     function fitToContent() {
@@ -49,13 +51,15 @@ export const useFitTextarea = (
       textarea.style.height = "0px";
       textarea.style.height = `${textarea.scrollHeight}px`;
       // scrollHeight: todo el texto, aunque el editor tenga un alto máximo.
-      setContentSize({
+      const size = {
         width: textarea.offsetWidth,
         height: textarea.scrollHeight,
-      });
+      };
+      setContentSize(size);
+      setInitialSize((initial) => initial ?? size);
     },
     [textareaRef, draft, fixedWidth, fontSize, padding, maxWidth]
   );
 
-  return contentSize;
+  return { contentSize, initialSize };
 };
