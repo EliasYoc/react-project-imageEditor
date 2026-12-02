@@ -277,15 +277,18 @@ export async function tapAt(page: Page, point: Point, touch: boolean) {
 }
 
 /**
- * Elige una opción del menú ⋮ de la cabecera (p. ej. "Exportar" o "Volver al
- * inicio"). En modo Texto, la barra de herramientas tiene otro "Más
- * opciones": se busca solo en la cabecera.
+ * El menú ⋮ del documento, a la derecha de la cabecera. En modo Texto, la
+ * cabecera tiene otro "Más opciones" (el del texto, junto al selector de
+ * modo): se busca solo en la barra del documento.
  */
+const documentMenuButton = (page: Page) =>
+  page
+    .getByRole("toolbar", { name: "Opciones del documento" })
+    .getByRole("button", { name: "Más opciones", exact: true });
+
+/** Elige una opción del menú ⋮ del documento (p. ej. "Exportar" o "Volver al inicio"). */
 export async function openMenuItem(page: Page, name: string) {
-  await page
-    .getByRole("banner")
-    .getByRole("button", { name: "Más opciones", exact: true })
-    .click();
+  await documentMenuButton(page).click();
   await page.getByRole("menuitem", { name }).click();
 }
 
@@ -309,9 +312,7 @@ export async function openBlankCanvas(
 ) {
   await page.goto("/");
   await page.getByRole("button", { name: new RegExp(`^${preset},`) }).click();
-  await expect(
-    page.getByRole("button", { name: "Más opciones", exact: true })
-  ).toBeVisible();
+  await expect(documentMenuButton(page)).toBeVisible();
   await expectDocumentVisible(page);
 }
 
@@ -321,9 +322,7 @@ export async function openPhoto(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Abrir una foto" }).click();
   await (await chooser).setFiles(PHOTO.path);
-  await expect(
-    page.getByRole("button", { name: "Más opciones", exact: true })
-  ).toBeVisible();
+  await expect(documentMenuButton(page)).toBeVisible();
 }
 
 /**
@@ -333,10 +332,12 @@ export async function openPhoto(page: Page) {
 export async function insertFile(page: Page, path: string) {
   await page.getByRole("radio", { name: "Texto" }).click();
   const chooser = page.waitForEvent("filechooser");
-  // El «Más opciones» de la barra de herramientas, no el de la cabecera.
+  // En la cabecera, el primer «Más opciones» es el del texto (junto al
+  // selector de modo); el segundo, el del documento.
   await page
-    .getByRole("contentinfo")
+    .getByRole("banner")
     .getByRole("button", { name: "Más opciones", exact: true })
+    .first()
     .click();
   await page.getByRole("menuitem", { name: "Insertar archivo" }).click();
   await (await chooser).setFiles(path);
@@ -367,9 +368,7 @@ export async function openVideo(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Agregar video" }).click();
   await (await chooser).setFiles(VIDEO.path);
-  await expect(
-    page.getByRole("button", { name: "Más opciones", exact: true })
-  ).toBeVisible();
+  await expect(documentMenuButton(page)).toBeVisible();
 }
 
 /**

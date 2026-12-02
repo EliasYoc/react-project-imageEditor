@@ -10,7 +10,7 @@ import { selectVideo } from "../editor/store/selectors";
 import { DrawingTools, ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
-import { ElementActions, TextToolbar } from "../features/text";
+import { ElementActions, TextMoreOptions, TextToolbar } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
@@ -39,8 +39,9 @@ setTextBoxMeasurer(measureTextBox);
  * vista (derecha), colocados por encima de la barra inferior con su altura
  * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
  * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
- * cabecera: con texto en escritorio y solo con iconos en el móvil. Con un
- * video abierto, la barra de reproducción va encima de las herramientas.
+ * cabecera: con texto en escritorio y solo con iconos en el móvil. En modo
+ * Texto, a su derecha, el menú "Más opciones" del texto. Con un video
+ * abierto, la barra de reproducción va encima de las herramientas.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
  * montado: el documento y sus rasters no se pierden.
@@ -94,7 +95,14 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   return (
     <>
       {isOpen && (
-        <EditorHeader center={<ModeSwitcher isIconOnly={!isDesktop} />} />
+        <EditorHeader
+          center={
+            <div className={styles.headerCenter}>
+              <ModeSwitcher isIconOnly={!isDesktop} />
+              {mode === "text" && <TextMoreOptions />}
+            </div>
+          }
+        />
       )}
 
       <main ref={stageRef} className={styles.stage}>

@@ -61,6 +61,13 @@
   }
 }
 
+/* Centro de la cabecera: el selector de modo y, en modo Texto, su menú. */
+.headerCenter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* Barra de herramientas: si no cabe, pasa a dos filas sin salirse. */
 .toolbar {
   display: flex;

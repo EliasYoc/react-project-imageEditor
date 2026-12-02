@@ -1,14 +1,7 @@
-import {
-  Bold,
-  CircleQuestionMark,
-  EllipsisVertical,
-  ImagePlus,
-  Type,
-} from "lucide-react";
+import { Bold, Type } from "lucide-react";
 import { useState } from "react";
 import { Button, IconButton } from "../../../../components/ui/Button";
 import { ColorControl } from "../../../../components/ui/ColorControl";
-import { Menu, type MenuItem } from "../../../../components/ui/Menu";
 import { Panel } from "../../../../components/ui/Panel";
 import { Tooltip } from "../../../../components/ui/Tooltip";
 import { getFont } from "../../../../editor/elements/fonts";
@@ -27,7 +20,6 @@ import {
   useEditorStore,
 } from "../../../../editor/store/editorStore";
 import { selectSelectedText } from "../../../../editor/store/selectors";
-import { InsertHelpDialog, useInsertImage } from "../../../images";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { TEXT_ALIGN_OPTIONS } from "../../constants/textAlign";
@@ -56,46 +48,28 @@ const addTextAtViewCenter = () => {
 };
 
 /**
- * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación,
- * color y el menú "Más opciones" (qué se puede insertar e insertar un
- * archivo). Todo se aplica al texto seleccionado; duplicar y eliminar van en
- * la barra de debajo del elemento (`ElementActions`). Grosor y alineación son
- * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
- * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
+ * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación y
+ * color. Todo se aplica al texto seleccionado; duplicar y eliminar van en la
+ * barra de debajo del elemento (`ElementActions`), y el menú "Más opciones",
+ * en la cabecera (`TextMoreOptions`). Grosor y alineación son botones de
+ * icono que no abren nada: cada clic cambia el estilo (normal ↔ negrita;
+ * centrado → izquierda → derecha) y el icono muestra el actual.
  *
  * El estilo (fuente, grosor, alineación, color y su panel) se puede cambiar
  * mientras se escribe el texto sin terminar de editarlo
- * (`TextEditingControls`). Agregar texto y "Más opciones" sí lo terminan:
- * crean otra cosa.
+ * (`TextEditingControls`). Agregar texto sí lo termina: crea otro texto.
  */
 const TextToolbar = () => {
   const selectedText = useEditorStore(selectSelectedText);
   const editElement = useEditorStore((state) => state.editElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
-  const [isInsertHelpOpen, setIsInsertHelpOpen] = useState(false);
   const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
-
-  const { pickImage, fileInput } = useInsertImage();
 
   const font = getFont(selectedText?.fontId ?? "normal");
   // Sin texto seleccionado, los botones (desactivados) muestran lo de un texto nuevo.
   const { fontWeight, align } = selectedText ?? DEFAULT_TEXT_STYLE;
   const weightLabel = fontWeightLabel({ fontWeight });
   const alignment = TEXT_ALIGN_OPTIONS[align];
-
-  const moreOptions: MenuItem[] = [
-    {
-      label: "¿Qué puedo insertar?",
-      icon: CircleQuestionMark,
-      onSelect: () => setIsInsertHelpOpen(true),
-      hasSeparatorAfter: true,
-    },
-    {
-      label: "Insertar archivo",
-      icon: ImagePlus,
-      onSelect: pickImage,
-    },
-  ];
 
   return (
     <>
@@ -173,20 +147,6 @@ const TextToolbar = () => {
           {selectedText && <TextPanel text={selectedText} />}
         </Panel>
       </TextEditingControls>
-      <Menu
-        side="top"
-        trigger={
-          <ToolbarButton>
-            <IconButton icon={EllipsisVertical} aria-label="Más opciones" />
-          </ToolbarButton>
-        }
-        items={moreOptions}
-      />
-      {fileInput}
-      <InsertHelpDialog
-        open={isInsertHelpOpen}
-        onOpenChange={setIsInsertHelpOpen}
-      />
     </>
   );
 };

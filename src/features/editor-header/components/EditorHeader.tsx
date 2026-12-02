@@ -31,7 +31,8 @@ import styles from "./EditorHeader.module.css";
  * botones lleva su propio fondo, como la barra inferior. Se oculta con las
  * barras (menú de la vista → "Ocultar las barras").
  * - a la izquierda, deshacer y rehacer;
- * - en el centro, lo que pase el shell (en escritorio, el selector de modo);
+ * - en el centro, lo que pase el shell (el selector de modo y, en modo
+ *   Texto, el menú "Más opciones" del texto);
  * - a la derecha, "Actualizar" (solo si hay una versión nueva de la app), el
  *   fondo (siempre a la vista) y el menú ⋮, con Exportar
  *   (también Ctrl/⌘ + S), volver al inicio (el documento se conserva), los

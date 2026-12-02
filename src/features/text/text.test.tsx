@@ -12,6 +12,7 @@ import { selectSelectedText } from "../../editor/store/selectors";
 import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
+import TextMoreOptions from "./components/TextMoreOptions/TextMoreOptions";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -348,7 +349,7 @@ describe("TextToolbar", () => {
 
   it("«Insertar archivo» está en el menú «Más opciones» y abre el selector de archivos", async () => {
     const user = userEvent.setup();
-    const { container } = renderInToolbar(<TextToolbar />);
+    const { container } = render(<TextMoreOptions />);
     expect(
       screen.queryByRole("button", { name: "Insertar archivo" })
     ).toBeNull();
@@ -368,7 +369,7 @@ describe("TextToolbar", () => {
 
   it("«¿Qué puedo insertar?», encima de «Insertar archivo», explica los tipos de archivo", async () => {
     const user = userEvent.setup();
-    renderInToolbar(<TextToolbar />);
+    render(<TextMoreOptions />);
     await user.click(screen.getByRole("button", { name: "Más opciones" }));
     const items = screen
       .getAllByRole("menuitem")
