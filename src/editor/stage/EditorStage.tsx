@@ -25,12 +25,15 @@ import {
   Stage,
 } from "react-konva/lib/ReactKonvaCore";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
+import type { Point } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import {
   selectBackgroundImage,
+  selectElements,
   selectStrokeLayers,
   selectVideo,
 } from "../store/selectors";
+import { elementAtPoint } from "./elementAtPoint";
 import styles from "./EditorStage.module.css";
 import { startElementPinch, type Touch } from "./elementPinch";
 import ElementsLayer from "./ElementsLayer";
@@ -59,6 +62,8 @@ import { useViewStore, viewStore } from "./viewStore";
  * Encima, los textos e imágenes (ElementsLayer) y su capa sin transformar,
  * con el marco de selección y el círculo del tamaño del pincel. En total
  * cinco capas: Konva recomienda no pasar de ahí (cada una es un <canvas>).
+ * Los elementos solo escuchan el puntero en modo Texto; en modo Dibujar, un
+ * clic sobre uno pasa a modo Texto con él seleccionado (`elementAtPoint`).
  *
  * Todas las capas del documento se dibujan con la transformación de la vista
  * (posición y escala), así que todo se guarda en coordenadas del documento.
@@ -188,6 +193,13 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     []
   );
 
+  // Modo Dibujar: qué elemento hay bajo un clic (ver `useStageInput`).
+  const findElementAt = useCallback((point: Point) => {
+    const stage = stageRef.current;
+    if (!stage) return null;
+    return elementAtPoint(stage, selectElements(editorStore.getState()), point);
+  }, []);
+
   useEffect(
     function followVideoFrames() {
       if (!video) return;
@@ -214,6 +226,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     liveBlur,
     onPinchStart: stopElementDrags,
     startElementPinch: isEditingElements ? pinchSelectedElement : undefined,
+    findElementAt: isDrawing ? findElementAt : undefined,
   });
 
   // Tocar el fondo (fuera de cualquier elemento) quita la selección.

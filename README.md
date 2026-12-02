@@ -96,6 +96,7 @@ Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del
 | Acción                       | Ratón / teclado                                                                       | Pantalla táctil                         |
 | ---------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- |
 | Dibujar                      | Clic izquierdo y arrastrar                                                            | Un dedo o el lápiz                      |
+| Seleccionar un elemento      | Clic encima (en modo Dibujar, pasa a modo Texto; arrastrar sobre él dibuja)           | Tocarlo (ídem)                          |
 | Acercar / alejar             | Ctrl/⌘ + rueda (o pellizco del trackpad), Ctrl/⌘ + = / −, o menú …                    | Pellizcar con dos dedos o menú …        |
 | Desplazar                    | Rueda, espacio + arrastrar o botón central                                            | Arrastrar con dos dedos                 |
 | Ajustar a la pantalla        | Ctrl/⌘ + 0 o menú … → "Ajustar a la pantalla"                                         | Doble toque con dos dedos o menú …      |

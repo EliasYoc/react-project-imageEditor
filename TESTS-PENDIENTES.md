@@ -375,3 +375,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   el texto y no agrega otro.
 - **e2e:** pulsar «Texto» mientras otro texto vuelve al lienzo (la
   transición al terminar) no agrega uno nuevo.
+
+## Clic sobre un elemento en modo Dibujar (`elementAtPoint`, `useStageInput`)
+
+- **e2e:** un clic sobre un texto, un GIF o un sticker pasa a modo Texto con
+  él seleccionado (hoy se prueba con una imagen; el texto girado se comprobó
+  a mano).
+- **e2e:** un clic en el lienzo vacío sigue pintando un punto.
+- **e2e:** con el lápiz, y un clic largo (más de 300 ms) sobre un elemento
+  pinta un punto en vez de seleccionarlo.
+- **e2e:** con dos elementos que se tapan, se selecciona el de arriba.

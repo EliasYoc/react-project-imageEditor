@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   PHOTO,
+  drag,
   expectColorAt,
   exportImage,
   fakeShareSheet,
@@ -10,9 +11,44 @@ import {
   isWhite,
   openBlankCanvas,
   readPng,
+  tapAt,
 } from "./helpers";
 
 test.describe("Elementos", () => {
+  test("en Dibujar, arrastrar sobre una imagen no la selecciona; un clic sí, y pasa a Texto", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    await insertFile(page, PHOTO.path);
+    const draw = page.getByRole("radio", { name: "Dibujar" });
+    const text = page.getByRole("radio", { name: "Texto" });
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    await draw.click();
+    await expect(actions).toBeHidden();
+
+    // La foto se inserta en el centro de la vista. Arrastrar sobre ella
+    // dibuja (debajo de la foto, como todo el dibujo): sigue en Dibujar.
+    const center = await fittedCenter(page);
+    await drag(
+      page,
+      [
+        { x: center.x - 30, y: center.y },
+        { x: center.x + 30, y: center.y },
+      ],
+      isMobile
+    );
+    await expect(draw).toBeChecked();
+    await expect(actions).toBeHidden();
+
+    // Un clic sobre ella la selecciona, en modo Texto.
+    await tapAt(page, center, isMobile);
+    await expect(text).toBeChecked();
+    await expect(actions).toBeVisible();
+  });
+
   test("«Voltear» pone en espejo la imagen seleccionada, también al exportarla", async ({
     page,
     isMobile,
