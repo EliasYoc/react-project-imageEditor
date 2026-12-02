@@ -28,8 +28,9 @@ import styles from "./EditorHeader.module.css";
 
 /**
  * Cabecera del editor. Es transparente y flota sobre el lienzo: cada grupo de
- * botones lleva su propio fondo, como la barra inferior. Se oculta con las
- * barras (menú de la vista → "Ocultar las barras").
+ * botones lleva su propio fondo, como la barra inferior. Sus botones son del
+ * tamaño «sm» de `IconButton`. Se oculta con las barras (menú de la vista →
+ * "Ocultar las barras").
  * - a la izquierda, deshacer y rehacer;
  * - en el centro, lo que pase el shell (el selector de modo y, en modo
  *   Texto, el menú "Más opciones" del texto);
@@ -124,6 +125,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         <ToolbarButton>
           <IconButton
             icon={Undo2}
+            size="sm"
             aria-label="Deshacer"
             shortcut={SHORTCUT_LABELS.undo}
             disabled={!canUndo}
@@ -133,6 +135,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         <ToolbarButton>
           <IconButton
             icon={Redo2}
+            size="sm"
             aria-label="Rehacer"
             shortcut={SHORTCUT_LABELS.redo}
             disabled={!canRedo}
@@ -151,6 +154,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
           <ToolbarButton>
             <IconButton
               icon={Layers}
+              size="sm"
               aria-label="Fondo"
               title="Color o degradado de fondo"
               aria-haspopup="dialog"
@@ -160,7 +164,11 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
           <Menu
             trigger={
               <ToolbarButton>
-                <IconButton icon={EllipsisVertical} aria-label="Más opciones" />
+                <IconButton
+                  icon={EllipsisVertical}
+                  aria-label="Más opciones"
+                  size="sm"
+                />
               </ToolbarButton>
             }
             items={menuItems}
