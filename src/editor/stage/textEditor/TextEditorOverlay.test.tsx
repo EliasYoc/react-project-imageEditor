@@ -7,6 +7,7 @@ import { createInitialState, editorStore } from "../../store/editorStore";
 import { selectElements } from "../../store/selectors";
 import { removeSelectedElement } from "../selectedElementActions";
 import TextEditingControls from "./TextEditingControls";
+import { useTextDraft } from "./textDraftStore";
 import TextEditorOverlay from "./TextEditorOverlay";
 import { viewStore } from "../viewStore";
 
@@ -146,6 +147,35 @@ describe("TextEditorOverlay: los controles del texto", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Fuera" }));
     expect(editorStore.getState().editingTextId).toBeNull();
+    expect(element(id).text).toBe("Hola mundo");
+  });
+});
+
+describe("TextEditorOverlay: lo escrito", () => {
+  /** Muestra lo escrito en el texto `id`, como la vista previa del panel. */
+  const DraftProbe = ({ id }: { id: string }) => (
+    <output aria-label="Borrador">{useTextDraft(id)}</output>
+  );
+
+  it("mientras se escribe, lo escrito se ve fuera del editor; al terminar se quita", async () => {
+    const { addText, editElement, startTextEditing } = editorStore.getState();
+    const id = addText({ x: 0, y: 0 }, 100);
+    editElement(id, { text: "Hola" });
+    startTextEditing(id);
+    render(
+      <>
+        <TextEditorOverlay />
+        <DraftProbe id={id} />
+      </>
+    );
+    const draft = screen.getByRole("status", { name: "Borrador" });
+
+    await userEvent.type(textarea(), " mundo");
+    expect(draft).toHaveTextContent("Hola mundo");
+    expect(element(id).text).toBe("Hola");
+
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    expect(draft).toBeEmptyDOMElement();
     expect(element(id).text).toBe("Hola mundo");
   });
 });

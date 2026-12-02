@@ -24,6 +24,7 @@ import { useViewStore } from "../viewStore";
 import { editingBackdropColor } from "./editingBackdrop";
 import styles from "./TextEditor.module.css";
 import { isTextEditingControlsEvent } from "./textEditingControlsEvents";
+import { clearTextDraft, setTextDraft, useTextDraft } from "./textDraftStore";
 import { useEditingBox } from "./useEditingBox";
 import { useEditorMotion } from "./useEditorMotion";
 import { useFitTextarea } from "./useFitTextarea";
@@ -59,7 +60,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   // texto, pero no su centro (`editTextStyle`): con la esquina y el tamaño de
   // cuando se abrió el editor, el centro es el mismo.
   const [openingCorner] = useState({ x: element.x, y: element.y });
-  const [draft, setDraft] = useState(element.text);
+  // Lo escrito, aún sin guardar (`textDraftStore`): lo muestra también la
+  // vista previa del panel. Mientras no se escribe nada, el texto guardado.
+  const draft = useTextDraft(element.id) ?? element.text;
   const isSelected = useEditorStore(
     (state) => state.selectedElementId === element.id
   );
@@ -105,6 +108,12 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     textarea.setSelectionRange(end, end);
   }, []);
 
+  // Si se cierra sin terminar (p. ej. al deshacer hasta antes de crear el
+  // texto), lo escrito no se queda para la próxima vez.
+  useEffect(function clearDraftOnClose() {
+    return clearTextDraft;
+  }, []);
+
   useLayoutEffect(
     function keepCaretInView() {
       const textarea = textareaRef.current;
@@ -124,6 +133,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     const { editElement, removeElement, discardNewText, stopTextEditing } =
       editorStore.getState();
     const text = save ? draft : element.text;
+    // Desde aquí el editor muestra el texto guardado (o el de antes, si se
+    // cancela), y la vista previa también.
+    clearTextDraft();
     if (!text.trim()) {
       // Vacío: un texto nuevo desaparece; uno que ya existía se elimina
       // (se puede deshacer). Sin transición: no queda nada a lo que volver.
@@ -261,7 +273,7 @@ const TextEditor = ({ element }: { element: TextElement }) => {
           // Se quita el escalado del borde: siempre 1 px en pantalla.
           outlineWidth: `${1 / scale}px`,
         }}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => setTextDraft(element.id, event.target.value)}
         // Sin un elemento que reciba el foco (se toca algo que no lo admite,
         // o se cambia de ventana), termina; si lo hay, decide `onFocusIn`.
         onBlur={(event) => {
