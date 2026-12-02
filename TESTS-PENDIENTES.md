@@ -20,6 +20,18 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** `duplicateSelectedElement` mueve la copia 24 px de pantalla
   según la escala de la vista.
 
+## Voltear un elemento
+
+- **e2e:** un texto volteado se ve en espejo (en pantalla y exportado), y
+  otra vez «Voltear» lo devuelve.
+- **e2e:** un GIF y un sticker volteados se mueven en espejo, también en el
+  video exportado.
+- **e2e:** un elemento volteado se gira, se escala, se pellizca y se arrastra
+  con el imán como uno sin voltear, y sigue volteado.
+- **e2e:** un texto volteado se edita sin espejo y vuelve a salir volteado;
+  la vista previa del panel lo muestra sin voltear.
+- **e2e:** «Duplicar» copia el volteo, y Ctrl+Z lo deshace en un paso.
+
 ## Transición entre el texto del lienzo y el editor
 
 - **e2e:** un texto girado sale girado del lienzo y llega horizontal al

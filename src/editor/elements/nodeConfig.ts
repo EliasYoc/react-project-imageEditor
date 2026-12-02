@@ -1,3 +1,5 @@
+import type { Context } from "konva/lib/Context";
+import type { Shape } from "konva/lib/Shape";
 import { rgbaToCss } from "../model/color";
 import type { TextStyle } from "../model/types";
 import { getFont } from "./fonts";
@@ -16,13 +18,20 @@ export interface ElementTransform {
   scale: number;
 }
 
-export interface TextNodeInput extends ElementTransform, TextStyle {
+/** Cómo se pinta un elemento, además de dónde. */
+interface ElementDrawing {
+  /** Volteado en horizontal (en espejo). */
+  isFlipped: boolean;
+}
+
+export interface TextNodeInput
+  extends ElementTransform, ElementDrawing, TextStyle {
   text: string;
   /** Ancho de ajuste en píxeles del documento; null = ancho automático. */
   width: number | null;
 }
 
-export interface ImageNodeInput extends ElementTransform {
+export interface ImageNodeInput extends ElementTransform, ElementDrawing {
   width: number;
   height: number;
 }
@@ -35,6 +44,30 @@ const transformConfig = ({ id, x, y, rotation, scale }: ElementTransform) => ({
   scaleX: scale,
   scaleY: scale,
 });
+
+/** Una forma de Konva que se pinta con su propio dibujo (el texto, la imagen). */
+interface SelfDrawingShape extends Shape {
+  _sceneFunc(context: Context): void;
+}
+
+/**
+ * Pinta la forma en espejo, de izquierda a derecha, dentro de su misma caja.
+ *
+ * Se voltea lo que se pinta y no el nodo: con una escala negativa, el marco
+ * de selección de Konva convierte el espejo en un giro de 180° al usar las
+ * asas. Así el nodo, su marco, el imán y el pellizco no cambian.
+ */
+const drawMirrored = (context: Context, shape: Shape) => {
+  context.translate(shape.width(), 0);
+  context.scale(-1, 1);
+  // Con `sceneFunc`, Konva no llama al dibujo propio de la forma: se llama
+  // aquí, ya en espejo.
+  (shape as SelfDrawingShape)._sceneFunc(context);
+};
+
+/** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
+const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
+  isFlipped ? drawMirrored : undefined;
 
 /** Margen interior del texto (con caja de fondo, el de la caja). */
 export const textPadding = ({
@@ -86,6 +119,8 @@ export const textNodeConfig = (element: TextNodeInput) => {
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
+      // La caja de fondo es simétrica: basta con voltear las letras.
+      sceneFunc: sceneFuncFor(element),
     },
   };
 };
@@ -94,4 +129,5 @@ export const imageNodeConfig = (element: ImageNodeInput) => ({
   ...transformConfig(element),
   width: element.width,
   height: element.height,
+  sceneFunc: sceneFuncFor(element),
 });

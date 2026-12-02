@@ -56,7 +56,8 @@ export const useTextPreview = (
     if (area.width <= 2 * PREVIEW_PADDING) return;
 
     const { stage, layer } = scene;
-    // Sin posición, giro ni escala propios: solo importa el estilo.
+    // Sin posición, giro, escala ni volteo propios: solo importa el estilo
+    // (y se lee, aunque el texto esté en espejo).
     const { label, text: node } = createTextLabel(
       {
         ...text,
@@ -65,6 +66,7 @@ export const useTextPreview = (
         y: 0,
         rotation: 0,
         scale: 1,
+        isFlipped: false,
       },
       maxWidth
     );

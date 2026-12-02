@@ -137,6 +137,7 @@ export const createTextElement = ({
   y: position.y,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
   fontSize,
   text: "",
   width: null,
@@ -171,4 +172,5 @@ export const createImageElement = ({
   y: center.y - height / 2,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
 });

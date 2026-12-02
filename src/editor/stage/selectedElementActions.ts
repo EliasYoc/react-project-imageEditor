@@ -1,4 +1,5 @@
 import { editorStore } from "../store/editorStore";
+import { selectSelectedElement } from "../store/selectors";
 import { viewStore } from "./viewStore";
 
 /**
@@ -13,6 +14,15 @@ export const duplicateSelectedElement = () => {
   if (!selectedElementId) return;
   const offset = DUPLICATE_OFFSET_PX / viewStore.getState().view.scale;
   duplicateElement(selectedElementId, { x: offset, y: offset });
+};
+
+/** Voltea en horizontal (en espejo) el elemento seleccionado, o lo devuelve. */
+export const flipSelectedElement = () => {
+  const state = editorStore.getState();
+  const selected = selectSelectedElement(state);
+  if (selected) {
+    state.editElement(selected.id, { isFlipped: !selected.isFlipped });
+  }
 };
 
 /** Quita el elemento seleccionado (se puede deshacer). */

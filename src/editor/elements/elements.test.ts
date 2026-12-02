@@ -18,6 +18,7 @@ const text = (extra: Partial<TextNodeInput> = {}): TextNodeInput => ({
   y: 20,
   rotation: 30,
   scale: 2,
+  isFlipped: false,
   text: "Hola",
   fontId: "pacifico",
   fontSize: 100,
@@ -136,10 +137,50 @@ describe("textNodeConfig", () => {
         y: 0,
         rotation: 0,
         scale: 1.5,
+        isFlipped: false,
         width: 300,
         height: 200,
       })
     ).toMatchObject({ width: 300, height: 200, scaleX: 1.5, scaleY: 1.5 });
+  });
+
+  it("un elemento volteado se pinta en espejo dentro de su caja, sin cambiar el nodo", () => {
+    const image = {
+      id: "i1",
+      x: 0,
+      y: 0,
+      rotation: 0,
+      scale: 1.5,
+      width: 300,
+      height: 200,
+    };
+    const flipped = imageNodeConfig({ ...image, isFlipped: true });
+    expect(imageNodeConfig({ ...image, isFlipped: false }).sceneFunc).toBe(
+      undefined
+    );
+    expect(textNodeConfig(text()).text.sceneFunc).toBe(undefined);
+    expect(flipped).toMatchObject({ x: 0, scaleX: 1.5, scaleY: 1.5 });
+    expect(textNodeConfig(text({ isFlipped: true })).text.sceneFunc).toBe(
+      flipped.sceneFunc
+    );
+
+    // Voltea alrededor del centro de la caja y luego pinta como siempre.
+    const calls: string[] = [];
+    const context = {
+      translate: (x: number, y: number) => calls.push(`translate ${x} ${y}`),
+      scale: (x: number, y: number) => calls.push(`scale ${x} ${y}`),
+    };
+    const shape = {
+      width: () => 300,
+      _sceneFunc: () => calls.push("dibujo propio"),
+    };
+    // Solo lo que usa el dibujo en espejo (no hace falta un canvas).
+    type SceneFunc = NonNullable<typeof flipped.sceneFunc>;
+    flipped.sceneFunc?.(
+      context as unknown as Parameters<SceneFunc>[0],
+      shape as unknown as Parameters<SceneFunc>[1]
+    );
+    expect(calls).toEqual(["translate 300 0", "scale -1 1", "dibujo propio"]);
   });
 });
 

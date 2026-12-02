@@ -127,6 +127,8 @@ interface BaseElement {
   rotation: number;
   /** Escala uniforme. */
   scale: number;
+  /** Volteado en horizontal (en espejo), sin moverse de su sitio. */
+  isFlipped: boolean;
 }
 
 export type TextAlign = "left" | "center" | "right";
