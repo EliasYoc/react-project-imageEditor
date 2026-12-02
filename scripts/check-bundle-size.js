@@ -47,12 +47,17 @@
 //   mide 147,1). Repartir EditorStage en hooks (usePaintRasters,
 //   useBackdropCanvas, useBackgroundBlur) suma 0,2 kB: los nombres de las
 //   opciones y de lo que devuelven no se acortan al minificar.
+// - 120 / 149 / Video 119 / Stickers 59: la barra de Texto y el slider de
+//   tamaño se usan mientras se escribe (el editor mide 148,3). Saber qué
+//   controles no terminan la edición (TextEditingControls) y escuchar el foco
+//   y los toques fuera suman 0,3 kB; que la vista previa muestre lo escrito
+//   (textDraftStore) y que el editor crezca con el tamaño, 0,1 kB.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 120, Editor: 148, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 120, Editor: 149, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
