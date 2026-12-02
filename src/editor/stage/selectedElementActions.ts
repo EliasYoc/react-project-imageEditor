@@ -8,10 +8,15 @@ import { viewStore } from "./viewStore";
  */
 const DUPLICATE_OFFSET_PX = 24;
 
+// Duplicar y eliminar no actúan mientras se escribe un texto: el foco puede
+// estar en un control suyo (el slider de tamaño, la barra), y Supr borraría
+// el texto a medio escribir y Ctrl + D lo copiaría sin lo escrito.
+
 /** Duplica el elemento seleccionado, un poco movido; la copia queda seleccionada. */
 export const duplicateSelectedElement = () => {
-  const { selectedElementId, duplicateElement } = editorStore.getState();
-  if (!selectedElementId) return;
+  const { selectedElementId, editingTextId, duplicateElement } =
+    editorStore.getState();
+  if (!selectedElementId || editingTextId) return;
   const offset = DUPLICATE_OFFSET_PX / viewStore.getState().view.scale;
   duplicateElement(selectedElementId, { x: offset, y: offset });
 };
@@ -27,6 +32,7 @@ export const flipSelectedElement = () => {
 
 /** Quita el elemento seleccionado (se puede deshacer). */
 export const removeSelectedElement = () => {
-  const { selectedElementId, removeElement } = editorStore.getState();
-  if (selectedElementId) removeElement(selectedElementId);
+  const { selectedElementId, editingTextId, removeElement } =
+    editorStore.getState();
+  if (selectedElementId && !editingTextId) removeElement(selectedElementId);
 };

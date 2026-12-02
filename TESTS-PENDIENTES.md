@@ -337,3 +337,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   crece hacia arriba y hacia abajo por igual.
 - **e2e:** deshacer después de editar devuelve el texto anterior a su sitio
   en un solo paso.
+
+## La barra y el slider mientras se escribe (`TextEditingControls`)
+
+- **e2e:** cambiar el tamaño o la fuente mientras se escribe un texto que ya
+  existía no mueve su centro al terminar.
+- **e2e:** el color (globo en escritorio, hoja en el móvil) y el panel
+  «Fuente y estilo» se usan mientras se escribe; al cerrar el panel, el foco
+  vuelve al editor y se sigue escribiendo.
+- **e2e:** con el foco en el slider, tocar fuera o Escape termina y guarda el
+  texto; Ctrl/⌘ + D no lo duplica.
+- **e2e:** Agregar texto y «Más opciones» mientras se escribe guardan el texto
+  y terminan la edición.
+- **e2e:** Tab desde el editor llega al slider sin terminar la edición.
+- **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.

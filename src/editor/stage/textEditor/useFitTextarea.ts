@@ -7,6 +7,11 @@ interface FitOptions {
   /** Ancho fijado con las asas laterales (null = ancho automático). */
   fixedWidth: number | null;
   fontSize: number;
+  /**
+   * La fuente del textarea (`font` de CSS, con el interlineado): se puede
+   * cambiar mientras se escribe, y con ella se vuelve a medir.
+   */
+  font: string;
   padding: number;
   /** Ancho máximo de un texto de ancho automático (`maxTextWidth`). */
   maxWidth: number;
@@ -23,7 +28,7 @@ interface FitOptions {
  */
 export const useFitTextarea = (
   textareaRef: RefObject<HTMLTextAreaElement | null>,
-  { draft, fixedWidth, fontSize, padding, maxWidth }: FitOptions
+  { draft, fixedWidth, fontSize, font, padding, maxWidth }: FitOptions
 ) => {
   const [contentSize, setContentSize] = useState<Size>({ width: 0, height: 0 });
   const [initialSize, setInitialSize] = useState<Size | null>(null);
@@ -65,7 +70,7 @@ export const useFitTextarea = (
       setContentSize(size);
       setInitialSize((initial) => initial ?? size);
     },
-    [textareaRef, draft, fixedWidth, fontSize, padding, maxWidth]
+    [textareaRef, draft, fixedWidth, fontSize, font, padding, maxWidth]
   );
 
   return { contentSize, initialSize };

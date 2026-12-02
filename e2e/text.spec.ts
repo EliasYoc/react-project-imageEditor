@@ -219,6 +219,42 @@ test.describe("Texto", () => {
     }
   });
 
+  test("mientras se escribe, la barra y el slider de tamaño cambian el estilo sin terminar la edición", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+
+    // Un botón de la barra cambia el estilo y el foco sigue en el editor.
+    const weight = page.getByRole("button", { name: /^Grosor:/ });
+    await weight.click();
+    await expect(weight).toHaveAccessibleName("Grosor: Negrita");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type(" mundo");
+
+    // El slider se lleva el foco, pero la edición sigue; y ahí Retroceso no
+    // borra el texto que se está escribiendo.
+    const slider = page.getByRole("slider", { name: "Tamaño del texto" });
+    const size = (await slider.getAttribute("aria-valuetext")) as string;
+    await slider.press("PageUp");
+    await expect(slider).not.toHaveAttribute("aria-valuetext", size);
+    await slider.press("Backspace");
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue("Hola mundo");
+
+    // Se vuelve al editor para seguir escribiendo; tocar fuera termina.
+    await editor.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("!");
+    await expect(editor).toHaveValue("Hola mundo!");
+    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await expect(editor).toBeHidden();
+  });
+
   test("un texto de varias líneas sale centrado; el botón de alineación lo pasa a la izquierda y a la derecha", async ({
     page,
     isMobile,

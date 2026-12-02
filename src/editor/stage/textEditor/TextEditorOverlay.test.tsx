@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_INSETS } from "../../engine/viewport";
 import type { TextElement } from "../../model/types";
 import { createInitialState, editorStore } from "../../store/editorStore";
 import { selectElements } from "../../store/selectors";
+import { removeSelectedElement } from "../selectedElementActions";
+import TextEditingControls from "./TextEditingControls";
 import TextEditorOverlay from "./TextEditorOverlay";
 import { viewStore } from "../viewStore";
 
@@ -111,5 +113,39 @@ describe("TextEditorOverlay", () => {
       y: 500,
       rotation: 30,
     });
+  });
+});
+
+describe("TextEditorOverlay: los controles del texto", () => {
+  it("usarlos no termina la edición (ni Supr borra el texto); tocar fuera, sí", async () => {
+    const { addText, editElement, startTextEditing } = editorStore.getState();
+    const id = addText({ x: 0, y: 0 }, 100);
+    editElement(id, { text: "Hola" });
+    startTextEditing(id);
+    render(
+      <>
+        <TextEditorOverlay />
+        <TextEditingControls>
+          <button type="button">Grosor</button>
+          <input aria-label="Tamaño" />
+        </TextEditingControls>
+        <button type="button">Fuera</button>
+      </>
+    );
+
+    // Pulsar un botón de los controles no le quita el foco al editor.
+    await userEvent.click(screen.getByRole("button", { name: "Grosor" }));
+    expect(textarea()).toHaveFocus();
+    await userEvent.type(textarea(), " mundo");
+
+    // Un control que se lleva el foco (como el slider) tampoco la termina, y
+    // ahí Supr no borra el texto que se escribe.
+    act(() => screen.getByRole("textbox", { name: "Tamaño" }).focus());
+    removeSelectedElement();
+    expect(editorStore.getState().editingTextId).toBe(id);
+
+    await userEvent.click(screen.getByRole("button", { name: "Fuera" }));
+    expect(editorStore.getState().editingTextId).toBeNull();
+    expect(element(id).text).toBe("Hola mundo");
   });
 });

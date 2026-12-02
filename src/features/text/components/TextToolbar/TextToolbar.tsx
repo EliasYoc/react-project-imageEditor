@@ -20,6 +20,7 @@ import {
 import type { Rgba } from "../../../../editor/model/types";
 import { useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
+import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
 import { documentPointAtViewCenter } from "../../../../editor/stage/viewStore";
 import {
   editorStore,
@@ -61,6 +62,11 @@ const addTextAtViewCenter = () => {
  * la barra de debajo del elemento (`ElementActions`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
  * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
+ *
+ * El estilo (fuente, grosor, alineación, color y su panel) se puede cambiar
+ * mientras se escribe el texto sin terminar de editarlo
+ * (`TextEditingControls`). Agregar texto y "Más opciones" sí lo terminan:
+ * crean otra cosa.
  */
 const TextToolbar = () => {
   const selectedText = useEditorStore(selectSelectedText);
@@ -100,64 +106,73 @@ const TextToolbar = () => {
           onClick={addTextAtViewCenter}
         />
       </ToolbarButton>
-      <Tooltip label="Fuente y estilo">
+      <TextEditingControls>
+        <Tooltip label="Fuente y estilo">
+          <ToolbarButton>
+            <Button
+              size="sm"
+              className={isNarrow ? styles.fontButtonShort : styles.fontButton}
+              style={{ fontFamily: font.family }}
+              disabled={!selectedText}
+              aria-haspopup="dialog"
+              aria-label={`Fuente: ${font.label}`}
+              onClick={() => setIsTextPanelOpen(true)}
+            >
+              {isNarrow ? "Aa" : font.label}
+            </Button>
+          </ToolbarButton>
+        </Tooltip>
         <ToolbarButton>
-          <Button
-            size="sm"
-            className={isNarrow ? styles.fontButtonShort : styles.fontButton}
-            style={{ fontFamily: font.family }}
+          <IconButton
+            icon={Bold}
+            title="Grosor"
+            shortcut={SHORTCUT_LABELS.bold}
+            aria-label={`Grosor: ${weightLabel}`}
+            // El trazo de la «B» dice el grosor actual (ver el CSS).
+            data-weight={isBold({ fontWeight }) ? "bold" : "normal"}
+            className={styles.weightButton}
             disabled={!selectedText}
-            aria-haspopup="dialog"
-            aria-label={`Fuente: ${font.label}`}
-            onClick={() => setIsTextPanelOpen(true)}
-          >
-            {isNarrow ? "Aa" : font.label}
-          </Button>
+            onClick={() =>
+              selectedText &&
+              editTextStyle(selectedText.id, {
+                fontWeight: toggledFontWeight(selectedText),
+              })
+            }
+          />
         </ToolbarButton>
-      </Tooltip>
-      <ToolbarButton>
-        <IconButton
-          icon={Bold}
-          title="Grosor"
-          shortcut={SHORTCUT_LABELS.bold}
-          aria-label={`Grosor: ${weightLabel}`}
-          // El trazo de la «B» dice el grosor actual (ver el CSS).
-          data-weight={isBold({ fontWeight }) ? "bold" : "normal"}
-          className={styles.weightButton}
+        <ToolbarButton>
+          <IconButton
+            icon={alignment.icon}
+            title="Alineación"
+            aria-label={`Alineación: ${alignment.label}`}
+            disabled={!selectedText}
+            onClick={() =>
+              selectedText &&
+              editElement(selectedText.id, { align: nextTextAlign(align) })
+            }
+          />
+        </ToolbarButton>
+        <ColorControl
+          label="Color del texto"
+          isToolbarItem
+          color={selectedText?.color ?? NO_COLOR}
           disabled={!selectedText}
-          onClick={() =>
+          hasAlpha
+          swatches={COLOR_PRESETS}
+          // Arrastrar en el selector crea un solo paso del historial.
+          onChange={(color) =>
             selectedText &&
-            editTextStyle(selectedText.id, {
-              fontWeight: toggledFontWeight(selectedText),
-            })
+            editElement(selectedText.id, { color }, `color:${selectedText.id}`)
           }
         />
-      </ToolbarButton>
-      <ToolbarButton>
-        <IconButton
-          icon={alignment.icon}
-          title="Alineación"
-          aria-label={`Alineación: ${alignment.label}`}
-          disabled={!selectedText}
-          onClick={() =>
-            selectedText &&
-            editElement(selectedText.id, { align: nextTextAlign(align) })
-          }
-        />
-      </ToolbarButton>
-      <ColorControl
-        label="Color del texto"
-        isToolbarItem
-        color={selectedText?.color ?? NO_COLOR}
-        disabled={!selectedText}
-        hasAlpha
-        swatches={COLOR_PRESETS}
-        // Arrastrar en el selector crea un solo paso del historial.
-        onChange={(color) =>
-          selectedText &&
-          editElement(selectedText.id, { color }, `color:${selectedText.id}`)
-        }
-      />
+        <Panel
+          open={isTextPanelOpen && selectedText !== null}
+          onOpenChange={setIsTextPanelOpen}
+          title="Fuente y estilo"
+        >
+          {selectedText && <TextPanel text={selectedText} />}
+        </Panel>
+      </TextEditingControls>
       <Menu
         side="top"
         trigger={
@@ -172,13 +187,6 @@ const TextToolbar = () => {
         open={isInsertHelpOpen}
         onOpenChange={setIsInsertHelpOpen}
       />
-      <Panel
-        open={isTextPanelOpen && selectedText !== null}
-        onOpenChange={setIsTextPanelOpen}
-        title="Fuente y estilo"
-      >
-        {selectedText && <TextPanel text={selectedText} />}
-      </Panel>
     </>
   );
 };
