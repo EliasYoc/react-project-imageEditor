@@ -2,7 +2,8 @@ import { CircleQuestionMark, EllipsisVertical, ImagePlus } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import { Menu, type MenuItem } from "../../../../components/ui/Menu";
-import { InsertHelpDialog, useInsertImage } from "../../../images";
+import { useInsertImage } from "../../hooks/useInsertImage";
+import InsertHelpDialog from "../InsertHelpDialog/InsertHelpDialog";
 
 /**
  * El menú "Más opciones" para insertar: qué se puede insertar e insertar un
@@ -11,7 +12,7 @@ import { InsertHelpDialog, useInsertImage } from "../../../images";
  * pasa a él (`useInsertImage`). Usarlo mientras se escribe termina la
  * edición: crea otra cosa.
  */
-const TextMoreOptions = () => {
+const InsertMenu = () => {
   const [isInsertHelpOpen, setIsInsertHelpOpen] = useState(false);
   const { pickImage, fileInput } = useInsertImage();
 
@@ -50,4 +51,4 @@ const TextMoreOptions = () => {
   );
 };
 
-export default TextMoreOptions;
+export default InsertMenu;

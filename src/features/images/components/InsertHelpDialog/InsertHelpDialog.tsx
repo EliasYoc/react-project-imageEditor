@@ -1,7 +1,7 @@
 import { CircleQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
-import { Dialog } from "../../../components/ui/Dialog";
-import { Section } from "../../../components/ui/Section";
+import { Dialog } from "../../../../components/ui/Dialog";
+import { Section } from "../../../../components/ui/Section";
 import styles from "./InsertHelpDialog.module.css";
 
 export interface InsertHelpDialogProps {

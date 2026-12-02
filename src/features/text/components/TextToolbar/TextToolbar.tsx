@@ -51,7 +51,7 @@ const addTextAtViewCenter = () => {
  * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación y
  * color. Todo se aplica al texto seleccionado; duplicar y eliminar van en la
  * barra de debajo del elemento (`ElementActions`), y el menú "Más opciones",
- * en la cabecera (`TextMoreOptions`). Grosor y alineación son botones de
+ * en la cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son botones de
  * icono que no abren nada: cada clic cambia el estilo (normal ↔ negrita;
  * centrado → izquierda → derecha) y el icono muestra el actual.
  *

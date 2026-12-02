@@ -10,7 +10,8 @@ import { selectVideo } from "../editor/store/selectors";
 import { DrawingTools, ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
-import { ElementActions, TextMoreOptions, TextToolbar } from "../features/text";
+import { InsertMenu } from "../features/images";
+import { ElementActions, TextToolbar } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
@@ -100,7 +101,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           center={
             <div className={styles.headerCenter}>
               <ModeSwitcher isIconOnly={!isDesktop} />
-              <TextMoreOptions />
+              <InsertMenu />
             </div>
           }
         />

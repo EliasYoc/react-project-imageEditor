@@ -357,7 +357,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** cuando un componente lo use, el botón mide 32 × 32 px con el icono
   de 18 px centrado, y el foco con teclado se ve completo.
 
-## «Más opciones» del texto en la cabecera (`TextMoreOptions`)
+## «Más opciones» de insertar, en la cabecera (`InsertMenu`)
 
 - **e2e:** está en la cabecera, a la derecha del selector de modo, en los
   dos modos, y la barra inferior ya no lo tiene.
