@@ -1,0 +1,4 @@
+/* Solo escucha cuándo se aprieta (ver ModeSwitcher): no ocupa sitio. */
+.switcher {
+  display: contents;
+}

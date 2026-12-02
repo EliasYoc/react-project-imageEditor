@@ -1,4 +1,4 @@
-import { Bold, Type } from "lucide-react";
+import { Bold } from "lucide-react";
 import { useState } from "react";
 import { Button, IconButton } from "../../../../components/ui/Button";
 import { ColorControl } from "../../../../components/ui/ColorControl";
@@ -6,19 +6,12 @@ import { Panel } from "../../../../components/ui/Panel";
 import { Tooltip } from "../../../../components/ui/Tooltip";
 import { getFont } from "../../../../editor/elements/fonts";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
-import {
-  DEFAULT_TEXT_STYLE,
-  defaultFontSize,
-} from "../../../../editor/model/factories";
+import { DEFAULT_TEXT_STYLE } from "../../../../editor/model/factories";
 import type { Rgba } from "../../../../editor/model/types";
 import { useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
-import { documentPointAtViewCenter } from "../../../../editor/stage/viewStore";
-import {
-  editorStore,
-  useEditorStore,
-} from "../../../../editor/store/editorStore";
+import { useEditorStore } from "../../../../editor/store/editorStore";
 import { selectSelectedText } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
@@ -37,27 +30,16 @@ import styles from "./TextToolbar.module.css";
 const NO_COLOR: Rgba = { r: 0, g: 0, b: 0, a: 0 };
 
 /**
- * Crea un texto y abre el editor para escribirlo. La posición de partida es
- * el centro de lo que se ve, pero no cuenta: al terminar de escribir, el texto
- * se queda donde estaba el editor (ver `newTextPosition`).
- */
-const addTextAtViewCenter = () => {
-  const { addText, startTextEditing, canvasSize } = editorStore.getState();
-  const id = addText(documentPointAtViewCenter(), defaultFontSize(canvasSize));
-  startTextEditing(id);
-};
-
-/**
- * Barra del modo Texto: añadir texto, fuente y estilo, grosor, alineación y
- * color. Todo se aplica al texto seleccionado; duplicar y eliminar van en la
- * barra de debajo del elemento (`ElementActions`), y el menú "Más opciones",
- * en la cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son botones de
+ * Barra del modo Texto: fuente y estilo, grosor, alineación y color del texto
+ * seleccionado. Un texto nuevo se agrega con «Texto» del selector de modo
+ * (`ModeSwitcher`); duplicar y eliminar van en la barra de debajo del
+ * elemento (`ElementActions`), y el menú "Más opciones", en la cabecera
+ * (`InsertMenu`, de `features/images`). Grosor y alineación son botones de
  * icono que no abren nada: cada clic cambia el estilo (normal ↔ negrita;
  * centrado → izquierda → derecha) y el icono muestra el actual.
  *
- * El estilo (fuente, grosor, alineación, color y su panel) se puede cambiar
- * mientras se escribe el texto sin terminar de editarlo
- * (`TextEditingControls`). Agregar texto sí lo termina: crea otro texto.
+ * Todo se puede cambiar mientras se escribe el texto sin terminar de editarlo
+ * (`TextEditingControls`).
  */
 const TextToolbar = () => {
   const selectedText = useEditorStore(selectSelectedText);
@@ -73,13 +55,6 @@ const TextToolbar = () => {
 
   return (
     <>
-      <ToolbarButton>
-        <IconButton
-          icon={Type}
-          aria-label="Agregar texto"
-          onClick={addTextAtViewCenter}
-        />
-      </ToolbarButton>
       <TextEditingControls>
         <Tooltip label="Fuente y estilo">
           <ToolbarButton>

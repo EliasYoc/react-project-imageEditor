@@ -347,8 +347,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   vuelve al editor y se sigue escribiendo.
 - **e2e:** con el foco en el slider, tocar fuera o Escape termina y guarda el
   texto; Ctrl/⌘ + D no lo duplica.
-- **e2e:** Agregar texto y «Más opciones» mientras se escribe guardan el texto
-  y terminan la edición.
+- **e2e:** «Más opciones» mientras se escribe guarda el texto y termina la
+  edición.
 - **e2e:** Tab desde el editor llega al slider sin terminar la edición.
 - **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.
 
@@ -366,3 +366,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** tocarlo mientras se escribe guarda el texto, termina la edición y
   abre el menú.
 - **e2e (móvil, 360 px):** la cabecera cabe en una fila en modo Texto.
+
+## «Texto» del selector de modo agrega un texto (`ModeSwitcher`)
+
+- **e2e:** con el teclado, Tab hasta «Texto» y Enter o Espacio agregan un
+  texto; las flechas solo mueven el foco.
+- **e2e:** pulsar «Texto» con el foco en el slider mientras se escribe guarda
+  el texto y no agrega otro.
+- **e2e:** pulsar «Texto» mientras otro texto vuelve al lienzo (la
+  transición al terminar) no agrega uno nuevo.

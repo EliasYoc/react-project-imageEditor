@@ -65,13 +65,28 @@ const darkBounds = async (page: Page, area: Rect) => {
   };
 };
 
+/** «Texto» del selector de modo: pulsarlo agrega un texto y abre su editor. */
+const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
+
+/**
+ * Pasa a modo Texto sin dejar ningún texto: «Texto» abre uno nuevo, que se
+ * cancela con Escape (vacío, desaparece sin rastro).
+ */
+const enterTextMode = async (page: Page) => {
+  await textButton(page).click();
+  const editor = page.getByRole("textbox", { name: "Texto" });
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
+};
+
 /**
  * Añade un texto con lo escrito y toca fuera para terminar. Devuelve dónde
  * quedó: el sitio donde estaba el editor mientras se escribía (un texto nuevo
  * se queda donde se escribe, no donde se crea).
  */
 const addText = async (page: Page, doc: Rect, touch: boolean) => {
-  await page.getByRole("button", { name: "Agregar texto" }).click();
+  await textButton(page).click();
   const editor = page.getByRole("textbox", { name: "Texto" });
   await expect(editor).toBeFocused();
   await page.keyboard.type("Hola");
@@ -105,7 +120,7 @@ const expectNoZoom = async (page: Page, doc: Rect) => {
 test.describe("Texto", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page);
-    await page.getByRole("radio", { name: "Texto" }).click();
+    await enterTextMode(page);
   });
 
   test("añade un texto y lo vuelve a editar", async ({ page, isMobile }) => {
@@ -224,7 +239,7 @@ test.describe("Texto", () => {
     isMobile,
   }) => {
     const doc = await documentRect(page);
-    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await textButton(page).click();
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     await page.keyboard.type("Hola");
@@ -276,7 +291,7 @@ test.describe("Texto", () => {
     isMobile,
   }) => {
     const doc = await documentRect(page);
-    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await textButton(page).click();
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     await page.keyboard.type("Hola mundo");
@@ -342,7 +357,7 @@ test.describe("Texto", () => {
     // escritorio no le bastan 30 s.
     test.slow();
     const doc = await documentRect(page);
-    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await textButton(page).click();
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     // Un texto algo largo: los cambios de ancho se notan más.
@@ -450,7 +465,7 @@ test.describe("Texto", () => {
 
   test("un texto nuevo queda donde se escribió", async ({ page, isMobile }) => {
     const doc = await documentRect(page);
-    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await textButton(page).click();
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     await page.keyboard.type("Hola");
@@ -495,7 +510,7 @@ test.describe("Texto", () => {
     }) => {
       const doc = await documentRect(page);
       const maxWidth = doc.width * 0.9;
-      await page.getByRole("button", { name: "Agregar texto" }).click();
+      await textButton(page).click();
       const editor = page.getByRole("textbox", { name: "Texto" });
       await expect(editor).toBeFocused();
       await page.keyboard.type(text);
@@ -796,7 +811,7 @@ test.describe("Texto con dos dedos", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(!isMobile, "El pellizco con dos dedos es del móvil");
     await openBlankCanvas(page);
-    await page.getByRole("radio", { name: "Texto" }).click();
+    await enterTextMode(page);
   });
 
   test("pellizcar el texto seleccionado lo agranda, sin zoom ni abrir su editor", async ({
@@ -867,13 +882,13 @@ test("mientras se escribe, una capa tapa el lienzo, y al terminar se quita", asy
   // Con la caja de fondo por defecto, la capa es oscura: el lienzo en blanco
   // se oscurece.
   await openBlankCanvas(page);
-  await page.getByRole("radio", { name: "Texto" }).click();
+  await enterTextMode(page);
   const doc = await documentRect(page);
   // Por debajo del editor y por encima de la barra de abajo.
   const probe = pointIn(doc, 0.3, 0.7);
   const before = await screenColor(page, probe);
 
-  await page.getByRole("button", { name: "Agregar texto" }).click();
+  await textButton(page).click();
   const editor = page.getByRole("textbox", { name: "Texto" });
   await expect(editor).toBeFocused();
   await expect
@@ -887,6 +902,29 @@ test("mientras se escribe, una capa tapa el lienzo, y al terminar se quita", asy
   await expect
     .poll(async () => colorChange(await screenColor(page, probe), before))
     .toBeLessThan(5);
+});
+
+test("«Texto» del selector de modo agrega un texto; mientras se escribe, solo termina la edición", async ({
+  page,
+}) => {
+  await openBlankCanvas(page);
+  const editor = page.getByRole("textbox", { name: "Texto" });
+
+  // Desde Dibujar: pasa a modo Texto y abre el editor de un texto nuevo.
+  await textButton(page).click();
+  await expect(textButton(page)).toBeChecked();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue("");
+  await page.keyboard.type("Hola");
+
+  // Mientras se escribe, no abre otro: guarda «Hola» y termina.
+  await textButton(page).click();
+  await expect(editor).toBeHidden();
+
+  // Ya en modo Texto, vuelve a agregar uno.
+  await textButton(page).click();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue("");
 });
 
 test.describe("Texto con el teclado del móvil", () => {
@@ -916,13 +954,13 @@ test.describe("Texto con el teclado del móvil", () => {
       });
     });
     await openBlankCanvas(page);
-    await page.getByRole("radio", { name: "Texto" }).click();
+    await enterTextMode(page);
   });
 
   test("un texto largo no queda debajo del teclado: el editor sube y, si no cabe, se desplaza por dentro", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await textButton(page).click();
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     await page.evaluate((height) => {
@@ -958,7 +996,7 @@ test.describe("Texto con el teclado del móvil", () => {
 test.describe("Transición del editor de texto", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page);
-    await page.getByRole("radio", { name: "Texto" }).click();
+    await enterTextMode(page);
   });
 
   test("un texto nuevo se abre sin transición; al volver a editarlo, el editor sale del texto y, al terminar, vuelve a él", async ({
@@ -977,7 +1015,7 @@ test.describe("Transición del editor de texto", () => {
     const doc = await documentRect(page);
 
     // Un texto nuevo aparece directamente en el editor.
-    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await textButton(page).click();
     await expect(editor).toBeFocused();
     expect(await animations()).toBe(0);
     await page.keyboard.type("Hola");

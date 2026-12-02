@@ -17,6 +17,11 @@ export interface SegmentedProps<T extends string> {
   /** La opción elegida (null = ninguna). */
   value: T | null;
   onChange: (value: T) => void;
+  /**
+   * Al pulsar una opción (con el puntero, Enter o Espacio), también la que ya
+   * está elegida: ahí `onChange` no se llama, porque no cambia nada.
+   */
+  onItemPress?: (value: T) => void;
   items: readonly SegmentedItem<T>[];
   /** Solo iconos: el texto queda como nombre accesible y tooltip. */
   isIconOnly?: boolean;
@@ -34,6 +39,7 @@ export function Segmented<T extends string>({
   label,
   value,
   onChange,
+  onItemPress,
   items,
   isIconOnly = false,
   size = "md",
@@ -57,6 +63,7 @@ export function Segmented<T extends string>({
               disabled={disabled}
               aria-label={isIconOnly ? itemLabel : undefined}
               className={styles.item}
+              onClick={onItemPress && (() => onItemPress(itemValue))}
             >
               {Icon && <Icon aria-hidden="true" />}
               {!isIconOnly && <span>{itemLabel}</span>}
