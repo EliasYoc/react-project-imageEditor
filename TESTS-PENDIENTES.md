@@ -367,10 +367,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   abre el menú.
 - **e2e (móvil, 360 px):** la cabecera cabe en una fila en modo Texto.
 
-## «Texto» del selector de modo agrega un texto (`ModeSwitcher`)
+## «Texto» del selector de modo, ya en modo Texto, agrega un texto (`ModeSwitcher`)
 
-- **e2e:** con el teclado, Tab hasta «Texto» y Enter o Espacio agregan un
-  texto; las flechas solo mueven el foco.
+- **e2e:** con el teclado, Enter o Espacio sobre «Texto» pasan a modo Texto
+  y, ya en él, agregan un texto; las flechas solo mueven el foco.
 - **e2e:** pulsar «Texto» con el foco en el slider mientras se escribe guarda
   el texto y no agrega otro.
 - **e2e:** pulsar «Texto» mientras otro texto vuelve al lienzo (la

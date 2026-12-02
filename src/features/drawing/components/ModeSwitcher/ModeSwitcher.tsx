@@ -24,9 +24,9 @@ const MODES: readonly SegmentedItem<EditorMode>[] = [
  * Con `isIconOnly` (el móvil) solo muestra los iconos: el nombre queda para el
  * lector de pantalla.
  *
- * Pulsar "Texto" agrega un texto y abre su editor, también si ya se está en
- * modo Texto. Mientras se escribe otro, no: pulsarlo solo termina esa edición,
- * como tocar fuera.
+ * Desde Dibujar, "Texto" solo cambia de modo (así se puede mover un texto que
+ * ya existe). Ya en modo Texto, pulsarlo agrega un texto y abre su editor;
+ * mientras se escribe otro, no: solo termina esa edición, como tocar fuera.
  */
 const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
   const mode = useEditorStore((state) => state.mode);
@@ -43,9 +43,10 @@ const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
   const addTextOnTextPress = (pressed: EditorMode) => {
     const wasEditing = wasEditingOnPressRef.current;
     wasEditingOnPressRef.current = false;
-    if (pressed !== "text" || wasEditing) return;
-    setMode("text");
-    addTextAtViewCenter();
+    // `mode` es el de este render: el de antes de pulsar, aunque `onChange`
+    // ya haya cambiado el modo en el store.
+    const wasTextMode = mode === "text";
+    if (pressed === "text" && wasTextMode && !wasEditing) addTextAtViewCenter();
   };
 
   return (

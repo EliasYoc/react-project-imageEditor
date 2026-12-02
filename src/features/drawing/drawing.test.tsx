@@ -250,7 +250,7 @@ describe("selector de modo", () => {
     expect(screen.getByText("Texto")).toBeInTheDocument();
   });
 
-  describe("«Texto» agrega un texto", () => {
+  describe("«Texto», ya en modo Texto, agrega un texto", () => {
     beforeEach(() => {
       editorStore.setState({ ...createInitialState(), mode: "draw" });
       viewStore.setState({
@@ -260,7 +260,7 @@ describe("selector de modo", () => {
       });
     });
 
-    it("desde Dibujar pasa a Texto y abre el editor de un texto nuevo; ya en Texto, agrega otro", async () => {
+    it("desde Dibujar solo pasa a Texto; ya en Texto, abre el editor de un texto nuevo", async () => {
       const user = userEvent.setup();
       render(<ModeSwitcher />);
       const text = screen.getByRole("radio", { name: "Texto" });
@@ -268,17 +268,17 @@ describe("selector de modo", () => {
       await user.click(text);
       const first = editorStore.getState();
       expect(first.mode).toBe("text");
-      expect(first.log).toHaveLength(1);
-      expect(first.editingTextId).toBe(selectElements(first)[0].id);
+      expect(first.log).toHaveLength(0);
+      expect(first.editingTextId).toBeNull();
 
-      first.stopTextEditing();
       await user.click(text);
       const second = editorStore.getState();
-      expect(second.log).toHaveLength(2);
-      expect(second.editingTextId).toBe(selectElements(second)[1].id);
+      expect(second.log).toHaveLength(1);
+      expect(second.editingTextId).toBe(selectElements(second)[0].id);
     });
 
     const renderWithEditor = () => {
+      editorStore.setState({ mode: "text" });
       render(
         <>
           <TextEditorOverlay />
