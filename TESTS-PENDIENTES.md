@@ -351,3 +351,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y terminan la edición.
 - **e2e:** Tab desde el editor llega al slider sin terminar la edición.
 - **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.
+
+## Tamaño «sm» de `IconButton`
+
+- **e2e:** cuando un componente lo use, el botón mide 32 × 32 px con el icono
+  de 18 px centrado, y el foco con teclado se ve completo.

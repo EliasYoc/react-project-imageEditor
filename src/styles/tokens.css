@@ -35,9 +35,11 @@
 
   /* Tamaños */
   --size-touch: 45px; /* área mínima cómoda para tocar con el dedo */
+  --size-icon-button-sm: 32px; /* IconButton size="sm", para barras compactas */
   --font-size-sm: 14px;
   --font-size-md: 1rem;
   --font-size-icon: 1.5rem;
+  --font-size-icon-sm: 1.125rem; /* 18px: casi la proporción de 24 en 45 */
 
   /* Paneles (hoja inferior en el móvil, lateral en escritorio). */
   /*
