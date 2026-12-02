@@ -385,3 +385,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con el lápiz, y un clic largo (más de 300 ms) sobre un elemento
   pinta un punto en vez de seleccionarlo.
 - **e2e:** con dos elementos que se tapan, se selecciona el de arriba.
+
+## La barra del modo Texto solo sale con un texto seleccionado (`EditorShell`, `TextToolbar`)
+
+- **e2e:** con una imagen, un GIF o un sticker seleccionado en modo Texto, la
+  barra no sale.
+- **e2e:** el menú de la vista baja al quitar la selección y sube al
+  seleccionar un texto, sin quedar debajo de la barra.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TEXT_STYLE } from "../../../editor/model/factories";
+import { createDefaultTextStyle } from "../../../editor/model/factories";
 import { NORMAL_WEIGHT, BOLD_WEIGHT, toggledFontWeight } from "./fontWeight";
 import { nextTextAlign } from "./textAlign";
 
@@ -11,7 +11,7 @@ describe("nextTextAlign", () => {
   });
 
   it("un texto nuevo empieza centrado", () => {
-    expect(DEFAULT_TEXT_STYLE.align).toBe("center");
+    expect(createDefaultTextStyle().align).toBe("center");
   });
 });
 

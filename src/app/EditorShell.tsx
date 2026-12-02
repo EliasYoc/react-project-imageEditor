@@ -6,7 +6,7 @@ import EditorStage from "../editor/stage/EditorStage";
 import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
 import { useEditorStore } from "../editor/store/editorStore";
-import { selectVideo } from "../editor/store/selectors";
+import { selectSelectedText, selectVideo } from "../editor/store/selectors";
 import { DrawingTools, ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
@@ -43,7 +43,8 @@ setTextBoxMeasurer(measureTextBox);
  * cabecera: con texto en escritorio y solo con iconos en el móvil. A su
  * derecha, en los dos modos, el menú "Más opciones" para insertar archivos.
  * Con un video abierto, la barra de reproducción va encima de las
- * herramientas.
+ * herramientas. En modo Texto, las herramientas solo salen con un texto
+ * seleccionado, como el slider de tamaño.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
  * montado: el documento y sus rasters no se pierden.
@@ -51,6 +52,9 @@ setTextBoxMeasurer(measureTextBox);
 const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const mode = useEditorStore((state) => state.mode);
   const video = useEditorStore(selectVideo);
+  const isTextSelected = useEditorStore(
+    (state) => selectSelectedText(state) !== null
+  );
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
@@ -131,17 +135,16 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           inert={areBarsHidden}
         >
           {video && <PlaybackBar video={video} />}
-          <Toolbar
-            className={styles.toolbar}
-            label={
-              mode === "draw"
-                ? "Herramientas de dibujo"
-                : "Herramientas de texto"
-            }
-          >
-            {mode === "draw" && <DrawingTools />}
-            {mode === "text" && <TextToolbar />}
-          </Toolbar>
+          {mode === "draw" && (
+            <Toolbar className={styles.toolbar} label="Herramientas de dibujo">
+              <DrawingTools />
+            </Toolbar>
+          )}
+          {mode === "text" && isTextSelected && (
+            <Toolbar className={styles.toolbar} label="Herramientas de texto">
+              <TextToolbar />
+            </Toolbar>
+          )}
         </footer>
       )}
 

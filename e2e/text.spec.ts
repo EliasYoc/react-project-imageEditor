@@ -735,6 +735,23 @@ test.describe("Texto", () => {
     expect(await countPixels(page, where, isDark)).toBe(0);
   });
 
+  test("la barra de Texto solo sale con un texto seleccionado", async ({
+    page,
+    isMobile,
+  }) => {
+    const toolbar = page.getByRole("toolbar", {
+      name: "Herramientas de texto",
+    });
+    await expect(toolbar).toBeHidden();
+
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await expect(toolbar).toBeHidden();
+
+    await tapAt(page, centerOf(where), isMobile);
+    await expect(toolbar).toBeVisible();
+  });
+
   test("debajo del texto seleccionado, «Duplicar» hace una copia y «Eliminar» la quita; al arrastrar, la barra se oculta", async ({
     page,
     isMobile,

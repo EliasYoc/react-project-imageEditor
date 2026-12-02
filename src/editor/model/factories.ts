@@ -54,8 +54,6 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   gradient: null,
 });
 
-export const DEFAULT_TEXT_STYLE = createDefaultTextStyle();
-
 /** Límites del tamaño de texto que ofrece el slider (píxeles del documento). */
 export const TEXT_SIZE_RANGE = { min: 8, max: 600 } as const;
 

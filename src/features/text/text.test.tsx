@@ -306,15 +306,10 @@ describe("TextToolbar", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 2);
   });
 
-  it("sin texto seleccionado, los dos botones están desactivados y muestran lo de un texto nuevo", () => {
+  it("sin texto seleccionado no muestra ningún botón, como el slider de tamaño", () => {
     editorStore.getState().selectElement(null);
     renderInToolbar(<TextToolbar />);
-    const weight = screen.getByRole("button", { name: /^Grosor:/ });
-    const alignment = screen.getByRole("button", { name: /^Alineación:/ });
-    expect(weight).toBeDisabled();
-    expect(weight).toHaveAccessibleName("Grosor: Normal");
-    expect(alignment).toBeDisabled();
-    expect(alignment).toHaveAccessibleName("Alineación: centrado");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("el botón de fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {

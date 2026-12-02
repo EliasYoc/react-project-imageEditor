@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_TEXT_STYLE, createStroke } from "../model/factories";
+import { createDefaultTextStyle, createStroke } from "../model/factories";
 import type {
   Backdrop,
   ImageAnimation,
@@ -305,7 +305,7 @@ describe("elementos", () => {
       rotation: 0,
       scale: 1,
       width: null,
-      ...DEFAULT_TEXT_STYLE,
+      ...createDefaultTextStyle(),
     });
     expect(state().selectedElementId).toBe(id);
   });
