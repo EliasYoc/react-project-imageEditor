@@ -236,12 +236,28 @@ test.describe("Texto", () => {
     await expect(editor).toBeFocused();
     await page.keyboard.type(" mundo");
 
-    // El slider se lleva el foco, pero la edición sigue; y ahí Retroceso no
-    // borra el texto que se está escribiendo.
+    // El slider se lleva el foco, pero la edición sigue, y la letra del
+    // editor crece en pantalla lo mismo que el tamaño elegido.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    const size = (await slider.getAttribute("aria-valuetext")) as string;
-    await slider.press("PageUp");
-    await expect(slider).not.toHaveAttribute("aria-valuetext", size);
+    const fontSize = async () =>
+      parseFloat((await slider.getAttribute("aria-valuetext")) as string);
+    /** La letra del editor en pantalla: la suya, por la escala del editor. */
+    const editorFontOnScreen = () =>
+      editor.evaluate(
+        (element: HTMLTextAreaElement) =>
+          parseFloat(getComputedStyle(element).fontSize) *
+          (element.getBoundingClientRect().width / element.offsetWidth)
+      );
+    const sizeBefore = await fontSize();
+    const fontBefore = await editorFontOnScreen();
+    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await expect.poll(fontSize).toBeGreaterThan(sizeBefore * 1.1);
+    const growth = (await fontSize()) / sizeBefore;
+    await expect
+      .poll(async () => (await editorFontOnScreen()) / fontBefore)
+      .toBeCloseTo(growth, 1);
+
+    // Ahí Retroceso no borra el texto que se está escribiendo.
     await slider.press("Backspace");
     await expect(editor).toBeVisible();
     await expect(editor).toHaveValue("Hola mundo");

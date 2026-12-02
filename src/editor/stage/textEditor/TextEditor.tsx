@@ -33,8 +33,8 @@ import { useFitTextarea } from "./useFitTextarea";
  * nodo de Konva. Mientras se edita, el nodo se oculta y el textarea no se
  * pone encima: sale horizontal, centrado y un poco arriba, y al tamaño de un
  * texto nuevo (`useEditingBox`), para leerlo aunque el texto esté girado,
- * lejos, o sea muy grande o muy pequeño. En el móvil no queda debajo del
- * teclado. Al terminar, el texto vuelve a su tamaño y su centro sigue donde
+ * lejos, o sea muy grande o muy pequeño; si se cambia su tamaño mientras se
+ * escribe, crece o encoge con él. En el móvil no queda debajo del teclado. Al terminar, el texto vuelve a su tamaño y su centro sigue donde
  * estaba, aunque ahora sea más largo; uno recién escrito se queda donde
  * estaba el editor.
  *

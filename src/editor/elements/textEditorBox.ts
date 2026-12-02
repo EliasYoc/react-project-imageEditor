@@ -30,11 +30,15 @@ export interface VisibleBand {
 export const WHOLE_SCREEN: VisibleBand = { top: -Infinity, bottom: Infinity };
 
 /**
- * Cuánto mide en pantalla cada píxel del editor: el texto se escribe siempre
- * al tamaño de un texto nuevo (`defaultFontSize`, en píxeles del documento),
- * aunque sea más grande o más pequeño o esté escalado; al terminar vuelve a
- * su tamaño. El editor conserva las medidas del texto (tamaño de letra,
- * ancho, márgenes), así que las líneas se cortan igual: solo cambia la escala.
+ * Cuánto mide en pantalla cada píxel del editor: el texto se abre al tamaño
+ * de un texto nuevo (`defaultFontSize`, en píxeles del documento), aunque sea
+ * más grande o más pequeño o esté escalado; al terminar vuelve a su tamaño.
+ * El editor conserva las medidas del texto (tamaño de letra, ancho,
+ * márgenes), así que las líneas se cortan igual: solo cambia la escala.
+ *
+ * `fontSize` es el tamaño de letra con que se abrió el editor: la escala no
+ * cambia mientras se escribe, así que si se cambia el tamaño (con el slider),
+ * el editor crece o encoge con él.
  */
 export const textEditingScale = (
   fontSize: number,
