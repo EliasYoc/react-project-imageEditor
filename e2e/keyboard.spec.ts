@@ -18,8 +18,16 @@ test.describe("Teclado", () => {
   });
 
   test("Tab recorre la cabecera y Escape cierra el panel", async ({ page }) => {
-    // Deshacer y Rehacer están deshabilitados: el recorrido empieza en el modo.
+    // Deshacer y Rehacer están deshabilitados: el recorrido empieza en el modo,
+    // sigue en «Más opciones» (el de insertar, a su derecha) y luego en Fondo.
     await page.getByRole("radio", { name: "Dibujar" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("button", { name: "Más opciones", exact: true })
+        .first()
+    ).toBeFocused();
     await page.keyboard.press("Tab");
     const backdrop = page.getByRole("button", { name: "Fondo" });
     await expect(backdrop).toBeFocused();
@@ -35,10 +43,9 @@ test.describe("Teclado", () => {
     // «Fondo» y «Más opciones» son una sola barra: se pasa de uno a otro con
     // las flechas, no con Tab.
     await page.keyboard.press("ArrowRight");
-    const more = page.getByRole("button", {
-      name: "Más opciones",
-      exact: true,
-    });
+    const more = page
+      .getByRole("toolbar", { name: "Opciones del documento" })
+      .getByRole("button", { name: "Más opciones", exact: true });
     await expect(more).toBeFocused();
 
     // Enter abre el menú con el foco en la primera opción: Exportar.

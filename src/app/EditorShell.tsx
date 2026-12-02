@@ -39,9 +39,10 @@ setTextBoxMeasurer(measureTextBox);
  * vista (derecha), colocados por encima de la barra inferior con su altura
  * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
  * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
- * cabecera: con texto en escritorio y solo con iconos en el móvil. En modo
- * Texto, a su derecha, el menú "Más opciones" del texto. Con un video
- * abierto, la barra de reproducción va encima de las herramientas.
+ * cabecera: con texto en escritorio y solo con iconos en el móvil. A su
+ * derecha, en los dos modos, el menú "Más opciones" para insertar archivos.
+ * Con un video abierto, la barra de reproducción va encima de las
+ * herramientas.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
  * montado: el documento y sus rasters no se pierden.
@@ -99,7 +100,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           center={
             <div className={styles.headerCenter}>
               <ModeSwitcher isIconOnly={!isDesktop} />
-              {mode === "text" && <TextMoreOptions />}
+              <TextMoreOptions />
             </div>
           }
         />

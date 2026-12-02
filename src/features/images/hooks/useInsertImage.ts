@@ -61,7 +61,7 @@ interface InsertImage {
 
 /**
  * Inserta una imagen, un GIF o un sticker Lottie como elemento (encima del
- * dibujo) en el centro de la vista.
+ * dibujo) en el centro de la vista, seleccionado y en modo Texto.
  *
  * Devuelve la función que abre el selector y el input oculto, para que el botón
  * o la opción de menú que la use la ponga donde quiera. El input va aparte
@@ -84,7 +84,7 @@ export const useInsertImage = (): InsertImage => {
       }
       // El tamaño natural decide su tamaño inicial en el documento.
       const { width, height } = read.size;
-      const { canvasSize, addImage } = editorStore.getState();
+      const { canvasSize, addImage, setMode } = editorStore.getState();
       const fit = Math.min(
         1,
         (canvasSize.width * MAX_DOCUMENT_FRACTION) / width,
@@ -97,6 +97,9 @@ export const useInsertImage = (): InsertImage => {
         center: documentPointAtViewCenter(),
         animation: read.animation,
       });
+      // Los elementos solo se mueven en modo Texto: si se insertó desde
+      // Dibujar, se pasa a él para poder colocarlo.
+      setMode("text");
       url.keep();
     } catch (error) {
       url?.release();

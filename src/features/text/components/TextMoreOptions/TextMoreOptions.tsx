@@ -5,9 +5,11 @@ import { Menu, type MenuItem } from "../../../../components/ui/Menu";
 import { InsertHelpDialog, useInsertImage } from "../../../images";
 
 /**
- * El menú "Más opciones" del modo Texto: qué se puede insertar e insertar un
- * archivo. Va en la cabecera, a la derecha del selector de modo. Usarlo
- * mientras se escribe termina la edición: crea otra cosa.
+ * El menú "Más opciones" para insertar: qué se puede insertar e insertar un
+ * archivo. Va en la cabecera, a la derecha del selector de modo, en los dos
+ * modos; lo insertado se mueve en modo Texto, así que insertar desde Dibujar
+ * pasa a él (`useInsertImage`). Usarlo mientras se escribe termina la
+ * edición: crea otra cosa.
  */
 const TextMoreOptions = () => {
   const [isInsertHelpOpen, setIsInsertHelpOpen] = useState(false);

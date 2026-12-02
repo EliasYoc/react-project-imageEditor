@@ -359,8 +359,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## «Más opciones» del texto en la cabecera (`TextMoreOptions`)
 
-- **e2e:** en modo Texto está en la cabecera, a la derecha del selector de
-  modo, y la barra inferior ya no lo tiene; en modo Dibujar no se ve.
+- **e2e:** está en la cabecera, a la derecha del selector de modo, en los
+  dos modos, y la barra inferior ya no lo tiene.
+- **e2e:** desde Dibujar, cancelar el selector, un archivo que no vale o
+  «¿Qué puedo insertar?» no cambian de modo.
 - **e2e:** tocarlo mientras se escribe guarda el texto, termina la edición y
   abre el menú.
 - **e2e (móvil, 360 px):** la cabecera cabe en una fila en modo Texto.
