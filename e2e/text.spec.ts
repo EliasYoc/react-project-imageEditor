@@ -65,17 +65,19 @@ const darkBounds = async (page: Page, area: Rect) => {
   };
 };
 
-/**
- * «Texto» del selector de modo: desde Dibujar, pasa a modo Texto; ya en modo
- * Texto, agrega un texto y abre su editor.
- */
+/** «Texto» del selector de modo: pulsarlo agrega un texto y abre su editor. */
 const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
 
-/** Pasa de Dibujar a modo Texto, sin agregar ningún texto. */
+/**
+ * Pasa a modo Texto sin dejar ningún texto: «Texto» abre uno nuevo, que se
+ * cancela con Escape (vacío, desaparece sin rastro).
+ */
 const enterTextMode = async (page: Page) => {
   await textButton(page).click();
-  await expect(textButton(page)).toBeChecked();
-  await expect(page.getByRole("textbox", { name: "Texto" })).toBeHidden();
+  const editor = page.getByRole("textbox", { name: "Texto" });
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
 };
 
 /**
@@ -902,17 +904,15 @@ test("mientras se escribe, una capa tapa el lienzo, y al terminar se quita", asy
     .toBeLessThan(5);
 });
 
-test("«Texto» del selector de modo, ya en modo Texto, agrega un texto; mientras se escribe, solo termina la edición", async ({
+test("«Texto» del selector de modo agrega un texto; mientras se escribe, solo termina la edición", async ({
   page,
 }) => {
   await openBlankCanvas(page);
   const editor = page.getByRole("textbox", { name: "Texto" });
 
-  // Desde Dibujar solo pasa a modo Texto (lo comprueba `enterTextMode`).
-  await enterTextMode(page);
-
-  // Ya en modo Texto: abre el editor de un texto nuevo.
+  // Desde Dibujar: pasa a modo Texto y abre el editor de un texto nuevo.
   await textButton(page).click();
+  await expect(textButton(page)).toBeChecked();
   await expect(editor).toBeFocused();
   await expect(editor).toHaveValue("");
   await page.keyboard.type("Hola");
@@ -921,7 +921,7 @@ test("«Texto» del selector de modo, ya en modo Texto, agrega un texto; mientra
   await textButton(page).click();
   await expect(editor).toBeHidden();
 
-  // Con la edición terminada, vuelve a agregar uno.
+  // Ya en modo Texto, vuelve a agregar uno.
   await textButton(page).click();
   await expect(editor).toBeFocused();
   await expect(editor).toHaveValue("");
