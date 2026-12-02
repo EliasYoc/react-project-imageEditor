@@ -13,7 +13,6 @@ import {
 import {
   isEditorElement,
   isStroke,
-  isTextElement,
   type Backdrop,
   type BrushPresetId,
   type BrushState,
@@ -133,7 +132,8 @@ export interface EditorActions {
   removeElement: (id: string) => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
-   * el historial (como si no se hubiera creado).
+   * el historial (como si no se hubiera creado), aunque se le cambiara el
+   * estilo mientras se escribía.
    */
   discardNewText: (id: string) => void;
   /** Selecciona un elemento y lo trae al frente (null deselecciona). */
@@ -188,6 +188,9 @@ const commit = (
 
 const hasElement = (log: LogEntry[], id: string | null) =>
   id !== null && log.some((entry) => isEditorElement(entry) && entry.id === id);
+
+const withoutElement = (log: LogEntry[], id: string) =>
+  log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
 
 /** Mantiene la selección y la edición solo si el elemento sigue existiendo. */
 const keepElementUi = (
@@ -503,9 +506,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) => {
                 if (!hasElement(state.log, id)) return {};
-                const log = state.log.filter(
-                  (entry) => !(isEditorElement(entry) && entry.id === id)
-                );
+                const log = withoutElement(state.log, id);
                 return { ...commit(state, log), ...keepElementUi(log, state) };
               },
               false,
@@ -513,26 +514,31 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           discardNewText: (id) => {
-            const { log, past } = get();
-            const previous = past.at(-1);
-            const last = log.at(-1);
-            const wasJustAdded =
-              previous !== undefined &&
-              previous.log.length === log.length - 1 &&
-              last !== undefined &&
-              isTextElement(last) &&
-              last.id === id;
-            if (!wasJustAdded) {
+            const { log, backdrop, past } = get();
+            // La versión de antes de crearlo: la última del historial sin él.
+            // Mientras se escribía solo pudo cambiar ese texto (su estilo,
+            // desde la barra): si todo lo demás sigue igual, se vuelve a ella.
+            const createdAt = past.findLastIndex(
+              (snapshot) => !hasElement(snapshot.log, id)
+            );
+            const before = past[createdAt];
+            const rest = withoutElement(log, id);
+            const isOnlyThisText =
+              before !== undefined &&
+              before.backdrop === backdrop &&
+              rest.length === before.log.length &&
+              rest.every((entry, index) => entry === before.log[index]);
+            if (!isOnlyThisText) {
               get().removeElement(id);
               return;
             }
-            // Se vuelve a la versión anterior sin pasarla a "rehacer".
+            // Se vuelve a esa versión sin pasar nada a "rehacer".
             set(
               (state) => ({
-                ...previous,
-                past: state.past.slice(0, -1),
+                ...before,
+                past: state.past.slice(0, createdAt),
                 lastMergeKey: null,
-                ...keepElementUi(previous.log, state),
+                ...keepElementUi(before.log, state),
               }),
               false,
               "discardNewText"

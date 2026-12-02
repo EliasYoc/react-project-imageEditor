@@ -423,6 +423,32 @@ describe("elementos", () => {
     expect(selectCanRedo(state())).toBe(false);
   });
 
+  it("discardNewText tampoco deja rastro si se le cambió el estilo mientras se escribía", () => {
+    state().addStroke(stroke());
+    const { log, past } = state();
+    const id = addText();
+    state().startTextEditing(id);
+    state().editElement(id, { align: "left" });
+    state().editElement(id, { fontWeight: 700 });
+    state().stopTextEditing();
+    state().discardNewText(id);
+
+    expect(state().log).toBe(log);
+    expect(state().past).toEqual(past);
+    expect(selectCanRedo(state())).toBe(false);
+  });
+
+  it("discardNewText, si mientras tanto cambió otra cosa, quita el texto en un paso que se puede deshacer", () => {
+    const id = addText();
+    state().addStroke(stroke());
+    state().discardNewText(id);
+
+    expect(selectElements(state())).toHaveLength(0);
+    expect(state().log).toHaveLength(1);
+    state().undo();
+    expect(selectElements(state())).toHaveLength(1);
+  });
+
   it("startTextEditing selecciona el texto y deshacerlo termina la edición", () => {
     const id = addText();
     state().startTextEditing(id);
