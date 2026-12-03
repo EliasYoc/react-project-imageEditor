@@ -25,10 +25,12 @@ const selectToolbarKind = (state: EditorStore): ToolbarKind | null => {
 };
 
 /**
- * La barra de herramientas del pie, según el modo. Al cambiar de barra, la
- * que se va baja y se desvanece y la nueva sube y aparece, en el mismo sitio
- * (View Transitions del navegador, con `<ViewTransition>` de React). Donde el
- * navegador no las tiene, cambia de golpe.
+ * La barra de herramientas del pie, según el modo. Al cambiar de una barra a
+ * otra, la cápsula pasa del ancho y el alto de una a los de la otra, y lo de
+ * dentro se funde de una a otra. Si antes o después no hay barra, sube y
+ * aparece o baja y se desvanece. Son View Transitions del navegador, con
+ * `<ViewTransition>` de React; donde el navegador no las tiene, cambia de
+ * golpe.
  */
 const FooterToolbar = () => {
   // React solo anima los cambios que llegan en una transición, y el store
@@ -39,9 +41,16 @@ const FooterToolbar = () => {
 
   const { label, Tools } = TOOLBARS[kind];
   return (
-    // Con `key`, cambiar de barra quita una y pone otra: la que se quita sale
-    // (`exit`) y la nueva entra (`enter`), cada una con su animación.
-    <ViewTransition key={kind} enter={styles.enter} exit={styles.exit}>
+    // Con `key`, cambiar de barra quita una y pone otra. Con el mismo `name`,
+    // el navegador las toma por la misma cápsula, que cambia de tamaño
+    // (`share`). Si solo hay una, entra (`enter`) o sale (`exit`).
+    <ViewTransition
+      key={kind}
+      name="footer-toolbar"
+      share={styles.morph}
+      enter={styles.enter}
+      exit={styles.exit}
+    >
       <Toolbar className={styles.toolbar} label={label}>
         <Tools />
       </Toolbar>

@@ -511,7 +511,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 ## Transición al cambiar de barra (`FooterToolbar`)
 
 - **e2e:** de Texto a Dibujar (tocar el fondo con un texto seleccionado), la
-  barra de texto sale y la de dibujo entra.
+  cápsula pasa del tamaño de la barra de texto al de la de dibujo.
+- **e2e (móvil estrecho):** con la barra de texto en dos filas, la cápsula
+  cambia también de alto.
 - **e2e:** con una imagen seleccionada en Texto (sin barra), solo sale la barra
   de dibujo; al seleccionar un texto, solo entra la de texto.
 - **e2e:** con «reducir movimiento» (`reducedMotion: "reduce"`), las barras

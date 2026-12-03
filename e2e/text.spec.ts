@@ -818,12 +818,12 @@ test.describe("Texto", () => {
     await expect(page.getByRole("radio", { name: "Dibujar" })).toBeChecked();
   });
 
-  test("al pasar de Dibujar a Texto, la barra de dibujo sale y la de texto entra con una transición", async ({
+  test("al pasar de Dibujar a Texto, la cápsula de la barra cambia de tamaño de una a otra", async ({
     page,
   }) => {
-    // Anota qué se anima en cada transición de vista: la imagen de lo que se
-    // va (`-old`) y la de lo que llega (`-new`). La de toda la página
-    // (`root`) no cuenta: React la oculta.
+    // Anota qué se anima en cada transición de vista: el grupo (`-group`),
+    // la imagen de lo que se va (`-old`) y la de lo que llega (`-new`). La de
+    // toda la página (`root`) no cuenta: React la oculta.
     await page.evaluate(() => {
       const startViewTransition = document.startViewTransition.bind(document);
       const animated: string[] = [];
@@ -848,16 +848,19 @@ test.describe("Texto", () => {
     ).toBeVisible();
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          (
-            window as unknown as { animatedInViewTransitions: string[] }
-          ).animatedInViewTransitions.map((name) => name.split("(")[0])
+        page.evaluate(
+          () =>
+            (window as unknown as { animatedInViewTransitions: string[] })
+              .animatedInViewTransitions
         )
       )
+      // Las dos barras con el mismo nombre: son una sola cápsula, cuyo grupo
+      // pasa del tamaño de una al de la otra.
       .toEqual(
         expect.arrayContaining([
-          "::view-transition-old",
-          "::view-transition-new",
+          "::view-transition-group(footer-toolbar)",
+          "::view-transition-old(footer-toolbar)",
+          "::view-transition-new(footer-toolbar)",
         ])
       );
   });
