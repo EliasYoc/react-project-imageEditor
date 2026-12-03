@@ -52,12 +52,17 @@
 //   controles no terminan la edición (TextEditingControls) y escuchar el foco
 //   y los toques fuera suman 0,3 kB; que la vista previa muestre lo escrito
 //   (textDraftStore) y que el editor crezca con el tamaño, 0,1 kB.
+// - 121 / 150 / Video 119 / Stickers 59: la rama fix/editor-issues (miden
+//   120,3 y 149,2): pausar stickers y GIFs, seguir en Texto al terminar de
+//   escribir y la transición entre las barras de abajo (FooterToolbar).
+//   Inicio ya pasaba de 120 antes de la rama (120,05): su chunk lleva React
+//   y el store, que comparte con el editor.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 120, Editor: 149, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 150, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
