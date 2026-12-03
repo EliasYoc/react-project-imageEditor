@@ -28,7 +28,9 @@ const percent = (value: number) => `${Math.round(value)} %`;
 const TextStylePanel = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
   const [openColor, setOpenColor] = useState<ColorTarget | null>(null);
-  // El último degradado usado: al desactivarlo y volver a activarlo no se pierde.
+  // El degradado que había al desactivarlo: al volver a activarlo no se pierde.
+  // Se guarda al desactivarlo, no en cada cambio, porque también se edita
+  // desde el botón de color de la barra (`TextColorControl`).
   const [lastGradient, setLastGradient] = useState<Gradient>(
     text.gradient ?? DEFAULT_TEXT_GRADIENT
   );
@@ -46,9 +48,9 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
     );
   const toggleColor = (target: ColorTarget) =>
     setOpenColor(openColor === target ? null : target);
-  const setGradient = (gradient: Gradient, mergeKey?: string) => {
-    setLastGradient(gradient);
-    edit({ gradient }, mergeKey);
+  const toggleGradient = (isEnabled: boolean) => {
+    if (text.gradient) setLastGradient(text.gradient);
+    edit({ gradient: isEnabled ? lastGradient : null });
   };
 
   const { stroke, shadow, background } = text;
@@ -68,14 +70,12 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       <ToggleSection
         title="Degradado"
         isEnabled={text.gradient !== null}
-        onToggle={(isEnabled) =>
-          edit({ gradient: isEnabled ? lastGradient : null })
-        }
+        onToggle={toggleGradient}
       >
         {text.gradient && (
           <TextGradientEditor
             gradient={text.gradient}
-            onChange={setGradient}
+            onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
             isColorOpen={openColor === "gradient"}
             onToggleColor={() => toggleColor("gradient")}
           />

@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TextElement } from "../../editor/model/types";
@@ -185,6 +185,24 @@ describe("TextStylePanel", () => {
     expect(text().gradient?.type).toBe("radial");
   });
 
+  it("degradado: lo cambiado fuera del panel (el botón de color) se conserva al desactivarlo y reactivarlo", async () => {
+    editorStore.getState().editElement(text().id, {
+      gradient: DEFAULT_TEXT_GRADIENT,
+    });
+    const { rerender } = render(<TextStylePanel text={text()} />);
+    editorStore.getState().editElement(text().id, {
+      gradient: { ...DEFAULT_TEXT_GRADIENT, type: "radial" },
+    });
+    rerender(<TextStylePanel text={text()} />);
+
+    const toggle = screen.getByRole("checkbox", { name: "Degradado" });
+    await userEvent.click(toggle);
+    expect(text().gradient).toBeNull();
+    rerender(<TextStylePanel text={text()} />);
+    await userEvent.click(toggle);
+    expect(text().gradient?.type).toBe("radial");
+  });
+
   it("degradado: girar el dial con el teclado es un solo paso del historial", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: { ...DEFAULT_TEXT_GRADIENT, type: "linear", angle: 90 },
@@ -325,6 +343,31 @@ describe("TextToolbar", () => {
     expect(font).toHaveTextContent("Aa");
     // El nombre accesible sigue diciendo qué fuente es.
     expect(font).toHaveAccessibleName("Fuente: Sistema");
+  });
+
+  it("con «Degradado», el botón de color abre el editor del degradado; sin él, vuelve el selector", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().editElement(text().id, {
+      gradient: DEFAULT_TEXT_GRADIENT,
+    });
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Color del texto" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color del texto",
+    });
+    expect(within(dialog).queryByLabelText("Hex")).toBeNull();
+    await user.click(within(dialog).getByRole("radio", { name: "Radial" }));
+    expect(text().gradient?.type).toBe("radial");
+
+    // Se desactiva en "Fuente y estilo": el mismo menú pasa al selector.
+    act(() => {
+      editorStore.getState().editElement(text().id, { gradient: null });
+    });
+    expect(within(dialog).getByLabelText("Hex")).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("radiogroup", { name: "Forma del degradado" })
+    ).toBeNull();
   });
 
   it("un solo botón abre «Fuente y estilo»; ya no hay un botón aparte de estilo", async () => {

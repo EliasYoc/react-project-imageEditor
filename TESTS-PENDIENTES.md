@@ -399,3 +399,22 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   tamaño «md»; sin ella, el «sm». «Actualizar» sigue en «sm» en los dos.
 - **e2e:** al pasar el ancho de la ventana por 900 px los botones cambian de
   tamaño y la cabecera no cambia de alto ni tapa el selector de modo.
+
+## `ResponsivePopover` (refactor de `ColorControl`)
+
+- **unit:** `ResponsivePopover` por sí solo: en escritorio, globo con el
+  nombre de `label`; en el móvil, hoja con ese título; el botón recibe
+  `aria-haspopup="dialog"` en los dos.
+- **e2e:** en escritorio, un contenido más alto que el hueco sobre el botón se
+  desplaza dentro del globo sin salirse de la ventana.
+
+## El degradado en «Color del texto» (`TextColorControl`)
+
+- **e2e:** arrastrar una parada o el dial desde el botón de color es un solo
+  paso del historial (Ctrl+Z lo deshace de una vez).
+- **e2e:** en escritorio, con "Fuente y estilo" abierto, cambiar el degradado
+  desde el botón de color se ve a la vez en la sección «Degradado».
+- **unit:** el círculo del botón muestra el degradado (`gradientCss`) y, sin
+  él, el color del texto.
+- **e2e:** en el móvil, la hoja «Color del texto» con el degradado y el color
+  de la parada abierto se desplaza hasta los presets.

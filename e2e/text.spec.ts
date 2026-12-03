@@ -637,6 +637,47 @@ test.describe("Texto", () => {
       .toBeGreaterThan(50);
   });
 
+  test("con «Degradado», el botón de color lo muestra y abre su editor; sin él, el selector", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const area = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(area), isMobile);
+    const colorButton = page.getByRole("button", { name: "Color del texto" });
+    const fontButton = page.getByRole("button", { name: /^Fuente:/ });
+    const stylePanel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    const colorMenu = page.getByRole("dialog", { name: "Color del texto" });
+    const gradientShapes = colorMenu.getByRole("radiogroup", {
+      name: "Forma del degradado",
+    });
+    const setGradient = async (isEnabled: boolean) => {
+      await fontButton.click();
+      await stylePanel
+        .getByRole("checkbox", { name: "Degradado" })
+        .setChecked(isEnabled);
+      await stylePanel.getByRole("button", { name: "Cerrar" }).click();
+      await expect(stylePanel).toBeHidden();
+    };
+
+    await setGradient(true);
+    // El círculo del botón pasa del negro del texto al degradado.
+    const buttonBox = (await colorButton.boundingBox()) as Rect;
+    await expect
+      .poll(() => countPixels(page, buttonBox, isColorful))
+      .toBeGreaterThan(50);
+    await colorButton.click();
+    await expect(gradientShapes).toBeVisible();
+    await expect(colorMenu.getByLabel("Hex")).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(colorMenu).toBeHidden();
+
+    await setGradient(false);
+    await colorButton.click();
+    await expect(colorMenu.getByLabel("Hex")).toBeVisible();
+    await expect(gradientShapes).toBeHidden();
+  });
+
   test("la vista previa del panel muestra el texto y su estilo, y el fondo se oscurece", async ({
     page,
     isMobile,

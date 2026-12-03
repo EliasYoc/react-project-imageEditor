@@ -12,6 +12,8 @@ export interface ColorButtonProps extends Omit<
   label: string;
   /** null: no hay nada a lo que darle color (el botón se ve vacío). */
   color: Rgba | null;
+  /** Un degradado en CSS: si lo hay, el círculo lo muestra en vez del color. */
+  gradientCss?: string;
 }
 
 /**
@@ -21,9 +23,12 @@ export interface ColorButtonProps extends Omit<
 export function ColorButton({
   label,
   color,
+  gradientCss,
   className,
   ...props
 }: ColorButtonProps) {
+  const swatch = gradientCss ?? (color ? rgbaToCss(color) : "transparent");
+
   return (
     <Tooltip label={label}>
       <button
@@ -32,10 +37,7 @@ export function ColorButton({
         className={classNames(styles.button, className)}
         {...props}
       >
-        <span
-          className={styles.swatch}
-          style={{ background: color ? rgbaToCss(color) : "transparent" }}
-        />
+        <span className={styles.swatch} style={{ background: swatch }} />
       </button>
     </Tooltip>
   );

@@ -1,11 +1,9 @@
 import { Bold } from "lucide-react";
 import { useState } from "react";
 import { Button, IconButton } from "../../../../components/ui/Button";
-import { ColorControl } from "../../../../components/ui/ColorControl";
 import { Panel } from "../../../../components/ui/Panel";
 import { Tooltip } from "../../../../components/ui/Tooltip";
 import { getFont } from "../../../../editor/elements/fonts";
-import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import { useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
@@ -21,12 +19,13 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import TextColorControl from "../TextColorControl/TextColorControl";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: fuente y estilo, grosor, alineación y color del texto
- * seleccionado. Solo sale con un texto seleccionado, como el slider de tamaño
+ * Barra del modo Texto: fuente y estilo, grosor, alineación y color (o
+ * degradado, ver `TextColorControl`) del texto seleccionado. Solo sale con un texto seleccionado, como el slider de tamaño
  * (`EditorShell` no la muestra sin él). Un texto nuevo se agrega con «Texto»
  * del selector de modo (`ModeSwitcher`); duplicar y eliminar van en la barra
  * de debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
@@ -93,17 +92,7 @@ const TextToolbar = () => {
             }
           />
         </ToolbarButton>
-        <ColorControl
-          label="Color del texto"
-          isToolbarItem
-          color={selectedText.color}
-          hasAlpha
-          swatches={COLOR_PRESETS}
-          // Arrastrar en el selector crea un solo paso del historial.
-          onChange={(color) =>
-            editElement(selectedText.id, { color }, `color:${selectedText.id}`)
-          }
-        />
+        <TextColorControl text={selectedText} />
         <Panel
           open={isTextPanelOpen}
           onOpenChange={setIsTextPanelOpen}
