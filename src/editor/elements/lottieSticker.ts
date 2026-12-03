@@ -3,7 +3,7 @@ import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { createCanvas, get2dContext } from "../../lib/canvas";
 import type { AnimatedImage, AnimationReader } from "./animatedImage";
 import { lottieFrameAt, wholeStepsIn } from "./animationTimeline";
-import { readLottieFile, type LottieData } from "./lottieFile";
+import { hasTrackMattes, readLottieFile, type LottieData } from "./lottieFile";
 import { stickerResolution } from "./stickerResolution";
 
 /*
@@ -56,6 +56,15 @@ const canvasSizeFor = ({ w, h }: LottieData, side: number) =>
  */
 const createLottieCanvas = async (data: LottieData, side: number) => {
   const canvas = createCanvas(canvasSizeFor(data, side));
+  // Con máscaras de capa, lottie-web copia este canvas entero varias veces
+  // por fotograma (a sus canvas auxiliares y de vuelta). Si el canvas va en
+  // la GPU, cada copia espera a la GPU: con un sticker de 5 máscaras a 1024
+  // px, los frames de pantalla duraban 92 ms en Chrome de escritorio, y en el
+  // móvil se trababa el dibujo. En la CPU (`willReadFrequently`) bajan a
+  // 15 ms y se ve igual. Sin máscaras, la GPU va igual de rápida.
+  const context = get2dContext(canvas, {
+    willReadFrequently: hasTrackMattes(data),
+  });
   // Sin `container`, el renderizador de canvas pinta en
   // `rendererSettings.context`. Los tipos de lottie-web piden siempre un
   // contenedor, aunque su código no lo usa en este caso.
@@ -66,7 +75,7 @@ const createLottieCanvas = async (data: LottieData, side: number) => {
     // Cada reproductor con su copia: lottie-web modifica los datos que lee.
     animationData: structuredClone(data),
     rendererSettings: {
-      context: get2dContext(canvas),
+      context,
       clearCanvas: true,
       // El canvas ya mide lo que se quiere: sin multiplicar por la pantalla.
       dpr: 1,

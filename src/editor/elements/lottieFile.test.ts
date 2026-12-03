@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLottie } from "./lottieFile";
+import { hasTrackMattes, parseLottie, type LottieData } from "./lottieFile";
 
 /** Comprime con gzip, con el `CompressionStream` del navegador (un .tgs). */
 const gzip = async (bytes: Uint8Array<ArrayBuffer>) => {
@@ -117,5 +117,39 @@ describe("parseLottie", () => {
       isValid: false,
       message: "El sticker es demasiado grande",
     });
+  });
+});
+
+describe("hasTrackMattes", () => {
+  const data = (changes: Record<string, unknown>) =>
+    lottie(changes) as unknown as LottieData;
+
+  it("encuentra las máscaras de capa, también dentro de una composición", () => {
+    expect(
+      hasTrackMattes(data({ layers: [{ ty: 4 }, { ty: 4, td: 1 }] }))
+    ).toBe(false);
+    expect(
+      hasTrackMattes(
+        data({
+          layers: [
+            { ty: 4, td: 1 },
+            { ty: 4, tt: 1 },
+          ],
+        })
+      )
+    ).toBe(true);
+    const inComposition = data({
+      layers: [{ ty: 0, refId: "c" }],
+      assets: [
+        {
+          id: "c",
+          layers: [
+            { ty: 4, td: 1 },
+            { ty: 4, tt: 2 },
+          ],
+        },
+      ],
+    });
+    expect(hasTrackMattes(inComposition)).toBe(true);
   });
 });

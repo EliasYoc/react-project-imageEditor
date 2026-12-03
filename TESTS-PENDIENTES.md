@@ -464,3 +464,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con un video en marcha, escribir un texto lo pausa y terminarlo lo
   vuelve a reproducir.
 - **e2e:** un GIF también se queda quieto mientras se escribe.
+
+## Stickers con máscaras de capa en un canvas de CPU (`hasTrackMattes`, `createLottieCanvas`)
+
+- **e2e:** un sticker con máscaras de capa (fixture nuevo, p. ej. un círculo que
+  solo se ve dentro de un cuadrado) se ve igual en el lienzo y en la imagen
+  exportada.
+- **unit:** `createLottieCanvas` pide el contexto con `willReadFrequently`
+  solo si el sticker tiene máscaras.
