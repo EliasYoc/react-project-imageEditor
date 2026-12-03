@@ -263,7 +263,12 @@ const TextEditor = ({ element }: { element: TextElement }) => {
         className={styles.editor}
         data-closing={isClosing || undefined}
         aria-label="Texto"
-        value={draft}
+        // No controlado: lo escrito lo guarda el navegador y `onChange` lo copia
+        // al borrador. Controlado, si React no pinta enseguida (con una
+        // transición de vista preparándose, p. ej. la de la barra de abajo al
+        // abrir un texto), devuelve el editor al último valor pintado y se
+        // pierden las letras escritas mientras tanto.
+        defaultValue={element.text}
         readOnly={isClosing}
         wrap={element.width === null ? "off" : "soft"}
         spellCheck={false}
