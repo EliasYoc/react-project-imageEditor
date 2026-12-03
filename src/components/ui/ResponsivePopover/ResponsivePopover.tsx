@@ -1,6 +1,7 @@
 import { Popover, Slot } from "radix-ui";
 import type { ReactElement, ReactNode } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
+import { useCountOpenOverlay } from "../openOverlays";
 import { Panel } from "../Panel";
 import styles from "./ResponsivePopover.module.css";
 
@@ -30,6 +31,8 @@ export function ResponsivePopover({
   children,
 }: ResponsivePopoverProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  // En el móvil ya lo cuenta el `Panel`.
+  useCountOpenOverlay(isDesktop && open);
 
   if (isDesktop) {
     return (

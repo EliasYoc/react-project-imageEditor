@@ -434,3 +434,22 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   «un dedo arrastra el texto…», que ahora lo selecciona antes).
 - **e2e (móvil):** el segundo dedo de un pellizco que cae en el fondo no quita
   la selección ni cambia de modo.
+
+## Pausar GIFs y stickers con un diálogo, panel, menú o globo abierto (`openOverlays`, `pauseAnimations`)
+
+- **e2e:** con un video en marcha, abrir un menú o un diálogo lo pausa, y al
+  cerrarlo vuelve a reproducirse; si estaba en pausa, sigue en pausa.
+- **e2e (escritorio):** con un panel lateral abierto (pinceles), darle a
+  reproducir y luego a pausar; al cerrar el panel, el video no se reproduce
+  solo.
+- **e2e:** con el diálogo de exportar abierto, la imagen exportada lleva el GIF
+  en el mismo fotograma que se ve en el lienzo.
+- **e2e:** un GIF también se queda quieto con un menú abierto.
+- **e2e (móvil):** una hoja (p. ej. el color del pincel) pausa el sticker, y
+  arrastrarla hacia abajo para cerrarla lo pone en marcha.
+- **e2e (escritorio):** el globo del color (`ResponsivePopover`) y el panel
+  lateral también lo pausan.
+- **unit:** `Dialog`, `ConfirmDialog`, `ChoiceMenu` y `ResponsivePopover` se
+  cuentan como abiertos (el test cubre `Panel` y `Menu`).
+- **unit:** `whileAnyOverlayOpen` llama a `onFirstOpen` enseguida si ya hay
+  una capa abierta, y al dejar de escuchar reanuda lo pausado.

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
+import { whileAnyOverlayOpen } from "../components/ui/openOverlays";
 import { Toolbar } from "../components/ui/Toolbar";
 import { measureTextBox } from "../editor/elements/textMeasure";
 import { NO_INSETS } from "../editor/engine/viewport";
+import { pauseAnimations } from "../editor/stage/animationClock";
 import EditorStage from "../editor/stage/EditorStage";
 import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
@@ -59,6 +61,10 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
+
+  // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
+  // un menú o un globo abierto, se pausan (y el video con ellos).
+  useEffect(() => whileAnyOverlayOpen(pauseAnimations), []);
 
   useEffect(
     function keepDocumentClearOfHeader() {

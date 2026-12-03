@@ -3,6 +3,7 @@ import { Dialog } from "radix-ui";
 import { useRef, type PointerEvent, type ReactNode } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { IconButton, type IconComponent } from "../Button";
+import { useCountOpenOverlay } from "../openOverlays";
 import { useReturnFocus } from "../useReturnFocus";
 import styles from "./Panel.module.css";
 
@@ -47,6 +48,7 @@ export function Panel({
 }: PanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const returnFocus = useReturnFocus();
+  useCountOpenOverlay(open);
   const contentRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startY: number; pointerId: number } | null>(null);
 

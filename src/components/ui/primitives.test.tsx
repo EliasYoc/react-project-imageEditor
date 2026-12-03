@@ -19,6 +19,7 @@ import { ColorControl } from "./ColorControl";
 import { ColorPicker } from "./ColorPicker";
 import { ConfirmDialog } from "./Dialog";
 import { ChoiceMenu, Menu } from "./Menu";
+import { whileAnyOverlayOpen } from "./openOverlays";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
 import { CardSection } from "./CardSection";
@@ -121,6 +122,41 @@ describe("Menu", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("capas abiertas", () => {
+  it("avisan al abrirse la primera y al cerrarse la última", async () => {
+    asDesktop();
+    const user = userEvent.setup();
+    const onLastClose = vi.fn();
+    const onFirstOpen = vi.fn(() => onLastClose);
+    const stopWatching = whileAnyOverlayOpen(onFirstOpen);
+    render(
+      <>
+        <PanelHarness />
+        <Menu
+          trigger={<button type="button">Más opciones</button>}
+          items={[{ label: "Duplicar", onSelect: vi.fn() }]}
+        />
+      </>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(onFirstOpen).toHaveBeenCalledTimes(1);
+
+    // Un menú encima del panel (en escritorio no es modal): sigue abierto.
+    screen.getByRole("button", { name: "Más opciones" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onFirstOpen).toHaveBeenCalledTimes(1);
+    expect(onLastClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(onLastClose).toHaveBeenCalledTimes(1);
+    stopWatching();
   });
 });
 
