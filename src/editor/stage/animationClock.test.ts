@@ -5,7 +5,13 @@ import {
   type FakeVideo,
 } from "../../test/video";
 import { editorStore } from "../store/editorStore";
-import { currentAnimationTime, pauseAnimations } from "./animationClock";
+import { selectVideo } from "../store/selectors";
+import {
+  currentAnimationTime,
+  holdAnimations,
+  onAnimationTick,
+  pauseAnimations,
+} from "./animationClock";
 
 /** Abre un documento con un video en marcha y lo devuelve. */
 const openPlayingVideo = () => {
@@ -82,5 +88,27 @@ describe("pauseAnimations", () => {
     editorStore.getState().setMode("home");
     resumeAfterHome();
     expect(video.paused).toBe(true);
+  });
+});
+
+describe("holdAnimations", () => {
+  it("con un video en marcha, no lo para: las animaciones se quedan quietas y al soltar se ponen al día", () => {
+    const video = openPlayingVideo();
+    const onTick = vi.fn();
+    const stopTicking = onAnimationTick(
+      selectVideo(editorStore.getState()),
+      onTick
+    );
+    expect(onTick).toHaveBeenLastCalledWith(0);
+
+    const release = holdAnimations();
+    // Un fotograma nuevo del video mientras se aprieta el lienzo.
+    video.currentTime = 2;
+    expect(video.paused).toBe(false);
+    expect(onTick).toHaveBeenCalledTimes(1);
+
+    release();
+    expect(onTick).toHaveBeenLastCalledWith(2);
+    stopTicking();
   });
 });

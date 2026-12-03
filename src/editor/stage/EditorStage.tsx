@@ -25,6 +25,7 @@ import {
   Stage,
 } from "react-konva/lib/ReactKonvaCore";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
+import { whilePressed } from "../../lib/whilePressed";
 import type { Point } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import {
@@ -33,6 +34,7 @@ import {
   selectStrokeLayers,
   selectVideo,
 } from "../store/selectors";
+import { holdAnimations } from "./animationClock";
 import { markDeselectingEvent } from "./deselectingEvents";
 import { elementAtPoint } from "./elementAtPoint";
 import styles from "./EditorStage.module.css";
@@ -199,6 +201,15 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     const stage = stageRef.current;
     if (!stage) return null;
     return elementAtPoint(stage, selectElements(editorStore.getState()), point);
+  }, []);
+
+  useEffect(function holdAnimationsWhilePressed() {
+    const stageArea = containerRef.current;
+    if (!stageArea) return;
+    // Pintar un sticker pesado, en el móvil, quita tiempo al trazo, al
+    // arrastre y al pellizco, que se notaban lentos: mientras se aprieta el
+    // lienzo, los GIFs y los stickers se quedan quietos.
+    return whilePressed(stageArea, holdAnimations);
   }, []);
 
   useEffect(

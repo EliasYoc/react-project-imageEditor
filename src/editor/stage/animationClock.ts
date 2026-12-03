@@ -27,6 +27,20 @@ const pageClockSeconds = () =>
 export const currentAnimationTime = (video: VideoSource | null) =>
   video ? video.element.currentTime : pageClockSeconds();
 
+/** Si las animaciones se quedan en el fotograma que muestran (`holdAnimations`). */
+let areFramesHeld = false;
+/** Las animaciones en marcha: al dejar de retenerlas, se ponen al día. */
+const runningTicks = new Set<() => void>();
+
+/** Llama a `callback` en cada frame de la pantalla. Devuelve cómo parar. */
+const onEveryScreenFrame = (callback: () => void) => {
+  let handle = requestAnimationFrame(function loop() {
+    callback();
+    handle = requestAnimationFrame(loop);
+  });
+  return () => cancelAnimationFrame(handle);
+};
+
 /**
  * Llama a `onTick` con el tiempo cada vez que puede tocar otro fotograma: en
  * cada fotograma del video (y al saltar) o, sin video, en cada frame de la
@@ -36,15 +50,20 @@ export const onAnimationTick = (
   video: VideoSource | null,
   onTick: (seconds: number) => void
 ) => {
-  const tick = () => onTick(currentAnimationTime(video));
-  tick();
-  if (video) return onVideoFrame(video.element, tick);
-
-  let handle = requestAnimationFrame(function loop() {
-    tick();
-    handle = requestAnimationFrame(loop);
-  });
-  return () => cancelAnimationFrame(handle);
+  const showCurrentFrame = () => onTick(currentAnimationTime(video));
+  // La primera vez, siempre: un elemento nuevo no debe quedarse vacío.
+  showCurrentFrame();
+  const tick = () => {
+    if (!areFramesHeld) showCurrentFrame();
+  };
+  runningTicks.add(tick);
+  const stopTicking = video
+    ? onVideoFrame(video.element, tick)
+    : onEveryScreenFrame(tick);
+  return () => {
+    runningTicks.delete(tick);
+    stopTicking();
+  };
 };
 
 /** Para el reloj de la página. Devuelve cómo ponerlo en marcha otra vez. */
@@ -85,20 +104,36 @@ const pausePlayingVideo = () => {
   };
 };
 
-/** Para el reloj de la página y el video. Devuelve cómo ponerlos en marcha. */
-const stopClocks = () => {
-  const resumePageClock = pausePageClock();
-  const resumeVideo = pausePlayingVideo();
+/**
+ * Algo que varios pueden pedir a la vez (p. ej. la pausa, con un panel
+ * abierto mientras se escribe): `start` se hace con el primer pedido, y lo
+ * que devuelve, cuando ya nadie lo pide. Cada pedido devuelve cómo
+ * retirarlo.
+ */
+const shareBetweenRequests = (start: () => () => void) => {
+  let requests = 0;
+  let stop: (() => void) | null = null;
   return () => {
-    resumePageClock();
-    resumeVideo();
+    requests += 1;
+    if (requests === 1) stop = start();
+    return () => {
+      requests -= 1;
+      if (requests > 0) return;
+      stop?.();
+      stop = null;
+    };
   };
 };
 
-/** Cuántos piden ahora la pausa (p. ej. un panel abierto mientras se escribe). */
-let pauseRequests = 0;
-/** Cómo reanudar, mientras alguien pida la pausa. */
-let resumeClocks: (() => void) | null = null;
+const requestPageClockPause = shareBetweenRequests(pausePageClock);
+const requestVideoPause = shareBetweenRequests(pausePlayingVideo);
+const requestFramesHold = shareBetweenRequests(() => {
+  areFramesHeld = true;
+  return () => {
+    areFramesHeld = false;
+    for (const tick of runningTicks) tick();
+  };
+});
 
 /**
  * Pausa los GIFs y los stickers del lienzo: se para el reloj de la página y,
@@ -107,12 +142,26 @@ let resumeClocks: (() => void) | null = null;
  * quedaron. Llamar a la función devuelta una sola vez.
  */
 export const pauseAnimations = () => {
-  pauseRequests += 1;
-  if (pauseRequests === 1) resumeClocks = stopClocks();
+  const releasePageClock = requestPageClockPause();
+  const releaseVideo = requestVideoPause();
   return () => {
-    pauseRequests -= 1;
-    if (pauseRequests > 0) return;
-    resumeClocks?.();
-    resumeClocks = null;
+    releasePageClock();
+    releaseVideo();
+  };
+};
+
+/**
+ * Deja quietos en pantalla los GIFs y los stickers, como `pauseAnimations`,
+ * pero sin parar el video: es para mientras se aprieta el lienzo (dibujar,
+ * arrastrar, pellizcar), y el video no debe cortarse con cada trazo. Con un
+ * video en marcha, al soltar saltan al fotograma de su tiempo, el mismo que
+ * tendrá el MP4. Llamar a la función devuelta una sola vez.
+ */
+export const holdAnimations = () => {
+  const releasePageClock = requestPageClockPause();
+  const releaseFrames = requestFramesHold();
+  return () => {
+    releasePageClock();
+    releaseFrames();
   };
 };

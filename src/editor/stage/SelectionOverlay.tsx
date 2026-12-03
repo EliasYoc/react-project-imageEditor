@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { whilePressed } from "../../lib/whilePressed";
 import {
   placeSelectionBar,
   type FreeArea,
@@ -68,13 +69,13 @@ const SelectionOverlay = ({
     const stageArea = stageAreaRef.current;
     const overlay = overlayRef.current;
     if (!transformer || !frameLayer || !stageArea || !overlay) return;
-    /** Punteros apretados en el lienzo (dedos, ratón o lápiz). */
-    const pressedPointers = new Set<number>();
+    /** Si hay algo apretado en el lienzo (dedos, ratón o lápiz). */
+    let isPressed = false;
 
     const update = () => {
       const isFrameShown =
         transformer.visible() && transformer.nodes().length > 0;
-      const shouldShow = isFrameShown && pressedPointers.size === 0;
+      const shouldShow = isFrameShown && !isPressed;
       if (shouldShow) {
         const { x, y } = placeSelectionBar(
           transformer.getClientRect(),
@@ -85,25 +86,20 @@ const SelectionOverlay = ({
       }
       setIsShown(shouldShow);
     };
-    const onPointerDown = (event: PointerEvent) => {
-      pressedPointers.add(event.pointerId);
+    const stopWatchingPresses = whilePressed(stageArea, () => {
+      isPressed = true;
       update();
-    };
-    // En la ventana: el puntero se puede soltar fuera del lienzo.
-    const onPointerUp = (event: PointerEvent) => {
-      if (pressedPointers.delete(event.pointerId)) update();
-    };
+      return () => {
+        isPressed = false;
+        update();
+      };
+    });
 
     frameLayer.on("draw.selectionOverlay", update);
-    stageArea.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
     update();
     return () => {
       frameLayer.off("draw.selectionOverlay");
-      stageArea.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
+      stopWatchingPresses();
     };
   }, [transformerRef, stageAreaRef]);
 

@@ -481,3 +481,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   se ven enteras.
 - **e2e (escritorio):** con el panel de pinceles abierto (stickers en pausa),
   hacer zoom no deja el sticker vacío.
+
+## GIFs y stickers quietos mientras se aprieta el lienzo (`holdAnimations`, `whilePressed`)
+
+- **e2e:** arrastrar un elemento, sin soltarlo, deja el sticker quieto; también
+  pellizcar un elemento (móvil) y girarlo o escalarlo con las asas
+  (escritorio).
+- **e2e:** con un video en marcha, dibujar no lo pausa; el sticker se queda
+  quieto y al soltar salta al tiempo del video.
+- **e2e:** un GIF también se queda quieto mientras se dibuja.
+- **unit:** `whilePressed` con dos dedos solo avisa al soltar el último;
+  `pointercancel` cuenta como soltar; dejar de escuchar con algo apretado lo da
+  por soltado.
+- **unit:** `holdAnimations` y `pauseAnimations` a la vez: sin video, el reloj
+  sigue parado hasta que se quitan los dos.

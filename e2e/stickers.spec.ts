@@ -94,6 +94,35 @@ test.describe("Stickers", () => {
     await expectBothColorsAt(page, center);
   });
 
+  test("mientras se dibuja, el sticker se queda quieto y al soltar sigue", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    // Antes del sticker: `documentRect` mide lo blanco que pasa por el centro.
+    const doc = await documentRect(page);
+    await insertFile(page, STICKERS[0]);
+    const center = await fittedCenter(page);
+    await expectBothColorsAt(page, center);
+    // Tocar el fondo lo deselecciona y pasa a Dibujar.
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+
+    // Un trazo lejos del sticker y, antes de soltarlo, se mira el sticker.
+    let colors: Hue[] = [];
+    await drag(
+      page,
+      [pointIn(doc, 0.2, 0.8), pointIn(doc, 0.8, 0.8)],
+      isMobile,
+      async () => {
+        colors = await stickerColorsDuring(page, center, 600);
+      }
+    );
+    expect(colors).toHaveLength(1);
+    expect(["rojo", "azul"]).toContain(colors[0]);
+
+    await expectBothColorsAt(page, center);
+  });
+
   test("mientras se escribe un texto, el sticker se queda quieto", async ({
     page,
     isMobile,
