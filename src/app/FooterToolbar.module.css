@@ -1,0 +1,48 @@
+/* Barra de herramientas: si no cabe, pasa a dos filas sin salirse. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+/*
+ * Al cambiar de barra. React pone estas clases (`view-transition-class`) a la
+ * imagen de la barra que se va (`exit`) y a la de la que llega (`enter`). La
+ * nueva empieza cuando la otra ya se está yendo (a los 100 ms de 150): apenas
+ * se cruzan.
+ */
+::view-transition-old(.exit) {
+  animation: leave 0.15s ease-in both;
+}
+
+::view-transition-new(.enter) {
+  animation: arrive 0.2s ease-out 0.1s both;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.exit),
+  ::view-transition-new(.enter) {
+    animation: none;
+  }
+}

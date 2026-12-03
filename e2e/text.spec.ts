@@ -818,6 +818,50 @@ test.describe("Texto", () => {
     await expect(page.getByRole("radio", { name: "Dibujar" })).toBeChecked();
   });
 
+  test("al pasar de Dibujar a Texto, la barra de dibujo sale y la de texto entra con una transición", async ({
+    page,
+  }) => {
+    // Anota qué se anima en cada transición de vista: la imagen de lo que se
+    // va (`-old`) y la de lo que llega (`-new`). La de toda la página
+    // (`root`) no cuenta: React la oculta.
+    await page.evaluate(() => {
+      const startViewTransition = document.startViewTransition.bind(document);
+      const animated: string[] = [];
+      Object.assign(window, { animatedInViewTransitions: animated });
+      document.startViewTransition = (update) => {
+        const transition = startViewTransition(update);
+        void transition.ready.then(() => {
+          for (const animation of document.getAnimations()) {
+            const { pseudoElement } = animation.effect as KeyframeEffect;
+            if (pseudoElement && !pseudoElement.includes("(root)")) {
+              animated.push(pseudoElement);
+            }
+          }
+        });
+        return transition;
+      };
+    });
+
+    await textButton(page).click();
+    await expect(
+      page.getByRole("toolbar", { name: "Herramientas de texto" })
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as { animatedInViewTransitions: string[] }
+          ).animatedInViewTransitions.map((name) => name.split("(")[0])
+        )
+      )
+      .toEqual(
+        expect.arrayContaining([
+          "::view-transition-old",
+          "::view-transition-new",
+        ])
+      );
+  });
+
   test("la barra de Texto solo sale con un texto seleccionado", async ({
     page,
     isMobile,

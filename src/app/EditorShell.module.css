@@ -67,17 +67,3 @@
   align-items: center;
   gap: var(--space-2);
 }
-
-/* Barra de herramientas: si no cabe, pasa a dos filas sin salirse. */
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  max-width: 100%;
-  padding: 2px var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-}

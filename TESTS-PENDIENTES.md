@@ -507,3 +507,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   vacío.
 - **e2e:** al terminar, arrastrar el texto (ya seleccionado) lo mueve sin
   tocarlo antes.
+
+## Transición al cambiar de barra (`FooterToolbar`)
+
+- **e2e:** de Texto a Dibujar (tocar el fondo con un texto seleccionado), la
+  barra de texto sale y la de dibujo entra.
+- **e2e:** con una imagen seleccionada en Texto (sin barra), solo sale la barra
+  de dibujo; al seleccionar un texto, solo entra la de texto.
+- **e2e:** con «reducir movimiento» (`reducedMotion: "reduce"`), las barras
+  cambian sin animación.
+- **e2e:** dibujar justo después de cambiar de barra, mientras dura la
+  transición, deja el trazo (los toques no se pierden).
