@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Button } from "../../../../components/ui/Button";
-import { ColorPicker } from "../../../../components/ui/ColorControl";
+import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";

@@ -49,7 +49,7 @@ src/
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
-  components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, ToggleSection, Kbd, SliderBar, sliders, ColorControl, Tooltip…)
+  components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, ToggleSection, Kbd, SliderBar, sliders, ColorControl, ColorButton, ColorPicker, ResponsivePopover, Tooltip…)
   styles/       tokens.css (colores, espacios, capas) y CSS global
   lib/          Utilidades puras
 e2e/            Tests de punta a punta (Playwright) y sus archivos de prueba (fixtures/)
@@ -317,7 +317,7 @@ En cada PR y cada push a `dev` y `main`, GitHub ejecuta `.github/workflows/ci.ym
 Las piezas interactivas de `components/ui` se apoyan en [Radix UI](https://www.radix-ui.com/) (paquete `radix-ui`), que resuelve el foco, el teclado y el ARIA:
 
 - **`Panel`**: en el móvil es una **hoja inferior modal** (se cierra con ✕, Escape, tocando fuera o deslizándola hacia abajo); en escritorio (≥ 900 px) es un **panel lateral no modal**: el lienzo sigue a la vista y se puede dibujar o elegir otro texto con él abierto. Al cerrarse, el foco vuelve al botón que lo abrió (`useReturnFocus`).
-- **`Dialog`** y **`ConfirmDialog`** (exportar, borrar el dibujo), **`Menu`** (⋮), **`ChoiceMenu`** (un menú para elegir una opción entre varias, con la elegida marcada: la figura del pincel Formas), **`Segmented`** (opciones excluyentes: un grupo de radio que se recorre con flechas) y **`ColorControl`** (globo en escritorio, hoja en el móvil, con campo hex).
+- **`Dialog`** y **`ConfirmDialog`** (exportar, borrar el dibujo), **`Menu`** (⋮), **`ChoiceMenu`** (un menú para elegir una opción entre varias, con la elegida marcada: la figura del pincel Formas), **`Segmented`** (opciones excluyentes: un grupo de radio que se recorre con flechas), **`ResponsivePopover`** (un botón que abre un globo en escritorio y una hoja inferior en el móvil) y **`ColorControl`** (`ColorButton` que abre un `ColorPicker`, con campo hex, en un `ResponsivePopover`).
 - **Iconos en los títulos:** `Panel` y `Dialog` aceptan `icon`, el del botón o la opción de menú que los abre (Fondo, Pinceles con el pincel activo, Exportar, Atajos de teclado, ¿Qué puedo insertar?). Es solo visual: el nombre accesible sigue siendo el título. Los que se abren desde un botón sin icono (Fuente y estilo, el color) y las confirmaciones no llevan. En la lista de atajos, cada atajo lleva también el icono de su botón o, si no tiene, uno de lucide que lo explique.
 - **`Tooltip`**: solo con ratón o teclado, con el atajo de cada botón. No aparece cuando un panel devuelve el foco a su botón.
 - Con un video: **`Slider`** de Radix en la barra de tiempo y **`ProgressBar`** (Radix Progress) en el avance de la exportación.
