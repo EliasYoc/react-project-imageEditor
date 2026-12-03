@@ -453,3 +453,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   cuentan como abiertos (el test cubre `Panel` y `Menu`).
 - **unit:** `whileAnyOverlayOpen` llama a `onFirstOpen` enseguida si ya hay
   una capa abierta, y al dejar de escuchar reanuda lo pausado.
+
+## Pausar GIFs y stickers mientras se escribe un texto (`TextEditor`)
+
+- **e2e:** al editar un texto que ya existía (doble clic), el sticker se queda
+  quieto, también mientras el editor vuelve al lienzo.
+- **e2e (escritorio):** con el panel «Fuente y estilo» abierto mientras se
+  escribe, cerrar el panel no pone en marcha el sticker; terminar el texto sí
+  (comprobado a mano en Chrome).
+- **e2e:** con un video en marcha, escribir un texto lo pausa y terminarlo lo
+  vuelve a reproducir.
+- **e2e:** un GIF también se queda quieto mientras se escribe.

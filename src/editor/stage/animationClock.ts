@@ -85,16 +85,34 @@ const pausePlayingVideo = () => {
   };
 };
 
-/**
- * Pausa los GIFs y los stickers del lienzo: se para el reloj de la página y,
- * con un video en marcha, el video, que es su reloj. Devuelve cómo
- * reanudarlos: siguen desde el fotograma en que se quedaron.
- */
-export const pauseAnimations = () => {
+/** Para el reloj de la página y el video. Devuelve cómo ponerlos en marcha. */
+const stopClocks = () => {
   const resumePageClock = pausePageClock();
   const resumeVideo = pausePlayingVideo();
   return () => {
     resumePageClock();
     resumeVideo();
+  };
+};
+
+/** Cuántos piden ahora la pausa (p. ej. un panel abierto mientras se escribe). */
+let pauseRequests = 0;
+/** Cómo reanudar, mientras alguien pida la pausa. */
+let resumeClocks: (() => void) | null = null;
+
+/**
+ * Pausa los GIFs y los stickers del lienzo: se para el reloj de la página y,
+ * con un video en marcha, el video, que es su reloj. Devuelve cómo dejar de
+ * pedirlo: cuando ya nadie lo pide, siguen desde el fotograma en que se
+ * quedaron. Llamar a la función devuelta una sola vez.
+ */
+export const pauseAnimations = () => {
+  pauseRequests += 1;
+  if (pauseRequests === 1) resumeClocks = stopClocks();
+  return () => {
+    pauseRequests -= 1;
+    if (pauseRequests > 0) return;
+    resumeClocks?.();
+    resumeClocks = null;
   };
 };

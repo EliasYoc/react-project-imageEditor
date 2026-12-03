@@ -46,6 +46,18 @@ describe("pauseAnimations", () => {
     expect(currentAnimationTime(null)).toBeCloseTo(pausedTime + 1);
   });
 
+  it("con dos pausas a la vez, sigue en pausa hasta que se quitan las dos", () => {
+    const video = openPlayingVideo();
+    // P. ej. el panel de estilo abierto mientras se escribe un texto.
+    const resumeTyping = pauseAnimations();
+    const resumePanel = pauseAnimations();
+
+    resumeTyping();
+    expect(video.paused).toBe(true);
+    resumePanel();
+    expect(video.paused).toBe(false);
+  });
+
   it("pausa el video en marcha y al reanudar lo vuelve a reproducir", () => {
     const video = openPlayingVideo();
 

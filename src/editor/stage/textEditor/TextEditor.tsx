@@ -19,6 +19,7 @@ import { textEditorPaint } from "../../elements/textGradient";
 import type { TextElement } from "../../model/types";
 import { editorStore, useEditorStore } from "../../store/editorStore";
 import { selectEditingText } from "../../store/selectors";
+import { pauseAnimations } from "../animationClock";
 import { useMaxTextWidth } from "../elementHooks";
 import { useViewStore } from "../viewStore";
 import { editingBackdropColor } from "./editingBackdrop";
@@ -39,9 +40,10 @@ import { useFitTextarea } from "./useFitTextarea";
  * estaba, aunque ahora sea más largo; uno recién escrito se queda donde
  * estaba el editor.
  *
- * Una capa tapa el lienzo mientras se escribe. Se confirma al salir (tocar
- * fuera o la capa) o con Ctrl/⌘ + Enter; Escape cancela. Los controles del
- * texto (`TextEditingControls`: su estilo en la barra y el slider de tamaño)
+ * Una capa tapa el lienzo mientras se escribe, y los GIFs y los stickers se
+ * pausan (`pauseAnimations`). Se confirma al salir (tocar fuera o la capa) o
+ * con Ctrl/⌘ + Enter; Escape cancela. Los controles del texto
+ * (`TextEditingControls`: su estilo en la barra y el slider de tamaño)
  * no cuentan como fuera: se pueden usar mientras se escribe. Un texto nuevo
  * que se deja vacío se descarta sin dejar rastro.
  *
@@ -112,6 +114,12 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   // texto), lo escrito no se queda para la próxima vez.
   useEffect(function clearDraftOnClose() {
     return clearTextDraft;
+  }, []);
+
+  // Pintar stickers y GIFs ralentiza la escritura: se pausan mientras el
+  // editor está abierto (también mientras vuelve al lienzo).
+  useEffect(function pauseAnimationsWhileTyping() {
+    return pauseAnimations();
   }, []);
 
   useLayoutEffect(

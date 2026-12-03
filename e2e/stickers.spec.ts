@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  documentRect,
+  drag,
   expectBothColorsAt,
   expectCanvasExportsAnimation,
   fakeShareSheet,
@@ -8,8 +10,11 @@ import {
   isBlue,
   isRed,
   openBlankCanvas,
+  pointIn,
   screenColor,
+  tapAt,
   type Point,
+  type Rgba,
 } from "./helpers";
 
 /**
@@ -19,17 +24,28 @@ import {
  */
 const STICKERS = ["e2e/fixtures/sticker.json", "e2e/fixtures/sticker.tgs"];
 
+type Hue = "rojo" | "azul" | "otro";
+
+const exactHue = (color: Rgba): Hue =>
+  isRed(color) ? "rojo" : isBlue(color) ? "azul" : "otro";
+
+/** El rojo o el azul del sticker, aunque los oscurezca una capa encima. */
+const isDimmedHue = ({ r, b }: Rgba): Hue =>
+  r - b > 60 ? "rojo" : b - r > 60 ? "azul" : "otro";
+
 /**
  * Los colores del sticker de prueba que se ven en `point` durante `ms`
  * milisegundos, mirando una y otra vez.
  */
-const stickerColorsDuring = async (page: Page, point: Point, ms: number) => {
-  const seen = new Set<string>();
+const stickerColorsDuring = async (
+  page: Page,
+  point: Point,
+  ms: number,
+  hueOf: (color: Rgba) => Hue = exactHue
+) => {
+  const seen = new Set<Hue>();
   const end = Date.now() + ms;
-  while (Date.now() < end) {
-    const color = await screenColor(page, point);
-    seen.add(isRed(color) ? "rojo" : isBlue(color) ? "azul" : "otro");
-  }
+  while (Date.now() < end) seen.add(hueOf(await screenColor(page, point)));
   return [...seen];
 };
 
@@ -68,6 +84,42 @@ test.describe("Stickers", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
     await expectBothColorsAt(page, center);
+  });
+
+  test("mientras se escribe un texto, el sticker se queda quieto", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    // Antes del sticker: `documentRect` mide lo blanco que pasa por el centro.
+    const doc = await documentRect(page);
+    await insertFile(page, STICKERS[0]);
+    // El editor de texto sale en el centro, encima: el sticker se lleva a la
+    // izquierda, donde solo lo tapa la capa oscura.
+    const stickerSpot = pointIn(doc, 0.2, 0.5);
+    await drag(page, [await fittedCenter(page), stickerSpot], isMobile);
+    await expectBothColorsAt(page, stickerSpot);
+    // Tocar el fondo lo deselecciona y pasa a Dibujar; desde allí, «Texto»
+    // agrega un texto y abre su editor.
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await page.getByRole("radio", { name: "Texto" }).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+
+    // Bajo la capa oscura del editor, el rojo y el azul se ven más oscuros.
+    const colors = await stickerColorsDuring(
+      page,
+      stickerSpot,
+      600,
+      isDimmedHue
+    );
+    expect(colors).toHaveLength(1);
+    expect(["rojo", "azul"]).toContain(colors[0]);
+
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await expectBothColorsAt(page, stickerSpot);
   });
 
   test("un lienzo con un sticker se exporta como un video de 15 s con el sticker moviéndose", async ({
