@@ -1,5 +1,5 @@
 import { Bold } from "lucide-react";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { Button, IconButton } from "../../../../components/ui/Button";
 import { Panel } from "../../../../components/ui/Panel";
 import { Tooltip } from "../../../../components/ui/Tooltip";
@@ -25,10 +25,11 @@ import styles from "./TextToolbar.module.css";
 
 /**
  * Barra del modo Texto: fuente y estilo, grosor, alineación y color (o
- * degradado, ver `TextColorControl`) del texto seleccionado. Solo sale con un texto seleccionado, como el slider de tamaño
- * (`EditorShell` no la muestra sin él). Un texto nuevo se agrega con «Texto»
- * del selector de modo (`ModeSwitcher`); duplicar y eliminar van en la barra
- * de debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
+ * degradado, ver `TextColorControl`) del texto seleccionado. Solo sale con un
+ * texto seleccionado, como el slider de tamaño (`FooterToolbar` no la muestra
+ * sin él). Un texto nuevo se agrega con «Texto» del selector de modo
+ * (`ModeSwitcher`); duplicar y eliminar van en la barra de debajo del
+ * elemento (`ElementActions`), y el menú "Más opciones", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
  * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
@@ -37,7 +38,13 @@ import styles from "./TextToolbar.module.css";
  * (`TextEditingControls`).
  */
 const TextToolbar = () => {
-  const selectedText = useEditorStore(selectSelectedText);
+  const currentText = useEditorStore(selectSelectedText);
+  // Si el texto desaparece (p. ej. uno nuevo vacío, al apretar «Dibujar»), la
+  // barra sigue un momento, hasta que `FooterToolbar` pone la otra: mientras
+  // tanto muestra el último texto. Vacía, la transición entre las barras
+  // partiría de una cápsula diminuta.
+  const previousText = useDeferredValue(currentText);
+  const selectedText = currentText ?? previousText;
   const editElement = useEditorStore((state) => state.editElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
   const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);

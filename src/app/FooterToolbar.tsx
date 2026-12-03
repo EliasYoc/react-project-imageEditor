@@ -43,13 +43,17 @@ const FooterToolbar = () => {
   return (
     // Con `key`, cambiar de barra quita una y pone otra. Con el mismo `name`,
     // el navegador las toma por la misma cápsula, que cambia de tamaño
-    // (`share`). Si solo hay una, entra (`enter`) o sale (`exit`).
+    // (`share`). Si solo hay una, entra (`enter`) o sale (`exit`). Los cambios
+    // dentro de una barra (negrita, color…) no se animan (`update="none"`):
+    // `TextToolbar` se vuelve a pintar en una transición con cada cambio del
+    // texto, y React animaría la barra entera cada vez.
     <ViewTransition
       key={kind}
       name="footer-toolbar"
       share={styles.morph}
       enter={styles.enter}
       exit={styles.exit}
+      update="none"
     >
       <Toolbar className={styles.toolbar} label={label}>
         <Tools />

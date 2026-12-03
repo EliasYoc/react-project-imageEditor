@@ -512,6 +512,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **e2e:** de Texto a Dibujar tocando el fondo con un texto seleccionado (sin
   escribir), solo cambia el tamaño de la cápsula.
+- **e2e:** al borrar el texto seleccionado (Supr o la papelera), la cápsula
+  empieza con el ancho de la barra de texto, no vacía.
+- **e2e:** cambiar la negrita o el tamaño con la barra de texto no arranca
+  ninguna transición de vista (`update="none"`).
 - **e2e (móvil):** mientras se escribe, mantener apretado «Dibujar» un momento
   antes de soltar: la barra de dibujo ya está durante el toque y solo hay un
   cambio de tamaño (sin salir y volver a entrar).
