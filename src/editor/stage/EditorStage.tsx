@@ -33,6 +33,7 @@ import {
   selectStrokeLayers,
   selectVideo,
 } from "../store/selectors";
+import { markDeselectingEvent } from "./deselectingEvents";
 import { elementAtPoint } from "./elementAtPoint";
 import styles from "./EditorStage.module.css";
 import { startElementPinch, type Touch } from "./elementPinch";
@@ -229,11 +230,13 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     findElementAt: isDrawing ? findElementAt : undefined,
   });
 
-  // Tocar el fondo (fuera de cualquier elemento) quita la selección.
-  // Solo el primer dedo: el segundo de un pellizco puede caer fuera del
-  // elemento que se está pellizcando.
+  // Tocar el fondo (fuera de cualquier elemento) quita la selección. Solo el
+  // primer dedo: el segundo de un pellizco puede caer fuera del elemento que
+  // se está pellizcando. Konva lo avisa también en Dibujar, donde ese toque
+  // dibuja; en modo Texto pasa a Dibujar, pero ese toque no debe dibujar.
   const onStagePointerDown = (event: KonvaEventObject<PointerEvent>) => {
     if (event.evt.isPrimary && event.target === event.target.getStage()) {
+      if (isEditingElements) markDeselectingEvent(event.evt);
       editorStore.getState().selectElement(null);
     }
   };

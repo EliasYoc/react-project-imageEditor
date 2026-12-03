@@ -418,3 +418,19 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   él, el color del texto.
 - **e2e:** en el móvil, la hoja «Color del texto» con el degradado y el color
   de la parada abierto se desplaza hasta los presets.
+
+## En modo Texto, sin selección se vuelve a Dibujar (`modeForSelection`, `deselectingEvents`)
+
+- **e2e:** Esc con un elemento seleccionado pasa a Dibujar.
+- **e2e:** «Eliminar» (la papelera) o Supr con el elemento seleccionado pasa a
+  Dibujar.
+- **e2e:** cancelar un texto nuevo vacío con Escape vuelve a Dibujar.
+- **unit:** `discardNewText` en modo Texto vuelve a Dibujar.
+- **e2e:** en modo Texto, con otro elemento seleccionado, doble clic sobre un
+  texto sin seleccionar abre su editor (los e2e de editar ahora lo
+  seleccionan desde Dibujar con dos toques).
+- **e2e (móvil):** con otro elemento seleccionado, un dedo arrastra un texto
+  sin seleccionar y un segundo dedo, fuera de él, lo agranda (antes lo cubría
+  «un dedo arrastra el texto…», que ahora lo selecciona antes).
+- **e2e (móvil):** el segundo dedo de un pellizco que cae en el fondo no quita
+  la selección ni cambia de modo.

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   PHOTO,
+  documentRect,
   drag,
   expectColorAt,
   exportImage,
@@ -10,6 +11,7 @@ import {
   isDark,
   isWhite,
   openBlankCanvas,
+  pointIn,
   readPng,
   tapAt,
 } from "./helpers";
@@ -47,6 +49,41 @@ test.describe("Elementos", () => {
     await tapAt(page, center, isMobile);
     await expect(text).toBeChecked();
     await expect(actions).toBeVisible();
+  });
+
+  test("en Texto, quitar la selección pasa a Dibujar, y ese toque no dibuja", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    // Antes de la foto: `documentRect` mide lo blanco que pasa por el centro.
+    const doc = await documentRect(page);
+    // La foto queda seleccionada en modo Texto, en el centro (como mucho, la
+    // mitad del documento): las esquinas quedan libres. Su mitad izquierda es
+    // negra.
+    await insertFile(page, PHOTO.path);
+    const center = await fittedCenter(page);
+    const onPhoto = { x: center.x - 20, y: center.y };
+    const draw = page.getByRole("radio", { name: "Dibujar" });
+    const text = page.getByRole("radio", { name: "Texto" });
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    await expect(text).toBeChecked();
+    await expect(actions).toBeVisible();
+    await expectColorAt(page, onPhoto, isDark);
+
+    await tapAt(page, pointIn(doc, 0.1, 0.1), isMobile);
+    await expect(draw).toBeChecked();
+    await expect(actions).toBeHidden();
+    await expect(
+      page.getByRole("toolbar", { name: "Herramientas de dibujo" })
+    ).toBeVisible();
+
+    // Ese toque no añadió un trazo (con el dedo sería casi invisible): el
+    // último paso del historial sigue siendo la foto, y Deshacer la quita.
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expectColorAt(page, onPhoto, isWhite);
   });
 
   test("«Voltear» pone en espejo la imagen seleccionada, también al exportarla", async ({

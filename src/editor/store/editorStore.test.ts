@@ -483,6 +483,58 @@ describe("elementos", () => {
   });
 });
 
+describe("modo Texto sin selección", () => {
+  beforeEach(() => state().setMode("text"));
+
+  it("quitar la selección pasa a Dibujar; elegir otro elemento sigue en Texto", () => {
+    const a = addText();
+    const b = addText();
+    state().selectElement(a);
+    expect(state().mode).toBe("text");
+
+    state().selectElement(b);
+    expect(state().mode).toBe("text");
+
+    state().selectElement(null);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("en Dibujar, quitar la selección no cambia el modo", () => {
+    state().setMode("draw");
+    state().selectElement(null);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("eliminar el elemento seleccionado pasa a Dibujar; eliminar otro, no", () => {
+    const a = addText();
+    const b = addText();
+    state().removeElement(a);
+    expect(state().selectedElementId).toBe(b);
+    expect(state().mode).toBe("text");
+
+    state().removeElement(b);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("deshacer el texto seleccionado (desaparece) pasa a Dibujar", () => {
+    addText();
+    state().undo();
+    expect(state().selectedElementId).toBeNull();
+    expect(state().mode).toBe("draw");
+  });
+
+  it("borrar el dibujo o borrar todo pasa a Dibujar", () => {
+    addText();
+    state().clearLog();
+    expect(state().mode).toBe("draw");
+
+    state().setMode("text");
+    addText();
+    state().resetDrawing();
+    expect(state().mode).toBe("draw");
+  });
+});
+
 describe("pinceles", () => {
   it("empieza con la Pluma y cada preset recuerda sus propios ajustes", () => {
     expect(state().brush.presetId).toBe("pen");

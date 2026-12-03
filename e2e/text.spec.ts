@@ -69,18 +69,6 @@ const darkBounds = async (page: Page, area: Rect) => {
 const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
 
 /**
- * Pasa a modo Texto sin dejar ningún texto: «Texto» abre uno nuevo, que se
- * cancela con Escape (vacío, desaparece sin rastro).
- */
-const enterTextMode = async (page: Page) => {
-  await textButton(page).click();
-  const editor = page.getByRole("textbox", { name: "Texto" });
-  await expect(editor).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(editor).toBeHidden();
-};
-
-/**
  * Añade un texto con lo escrito y toca fuera para terminar. Devuelve dónde
  * quedó: el sitio donde estaba el editor mientras se escribía (un texto nuevo
  * se queda donde se escribe, no donde se crea).
@@ -91,10 +79,21 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   await expect(editor).toBeFocused();
   await page.keyboard.type("Hola");
   const where = (await editor.boundingBox()) as Rect;
-  // Tocar el fondo confirma el texto y quita la selección.
+  // Tocar el fondo confirma el texto, quita la selección y pasa a Dibujar.
   await tapAt(page, pointIn(doc, 0.5, 0.9), touch);
   await expect(editor).toBeHidden();
   return where;
+};
+
+/**
+ * Selecciona el texto con un toque. Después de `addText` se está en Dibujar:
+ * el toque lo selecciona y pasa a Texto, donde ya se puede mover o editar.
+ */
+const selectText = async (page: Page, point: Point, touch: boolean) => {
+  await tapAt(page, point, touch);
+  await expect(
+    page.getByRole("toolbar", { name: "Acciones del elemento" })
+  ).toBeVisible();
 };
 
 /** Ancho de las letras (lo oscuro) dentro de `area`. */
@@ -120,7 +119,6 @@ const expectNoZoom = async (page: Page, doc: Rect) => {
 test.describe("Texto", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page);
-    await enterTextMode(page);
   });
 
   test("añade un texto y lo vuelve a editar", async ({ page, isMobile }) => {
@@ -131,13 +129,11 @@ test.describe("Texto", () => {
       .poll(() => countPixels(page, where, isDark))
       .toBeGreaterThan(50);
 
-    // Doble clic (o tocar un texto ya seleccionado) abre su editor.
-    if (isMobile) {
-      await tapAt(page, center, true);
-      await tapAt(page, center, true);
-    } else {
-      await page.mouse.dblclick(center.x, center.y);
-    }
+    // Desde Dibujar, un toque lo selecciona y otro, ya seleccionado, abre su
+    // editor: un doble clic a ritmo de persona. (`dblclick` de Playwright va
+    // tan rápido que Konva aún no sabe que el texto se puede tocar.)
+    await selectText(page, center, isMobile);
+    await tapAt(page, center, isMobile);
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toHaveValue("Hola");
     // El cursor queda al final y no se selecciona el texto.
@@ -171,12 +167,8 @@ test.describe("Texto", () => {
     const centerBefore = await lettersCenter();
     const widthBefore = await textWidth(page, band);
 
-    if (isMobile) {
-      await tapAt(page, center, true);
-      await tapAt(page, center, true);
-    } else {
-      await page.mouse.dblclick(center.x, center.y);
-    }
+    await selectText(page, center, isMobile);
+    await tapAt(page, center, isMobile);
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     await page.keyboard.type(" a todos");
@@ -577,6 +569,8 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     const start = centerOf(where);
+    // Después de `addText` se está en Dibujar: se selecciona para moverlo.
+    await selectText(page, start, isMobile);
     const far = pointIn(doc, 0.75, 0.8);
     await drag(page, [start, far], isMobile);
     const moved = shifted(where, start, far);
@@ -767,6 +761,8 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     const start = centerOf(where);
+    // Después de `addText` se está en Dibujar: se selecciona para moverlo.
+    await selectText(page, start, isMobile);
 
     const target = pointIn(doc, 0.5, 0.75);
     await drag(page, [start, target], isMobile);
@@ -787,7 +783,9 @@ test.describe("Texto", () => {
 
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
+    // Tocar fuera mientras se escribe quita la selección: pasa a Dibujar.
     await expect(toolbar).toBeHidden();
+    await expect(page.getByRole("radio", { name: "Dibujar" })).toBeChecked();
 
     await tapAt(page, centerOf(where), isMobile);
     await expect(toolbar).toBeVisible();
@@ -869,7 +867,6 @@ test.describe("Texto con dos dedos", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(!isMobile, "El pellizco con dos dedos es del móvil");
     await openBlankCanvas(page);
-    await enterTextMode(page);
   });
 
   test("pellizcar el texto seleccionado lo agranda, sin zoom ni abrir su editor", async ({
@@ -888,12 +885,14 @@ test.describe("Texto con dos dedos", () => {
     await expect(page.getByRole("textbox", { name: "Texto" })).toBeHidden();
   });
 
-  test("un dedo arrastra el texto sin seleccionar y un segundo dedo, fuera de él, lo agranda", async ({
+  test("un dedo arrastra el texto y un segundo dedo, fuera de él, lo agranda", async ({
     page,
   }) => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
+    // Después de `addText` se está en Dibujar, donde un dedo dibujaría.
+    await selectText(page, center, true);
     const before = await textWidth(page, doc);
 
     const cdp = await page.context().newCDPSession(page);
@@ -905,7 +904,7 @@ test.describe("Texto con dos dedos", () => {
         type,
         touchPoints: points.map((point, id) => ({ ...point, id })),
       });
-    // El primer dedo selecciona el texto y lo arrastra un poco, sin soltarlo.
+    // El primer dedo arrastra el texto un poco, sin soltarlo.
     let first = { x: center.x - 10, y: center.y };
     await touch("touchStart", [first]);
     for (let step = 1; step <= 5; step++) {
@@ -940,7 +939,6 @@ test("mientras se escribe, una capa tapa el lienzo, y al terminar se quita", asy
   // Con la caja de fondo por defecto, la capa es oscura: el lienzo en blanco
   // se oscurece.
   await openBlankCanvas(page);
-  await enterTextMode(page);
   const doc = await documentRect(page);
   // Por debajo del editor y por encima de la barra de abajo.
   const probe = pointIn(doc, 0.3, 0.7);
@@ -1012,7 +1010,6 @@ test.describe("Texto con el teclado del móvil", () => {
       });
     });
     await openBlankCanvas(page);
-    await enterTextMode(page);
   });
 
   test("un texto largo no queda debajo del teclado: el editor sube y, si no cabe, se desplaza por dentro", async ({
@@ -1054,7 +1051,6 @@ test.describe("Texto con el teclado del móvil", () => {
 test.describe("Transición del editor de texto", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page);
-    await enterTextMode(page);
   });
 
   test("un texto nuevo se abre sin transición; al volver a editarlo, el editor sale del texto y, al terminar, vuelve a él", async ({
@@ -1083,6 +1079,8 @@ test.describe("Transición del editor de texto", () => {
 
     // Se lleva lejos del sitio del editor, para ver de dónde sale.
     const start = centerOf(where);
+    // Tocar fuera pasó a Dibujar: se selecciona para moverlo.
+    await selectText(page, start, isMobile);
     const far = pointIn(doc, 0.75, 0.8);
     await drag(page, [start, far], isMobile);
     const moved = shifted(where, start, far);

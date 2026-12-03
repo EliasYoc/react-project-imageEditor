@@ -192,19 +192,35 @@ const hasElement = (log: LogEntry[], id: string | null) =>
 const withoutElement = (log: LogEntry[], id: string) =>
   log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
 
-/** Mantiene la selección y la edición solo si el elemento sigue existiendo. */
+/**
+ * El modo Texto es para mover y editar el elemento seleccionado: si se queda
+ * sin ninguno (se quita la selección o el elemento desaparece), se vuelve a
+ * Dibujar, y así se puede dibujar enseguida.
+ */
+const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
+  mode === "text" && selectedElementId === null ? "draw" : mode;
+
+/**
+ * Mantiene la selección y la edición solo si el elemento sigue existiendo
+ * (y, sin selección, el modo Texto pasa a Dibujar).
+ */
 const keepElementUi = (
   log: LogEntry[],
   {
+    mode,
     selectedElementId,
     editingTextId,
-  }: Pick<EditorState, "selectedElementId" | "editingTextId">
-) => ({
-  selectedElementId: hasElement(log, selectedElementId)
+  }: Pick<EditorState, "mode" | "selectedElementId" | "editingTextId">
+) => {
+  const keptSelectionId = hasElement(log, selectedElementId)
     ? selectedElementId
-    : null,
-  editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
-});
+    : null;
+  return {
+    mode: modeForSelection(mode, keptSelectionId),
+    selectedElementId: keptSelectionId,
+    editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
+  };
+};
 
 const findElement = (log: LogEntry[], id: string) =>
   log.find(
@@ -403,6 +419,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 state.log.length
                   ? {
                       ...commit(state, []),
+                      mode: modeForSelection(state.mode, null),
                       selectedElementId: null,
                       editingTextId: null,
                     }
@@ -412,7 +429,14 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           resetDrawing: () =>
-            set({ ...createDocumentReset() }, false, "resetDrawing"),
+            set(
+              (state) => ({
+                ...createDocumentReset(),
+                mode: modeForSelection(state.mode, null),
+              }),
+              false,
+              "resetDrawing"
+            ),
 
           addText: (position, fontSize) => {
             const id = createId();
@@ -556,7 +580,14 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           selectElement: (id) => {
             if (id === null || id === get().selectedElementId) {
-              set({ selectedElementId: id }, false, "selectElement");
+              set(
+                ({ mode }) => ({
+                  mode: modeForSelection(mode, id),
+                  selectedElementId: id,
+                }),
+                false,
+                "selectElement"
+              );
               return;
             }
             set(

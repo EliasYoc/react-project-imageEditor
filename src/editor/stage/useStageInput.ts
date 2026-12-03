@@ -7,6 +7,7 @@ import { getLocalPoint, getPointerSamples } from "../engine/pointer";
 import { pinchView, type View } from "../engine/viewport";
 import type { Point } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { isDeselectingEvent } from "./deselectingEvents";
 import type { ElementPinch, Touch } from "./elementPinch";
 import { createStrokeSession, type LiveBlur } from "./strokeSession";
 import { selectZoomLimits, viewStore } from "./viewStore";
@@ -315,8 +316,9 @@ export function useStageInput({
       }
 
       // Dibujar: solo el botón principal (clic izquierdo, dedo, punta del
-      // lápiz). En modo Texto ese puntero es de Konva (seleccionar, arrastrar).
-      if (event.button !== 0 || !canDraw) return;
+      // lápiz). En modo Texto ese puntero es de Konva (seleccionar, arrastrar),
+      // y el toque que quitó la selección para pasar a Dibujar tampoco dibuja.
+      if (event.button !== 0 || !canDraw || isDeselectingEvent(event)) return;
       event.preventDefault();
       capture(event.pointerId);
       if (event.pointerType === "pen") isPenDown = true;
