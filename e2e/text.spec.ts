@@ -926,7 +926,9 @@ test.describe("Texto", () => {
       () => (window as unknown as { emptyEditorWidth: number }).emptyEditorWidth
     );
     await expect
-      .poll(() => editor.evaluate((element) => element.offsetWidth))
+      .poll(() =>
+        editor.evaluate((element: HTMLTextAreaElement) => element.offsetWidth)
+      )
       .toBeGreaterThan(emptyWidth * 1.5);
 
     // Al terminar, el texto queda seleccionado, con su barra. Si lo escrito
