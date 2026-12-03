@@ -392,3 +392,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   barra no sale.
 - **e2e:** el menú de la vista baja al quitar la selección y sube al
   seleccionar un texto, sin quedar debajo de la barra.
+
+## Botones de los lados de la cabecera: «md» en escritorio, «sm» en el móvil (`EditorHeader`)
+
+- **unit:** con `DESKTOP_QUERY` activa, Deshacer, Rehacer, Fondo y ⋮ llevan el
+  tamaño «md»; sin ella, el «sm». «Actualizar» sigue en «sm» en los dos.
+- **e2e:** al pasar el ancho de la ventana por 900 px los botones cambian de
+  tamaño y la cabecera no cambia de alto ni tapa el selector de modo.
