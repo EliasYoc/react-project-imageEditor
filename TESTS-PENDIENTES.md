@@ -495,3 +495,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   por soltado.
 - **unit:** `holdAnimations` y `pauseAnimations` a la vez: sin video, el reloj
   sigue parado hasta que se quitan los dos.
+
+## Al terminar de escribir se sigue en modo Texto (`TextEditor`)
+
+- **e2e:** un texto que ya existía, vaciado al editarlo, se elimina y se sigue
+  en Texto; Deshacer lo recupera.
+- **e2e (escritorio):** Ctrl/⌘ + Enter y tocar un botón de la cabecera también
+  dejan el texto seleccionado en Texto.
+- **e2e (escritorio):** Escape con el foco en un control (p. ej. el slider)
+  mientras se escribe quita la selección y pasa a Dibujar, también con un texto
+  vacío.
+- **e2e:** al terminar, arrastrar el texto (ya seleccionado) lo mueve sin
+  tocarlo antes.

@@ -195,7 +195,8 @@ const withoutElement = (log: LogEntry[], id: string) =>
 /**
  * El modo Texto es para mover y editar el elemento seleccionado: si se queda
  * sin ninguno (se quita la selección o el elemento desaparece), se vuelve a
- * Dibujar, y así se puede dibujar enseguida.
+ * Dibujar, y así se puede dibujar enseguida. Salvo al salir de escribir un
+ * texto que se dejó vacío: se sigue en Texto (ver `TextEditor`).
  */
 const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
   mode === "text" && selectedElementId === null ? "draw" : mode;

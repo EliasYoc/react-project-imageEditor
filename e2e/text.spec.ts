@@ -68,10 +68,13 @@ const darkBounds = async (page: Page, area: Rect) => {
 /** «Texto» del selector de modo: pulsarlo agrega un texto y abre su editor. */
 const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
 
+/** El fondo, debajo del texto que se agrega en el centro. */
+const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
+
 /**
- * Añade un texto con lo escrito y toca fuera para terminar. Devuelve dónde
- * quedó: el sitio donde estaba el editor mientras se escribía (un texto nuevo
- * se queda donde se escribe, no donde se crea).
+ * Añade un texto con lo escrito y lo deja sin seleccionar, en Dibujar.
+ * Devuelve dónde quedó: el sitio donde estaba el editor mientras se escribía
+ * (un texto nuevo se queda donde se escribe, no donde se crea).
  */
 const addText = async (page: Page, doc: Rect, touch: boolean) => {
   await textButton(page).click();
@@ -79,9 +82,14 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   await expect(editor).toBeFocused();
   await page.keyboard.type("Hola");
   const where = (await editor.boundingBox()) as Rect;
-  // Tocar el fondo confirma el texto, quita la selección y pasa a Dibujar.
-  await tapAt(page, pointIn(doc, 0.5, 0.9), touch);
+  // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
+  await tapAt(page, belowText(doc), touch);
   await expect(editor).toBeHidden();
+  // Otro toque en el fondo quita la selección y pasa a Dibujar.
+  await tapAt(page, belowText(doc), touch);
+  await expect(
+    page.getByRole("toolbar", { name: "Acciones del elemento" })
+  ).toBeHidden();
   return where;
 };
 
@@ -356,9 +364,12 @@ test.describe("Texto", () => {
     await page.keyboard.type("Hola mundo");
     const where = (await editor.boundingBox()) as Rect;
     // Al borde izquierdo: abajo en el centro, la barra de herramientas tapa
-    // el documento en escritorio (y tocaría uno de sus botones).
+    // el documento en escritorio (y tocaría uno de sus botones). El primer
+    // toque termina el texto; el segundo le quita la selección, para medirlo
+    // sin el marco ni su barra.
     await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
     await expect(editor).toBeHidden();
+    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
     // caben el texto más grande y el de otra fuente.
@@ -772,6 +783,41 @@ test.describe("Texto", () => {
     expect(await countPixels(page, where, isDark)).toBe(0);
   });
 
+  test("al terminar de escribir tocando fuera, se sigue en modo Texto", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+
+    // Un texto nuevo que se deja vacío desaparece, sin selección. (Se toca
+    // lejos del siguiente toque: dos toques seguidos en el mismo sitio son un
+    // doble toque, y el segundo no cerraría el editor.)
+    await textButton(page).click();
+    await expect(editor).toBeFocused();
+    await tapAt(page, pointIn(doc, 0.15, 0.9), isMobile);
+    await expect(editor).toBeHidden();
+    await expect(textButton(page)).toBeChecked();
+    await expect(actions).toBeHidden();
+
+    // Con algo escrito, el texto sigue seleccionado.
+    await textButton(page).click();
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+    await tapAt(page, belowText(doc), isMobile);
+    await expect(editor).toBeHidden();
+    await expect(textButton(page)).toBeChecked();
+    await expect(actions).toBeVisible();
+
+    // Después, tocar el fondo quita la selección y pasa a Dibujar.
+    await tapAt(page, belowText(doc), isMobile);
+    await expect(actions).toBeHidden();
+    await expect(page.getByRole("radio", { name: "Dibujar" })).toBeChecked();
+  });
+
   test("la barra de Texto solo sale con un texto seleccionado", async ({
     page,
     isMobile,
@@ -783,7 +829,7 @@ test.describe("Texto", () => {
 
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
-    // Tocar fuera mientras se escribe quita la selección: pasa a Dibujar.
+    // `addText` lo deja sin seleccionar, en Dibujar.
     await expect(toolbar).toBeHidden();
     await expect(page.getByRole("radio", { name: "Dibujar" })).toBeChecked();
 
@@ -1077,10 +1123,9 @@ test.describe("Transición del editor de texto", () => {
     await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
     await expect(editor).toBeHidden();
 
-    // Se lleva lejos del sitio del editor, para ver de dónde sale.
+    // Se lleva lejos del sitio del editor, para ver de dónde sale. Al tocar
+    // fuera sigue seleccionado, en modo Texto: se puede arrastrar ya.
     const start = centerOf(where);
-    // Tocar fuera pasó a Dibujar: se selecciona para moverlo.
-    await selectText(page, start, isMobile);
     const far = pointIn(doc, 0.75, 0.8);
     await drag(page, [start, far], isMobile);
     const moved = shifted(where, start, far);

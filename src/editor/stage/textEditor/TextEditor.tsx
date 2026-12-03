@@ -42,7 +42,9 @@ import { useFitTextarea } from "./useFitTextarea";
  *
  * Una capa tapa el lienzo mientras se escribe, y los GIFs y los stickers se
  * pausan (`pauseAnimations`). Se confirma al salir (tocar fuera o la capa) o
- * con Ctrl/⌘ + Enter; Escape cancela. Los controles del texto
+ * con Ctrl/⌘ + Enter; Escape cancela. Al salir se sigue en modo Texto, con
+ * el texto seleccionado (si se dejó vacío y desaparece, sin selección).
+ * Los controles del texto
  * (`TextEditingControls`: su estilo en la barra y el slider de tamaño)
  * no cuentan como fuera: se pueden usar mientras se escribe. Un texto nuevo
  * que se deja vacío se descarta sin dejar rastro.
@@ -138,7 +140,7 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   const finish = (save: boolean) => {
     if (isFinishedRef.current) return;
     isFinishedRef.current = true;
-    const { editElement, removeElement, discardNewText, stopTextEditing } =
+    const { mode, editElement, removeElement, discardNewText, setMode } =
       editorStore.getState();
     const text = save ? draft : element.text;
     // Desde aquí el editor muestra el texto guardado (o el de antes, si se
@@ -147,9 +149,13 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     if (!text.trim()) {
       // Vacío: un texto nuevo desaparece; uno que ya existía se elimina
       // (se puede deshacer). Sin transición: no queda nada a lo que volver.
-      stopTextEditing();
+      // Al quitarlo, el store termina también su edición.
       if (isNewText) discardNewText(element.id);
       else removeElement(element.id);
+      // Sin selección, el store pasa de Texto a Dibujar; al salir de escribir
+      // se sigue en el modo de antes: Texto, o Dibujar si ya se había quitado
+      // la selección (p. ej. con Escape desde un control).
+      setMode(mode);
       return;
     }
     if (text !== element.text) {
@@ -224,16 +230,13 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     [isSelected]
   );
 
-  // Tocar la capa confirma el texto (el textarea pierde el foco al apretar)
-  // y quita la selección, como tocar el fondo. Salvo el segundo clic de un
-  // doble clic: sobre un texto ya seleccionado, el primero abre el editor y
-  // el segundo cae aquí; evitar que se pierda el foco lo deja abierto.
+  // Tocar la capa confirma el texto (el textarea pierde el foco al apretar),
+  // que sigue seleccionado: se queda en modo Texto, listo para moverlo. Salvo
+  // el segundo clic de un doble clic: sobre un texto ya seleccionado, el
+  // primero abre el editor y el segundo cae aquí; evitar que se pierda el
+  // foco lo deja abierto.
   const onBackdropMouseDown = (event: MouseEvent) => {
-    if (event.detail >= 2) {
-      event.preventDefault();
-      return;
-    }
-    editorStore.getState().selectElement(null);
+    if (event.detail >= 2) event.preventDefault();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
