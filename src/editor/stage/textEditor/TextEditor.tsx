@@ -112,6 +112,21 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     textarea.setSelectionRange(end, end);
   }, []);
 
+  // Lo escrito pasa al borrador con el evento `input` del navegador, no con
+  // `onChange`: mientras React prepara una transición de vista (p. ej. la de
+  // la barra de abajo, justo al apretar «Texto») desactiva sus eventos, y
+  // las teclas de ese momento no llegarían al borrador.
+  useLayoutEffect(
+    function copyTypingToDraft() {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      const copyToDraft = () => setTextDraft(element.id, textarea.value);
+      textarea.addEventListener("input", copyToDraft);
+      return () => textarea.removeEventListener("input", copyToDraft);
+    },
+    [element.id]
+  );
+
   // Si se cierra sin terminar (p. ej. al deshacer hasta antes de crear el
   // texto), lo escrito no se queda para la próxima vez.
   useEffect(function clearDraftOnClose() {
@@ -263,11 +278,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
         className={styles.editor}
         data-closing={isClosing || undefined}
         aria-label="Texto"
-        // No controlado: lo escrito lo guarda el navegador y `onChange` lo copia
-        // al borrador. Controlado, si React no pinta enseguida (con una
-        // transición de vista preparándose, p. ej. la de la barra de abajo al
-        // abrir un texto), devuelve el editor al último valor pintado y se
-        // pierden las letras escritas mientras tanto.
+        // No controlado: lo escrito lo guarda el navegador y se copia al
+        // borrador (`copyTypingToDraft`). Controlado, React lo devolvería al
+        // último valor que pintó si no le ha llegado una tecla.
         defaultValue={element.text}
         readOnly={isClosing}
         wrap={element.width === null ? "off" : "soft"}
@@ -289,7 +302,6 @@ const TextEditor = ({ element }: { element: TextElement }) => {
           // Se quita el escalado del borde: siempre 1 px en pantalla.
           outlineWidth: `${1 / scale}px`,
         }}
-        onChange={(event) => setTextDraft(element.id, event.target.value)}
         // Sin un elemento que reciba el foco (se toca algo que no lo admite,
         // o se cambia de ventana), termina; si lo hay, decide `onFocusIn`.
         onBlur={(event) => {

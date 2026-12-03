@@ -510,11 +510,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## Transición al cambiar de barra (`FooterToolbar`)
 
-- **e2e:** apretar «Texto» y escribir en el acto, mientras la barra cambia,
-  no pierde letras, ni en escritorio ni en móvil (repetido varias veces: el
-  fallo salía 1 de cada 10). Hoy lo cubre de rebote «mientras se escribe, la
-  barra y el slider de tamaño…».
-
 - **e2e:** de Texto a Dibujar tocando el fondo con un texto seleccionado (sin
   escribir), solo cambia el tamaño de la cápsula.
 - **e2e:** al borrar el texto seleccionado (Supr o la papelera), la cápsula

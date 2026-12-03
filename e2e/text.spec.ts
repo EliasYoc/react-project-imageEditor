@@ -891,6 +891,53 @@ test.describe("Texto", () => {
       .toEqual([resizeFrom(drawWidth), resizeFrom(textWidth)]);
   });
 
+  test("lo escrito mientras se prepara la transición de la barra se guarda", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    // Escribe «Hola» justo cuando empieza la transición de la barra (al
+    // apretar «Texto»), antes de que el navegador la actualice: en ese
+    // momento React no atiende los eventos.
+    await page.evaluate(() => {
+      const setValue = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value"
+      )?.set;
+      const startViewTransition = document.startViewTransition.bind(document);
+      document.startViewTransition = (update) => {
+        const transition = startViewTransition(update);
+        const editor = document.querySelector("textarea");
+        if (editor && setValue) {
+          Object.assign(window, { emptyEditorWidth: editor.offsetWidth });
+          queueMicrotask(() => {
+            setValue.call(editor, "Hola");
+            editor.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+        }
+        return transition;
+      };
+    });
+    await textButton(page).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toHaveValue("Hola");
+    // El editor se ajusta a lo escrito: le ha llegado.
+    const emptyWidth = await page.evaluate(
+      () => (window as unknown as { emptyEditorWidth: number }).emptyEditorWidth
+    );
+    await expect
+      .poll(() => editor.evaluate((element) => element.offsetWidth))
+      .toBeGreaterThan(emptyWidth * 1.5);
+
+    // Al terminar, el texto queda seleccionado, con su barra. Si lo escrito
+    // no hubiera llegado al borrador, se guardaría vacío y desaparecería.
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await expect(editor).toBeHidden();
+    await expect(
+      page.getByRole("toolbar", { name: "Herramientas de texto" })
+    ).toBeVisible();
+  });
+
   test("la barra de Texto solo sale con un texto seleccionado", async ({
     page,
     isMobile,
