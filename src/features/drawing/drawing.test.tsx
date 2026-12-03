@@ -312,5 +312,24 @@ describe("selector de modo", () => {
       expect(state.log).toHaveLength(0);
       expect(state.editingTextId).toBeNull();
     });
+
+    it("mientras se escribe, «Dibujar» pasa a Dibujar ya al apretar", async () => {
+      const user = userEvent.setup();
+      const text = renderWithEditor();
+      await user.click(text);
+
+      // Sin soltar. Si esperase al clic, el texto vacío se descartaría al
+      // apretar y, hasta soltar, se quedaría en Texto sin barra.
+      await user.pointer({
+        keys: "[MouseLeft>]",
+        target: screen.getByRole("radio", { name: "Dibujar" }),
+      });
+      const state = editorStore.getState();
+      expect(state.mode).toBe("draw");
+      expect(state.log).toHaveLength(0);
+
+      await user.pointer({ keys: "[/MouseLeft]" });
+      expect(editorStore.getState().mode).toBe("draw");
+    });
   });
 });

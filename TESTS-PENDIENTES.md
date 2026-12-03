@@ -510,8 +510,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## Transición al cambiar de barra (`FooterToolbar`)
 
-- **e2e:** de Texto a Dibujar (tocar el fondo con un texto seleccionado), la
-  cápsula pasa del tamaño de la barra de texto al de la de dibujo.
+- **e2e:** de Texto a Dibujar tocando el fondo con un texto seleccionado (sin
+  escribir), solo cambia el tamaño de la cápsula.
+- **e2e (móvil):** mientras se escribe, mantener apretado «Dibujar» un momento
+  antes de soltar: la barra de dibujo ya está durante el toque y solo hay un
+  cambio de tamaño (sin salir y volver a entrar).
 - **e2e (móvil estrecho):** con la barra de texto en dos filas, la cápsula
   cambia también de alto.
 - **e2e:** con una imagen seleccionada en Texto (sin barra), solo sale la barra

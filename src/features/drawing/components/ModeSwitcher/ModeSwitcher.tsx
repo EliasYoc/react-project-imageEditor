@@ -10,7 +10,6 @@ import {
   useEditorStore,
 } from "../../../../editor/store/editorStore";
 import { addTextAtViewCenter } from "../../../text";
-import styles from "./ModeSwitcher.module.css";
 
 type EditorMode = Exclude<Mode, "home">;
 
@@ -28,6 +27,11 @@ const MODES: readonly SegmentedItem<EditorMode>[] = [
  * pasa a modo Texto (para mover un texto que ya existe, basta con hacer clic
  * sobre él en el lienzo). Mientras se escribe otro, no agrega: solo termina
  * esa edición, como tocar fuera.
+ *
+ * Mientras se escribe, "Dibujar" cambia de modo ya al apretar, cuando el
+ * editor termina: un texto nuevo vacío desaparece entonces y, si se esperase
+ * al clic, hasta soltar se quedaría en Texto sin barra. La barra de abajo
+ * saldría y volvería a entrar en vez de solo cambiar de ancho.
  */
 const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
   const mode = useEditorStore((state) => state.mode);
@@ -36,9 +40,10 @@ const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
   // estaba escribiendo se mira al apretar, no al soltar.
   const wasEditingOnPressRef = useRef(false);
 
-  const rememberIfEditing = () => {
-    wasEditingOnPressRef.current =
-      editorStore.getState().editingTextId !== null;
+  const onPress = (pressed: EditorMode) => {
+    const isEditing = editorStore.getState().editingTextId !== null;
+    wasEditingOnPressRef.current = isEditing;
+    if (isEditing && pressed === "draw") setMode("draw");
   };
 
   const addTextOnTextPress = (pressed: EditorMode) => {
@@ -50,17 +55,16 @@ const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
   };
 
   return (
-    <div className={styles.switcher} onPointerDownCapture={rememberIfEditing}>
-      <Segmented
-        label="Modo"
-        size="sm"
-        isIconOnly={isIconOnly}
-        value={mode === "home" ? null : mode}
-        onChange={setMode}
-        onItemPress={addTextOnTextPress}
-        items={MODES}
-      />
-    </div>
+    <Segmented
+      label="Modo"
+      size="sm"
+      isIconOnly={isIconOnly}
+      value={mode === "home" ? null : mode}
+      onChange={setMode}
+      onItemPress={addTextOnTextPress}
+      onItemPointerDown={onPress}
+      items={MODES}
+    />
   );
 };
 

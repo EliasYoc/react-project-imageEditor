@@ -26,8 +26,8 @@ const selectToolbarKind = (state: EditorStore): ToolbarKind | null => {
 
 /**
  * La barra de herramientas del pie, según el modo. Al cambiar de una barra a
- * otra, la cápsula pasa del ancho y el alto de una a los de la otra, y lo de
- * dentro se funde de una a otra. Si antes o después no hay barra, sube y
+ * otra, solo cambia la cápsula: pasa del ancho y el alto de una a los de la
+ * otra, con lo de la nueva ya dentro. Si antes o después no hay barra, sube y
  * aparece o baja y se desvanece. Son View Transitions del navegador, con
  * `<ViewTransition>` de React; donde el navegador no las tiene, cambia de
  * golpe.
