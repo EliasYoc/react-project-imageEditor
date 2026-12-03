@@ -472,3 +472,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   exportada.
 - **unit:** `createLottieCanvas` pide el contexto con `willReadFrequently`
   solo si el sticker tiene máscaras.
+
+## Sticker con máscaras de capa al cambiar de resolución (`createLottieCanvas`, `resize`)
+
+- **e2e:** con zoom (la resolución pasa a otro escalón), el sticker con máscara
+  sigue entero (azul en la franja y rojo encima).
+- **e2e:** dos copias del mismo sticker con máscara, una pequeña y otra grande,
+  se ven enteras.
+- **e2e (escritorio):** con el panel de pinceles abierto (stickers en pausa),
+  hacer zoom no deja el sticker vacío.

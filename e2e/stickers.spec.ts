@@ -4,6 +4,7 @@ import {
   drag,
   expectBothColorsAt,
   expectCanvasExportsAnimation,
+  expectColorAt,
   fakeShareSheet,
   fittedCenter,
   insertFile,
@@ -23,6 +24,13 @@ import {
  * prueba). El .tgs es el mismo JSON comprimido con gzip, como los de Telegram.
  */
 const STICKERS = ["e2e/fixtures/sticker.json", "e2e/fixtures/sticker.tgs"];
+
+/**
+ * Un sticker de 512 × 512 con una máscara de capa: un fondo rojo y, encima,
+ * uno azul que solo se ve dentro de una franja horizontal en el centro (de
+ * 128 px de alto).
+ */
+const MATTE_STICKER = "e2e/fixtures/sticker-matte.json";
 
 type Hue = "rojo" | "azul" | "otro";
 
@@ -120,6 +128,26 @@ test.describe("Stickers", () => {
     await page.keyboard.press("Escape");
     await expect(editor).toBeHidden();
     await expectBothColorsAt(page, stickerSpot);
+  });
+
+  test("un sticker con máscara de capa se ve entero en el lienzo", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    // Antes del sticker: `documentRect` mide lo blanco que pasa por el centro.
+    const doc = await documentRect(page);
+    await insertFile(page, MATTE_STICKER);
+    const center = await fittedCenter(page);
+    // El documento mide 1080 de ancho y el sticker, 512: lo de encima de la
+    // franja (a un 30 % de su alto) es el fondo rojo. Antes, en el lienzo, la
+    // máscara lo borraba casi todo, y en el centro no se veía nada.
+    const stickerSide = (doc.width * 512) / 1080;
+    await expectColorAt(page, center, isBlue);
+    await expectColorAt(
+      page,
+      { x: center.x, y: center.y - stickerSide * 0.3 },
+      isRed
+    );
   });
 
   test("un lienzo con un sticker se exporta como un video de 15 s con el sticker moviéndose", async ({

@@ -51,20 +51,15 @@ const canvasSizeFor = ({ w, h }: LottieData, side: number) =>
     : { width: Math.max(1, Math.round((side * w) / h)), height: side };
 
 /**
- * Un sticker que lottie-web dibuja en un canvas propio, de lado mayor `side`.
- * Espera a que esté listo: las imágenes incrustadas cargan aparte.
+ * Prepara la animación de lottie-web, que pinta en `context` con el tamaño
+ * que tenga su canvas. Devuelve también cuándo está lista: las imágenes
+ * incrustadas y las fuentes cargan aparte (sin ellas, ya lo está). Hasta
+ * entonces, pedirle un fotograma no pinta nada.
  */
-const createLottieCanvas = async (data: LottieData, side: number) => {
-  const canvas = createCanvas(canvasSizeFor(data, side));
-  // Con máscaras de capa, lottie-web copia este canvas entero varias veces
-  // por fotograma (a sus canvas auxiliares y de vuelta). Si el canvas va en
-  // la GPU, cada copia espera a la GPU: con un sticker de 5 máscaras a 1024
-  // px, los frames de pantalla duraban 92 ms en Chrome de escritorio, y en el
-  // móvil se trababa el dibujo. En la CPU (`willReadFrequently`) bajan a
-  // 15 ms y se ve igual. Sin máscaras, la GPU va igual de rápida.
-  const context = get2dContext(canvas, {
-    willReadFrequently: hasTrackMattes(data),
-  });
+const startLottieAnimation = (
+  data: LottieData,
+  context: CanvasRenderingContext2D
+) => {
   // Sin `container`, el renderizador de canvas pinta en
   // `rendererSettings.context`. Los tipos de lottie-web piden siempre un
   // contenedor, aunque su código no lo usa en este caso.
@@ -82,23 +77,58 @@ const createLottieCanvas = async (data: LottieData, side: number) => {
     },
   } as unknown as AnimationConfigWithData<"canvas">;
   const animation = lottie.loadAnimation(config);
-  if (!animation.isLoaded) {
-    await new Promise<void>((resolve, reject) => {
-      animation.addEventListener("DOMLoaded", () => resolve());
-      animation.addEventListener("data_failed", () =>
-        reject(new Error("lottie-web no pudo preparar el sticker"))
-      );
-    });
-  }
+  const ready = animation.isLoaded
+    ? Promise.resolve()
+    : new Promise<void>((resolve, reject) => {
+        animation.addEventListener("DOMLoaded", () => resolve());
+        animation.addEventListener("data_failed", () =>
+          reject(new Error("lottie-web no pudo preparar el sticker"))
+        );
+      });
+  return { animation, ready };
+};
+
+/**
+ * Un sticker que lottie-web dibuja en un canvas propio, de lado mayor `side`.
+ * Espera a que esté listo: las imágenes incrustadas cargan aparte.
+ */
+const createLottieCanvas = async (data: LottieData, side: number) => {
+  const canvas = createCanvas(canvasSizeFor(data, side));
+  const hasMattes = hasTrackMattes(data);
+  // Con máscaras de capa, lottie-web copia este canvas entero varias veces
+  // por fotograma (a sus canvas auxiliares y de vuelta). Si el canvas va en
+  // la GPU, cada copia espera a la GPU: con un sticker de 5 máscaras a 1024
+  // px, los frames de pantalla duraban 92 ms en Chrome de escritorio, y en el
+  // móvil se trababa el dibujo. En la CPU (`willReadFrequently`) bajan a
+  // 15 ms y se ve igual. Sin máscaras, la GPU va igual de rápida.
+  const context = get2dContext(canvas, { willReadFrequently: hasMattes });
+  let { animation, ready } = startLottieAnimation(data, context);
+  await ready;
+
   return {
     canvas,
     /** Pinta el fotograma del segundo `seconds`, en el momento. */
     drawAt: (seconds: number) =>
       animation.goToAndStop(lottieFrameAt(data, seconds), true),
-    /** Cambia el lado mayor del canvas (después hay que volver a pintar). */
+    /**
+     * Cambia el lado mayor del canvas, que queda vacío. Devuelve cuándo se
+     * puede volver a pintar.
+     */
     resize: (newSide: number) => {
       const { width, height } = canvasSizeFor(data, newSide);
-      animation.resize(width, height);
+      if (!hasMattes) {
+        animation.resize(width, height);
+        return Promise.resolve();
+      }
+      // lottie-web crea los canvas auxiliares de cada máscara con el tamaño
+      // del canvas, y al cambiarlo no los cambia: con un canvas mayor, cada
+      // máscara borraba casi todo lo pintado debajo y el sticker se veía
+      // transparente. Se vuelve a preparar la animación con el tamaño nuevo.
+      animation.destroy();
+      canvas.width = width;
+      canvas.height = height;
+      ({ animation, ready } = startLottieAnimation(data, context));
+      return ready;
     },
     destroy: () => animation.destroy(),
   };
@@ -179,10 +209,15 @@ export const openLottieSticker = async (
     const wanted = Math.max(...requested.values());
     if (wanted === side) return;
     side = wanted;
-    // Cambiar el tamaño borra el canvas: se repinta ya, sin esperar turno,
-    // para que no se vea vacío (pasa poco: al cambiar de escalón el zoom).
-    player.resize(side);
-    if (shownStep !== null) draw(shownStep);
+    // Cambiar el tamaño borra el canvas: se repinta en cuanto se puede, sin
+    // esperar turno, para que no se vea vacío (pasa poco: al cambiar de
+    // escalón el zoom). Si mientras tanto cambia otra vez, pinta el último.
+    player.resize(side).then(
+      () => {
+        if (shownStep !== null) draw(shownStep);
+      },
+      (error: unknown) => console.error(error)
+    );
   };
 
   return {
