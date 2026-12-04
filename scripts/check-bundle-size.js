@@ -71,12 +71,17 @@
 //   que siguen la pantalla en la lista de fuentes suman 0,2 kB y centrar la
 //   fuente elegida al abrir, 0,1; meter la papelera en GradientStopsBar
 //   ahorra 0,05.
+// - 121 / 156 / Video 119 / Stickers 59: más ajustes del panel Fondo (el
+//   editor mide 155,0; Inicio, 120,5). Los títulos de los grupos de presets,
+//   el color en un globo (ColorPopover) y apartar el panel al arrastrar
+//   Opacidad o Grano. useActivity va en Inicio (+0,2), porque lo usan los
+//   atajos de teclado.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 155, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 156, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
