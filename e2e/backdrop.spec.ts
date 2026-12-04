@@ -122,6 +122,32 @@ test.describe("Fondo", () => {
     expect(Math.abs(dialBox.y - colorBox.y)).toBeLessThan(4);
   });
 
+  test("en un lienzo horizontal, la vista previa ocupa todo el ancho", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page, "Horizontal");
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+
+    const previewBox = await panel
+      .getByLabel("Vista previa del degradado")
+      .boundingBox();
+    // El ancho del panel por dentro: del selector de color al borde del dial.
+    const colorBox = await panel
+      .locator(".react-colorful__saturation")
+      .boundingBox();
+    const dialBox = await panel
+      .getByRole("slider", { name: "Ángulo" })
+      .boundingBox();
+    if (!previewBox || !colorBox || !dialBox) {
+      throw new Error("No se ven la vista previa, el color o el dial");
+    }
+    const contentWidth = dialBox.x + dialBox.width - colorBox.x;
+    expect(Math.abs(previewBox.x - colorBox.x)).toBeLessThan(2);
+    expect(Math.abs(previewBox.width - contentWidth)).toBeLessThan(2);
+  });
+
   test("cónico: «Rayos» alterna amarillo y naranja alrededor del centro", async ({
     page,
     isMobile,

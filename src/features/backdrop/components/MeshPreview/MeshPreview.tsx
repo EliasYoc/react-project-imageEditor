@@ -151,6 +151,7 @@ const MeshPreview = ({
       tabIndex={0}
       aria-label="Posición de las manchas (arrastra o usa las flechas)"
       data-portrait={documentSize.height > documentSize.width || undefined}
+      data-landscape={documentSize.width > documentSize.height || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={stopDragging}

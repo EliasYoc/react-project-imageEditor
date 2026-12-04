@@ -82,6 +82,7 @@ const GradientPreview = ({
       }
       data-movable={hasCenter || undefined}
       data-portrait={documentSize.height > documentSize.width || undefined}
+      data-landscape={documentSize.width > documentSize.height || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={() => (isDraggingRef.current = false)}

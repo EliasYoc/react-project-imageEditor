@@ -23,6 +23,11 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** en Manchas, «Mezclar» sigue junto al selector al elegir el color
   base.
 
+## Vista previa más grande (panel Fondo)
+
+- **e2e:** en una vista previa más grande, arrastrar el centro del radial o
+  una mancha sigue dejándolos donde se suelta el dedo.
+
 ## Cónico: repeticiones (panel Fondo)
 
 - **e2e:** con 4 repeticiones, el lienzo tiene el primer color en los cuatro

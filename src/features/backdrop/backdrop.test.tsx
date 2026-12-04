@@ -162,10 +162,13 @@ describe("BackdropPanel", () => {
 
     withCanvas(1080, 1080);
     expect(preview()).not.toHaveAttribute("data-portrait");
+    expect(preview()).not.toHaveAttribute("data-landscape");
 
+    // En horizontal ocupa todo el ancho del panel.
     withCanvas(1920, 1080);
     expect(preview().style.aspectRatio).toBe("1920 / 1080");
     expect(preview()).not.toHaveAttribute("data-portrait");
+    expect(preview()).toHaveAttribute("data-landscape");
   });
 
   it("el modo de fusión solo aparece con una foto", async () => {
