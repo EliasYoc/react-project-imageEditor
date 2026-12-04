@@ -35,6 +35,14 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** con el alfa de una parada (o del color base de las manchas) a 0,
   la vista previa es blanca ahí, no del color del panel.
 
+## Lista de fuentes en dos filas con desplazamiento horizontal (`FontPicker`)
+
+- **e2e:** la lista tiene dos filas y se desplaza en horizontal; ningún
+  nombre se monta sobre otro (Press Start 2P, Permanent Marker).
+- **e2e (móvil):** deslizar la lista no mueve ni cierra la hoja.
+- **e2e:** con el teclado, llevar el foco a una fuente fuera de la vista la
+  desplaza hasta ella.
+
 ## El valor del dial no tapa lo de debajo (`AngleDial`)
 
 - **e2e (móvil):** en el degradado del texto, el texto del ángulo («180°»)

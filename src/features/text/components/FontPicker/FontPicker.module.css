@@ -1,8 +1,28 @@
-/* Lista de fuentes del panel "Fuente y estilo". */
+/*
+ * Lista de fuentes del panel "Fuente y estilo": dos filas que se desplazan
+ * en horizontal. Se llenan por columnas (la 1.ª arriba, la 2.ª debajo…), así
+ * que al desplazarse aparecen fuentes nuevas en las dos filas. Cada columna
+ * mide lo que su nombre más largo (el mínimo va en el botón: con
+ * `minmax(140px, max-content)` la columna solo crecería si sobrara sitio, y
+ * en una lista que se desplaza nunca sobra).
+ */
 .fontList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: max-content;
   gap: var(--space-2);
+  /*
+   * Sitio para el contorno del foco (2 px más 2 de separación), que el
+   * desplazamiento recortaría; el margen negativo deja las fuentes alineadas
+   * con el resto del panel.
+   */
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  /* Al llegar al final, el gesto no pasa a la página (p. ej. «atrás»). */
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .fontList .font {
@@ -10,8 +30,10 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
+  min-width: 140px;
   font-size: 1.15rem;
   text-align: left;
+  white-space: nowrap;
 }
 
 /* Radix marca la elegida con data-state (no con aria-pressed). */
