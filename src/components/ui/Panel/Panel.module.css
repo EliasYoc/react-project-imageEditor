@@ -56,17 +56,46 @@
   animation: slideOut 0.15s ease-in forwards;
 }
 
-/* Al arrastrar un ajuste que se ve en el lienzo, el panel se aparta. */
-.overlay,
-.sheet,
-.side {
+/*
+ * Al arrastrar un ajuste que se ve en el lienzo (opacidad, grano), el panel
+ * desaparece y solo queda el slider que se arrastra (`data-dragging`, lo
+ * pone `Slider`). Con `visibility` y no con `opacity`: un hijo de algo
+ * invisible puede volver a verse; uno de algo transparente, no.
+ */
+.overlay {
   transition: opacity 0.15s ease;
 }
 
-.overlay[data-adjusting],
+.overlay[data-adjusting] {
+  opacity: 0;
+}
+
 .sheet[data-adjusting],
 .side[data-adjusting] {
-  opacity: 0;
+  visibility: hidden;
+}
+
+.sheet[data-adjusting] [data-dragging],
+.side[data-adjusting] [data-dragging] {
+  position: relative;
+  isolation: isolate;
+  visibility: visible;
+}
+
+/*
+ * Detrás del slider, un trozo del fondo del panel: se lee sobre cualquier
+ * lienzo. Va por fuera de su caja (inset negativo), así que nada se mueve
+ * bajo el dedo.
+ */
+.sheet[data-adjusting] [data-dragging]::before,
+.side[data-adjusting] [data-dragging]::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+  z-index: -1;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-strong);
+  box-shadow: var(--shadow-panel);
 }
 
 .header {

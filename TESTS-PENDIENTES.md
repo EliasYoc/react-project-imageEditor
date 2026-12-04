@@ -14,14 +14,17 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
   devuelve el óvalo.
 
-## El panel se aparta al arrastrar Opacidad o Grano
+## Al arrastrar Opacidad o Grano, solo se ve el slider
 
-- **e2e:** arrastrar «Grano» (Manchas) también aparta el panel.
+- **e2e:** arrastrar «Grano» (Manchas) también deja solo su slider a la vista.
+- **unit:** un `Slider` sin `onDraggingChange` no lleva `data-dragging` al
+  arrastrarlo (no se vuelve a pintar).
 - **unit:** si el slider desaparece a medio arrastre, `isAdjusting` vuelve a
   `false` (el panel no se queda transparente).
 - **e2e (móvil):** el fondo oscuro de la hoja también desaparece mientras se
   arrastra.
-- **e2e:** con «reducir movimiento», el panel se aparta sin fundido.
+- **e2e:** con «reducir movimiento», el fondo oscuro de la hoja se quita sin
+  fundido.
 
 ## «Óvalo | Círculo» en vertical (panel Fondo)
 

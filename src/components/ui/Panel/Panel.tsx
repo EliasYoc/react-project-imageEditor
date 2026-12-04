@@ -35,7 +35,8 @@ export interface PanelProps {
  *   cierra con ✕ o Escape (tocar fuera no lo cierra: sería al dibujar).
  *
  * Mientras se arrastra un ajuste que se ve en el lienzo (la opacidad o el
- * grano del fondo), se vuelve transparente para dejarlo ver entero.
+ * grano del fondo), desaparece para dejarlo ver entero: solo queda a la
+ * vista el slider que se arrastra.
  *
  * Es un diálogo de Radix: tiene título accesible y devuelve el foco al botón
  * que lo abrió. Las animaciones son de entrada y salida (CSS), y si no hay

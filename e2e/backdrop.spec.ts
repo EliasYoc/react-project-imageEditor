@@ -250,7 +250,7 @@ test.describe("Fondo", () => {
     await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
   });
 
-  test("al arrastrar «Opacidad», el panel se aparta hasta soltarla", async ({
+  test("al arrastrar «Opacidad», solo se ve el slider hasta soltarlo", async ({
     page,
     isMobile,
   }) => {
@@ -259,12 +259,16 @@ test.describe("Fondo", () => {
     const panel = page.getByRole("dialog", { name: "Fondo" });
     await panel.getByRole("radio", { name: "Color" }).click();
 
-    const thumb = panel.getByRole("slider", { name: "Opacidad" });
+    // Fuera del panel: mientras se arrastra, el panel no está a la vista (ni
+    // en el árbol de accesibilidad), pero el slider sí.
+    const thumb = page.getByRole("slider", { name: "Opacidad" });
     await thumb.scrollIntoViewIfNeeded();
     const box = await thumb.boundingBox();
     if (!box) throw new Error("No se ve el slider de la opacidad");
-    const opacity = () =>
-      panel.evaluate((element) => getComputedStyle(element).opacity);
+    const panelElement = await panel.elementHandle();
+    if (!panelElement) throw new Error("No se encuentra el panel");
+    const panelVisibility = () =>
+      panelElement.evaluate((element) => getComputedStyle(element).visibility);
     const start = pointIn(box, 0.5, 0.5);
 
     await drag(
@@ -272,10 +276,12 @@ test.describe("Fondo", () => {
       [start, { x: start.x - 60, y: start.y }],
       isMobile,
       async () => {
-        await expect.poll(opacity).toBe("0");
+        await expect.poll(panelVisibility).toBe("hidden");
+        await expect(thumb).toBeVisible();
+        await expect(page.getByText("Opacidad", { exact: true })).toBeVisible();
       }
     );
-    await expect.poll(opacity).toBe("1");
+    await expect.poll(panelVisibility).toBe("visible");
     // El arrastre cambió la opacidad aunque el panel no se viera.
     await expect(thumb).not.toHaveAttribute("aria-valuenow", "100");
   });
