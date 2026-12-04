@@ -42,6 +42,10 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e (móvil):** deslizar la lista no mueve ni cierra la hoja.
 - **e2e:** con el teclado, llevar el foco a una fuente fuera de la vista la
   desplaza hasta ella.
+- **e2e:** con «Kalam» elegida, al volver a abrir el panel queda en el
+  centro de la lista; con «Henny Penny», a la vista al final.
+- **e2e (escritorio):** con el panel abierto, elegir otro texto lleva su
+  fuente al centro.
 
 ## El valor del dial no tapa lo de debajo (`AngleDial`)
 
