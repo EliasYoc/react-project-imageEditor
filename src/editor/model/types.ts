@@ -302,6 +302,8 @@ export interface Gradient {
   repetitions?: number;
   /** Solo el cónico del fondo: cada color, sin mezclarse, en su porción (como un gráfico de tarta). */
   hasHardEdges?: boolean;
+  /** Solo el cónico del fondo: media vuelta con los colores y la otra media al revés, sin corte. */
+  isMirrored?: boolean;
 }
 
 /**

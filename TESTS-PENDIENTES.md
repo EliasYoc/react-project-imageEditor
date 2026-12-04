@@ -37,6 +37,12 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** la miniatura de «Rayos» (CSS) y el lienzo tienen los rayos en los
   mismos ángulos.
 
+## Cónico: espejo (panel Fondo)
+
+- **e2e:** con espejo, el lienzo tiene el mismo color justo a los dos lados
+  del ángulo de inicio (sin corte).
+- **unit:** espejo con repeticiones: cada copia va y vuelve.
+
 ## Degradado de manchas (panel Fondo)
 
 - **e2e:** la imagen exportada (a la resolución de una foto, mayor que la

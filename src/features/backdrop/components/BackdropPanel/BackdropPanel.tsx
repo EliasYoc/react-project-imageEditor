@@ -283,6 +283,13 @@ const BackdropPanel = () => {
                 }
               />
               <Checkbox
+                label="Espejo"
+                isChecked={gradient.isMirrored ?? false}
+                onChange={(isMirrored) =>
+                  setGradient({ ...gradient, isMirrored })
+                }
+              />
+              <Checkbox
                 label="Bordes duros"
                 isChecked={gradient.hasHardEdges ?? false}
                 onChange={(hasHardEdges) =>

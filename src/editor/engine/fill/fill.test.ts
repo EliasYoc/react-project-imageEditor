@@ -224,6 +224,20 @@ describe("paradas del cónico", () => {
       ...["0.5 rojo", "0.75 rojo", "0.75 azul", "1 azul"],
     ]);
   });
+
+  it("espejo: la vuelta va y vuelve, y acaba en el primer color", () => {
+    expect(summary(conic({ isMirrored: true }))).toEqual([
+      ...["0 rojo", "0.1 rojo", "0.4 azul", "0.5 azul"],
+      ...["0.5 azul", "0.6 azul", "0.9 rojo", "1 rojo"],
+    ]);
+  });
+
+  it("espejo con bordes duros: los cortes de la vuelta de regreso, en orden", () => {
+    expect(summary(conic({ isMirrored: true, hasHardEdges: true }))).toEqual([
+      ...["0 rojo", "0.25 rojo", "0.25 azul", "0.5 azul"],
+      ...["0.5 azul", "0.75 azul", "0.75 rojo", "1 rojo"],
+    ]);
+  });
 });
 
 describe("paintFill", () => {

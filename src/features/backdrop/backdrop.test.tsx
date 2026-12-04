@@ -117,6 +117,25 @@ describe("BackdropPanel", () => {
     expect(hardEdges()).toBe(false);
   });
 
+  it("«Espejo» va entre «Repeticiones» y «Bordes duros», y se activa", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Cónico" }));
+    const mirror = screen.getByRole("checkbox", { name: "Espejo" });
+    const before = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      before(screen.getByRole("slider", { name: "Repeticiones" }), mirror)
+    ).toBe(true);
+    expect(
+      before(mirror, screen.getByRole("checkbox", { name: "Bordes duros" }))
+    ).toBe(true);
+
+    await userEvent.click(mirror);
+    const { fill } = editorStore.getState().backdrop;
+    expect(fill?.kind === "gradient" && fill.gradient.isMirrored).toBe(true);
+  });
+
   it("«Quitar parada» va justo debajo de la barra de paradas, antes del color", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));

@@ -59,8 +59,21 @@ const hardTurn = (stops: readonly ColorStop[]): PaintStop[] => {
 };
 
 /**
+ * La vuelta en espejo: los colores en la primera mitad y al revés en la
+ * segunda. Así el final de la vuelta vuelve al primer color y no queda el
+ * corte donde el último color se encuentra con el primero. Al recorrer la
+ * segunda mitad al revés, los cortes de los bordes duros siguen en orden.
+ */
+const mirroredTurn = (turn: readonly PaintStop[]): PaintStop[] => [
+  ...turn.map(({ offset, color }) => ({ offset: offset / 2, color })),
+  ...[...turn]
+    .reverse()
+    .map(({ offset, color }) => ({ offset: 1 - offset / 2, color })),
+];
+
+/**
  * Las paradas que se pintan en un cónico: las de una vuelta (suave o con
- * bordes duros), repetidas `repetitions` veces. Como
+ * bordes duros, y quizá en espejo), repetidas `repetitions` veces. Como
  * `repeating-conic-gradient`, pero con paradas normales, que el canvas
  * también entiende.
  */
@@ -68,8 +81,10 @@ export const conicStops = ({
   stops,
   repetitions = 1,
   hasHardEdges = false,
+  isMirrored = false,
 }: Gradient): PaintStop[] => {
-  const turn = hasHardEdges ? hardTurn(stops) : smoothTurn(stops);
+  const oneWay = hasHardEdges ? hardTurn(stops) : smoothTurn(stops);
+  const turn = isMirrored ? mirroredTurn(oneWay) : oneWay;
   return Array.from({ length: repetitions }, (_, copy) =>
     turn.map(({ offset, color }) => ({
       offset: (copy + offset) / repetitions,
