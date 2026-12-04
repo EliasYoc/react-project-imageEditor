@@ -1,9 +1,14 @@
-/* Dial del ángulo. */
+/*
+ * Dial del ángulo. El valor cuelga debajo del círculo: el margen le deja
+ * sitio, para que no tape lo que vaya debajo (p. ej. la barra de paradas).
+ */
 .dial {
+  --value-space: 22px;
   position: relative;
   flex-shrink: 0;
   width: 88px;
   height: 88px;
+  margin-bottom: var(--value-space);
   border: 2px solid var(--color-text);
   border-radius: 50%;
   cursor: pointer;
@@ -29,7 +34,7 @@
 
 .dialValue {
   position: absolute;
-  inset: auto 0 -22px;
+  inset: auto 0 calc(-1 * var(--value-space));
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   text-align: center;

@@ -35,6 +35,11 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** con el alfa de una parada (o del color base de las manchas) a 0,
   la vista previa es blanca ahí, no del color del panel.
 
+## El valor del dial no tapa lo de debajo (`AngleDial`)
+
+- **e2e (móvil):** en el degradado del texto, el texto del ángulo («180°»)
+  acaba por encima de la barra de paradas.
+
 ## Papelera de «Quitar parada» en el degradado del texto (`TextGradientEditor`)
 
 - **unit:** con dos paradas la papelera está desactivada; con tres quita la
