@@ -62,12 +62,16 @@
 //   (la caída, el pintado en canvas y en CSS, el grano y las operaciones) y
 //   el panel (la vista previa, el editor y 10 presets). Cargar el panel bajo
 //   demanda no ayuda (seguiría contando en Editor).
+// - 121 / 154 / Video 119 / Stickers 59: las opciones del degradado cónico
+//   (el editor mide 153,7; Inicio no cambia). Suman 0,7 kB: repeticiones
+//   (0,2), bordes duros con la casilla Checkbox (0,2), cinco presets (0,2)
+//   y espejo (0,1).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 153, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 154, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
