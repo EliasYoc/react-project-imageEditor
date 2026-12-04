@@ -1,6 +1,4 @@
 import { useId, useState } from "react";
-import { Trash2 } from "lucide-react";
-import { IconButton } from "../../../../components/ui/Button";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { Section } from "../../../../components/ui/Section";
@@ -14,8 +12,6 @@ import {
 } from "../../../../editor/engine/fill/presets";
 import {
   MAX_REPETITIONS,
-  MIN_STOPS,
-  removeStop,
   setStopColor,
 } from "../../../../editor/engine/fill/stops";
 import type {
@@ -222,24 +218,12 @@ const BackdropPanel = () => {
             />
           </div>
 
-          <div className={styles.stopsRow}>
-            <GradientStopsBar
-              gradient={gradient}
-              selectedId={selectedStop?.id ?? null}
-              onSelect={selectStop}
-              onChange={setGradient}
-            />
-            <IconButton
-              icon={Trash2}
-              size="sm"
-              aria-label="Quitar parada"
-              disabled={!selectedStop || gradient.stops.length <= MIN_STOPS}
-              onClick={() =>
-                selectedStop &&
-                setGradient(removeStop(gradient, selectedStop.id))
-              }
-            />
-          </div>
+          <GradientStopsBar
+            gradient={gradient}
+            selectedId={selectedStop?.id ?? null}
+            onSelect={selectStop}
+            onChange={setGradient}
+          />
 
           {selectedStop && (
             <ColorPickerRow

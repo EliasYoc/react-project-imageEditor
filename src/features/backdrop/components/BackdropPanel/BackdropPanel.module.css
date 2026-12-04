@@ -18,18 +18,6 @@
   justify-content: center;
 }
 
-/* La barra de paradas y, a su derecha, el botón que quita la elegida. */
-.stopsRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.stopsRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
 /* Opciones que solo tiene el cónico, debajo del editor de la parada. */
 .conicOptions {
   display: flex;

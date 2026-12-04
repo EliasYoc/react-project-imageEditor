@@ -1,5 +1,3 @@
-import { Trash2 } from "lucide-react";
-import { IconButton } from "../../../../components/ui/Button";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import { ColorField } from "../../../../components/ui/ColorField";
 import {
@@ -8,11 +6,7 @@ import {
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { Segmented } from "../../../../components/ui/Segmented";
-import {
-  MIN_STOPS,
-  removeStop,
-  setStopColor,
-} from "../../../../editor/engine/fill/stops";
+import { setStopColor } from "../../../../editor/engine/fill/stops";
 import { textGradientCss } from "../../../../editor/elements/textGradient";
 import type { Gradient, GradientType } from "../../../../editor/model/types";
 import styles from "./TextGradientEditor.module.css";
@@ -74,24 +68,12 @@ const TextGradientEditor = ({
         )}
       </div>
 
-      {/* La papelera, a la derecha de la barra: quita la parada elegida. */}
-      <div className={styles.stopsRow}>
-        <GradientStopsBar
-          gradient={gradient}
-          selectedId={selectedStop?.id ?? null}
-          onSelect={selectStop}
-          onChange={onChange}
-        />
-        <IconButton
-          icon={Trash2}
-          size="sm"
-          aria-label="Quitar parada"
-          disabled={!selectedStop || gradient.stops.length <= MIN_STOPS}
-          onClick={() =>
-            selectedStop && onChange(removeStop(gradient, selectedStop.id))
-          }
-        />
-      </div>
+      <GradientStopsBar
+        gradient={gradient}
+        selectedId={selectedStop?.id ?? null}
+        onSelect={selectStop}
+        onChange={onChange}
+      />
 
       {selectedStop && (
         <ColorField

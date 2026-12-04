@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import {
   useRef,
   type KeyboardEvent,
@@ -13,6 +14,7 @@ import {
 import { rgbaToCss } from "../../../editor/model/color";
 import type { Gradient } from "../../../editor/model/types";
 import { createId } from "../../../lib/createId";
+import { IconButton } from "../Button";
 import styles from "./GradientStopsBar.module.css";
 
 interface GradientStopsBarProps {
@@ -28,7 +30,10 @@ interface GradientStopsBarProps {
  * - arrastrar una parada la mueve; tocar la barra añade una (con el color que
  *   ya había en ese punto);
  * - con teclado, cada parada es un slider: flechas (±1 %, Shift ±10 %),
- *   Inicio/Fin, y Supr para quitarla.
+ *   Inicio/Fin, y Supr para quitarla;
+ * - la papelera de su derecha quita la elegida (como Supr).
+ *
+ * Siempre quedan al menos `MIN_STOPS` paradas.
  */
 export const GradientStopsBar = ({
   gradient,
@@ -37,6 +42,10 @@ export const GradientStopsBar = ({
   onChange,
 }: GradientStopsBarProps) => {
   const barRef = useRef<HTMLDivElement>(null);
+  const canRemoveStops = gradient.stops.length > MIN_STOPS;
+  const isSelectedInGradient = gradient.stops.some(
+    (stop) => stop.id === selectedId
+  );
   const draggingRef = useRef<string | null>(null);
 
   const offsetAt = (clientX: number) => {
@@ -92,7 +101,7 @@ export const GradientStopsBar = ({
       onChange(moveStop(gradient, id, moves[event.key]), `stop:${id}`);
     } else if (
       (event.key === "Delete" || event.key === "Backspace") &&
-      gradient.stops.length > MIN_STOPS
+      canRemoveStops
     ) {
       event.preventDefault();
       onChange(removeStop(gradient, id));
@@ -100,37 +109,46 @@ export const GradientStopsBar = ({
   };
 
   return (
-    <div
-      ref={barRef}
-      className={styles.stopsBar}
-      style={{ backgroundImage: stopsToCss(gradient.stops) }}
-      onPointerDown={onBarPointerDown}
-      title="Toca la barra para añadir una parada"
-    >
-      {gradient.stops.map((stop, index) => (
-        <div
-          key={stop.id}
-          role="slider"
-          tabIndex={0}
-          aria-label={`Parada ${index + 1}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(stop.offset * 100)}
-          aria-valuetext={`${Math.round(stop.offset * 100)} %`}
-          data-selected={stop.id === selectedId || undefined}
-          className={styles.stop}
-          style={{
-            left: `${stop.offset * 100}%`,
-            backgroundColor: rgbaToCss(stop.color),
-          }}
-          onPointerDown={(event) => onStopPointerDown(event, stop.id)}
-          onPointerMove={onStopPointerMove}
-          onPointerUp={onStopPointerUp}
-          onPointerCancel={onStopPointerUp}
-          onFocus={() => onSelect(stop.id)}
-          onKeyDown={(event) => onStopKeyDown(event, stop.id)}
-        />
-      ))}
+    <div className={styles.row}>
+      <div
+        ref={barRef}
+        className={styles.stopsBar}
+        style={{ backgroundImage: stopsToCss(gradient.stops) }}
+        onPointerDown={onBarPointerDown}
+        title="Toca la barra para añadir una parada"
+      >
+        {gradient.stops.map((stop, index) => (
+          <div
+            key={stop.id}
+            role="slider"
+            tabIndex={0}
+            aria-label={`Parada ${index + 1}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(stop.offset * 100)}
+            aria-valuetext={`${Math.round(stop.offset * 100)} %`}
+            data-selected={stop.id === selectedId || undefined}
+            className={styles.stop}
+            style={{
+              left: `${stop.offset * 100}%`,
+              backgroundColor: rgbaToCss(stop.color),
+            }}
+            onPointerDown={(event) => onStopPointerDown(event, stop.id)}
+            onPointerMove={onStopPointerMove}
+            onPointerUp={onStopPointerUp}
+            onPointerCancel={onStopPointerUp}
+            onFocus={() => onSelect(stop.id)}
+            onKeyDown={(event) => onStopKeyDown(event, stop.id)}
+          />
+        ))}
+      </div>
+      <IconButton
+        icon={Trash2}
+        size="sm"
+        aria-label="Quitar parada"
+        disabled={!isSelectedInGradient || !canRemoveStops}
+        onClick={() => selectedId && onChange(removeStop(gradient, selectedId))}
+      />
     </div>
   );
 };

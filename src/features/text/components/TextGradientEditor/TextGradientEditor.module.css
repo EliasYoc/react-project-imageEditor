@@ -14,15 +14,3 @@
   background-clip: text;
   -webkit-background-clip: text;
 }
-
-/* La barra de paradas ocupa el ancho; la papelera, a su derecha. */
-.stopsRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.stopsRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}

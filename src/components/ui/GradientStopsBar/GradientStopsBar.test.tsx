@@ -45,6 +45,29 @@ describe("GradientStopsBar", () => {
     ).toEqual(["b", "c"]);
   });
 
+  it("la papelera quita la parada elegida", () => {
+    const onChange = vi.fn();
+    const three = {
+      ...gradient(),
+      stops: [
+        ...gradient().stops,
+        { id: "c", color: { r: 0, g: 255, b: 0, a: 1 }, offset: 0.5 },
+      ],
+    };
+    render(
+      <GradientStopsBar
+        gradient={three}
+        selectedId="c"
+        onSelect={() => {}}
+        onChange={onChange}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Quitar parada" }));
+    expect(
+      onChange.mock.calls[0][0].stops.map((stop: { id: string }) => stop.id)
+    ).toEqual(["a", "b"]);
+  });
+
   it("con solo 2 paradas no deja quitar ninguna", () => {
     const onChange = vi.fn();
     render(
@@ -57,5 +80,8 @@ describe("GradientStopsBar", () => {
     );
     fireEvent.keyDown(screen.getAllByRole("slider")[0], { key: "Delete" });
     expect(onChange).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Quitar parada" })
+    ).toBeDisabled();
   });
 });
