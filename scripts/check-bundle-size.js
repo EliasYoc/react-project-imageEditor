@@ -57,12 +57,17 @@
 //   escribir y la transición entre las barras de abajo (FooterToolbar).
 //   Inicio ya pasaba de 120 antes de la rama (120,05): su chunk lleva React
 //   y el store, que comparte con el editor.
+// - 121 / 153 / Video 119 / Stickers 59: el degradado de manchas del panel
+//   Fondo (el editor mide 152,9; Inicio no cambia). Suman 3,7 kB: el motor
+//   (la caída, el pintado en canvas y en CSS, el grano y las operaciones) y
+//   el panel (la vista previa, el editor y 10 presets). Cargar el panel bajo
+//   demanda no ayuda (seguiría contando en Editor).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 150, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 153, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
