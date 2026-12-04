@@ -21,11 +21,14 @@ import type {
   Fill,
   Gradient,
   GradientType,
+  MeshGradient,
   Rgba,
 } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import styles from "./BackdropPanel.module.css";
+import { MESH_PRESETS } from "../../constants/meshPresets";
 import GradientPreview from "../GradientPreview/GradientPreview";
+import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
   GradientStopsBar,
@@ -41,10 +44,14 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "gradient", label: "Degradado" },
 ];
 
-const TYPES: { value: GradientType; label: string }[] = [
+/** Forma del degradado: uno de color a color, o el de manchas. */
+type Shape = GradientType | "mesh";
+
+const SHAPES: { value: Shape; label: string }[] = [
   { value: "linear", label: "Lineal" },
   { value: "radial", label: "Radial" },
   { value: "conic", label: "Cónico" },
+  { value: "mesh", label: "Manchas" },
 ];
 
 const BLENDS: { blend: BackdropBlend; label: string }[] = [
@@ -88,6 +95,12 @@ const BackdropPanel = () => {
   const [lastGradient, setLastGradient] = useState<Gradient>(
     fill?.kind === "gradient" ? fill.gradient : GRADIENT_PRESETS[0].gradient
   );
+  const [lastMesh, setLastMesh] = useState<MeshGradient>(
+    fill?.kind === "mesh" ? fill.mesh : MESH_PRESETS[0].mesh
+  );
+  // Si en «Degradado» lo último elegido fueron las manchas, para volver a
+  // ellas desde otra pestaña.
+  const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
   const gradient = fill?.kind === "gradient" ? fill.gradient : lastGradient;
   const { selectedStop, selectStop } = useSelectedStop(gradient);
 
@@ -101,14 +114,27 @@ const BackdropPanel = () => {
 
   const setGradient = (next: Gradient, mergeKey?: string) => {
     setLastGradient(next);
+    setIsMeshLast(false);
     update({ fill: { kind: "gradient", gradient: next } }, mergeKey);
+  };
+
+  const setMesh = (next: MeshGradient, mergeKey?: string) => {
+    setLastMesh(next);
+    setIsMeshLast(true);
+    update({ fill: { kind: "mesh", mesh: next } }, mergeKey);
   };
 
   const chooseTab = (tab: Tab) => {
     if (tab === tabOf(fill)) return;
     if (tab === "none") update({ fill: null });
     else if (tab === "color") setColor(lastColor);
+    else if (isMeshLast) setMesh(lastMesh);
     else setGradient(lastGradient);
+  };
+
+  const chooseShape = (shape: Shape) => {
+    if (shape === "mesh") setMesh(lastMesh);
+    else setGradient({ ...gradient, type: shape });
   };
 
   const tab = tabOf(fill);
@@ -150,15 +176,26 @@ const BackdropPanel = () => {
         </>
       )}
 
-      {tab === "gradient" && fill?.kind === "gradient" && (
+      {tab === "gradient" && (
+        <Segmented
+          label="Forma"
+          size="sm"
+          value={fill?.kind === "mesh" ? "mesh" : gradient.type}
+          onChange={chooseShape}
+          items={SHAPES}
+        />
+      )}
+
+      {fill?.kind === "mesh" && (
+        <MeshEditor
+          mesh={fill.mesh}
+          documentSize={canvasSize}
+          onChange={setMesh}
+        />
+      )}
+
+      {fill?.kind === "gradient" && (
         <>
-          <Segmented
-            label="Forma"
-            size="sm"
-            value={gradient.type}
-            onChange={(type) => setGradient({ ...gradient, type })}
-            items={TYPES}
-          />
           {gradient.type === "conic" && !supportsConicGradient() && (
             <p className={styles.hint}>
               Tu navegador no admite degradados cónicos: se muestra como radial.
@@ -218,9 +255,9 @@ const BackdropPanel = () => {
 
           <GradientPresets
             presets={GRADIENT_PRESETS}
-            toCss={gradientToCss}
+            toCss={(preset) => gradientToCss(preset.gradient)}
             minSize={48}
-            onSelect={(preset) => {
+            onSelect={({ gradient: preset }) => {
               setGradient(preset);
               selectStop(preset.stops[0].id);
             }}

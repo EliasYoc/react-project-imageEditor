@@ -1,0 +1,61 @@
+/*
+ * Vista previa con las proporciones del documento, del mismo tamaño que la
+ * de los degradados (GradientPreview): su lado mayor mide 180 px. Solo se
+ * fija un lado y el otro sale de `aspect-ratio`.
+ */
+.preview {
+  position: relative;
+  width: 180px;
+  max-width: 60%;
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.preview:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Más alta que ancha (p. ej. Historia): se fija el alto y el ancho sale solo. */
+.preview[data-portrait] {
+  width: auto;
+  height: 180px;
+}
+
+/* Recorta el círculo del tamaño, que puede ser mayor que la vista previa. */
+.sizeClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.sizeRing {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 1px dashed #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.marker {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.marker[data-selected] {
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-width: 3px;
+  border-color: var(--color-focus);
+}

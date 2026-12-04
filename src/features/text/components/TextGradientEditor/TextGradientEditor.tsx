@@ -107,11 +107,11 @@ const TextGradientEditor = ({
 
       <GradientPresets
         presets={TEXT_GRADIENT_PRESETS}
-        toCss={textGradientCss}
+        toCss={(preset) => textGradientCss(preset.gradient)}
         minSize={40}
-        onSelect={(preset) => {
-          onChange(preset);
-          selectStop(preset.stops[0].id);
+        onSelect={({ gradient }) => {
+          onChange(gradient);
+          selectStop(gradient.stops[0].id);
         }}
       />
     </>

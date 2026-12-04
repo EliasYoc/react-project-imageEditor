@@ -1,24 +1,28 @@
 import type { CSSProperties } from "react";
-import type { GradientPreset } from "../../../editor/engine/fill/presets";
-import type { Gradient } from "../../../editor/model/types";
 import styles from "./GradientPresets.module.css";
 
-export interface GradientPresetsProps {
-  presets: readonly GradientPreset[];
-  /** Cómo se pinta cada degradado en su casilla (el fondo y el texto lo hacen distinto). */
-  toCss: (gradient: Gradient) => string;
+/** Lo mínimo que necesita una casilla: su clave y su nombre. */
+interface Preset {
+  id: string;
+  label: string;
+}
+
+export interface GradientPresetsProps<T extends Preset> {
+  presets: readonly T[];
+  /** Cómo se pinta cada preset en su casilla (fondo, texto y manchas lo hacen distinto). */
+  toCss: (preset: T) => string;
   /** Ancho mínimo de cada casilla, en px: decide cuántas caben por fila. */
   minSize: number;
-  onSelect: (gradient: Gradient) => void;
+  onSelect: (preset: T) => void;
 }
 
 /** Rejilla de degradados predefinidos: cada casilla aplica el suyo al pulsarla. */
-export function GradientPresets({
+export function GradientPresets<T extends Preset>({
   presets,
   toCss,
   minSize,
   onSelect,
-}: GradientPresetsProps) {
+}: GradientPresetsProps<T>) {
   return (
     <div
       className={styles.presets}
@@ -31,10 +35,10 @@ export function GradientPresets({
           key={preset.id}
           type="button"
           className={styles.preset}
-          style={{ backgroundImage: toCss(preset.gradient) }}
+          style={{ backgroundImage: toCss(preset) }}
           aria-label={preset.label}
           title={preset.label}
-          onClick={() => onSelect(preset.gradient)}
+          onClick={() => onSelect(preset)}
         />
       ))}
     </div>

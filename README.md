@@ -167,11 +167,17 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - **Medido** en Edge (escritorio), un Full HD de 10 s: 2,7 s en exportarse; con un trazo de desenfoque, 3,7 s. Reproducir con desenfoque no produce tareas largas (más de 50 ms).
   - **Peso:** mediabunny va en su propio archivo de JavaScript (~111 kB con gzip), que solo se descarga al exportar un video. El diálogo de exportar un video (~2 kB) también va aparte.
 
-## Fondo (color y degradado)
+## Fondo (color, degradado y manchas)
 
 - La **capa de color** (`backdrop` en el store) es parte del documento y del historial: se puede deshacer. Sin foto ni video es el fondo del lienzo; con uno de ellos va **encima como un filtro**, con opacidad y modo de fusión, sin reemplazarlo.
 - Los degradados (lineal, radial y cónico) usan la **geometría de CSS** (`editor/engine/fill/`): el mismo ángulo y centro se ven igual que en `linear-gradient`, `radial-gradient` y `conic-gradient`. `paintFill` los pinta a cualquier resolución (lienzo, exportación, vistas previas).
 - El editor (botón **Fondo** de la cabecera) aplica los cambios en vivo: paradas que se arrastran o se mueven con el teclado, dial de ángulo, centro arrastrable y presets.
+- **Manchas** (la cuarta forma del degradado): un color base y de 1 a 7 manchas de color que se funden entre sí (`fill.kind === "mesh"`, `editor/engine/fill/mesh.ts`).
+  - **Cómo se pintan:** cada mancha es un degradado radial de su color cuya opacidad cae como `intensidad · 2^−(d/tamaño)^p`. Pintar un color con opacidad w encima es mezclarlo con lo de debajo en proporción w, así que las manchas se funden sin calcular píxel a píxel. El **tamaño** es donde la mancha queda a la mitad, medido sobre el lado mayor (siempre son círculos). El **difuminado** cambia `p` sin cambiar el tamaño: 10 con 0 % (borde definido), 2 con 70 % (la campana de Gauss del ejemplo del que salen, el valor de los presets) y 1,5 con 100 %.
+  - **Lienzo y vista previa iguales:** `blobProfile` convierte la caída en 32 paradas, y las usan tanto `paintMesh` (canvas) como `meshToCss` (la vista previa y los presets, con una elipse en porcentajes que en la caja del documento es un círculo).
+  - **Rapidez:** las manchas se pintan con 512 px de lado mayor y se amplían (son suaves). Con el canvas en la CPU, 7 manchas a 1080 × 1920 tardan unos 10 ms en vez de 100.
+  - **Grano** (`grain.ts`): una tesela de ruido con semilla fija, a escala del documento, igual en el lienzo y al exportar. Se pinta en `source-atop` (no ensucia una base transparente) y sin suavizar (suavizada tardaba el triple en la CPU). La vista previa del panel no lo muestra: se ve en el lienzo.
+  - **Editor:** la vista previa con un punto por mancha (arrastrar un punto lo mueve; apretar en un hueco lleva ahí la elegida; flechas con foco), la fila de colores (la base y cada mancha; «+» añade una copia de la elegida en el hueco más libre), «Quitar mancha», color, tamaño e intensidad de la elegida, difuminado y grano de todas, «Mezclar» (sitios al azar, repartidos) y presets (`features/backdrop/constants/meshPresets.ts`; «Bosque» es el ejemplo).
 
 ## Textos
 
@@ -275,7 +281,7 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
   - las imágenes: voltear una con la barra de debajo (en pantalla y exportada);
   - los GIFs: que uno insertado se mueve en el lienzo, y que un lienzo con un GIF se exporta como un MP4 de 15 s en el que el GIF se mueve;
   - los stickers: que uno `.json` y uno `.tgs` insertados se mueven en el lienzo, y que un lienzo con un sticker se exporta como un MP4 de 15 s en el que el sticker se mueve;
-  - el fondo de color y de degradado;
+  - el fondo de color y de degradado, y arrastrar una mancha del degradado de manchas;
   - exportar: el nombre y el tamaño del PNG, y su contenido;
   - el teclado y la PWA sin conexión.
 - **Contra el build de producción:** `npm run test:e2e` hace `npm run build` y lo sirve en el puerto 4180. Así se prueba lo mismo que se publica, con el service worker.

@@ -1,0 +1,214 @@
+import { Plus, Shuffle } from "lucide-react";
+import { ToggleGroup } from "radix-ui";
+import { useState, type CSSProperties } from "react";
+import { Button, IconButton } from "../../../../components/ui/Button";
+import { ColorPicker } from "../../../../components/ui/ColorPicker";
+import { GradientPresets } from "../../../../components/ui/GradientPresets";
+import { Section } from "../../../../components/ui/Section";
+import { Slider } from "../../../../components/ui/Slider";
+import { meshToCss } from "../../../../editor/engine/fill/css";
+import {
+  MAX_BLOBS,
+  MIN_BLOBS,
+  addBlob,
+  removeBlob,
+  shuffleBlobs,
+  updateBlob,
+} from "../../../../editor/engine/fill/mesh";
+import { rgbaToCss } from "../../../../editor/model/color";
+import type { MeshGradient, Rgba, Size } from "../../../../editor/model/types";
+import { classNames } from "../../../../lib/classNames";
+import { createId } from "../../../../lib/createId";
+import { MESH_PRESETS } from "../../constants/meshPresets";
+import MeshPreview from "../MeshPreview/MeshPreview";
+import styles from "./MeshEditor.module.css";
+
+interface MeshEditorProps {
+  mesh: MeshGradient;
+  /** Tamaño del documento (la vista previa tiene sus proporciones). */
+  documentSize: Size;
+  /** `mergeKey`: los cambios seguidos con la misma clave son un solo paso del historial. */
+  onChange: (mesh: MeshGradient, mergeKey?: string) => void;
+}
+
+/** Valor de la fila de colores que elige el color base (no es una mancha). */
+const BASE = "base";
+
+/** Las casillas de los presets son cuadradas. */
+const SQUARE: Size = { width: 1, height: 1 };
+
+const percent = (value: number) => Math.round(value * 100);
+
+const swatchStyle = (color: Rgba) =>
+  ({ "--swatch-color": rgbaToCss(color) }) as CSSProperties;
+
+/**
+ * Editor del degradado de manchas: la vista previa para moverlas, una fila
+ * con el color base y cada mancha para elegir qué se edita, los ajustes de
+ * la elegida, los de todas y los presets.
+ */
+const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
+  const [selectedId, setSelectedId] = useState(mesh.blobs[0].id);
+  // Si la elegida ya no existe (se quitó, o se eligió un preset), la primera.
+  const selectedBlob =
+    selectedId === BASE
+      ? null
+      : (mesh.blobs.find((blob) => blob.id === selectedId) ?? mesh.blobs[0]);
+
+  const changeBlob = (
+    id: string,
+    patch: Parameters<typeof updateBlob>[2],
+    mergeKey: string
+  ) => onChange(updateBlob(mesh, id, patch), `${mergeKey}:${id}`);
+
+  const addSelectedCopy = () => {
+    const id = createId();
+    onChange(
+      addBlob(mesh, selectedBlob ?? mesh.blobs[mesh.blobs.length - 1], id)
+    );
+    setSelectedId(id);
+  };
+
+  return (
+    <>
+      <div className={styles.previewRow}>
+        <MeshPreview
+          mesh={mesh}
+          documentSize={documentSize}
+          selectedBlob={selectedBlob}
+          onSelect={setSelectedId}
+          onMove={(id, center) => changeBlob(id, { center }, "blobCenter")}
+        />
+        <IconButton
+          icon={Shuffle}
+          aria-label="Mezclar"
+          onClick={() => onChange(shuffleBlobs(mesh))}
+        />
+      </div>
+
+      <div className={styles.colors}>
+        <ToggleGroup.Root
+          type="single"
+          aria-label="Colores"
+          value={selectedBlob?.id ?? BASE}
+          // Volver a pulsar la elegida no la deselecciona (llegaría "").
+          onValueChange={(value) => value && setSelectedId(value)}
+          className={styles.swatches}
+        >
+          <ToggleGroup.Item
+            value={BASE}
+            aria-label="Color base"
+            title="Color base"
+            className={classNames(styles.swatch, styles.base)}
+            style={swatchStyle(mesh.base)}
+          />
+          {mesh.blobs.map((blob, index) => (
+            <ToggleGroup.Item
+              key={blob.id}
+              value={blob.id}
+              aria-label={`Mancha ${index + 1}`}
+              title={`Mancha ${index + 1}`}
+              className={styles.swatch}
+              style={swatchStyle({ ...blob.color, a: 1 })}
+            />
+          ))}
+        </ToggleGroup.Root>
+        <IconButton
+          icon={Plus}
+          size="sm"
+          aria-label="Añadir mancha"
+          disabled={mesh.blobs.length >= MAX_BLOBS}
+          onClick={addSelectedCopy}
+        />
+      </div>
+
+      {selectedBlob ? (
+        <div className={styles.blobEditor}>
+          {/* Justo debajo de la fila de colores, que es de donde la quita. */}
+          <Button
+            size="sm"
+            disabled={mesh.blobs.length <= MIN_BLOBS}
+            onClick={() => onChange(removeBlob(mesh, selectedBlob.id))}
+          >
+            Quitar mancha
+          </Button>
+          <ColorPicker
+            color={selectedBlob.color}
+            onChange={(color) =>
+              changeBlob(selectedBlob.id, { color }, "blobColor")
+            }
+          />
+          <Slider
+            label="Tamaño"
+            min={2}
+            max={60}
+            value={percent(selectedBlob.size)}
+            valueText={`${percent(selectedBlob.size)} %`}
+            onChange={(value) =>
+              changeBlob(selectedBlob.id, { size: value / 100 }, "blobSize")
+            }
+          />
+          <Slider
+            label="Intensidad"
+            min={5}
+            max={100}
+            value={percent(selectedBlob.intensity)}
+            valueText={`${percent(selectedBlob.intensity)} %`}
+            onChange={(value) =>
+              changeBlob(
+                selectedBlob.id,
+                { intensity: value / 100 },
+                "blobIntensity"
+              )
+            }
+          />
+        </div>
+      ) : (
+        <ColorPicker
+          color={mesh.base}
+          hasAlpha
+          onChange={(base) => onChange({ ...mesh, base }, "meshBase")}
+        />
+      )}
+
+      <Section
+        title="Todas las manchas"
+        variant="subtle"
+        className={styles.section}
+      >
+        <Slider
+          label="Difuminado"
+          min={0}
+          max={100}
+          value={percent(mesh.blur)}
+          valueText={`${percent(mesh.blur)} %`}
+          onChange={(value) =>
+            onChange({ ...mesh, blur: value / 100 }, "meshBlur")
+          }
+        />
+        <Slider
+          label="Grano"
+          min={0}
+          max={100}
+          value={percent(mesh.grain)}
+          valueText={`${percent(mesh.grain)} %`}
+          onChange={(value) =>
+            onChange({ ...mesh, grain: value / 100 }, "meshGrain")
+          }
+        />
+      </Section>
+
+      <GradientPresets
+        presets={MESH_PRESETS}
+        toCss={(preset) => meshToCss(preset.mesh, SQUARE)}
+        minSize={48}
+        onSelect={(preset) => {
+          onChange(preset.mesh);
+          setSelectedId(preset.mesh.blobs[0].id);
+        }}
+      />
+    </>
+  );
+};
+
+export default MeshEditor;

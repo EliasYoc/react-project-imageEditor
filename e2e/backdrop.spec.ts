@@ -14,6 +14,8 @@ import {
 } from "./helpers";
 
 const PINK = { r: 255, g: 59, b: 96 };
+/** Una de las manchas del preset «Neón». */
+const CYAN = { r: 0, g: 229, b: 255 };
 
 /** Abre el panel Fondo, elige el tipo y lo cierra. */
 const chooseBackdrop = async (
@@ -61,6 +63,50 @@ test.describe("Fondo", () => {
 
     await chooseBackdrop(page, "Ninguno");
     await expectColorAt(page, center, isWhite);
+  });
+
+  test("manchas: arrastrar una en la vista previa la mueve en el lienzo", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Neón" }).click();
+
+    // La mancha cian de «Neón» está en (0,8; 0,7): se lleva arriba a la
+    // derecha, donde no hay otra.
+    const preview = panel.getByLabel(/Posición de las manchas/);
+    await preview.scrollIntoViewIfNeeded();
+    const box = await preview.boundingBox();
+    if (!box) throw new Error("No se ve la vista previa de las manchas");
+    await drag(
+      page,
+      [pointIn(box, 0.8, 0.7), pointIn(box, 0.92, 0.08)],
+      isMobile
+    );
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+
+    await expect
+      .poll(() =>
+        screenColor(page, pointIn(doc, 0.92, 0.08)).then((c) =>
+          colorDistance(c, CYAN)
+        )
+      )
+      .toBeLessThan(70);
+    // Donde estaba queda el fondo oscuro de «Neón».
+    await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
   });
 
   test("«Borrar todo definitivamente» quita el dibujo y el color, y no se puede deshacer", async ({

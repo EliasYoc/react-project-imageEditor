@@ -3,6 +3,24 @@
 Casos que se apuntan al hacer una tarea para escribirlos cuando el dueño lo
 pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
+## Degradado de manchas (panel Fondo)
+
+- **e2e:** la imagen exportada (a la resolución de una foto, mayor que la
+  del lienzo) tiene las manchas y el grano en el mismo sitio que el lienzo.
+- **e2e:** las manchas sobre un video se ven en el MP4 exportado.
+- **e2e:** apretar en un hueco de la vista previa lleva ahí la mancha
+  elegida; con el color base elegido, no mueve nada.
+- **e2e:** el difuminado al 0 % deja manchas con borde, y al 100 % las funde
+  (el color entre dos manchas cambia).
+- **e2e:** con la base transparente sobre una foto, se ve la foto entre las
+  manchas y el grano no la ensucia.
+- **e2e (móvil):** la fila de colores cabe en una línea con 7 manchas, y
+  arrastrar en la vista previa no mueve la hoja.
+- **unit:** «Mezclar» con 7 manchas no deja dos a menos de una distancia
+  mínima (con una semilla fija).
+- **unit:** un preset elegido desde «Manchas» elige su primera mancha, y
+  «Deshacer» devuelve las manchas de antes.
+
 ## Barra de debajo del elemento seleccionado (Duplicar y Eliminar)
 
 - **e2e:** también sale con una imagen, un GIF y un sticker, y «Duplicar»

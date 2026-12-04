@@ -489,8 +489,8 @@ describe("GradientPresets", () => {
       GRADIENT_PRESETS.length
     );
     await user.click(screen.getByRole("button", { name: second.label }));
-    expect(onSelect).toHaveBeenCalledWith(second.gradient);
-    expect(onSelect).not.toHaveBeenCalledWith(first.gradient);
+    expect(onSelect).toHaveBeenCalledWith(second);
+    expect(onSelect).not.toHaveBeenCalledWith(first);
   });
 });
 

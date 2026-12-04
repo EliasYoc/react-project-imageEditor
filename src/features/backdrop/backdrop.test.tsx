@@ -141,3 +141,61 @@ describe("BackdropPanel", () => {
     expect(screen.getByLabelText("Modo de fusión")).toBeInTheDocument();
   });
 });
+
+describe("BackdropPanel: manchas", () => {
+  beforeEach(() => {
+    editorStore.setState({ ...createInitialState(), mode: "draw" });
+  });
+
+  const currentMesh = () => {
+    const { fill } = editorStore.getState().backdrop;
+    if (fill?.kind !== "mesh") throw new Error("El fondo no es de manchas");
+    return fill.mesh;
+  };
+
+  const chooseMesh = async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
+  };
+
+  it("quitar y añadir hasta 7; al volver de otra pestaña siguen las mismas", async () => {
+    await chooseMesh();
+    // El primer preset («Bosque») ya tiene 7.
+    const add = screen.getByRole("button", { name: "Añadir mancha" });
+    expect(currentMesh().blobs).toHaveLength(7);
+    expect(add).toBeDisabled();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Quitar mancha" })
+    );
+    expect(currentMesh().blobs).toHaveLength(6);
+    await userEvent.click(add);
+    expect(currentMesh().blobs).toHaveLength(7);
+    // La nueva queda elegida para editarla.
+    expect(screen.getByRole("radio", { name: "Mancha 7" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+
+    const edited = currentMesh();
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    expect(currentMesh()).toEqual(edited);
+  });
+
+  it("las flechas mueven la mancha elegida, en un solo paso del historial", async () => {
+    await chooseMesh();
+    const before = currentMesh().blobs[0].center;
+    screen.getByLabelText(/Posición de las manchas/).focus();
+    await userEvent.keyboard(
+      "{ArrowRight}{ArrowRight}{Shift>}{ArrowDown}{/Shift}"
+    );
+
+    const after = currentMesh().blobs[0].center;
+    expect(after.x).toBeCloseTo(before.x + 0.02);
+    expect(after.y).toBeCloseTo(before.y + 0.1);
+    // «Degradado», «Manchas» y el movimiento.
+    expect(editorStore.getState().past).toHaveLength(3);
+  });
+});
