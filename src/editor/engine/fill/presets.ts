@@ -140,6 +140,91 @@ export const GRADIENT_PRESETS: readonly GradientPreset[] = [
       )
     ),
   },
+  {
+    id: "rayos",
+    label: "Rayos",
+    // Los rayos de un cómic: dos colores sin mezclar, doce veces.
+    gradient: {
+      ...gradient(
+        "conic",
+        0,
+        stops([rgba(255, 214, 0), 0.25], [rgba(255, 140, 0), 0.75])
+      ),
+      repetitions: 12,
+      hasHardEdges: true,
+    },
+  },
+  {
+    id: "metal",
+    label: "Metal",
+    // Brillos y sombras alternos, como un botón de metal o un CD.
+    gradient: gradient(
+      "conic",
+      0,
+      stops(
+        [rgba(200, 200, 200), 0],
+        [rgba(130, 130, 130), 0.125],
+        [rgba(245, 245, 245), 0.25],
+        [rgba(115, 115, 115), 0.4],
+        [rgba(230, 230, 230), 0.55],
+        [rgba(130, 130, 130), 0.7],
+        [rgba(240, 240, 240), 0.85],
+        [rgba(200, 200, 200), 1]
+      )
+    ),
+  },
+  {
+    id: "holografico",
+    label: "Holográfico",
+    // El primer y el último color son el mismo: las dos vueltas no tienen corte.
+    gradient: {
+      ...gradient(
+        "conic",
+        30,
+        stops(
+          [rgba(255, 175, 204), 0],
+          [rgba(205, 180, 255), 0.2],
+          [rgba(162, 210, 255), 0.4],
+          [rgba(178, 247, 239), 0.6],
+          [rgba(255, 241, 173), 0.8],
+          [rgba(255, 175, 204), 1]
+        )
+      ),
+      repetitions: 2,
+    },
+  },
+  {
+    id: "remolino",
+    label: "Remolino",
+    // De oscuro a claro y otra vez oscuro de golpe: aspas que giran.
+    gradient: {
+      ...gradient(
+        "conic",
+        0,
+        stops([rgba(20, 30, 90), 0], [rgba(0, 200, 255), 1])
+      ),
+      repetitions: 4,
+    },
+  },
+  {
+    id: "tarta",
+    label: "Tarta",
+    // Un gráfico de tarta: cuatro cuartos de color, cada parada en el medio
+    // del suyo.
+    gradient: {
+      ...gradient(
+        "conic",
+        0,
+        stops(
+          [rgba(255, 107, 107), 0.125],
+          [rgba(255, 217, 61), 0.375],
+          [rgba(107, 203, 119), 0.625],
+          [rgba(77, 150, 255), 0.875]
+        )
+      ),
+      hasHardEdges: true,
+    },
+  },
 ];
 
 export const COLOR_PRESETS: readonly Rgba[] = [

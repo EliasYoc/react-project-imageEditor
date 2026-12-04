@@ -30,6 +30,13 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   las paradas vecinas, y dos paradas en la misma posición no dejan hueco.
 - **unit:** `Checkbox` (nombre accesible, marcada y sin marcar).
 
+## Cónico: presets nuevos (panel Fondo)
+
+- **unit:** elegir «Arcoíris» después de «Rayos» quita las repeticiones y
+  los bordes duros (el slider vuelve a 1 y la casilla, sin marcar).
+- **e2e:** la miniatura de «Rayos» (CSS) y el lienzo tienen los rayos en los
+  mismos ángulos.
+
 ## Degradado de manchas (panel Fondo)
 
 - **e2e:** la imagen exportada (a la resolución de una foto, mayor que la

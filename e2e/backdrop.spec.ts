@@ -11,6 +11,7 @@ import {
   openMenuItem,
   pointIn,
   screenColor,
+  type Rgba,
 } from "./helpers";
 
 const PINK = { r: 255, g: 59, b: 96 };
@@ -100,6 +101,44 @@ test.describe("Fondo", () => {
     if (!isMobile) await page.mouse.move(2, 2);
     // Círculo: arriba queda más lejos del centro, en proporción del radio.
     await expect.poll(difference).toBeGreaterThan(30);
+  });
+
+  test("cónico: «Rayos» alterna amarillo y naranja alrededor del centro", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const radius = 0.3 * Math.min(doc.width, doc.height);
+    /** Punto a `degrees` grados desde arriba, en el sentido del reloj. */
+    const around = (degrees: number) => {
+      const radians = (degrees * Math.PI) / 180;
+      return {
+        x: Math.round(doc.x + doc.width / 2 + radius * Math.sin(radians)),
+        y: Math.round(doc.y + doc.height / 2 - radius * Math.cos(radians)),
+      };
+    };
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel.getByRole("button", { name: "Rayos" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+
+    // Doce rayos de 30°: amarillo los primeros 15° de cada uno, naranja el resto.
+    const YELLOW = { r: 255, g: 214, b: 0 };
+    const ORANGE = { r: 255, g: 140, b: 0 };
+    const isYellow = (color: Rgba) => colorDistance(color, YELLOW) < 16;
+    const isOrange = (color: Rgba) => colorDistance(color, ORANGE) < 16;
+    await expectColorAt(page, around(7.5), isYellow);
+    await expectColorAt(page, around(22.5), isOrange);
+    await expectColorAt(page, around(37.5), isYellow);
+    await expectColorAt(page, around(187.5), isYellow);
   });
 
   test("manchas: arrastrar una en la vista previa la mueve en el lienzo", async ({
