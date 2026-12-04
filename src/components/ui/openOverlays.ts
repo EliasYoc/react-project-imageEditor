@@ -7,7 +7,7 @@ import { createStore } from "zustand/vanilla";
  * mientras se ven. Los tooltips y los avisos no cuentan: salen solos o al
  * pasar el ratón.
  */
-const openOverlaysStore = createStore<{ count: number }>()(() => ({
+export const openOverlaysStore = createStore<{ count: number }>()(() => ({
   count: 0,
 }));
 
