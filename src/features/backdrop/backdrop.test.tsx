@@ -148,6 +148,18 @@ describe("BackdropPanel", () => {
     expect(before(remove, colorField)).toBe(true);
   });
 
+  it("los presets van encima de la vista previa, en una fila desplazable", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    const presets = screen.getByRole("group", { name: "Degradados" });
+    const preview = screen.getByLabelText(/Centro del degradado|Vista previa/);
+    expect(
+      presets.compareDocumentPosition(preview) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(presets).toHaveAttribute("data-scrollable");
+  });
+
   it("la vista previa del degradado tiene la forma del lienzo (vertical, cuadrado u horizontal)", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));

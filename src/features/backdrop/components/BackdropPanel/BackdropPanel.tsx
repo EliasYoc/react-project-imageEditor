@@ -202,6 +202,18 @@ const BackdropPanel = () => {
 
       {fill?.kind === "gradient" && (
         <>
+          <GradientPresets
+            presets={GRADIENT_PRESETS}
+            toCss={(preset) => gradientToCss(preset.gradient)}
+            minSize={48}
+            isScrollable
+            onSelect={({ gradient: preset }) => {
+              // Óvalo o círculo es una elección aparte: un preset no la cambia.
+              setGradient({ ...preset, radialShape: gradient.radialShape });
+              selectStop(preset.stops[0].id);
+            }}
+          />
+
           {gradient.type === "conic" && !supportsConicGradient() && (
             <p className={styles.hint}>
               Tu navegador no admite degradados cónicos: se muestra como radial.
@@ -290,17 +302,6 @@ const BackdropPanel = () => {
               />
             </div>
           )}
-
-          <GradientPresets
-            presets={GRADIENT_PRESETS}
-            toCss={(preset) => gradientToCss(preset.gradient)}
-            minSize={48}
-            onSelect={({ gradient: preset }) => {
-              // Óvalo o círculo es una elección aparte: un preset no la cambia.
-              setGradient({ ...preset, radialShape: gradient.radialShape });
-              selectStop(preset.stops[0].id);
-            }}
-          />
         </>
       )}
 

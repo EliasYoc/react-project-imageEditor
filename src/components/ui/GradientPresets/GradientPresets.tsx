@@ -11,16 +11,28 @@ export interface GradientPresetsProps<T extends Preset> {
   presets: readonly T[];
   /** Cómo se pinta cada preset en su casilla (fondo, texto y manchas lo hacen distinto). */
   toCss: (preset: T) => string;
-  /** Ancho mínimo de cada casilla, en px: decide cuántas caben por fila. */
+  /**
+   * Ancho mínimo de cada casilla, en px: en la rejilla, decide cuántas caben
+   * por fila.
+   */
   minSize: number;
+  /**
+   * Una sola fila que se desplaza en horizontal (se ven cinco casillas y
+   * media), en vez de una rejilla que reparte las casillas en filas.
+   */
+  isScrollable?: boolean;
   onSelect: (preset: T) => void;
 }
 
-/** Rejilla de degradados predefinidos: cada casilla aplica el suyo al pulsarla. */
+/**
+ * Degradados predefinidos, en una rejilla o en una fila desplazable: cada
+ * casilla aplica el suyo al pulsarla.
+ */
 export function GradientPresets<T extends Preset>({
   presets,
   toCss,
   minSize,
+  isScrollable = false,
   onSelect,
 }: GradientPresetsProps<T>) {
   return (
@@ -29,6 +41,7 @@ export function GradientPresets<T extends Preset>({
       style={{ "--preset-min-size": `${minSize}px` } as CSSProperties}
       role="group"
       aria-label="Degradados"
+      data-scrollable={isScrollable || undefined}
     >
       {presets.map((preset) => (
         <button

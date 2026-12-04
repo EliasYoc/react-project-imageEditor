@@ -35,6 +35,15 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** con el alfa de una parada (o del color base de las manchas) a 0,
   la vista previa es blanca ahí, no del color del panel.
 
+## Presets del Fondo encima de la vista previa, en una fila (`GradientPresets`)
+
+- **unit:** en Manchas, los presets también van encima de la vista previa y
+  en una fila.
+- **e2e:** la fila de presets no pasa a una segunda línea y se ve media
+  casilla al final (escritorio y móvil); desplazarla y pulsar el último
+  aplica su degradado.
+- **e2e (móvil):** deslizar la fila no mueve ni cierra la hoja.
+
 ## Lista de fuentes en dos filas con desplazamiento horizontal (`FontPicker`)
 
 - **e2e:** la lista tiene dos filas y se desplaza en horizontal; ningún

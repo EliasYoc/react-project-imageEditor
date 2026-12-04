@@ -81,6 +81,17 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
 
   return (
     <>
+      <GradientPresets
+        presets={MESH_PRESETS}
+        toCss={(preset) => meshToCss(preset.mesh, SQUARE)}
+        minSize={48}
+        isScrollable
+        onSelect={(preset) => {
+          onChange(preset.mesh);
+          setSelectedId(preset.mesh.blobs[0].id);
+        }}
+      />
+
       <div className={styles.previewRow}>
         <MeshPreview
           mesh={mesh}
@@ -208,16 +219,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           }
         />
       </Section>
-
-      <GradientPresets
-        presets={MESH_PRESETS}
-        toCss={(preset) => meshToCss(preset.mesh, SQUARE)}
-        minSize={48}
-        onSelect={(preset) => {
-          onChange(preset.mesh);
-          setSelectedId(preset.mesh.blobs[0].id);
-        }}
-      />
     </>
   );
 };
