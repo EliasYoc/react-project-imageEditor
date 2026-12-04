@@ -25,6 +25,7 @@ import type {
   RadialShape,
   Rgba,
 } from "../../../../editor/model/types";
+import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
@@ -337,6 +338,8 @@ const BackdropPanel = () => {
             value={Math.round(backdrop.opacity * 100)}
             valueText={`${Math.round(backdrop.opacity * 100)} %`}
             onChange={(value) => update({ opacity: value / 100 }, "opacity")}
+            // Al arrastrarla, el panel se aparta y se ve el lienzo entero.
+            onDraggingChange={setAdjusting}
           />
           {hasBackground && (
             <div className={styles.field}>

@@ -14,6 +14,15 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
   devuelve el óvalo.
 
+## El panel se aparta al arrastrar Opacidad o Grano
+
+- **e2e:** arrastrar «Grano» (Manchas) también aparta el panel.
+- **unit:** si el slider desaparece a medio arrastre, `isAdjusting` vuelve a
+  `false` (el panel no se queda transparente).
+- **e2e (móvil):** el fondo oscuro de la hoja también desaparece mientras se
+  arrastra.
+- **e2e:** con «reducir movimiento», el panel se aparta sin fundido.
+
 ## «Óvalo | Círculo» en vertical (panel Fondo)
 
 - **unit:** `Segmented` en vertical: las flechas arriba y abajo cambian de

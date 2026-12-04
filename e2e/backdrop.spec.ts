@@ -250,6 +250,36 @@ test.describe("Fondo", () => {
     await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
   });
 
+  test("al arrastrar «Opacidad», el panel se aparta hasta soltarla", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Color" }).click();
+
+    const thumb = panel.getByRole("slider", { name: "Opacidad" });
+    await thumb.scrollIntoViewIfNeeded();
+    const box = await thumb.boundingBox();
+    if (!box) throw new Error("No se ve el slider de la opacidad");
+    const opacity = () =>
+      panel.evaluate((element) => getComputedStyle(element).opacity);
+    const start = pointIn(box, 0.5, 0.5);
+
+    await drag(
+      page,
+      [start, { x: start.x - 60, y: start.y }],
+      isMobile,
+      async () => {
+        await expect.poll(opacity).toBe("0");
+      }
+    );
+    await expect.poll(opacity).toBe("1");
+    // El arrastre cambió la opacidad aunque el panel no se viera.
+    await expect(thumb).not.toHaveAttribute("aria-valuenow", "100");
+  });
+
   test("«Borrar todo definitivamente» quita el dibujo y el color, y no se puede deshacer", async ({
     page,
     isMobile,

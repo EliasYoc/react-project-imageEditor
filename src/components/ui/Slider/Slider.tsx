@@ -10,6 +10,8 @@ export interface SliderProps {
   max: number;
   step?: number;
   onChange: (value: number) => void;
+  /** Al empezar y al terminar de arrastrarlo (ver `SliderBar`). */
+  onDraggingChange?: (isDragging: boolean) => void;
   /**
    * Valor para mostrar y para el lector de pantalla (p. ej. "50 %" o
    * "16 px"). Útil cuando `value` es una posición y no el valor real.
@@ -30,6 +32,7 @@ export function Slider({
   max,
   step = 1,
   onChange,
+  onDraggingChange,
   valueText,
   className,
 }: SliderProps) {
@@ -46,6 +49,7 @@ export function Slider({
         step={step}
         valueText={valueText}
         onChange={onChange}
+        onDraggingChange={onDraggingChange}
       />
     </div>
   );

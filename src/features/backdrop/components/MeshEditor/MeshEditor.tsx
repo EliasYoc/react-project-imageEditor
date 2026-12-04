@@ -5,6 +5,7 @@ import { IconButton } from "../../../../components/ui/Button";
 import type { ColorPickerProps } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
+import { setAdjusting } from "../../../../components/ui/adjusting";
 import { Section } from "../../../../components/ui/Section";
 import { Slider } from "../../../../components/ui/Slider";
 import { meshToCss } from "../../../../editor/engine/fill/css";
@@ -239,6 +240,8 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           onChange={(value) =>
             onChange({ ...mesh, grain: value / 100 }, "meshGrain")
           }
+          // El grano es fino: se ve en el lienzo, con el panel apartado.
+          onDraggingChange={setAdjusting}
         />
       </Section>
     </>

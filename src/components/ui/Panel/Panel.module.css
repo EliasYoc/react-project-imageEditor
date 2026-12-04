@@ -56,6 +56,19 @@
   animation: slideOut 0.15s ease-in forwards;
 }
 
+/* Al arrastrar un ajuste que se ve en el lienzo, el panel se aparta. */
+.overlay,
+.sheet,
+.side {
+  transition: opacity 0.15s ease;
+}
+
+.overlay[data-adjusting],
+.sheet[data-adjusting],
+.side[data-adjusting] {
+  opacity: 0;
+}
+
 .header {
   position: relative;
   display: flex;
@@ -176,5 +189,6 @@
   .sheet,
   .side {
     animation: none !important;
+    transition: none;
   }
 }
