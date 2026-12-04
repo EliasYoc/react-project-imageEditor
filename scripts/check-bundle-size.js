@@ -66,12 +66,17 @@
 //   (el editor mide 153,7; Inicio no cambia). Suman 0,7 kB: repeticiones
 //   (0,2), bordes duros con la casilla Checkbox (0,2), cinco presets (0,2)
 //   y espejo (0,1).
+// - 121 / 155 / Video 119 / Stickers 59: ajustes del panel Fondo y de la
+//   lista de fuentes (el editor mide 154,1; Inicio no cambia). Las flechas
+//   que siguen la pantalla en la lista de fuentes suman 0,2 kB y centrar la
+//   fuente elegida al abrir, 0,1; meter la papelera en GradientStopsBar
+//   ahorra 0,05.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 154, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 155, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
