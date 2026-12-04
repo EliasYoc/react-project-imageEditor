@@ -1,7 +1,7 @@
-import { Plus, Shuffle } from "lucide-react";
+import { Plus, Shuffle, Trash2 } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { useState, type CSSProperties } from "react";
-import { Button, IconButton } from "../../../../components/ui/Button";
+import { IconButton } from "../../../../components/ui/Button";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { Section } from "../../../../components/ui/Section";
@@ -125,18 +125,20 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           disabled={mesh.blobs.length >= MAX_BLOBS}
           onClick={addSelectedCopy}
         />
+        {/* Con el color base elegido no hay mancha que quitar. */}
+        <IconButton
+          icon={Trash2}
+          size="sm"
+          aria-label="Quitar mancha"
+          disabled={!selectedBlob || mesh.blobs.length <= MIN_BLOBS}
+          onClick={() =>
+            selectedBlob && onChange(removeBlob(mesh, selectedBlob.id))
+          }
+        />
       </div>
 
       {selectedBlob ? (
         <div className={styles.blobEditor}>
-          {/* Justo debajo de la fila de colores, que es de donde la quita. */}
-          <Button
-            size="sm"
-            disabled={mesh.blobs.length <= MIN_BLOBS}
-            onClick={() => onChange(removeBlob(mesh, selectedBlob.id))}
-          >
-            Quitar mancha
-          </Button>
           <ColorPickerRow aside={shuffleButton}>
             <ColorPicker
               color={selectedBlob.color}

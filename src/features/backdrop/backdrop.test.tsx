@@ -136,7 +136,7 @@ describe("BackdropPanel", () => {
     expect(fill?.kind === "gradient" && fill.gradient.isMirrored).toBe(true);
   });
 
-  it("«Quitar parada» va justo debajo de la barra de paradas, antes del color", async () => {
+  it("«Quitar parada» va junto a la barra de paradas, antes del color", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     const stop = screen.getAllByRole("slider", { name: /parada/i })[0];
@@ -251,6 +251,12 @@ describe("BackdropPanel: manchas", () => {
       "aria-checked",
       "true"
     );
+
+    // Con el color base elegido no hay mancha que quitar.
+    await userEvent.click(screen.getByRole("radio", { name: "Color base" }));
+    expect(
+      screen.getByRole("button", { name: "Quitar mancha" })
+    ).toBeDisabled();
 
     const edited = currentMesh();
     await userEvent.click(screen.getByRole("radio", { name: "Color" }));

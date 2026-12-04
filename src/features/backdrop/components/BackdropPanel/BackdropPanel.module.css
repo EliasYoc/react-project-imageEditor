@@ -18,15 +18,16 @@
   justify-content: center;
 }
 
-.stopEditor {
+/* La barra de paradas y, a su derecha, el botón que quita la elegida. */
+.stopsRow {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-1);
 }
 
-.stopEditor > button {
-  align-self: center;
+.stopsRow > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Opciones que solo tiene el cónico, debajo del editor de la parada. */

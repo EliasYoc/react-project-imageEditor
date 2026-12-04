@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { Button } from "../../../../components/ui/Button";
+import { Trash2 } from "lucide-react";
+import { IconButton } from "../../../../components/ui/Button";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { Section } from "../../../../components/ui/Section";
@@ -221,61 +222,61 @@ const BackdropPanel = () => {
             />
           </div>
 
-          <GradientStopsBar
-            gradient={gradient}
-            selectedId={selectedStop?.id ?? null}
-            onSelect={selectStop}
-            onChange={setGradient}
-          />
+          <div className={styles.stopsRow}>
+            <GradientStopsBar
+              gradient={gradient}
+              selectedId={selectedStop?.id ?? null}
+              onSelect={selectStop}
+              onChange={setGradient}
+            />
+            <IconButton
+              icon={Trash2}
+              size="sm"
+              aria-label="Quitar parada"
+              disabled={!selectedStop || gradient.stops.length <= MIN_STOPS}
+              onClick={() =>
+                selectedStop &&
+                setGradient(removeStop(gradient, selectedStop.id))
+              }
+            />
+          </div>
 
           {selectedStop && (
-            <div className={styles.stopEditor}>
-              {/* Justo debajo de la barra de paradas, que es lo que quita. */}
-              <Button
-                size="sm"
-                disabled={gradient.stops.length <= MIN_STOPS}
-                onClick={() =>
-                  setGradient(removeStop(gradient, selectedStop.id))
-                }
-              >
-                Quitar parada
-              </Button>
-              <ColorPickerRow
-                aside={
-                  gradient.type === "radial" ? (
-                    <Segmented
-                      label="Forma del radial"
-                      size="sm"
-                      isVertical
-                      value={gradient.radialShape ?? "ellipse"}
-                      onChange={(radialShape) =>
-                        setGradient({ ...gradient, radialShape })
-                      }
-                      items={RADIAL_SHAPES}
-                    />
-                  ) : (
-                    <AngleDial
-                      value={gradient.angle}
-                      label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
-                      onChange={(angle) =>
-                        setGradient({ ...gradient, angle }, "angle")
-                      }
-                    />
+            <ColorPickerRow
+              aside={
+                gradient.type === "radial" ? (
+                  <Segmented
+                    label="Forma del radial"
+                    size="sm"
+                    isVertical
+                    value={gradient.radialShape ?? "ellipse"}
+                    onChange={(radialShape) =>
+                      setGradient({ ...gradient, radialShape })
+                    }
+                    items={RADIAL_SHAPES}
+                  />
+                ) : (
+                  <AngleDial
+                    value={gradient.angle}
+                    label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
+                    onChange={(angle) =>
+                      setGradient({ ...gradient, angle }, "angle")
+                    }
+                  />
+                )
+              }
+            >
+              <ColorPicker
+                color={selectedStop.color}
+                hasAlpha
+                onChange={(color) =>
+                  setGradient(
+                    setStopColor(gradient, selectedStop.id, color),
+                    `stopColor:${selectedStop.id}`
                   )
                 }
-              >
-                <ColorPicker
-                  color={selectedStop.color}
-                  hasAlpha
-                  onChange={(color) =>
-                    setGradient(
-                      setStopColor(gradient, selectedStop.id, color),
-                      `stopColor:${selectedStop.id}`
-                    )
-                  }
-                />
-              </ColorPickerRow>
-            </div>
+              />
+            </ColorPickerRow>
           )}
 
           {gradient.type === "conic" && (

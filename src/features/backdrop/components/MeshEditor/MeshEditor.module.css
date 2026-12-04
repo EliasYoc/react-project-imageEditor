@@ -4,26 +4,30 @@
   justify-content: center;
 }
 
-/* El color base y una muestra por mancha, y el botón de añadir. */
+/*
+ * El color base y una muestra por mancha, y los botones de añadir y quitar.
+ * Con 7 manchas mide 308 px: cabe en una línea en el panel de escritorio
+ * (311 px por dentro con la barra de desplazamiento de Windows).
+ */
 .colors {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 4px;
 }
 
 .swatches {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 /* La transparencia del color base se ve sobre cuadros. */
 .swatch {
   --checker: 10px;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 3px solid #fff;
   border-radius: 50%;
@@ -69,10 +73,6 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
-}
-
-.blobEditor > button {
-  align-self: center;
 }
 
 /* Como la sección «Capa» del panel. */

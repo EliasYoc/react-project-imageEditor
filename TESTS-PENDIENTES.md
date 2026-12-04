@@ -28,6 +28,13 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** en una vista previa más grande, arrastrar el centro del radial o
   una mancha sigue dejándolos donde se suelta el dedo.
 
+## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
+
+- **e2e:** con tres paradas, la papelera junto a la barra quita la elegida y
+  el lienzo cambia.
+- **e2e:** con 7 manchas y una barra de desplazamiento clásica (311 px por
+  dentro), la fila de colores, «+» y la papelera caben en una línea.
+
 ## Cónico: repeticiones (panel Fondo)
 
 - **e2e:** con 4 repeticiones, el lienzo tiene el primer color en los cuatro
