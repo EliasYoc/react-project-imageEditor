@@ -1,5 +1,5 @@
 import type { MouseEvent, SyntheticEvent } from "react";
-import { editorStore } from "../../store/editorStore";
+import { getActivity } from "../../hooks/useActivity";
 
 /**
  * Los eventos (nativos) que pasaron por los controles del texto
@@ -24,8 +24,7 @@ export const isTextEditingControlsEvent = (event: Event) =>
  * foco para sus campos.
  */
 export const keepTextEditorFocus = (event: MouseEvent<HTMLElement>) => {
-  const isEditing = editorStore.getState().editingTextId !== null;
   const isOnButtons =
     event.target instanceof Node && event.currentTarget.contains(event.target);
-  if (isEditing && isOnButtons) event.preventDefault();
+  if (getActivity().isWriting && isOnButtons) event.preventDefault();
 };

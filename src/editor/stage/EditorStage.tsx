@@ -44,6 +44,7 @@ import SelectionOverlay from "./SelectionOverlay";
 import TextEditorOverlay from "./textEditor/TextEditorOverlay";
 import { useBackdropCanvas } from "./useBackdropCanvas";
 import { useBackgroundBlur } from "./useBackgroundBlur";
+import { useActivity } from "../hooks/useActivity";
 import { usePaintRasters } from "./usePaintRasters";
 import { useViewTransform } from "./useViewTransform";
 import { useStageInput } from "./useStageInput";
@@ -90,7 +91,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const background = useEditorStore(selectBackgroundImage);
   const video = useEditorStore(selectVideo);
   const backdrop = useEditorStore((state) => state.backdrop);
-  const isDrawing = useEditorStore((state) => state.mode === "draw");
+  const isDrawing = useActivity("isDrawing");
   const isEditingElements = useEditorStore((state) => state.mode === "text");
   const stageSize = useViewStore((state) => state.stageSize);
 

@@ -1,3 +1,4 @@
+import { getActivity } from "../hooks/useActivity";
 import { editorStore } from "../store/editorStore";
 import { selectSelectedElement } from "../store/selectors";
 import { viewStore } from "./viewStore";
@@ -14,9 +15,8 @@ const DUPLICATE_OFFSET_PX = 24;
 
 /** Duplica el elemento seleccionado, un poco movido; la copia queda seleccionada. */
 export const duplicateSelectedElement = () => {
-  const { selectedElementId, editingTextId, duplicateElement } =
-    editorStore.getState();
-  if (!selectedElementId || editingTextId) return;
+  const { selectedElementId, duplicateElement } = editorStore.getState();
+  if (!selectedElementId || getActivity().isWriting) return;
   const offset = DUPLICATE_OFFSET_PX / viewStore.getState().view.scale;
   duplicateElement(selectedElementId, { x: offset, y: offset });
 };
@@ -32,7 +32,8 @@ export const flipSelectedElement = () => {
 
 /** Quita el elemento seleccionado (se puede deshacer). */
 export const removeSelectedElement = () => {
-  const { selectedElementId, editingTextId, removeElement } =
-    editorStore.getState();
-  if (selectedElementId && !editingTextId) removeElement(selectedElementId);
+  const { selectedElementId, removeElement } = editorStore.getState();
+  if (selectedElementId && !getActivity().isWriting) {
+    removeElement(selectedElementId);
+  }
 };

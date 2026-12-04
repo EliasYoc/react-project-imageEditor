@@ -5,10 +5,8 @@ import {
   type SegmentedItem,
 } from "../../../../components/ui/Segmented";
 import type { Mode } from "../../../../editor/model/types";
-import {
-  editorStore,
-  useEditorStore,
-} from "../../../../editor/store/editorStore";
+import { getActivity } from "../../../../editor/hooks/useActivity";
+import { useEditorStore } from "../../../../editor/store/editorStore";
 import { addTextAtViewCenter } from "../../../text";
 
 type EditorMode = Exclude<Mode, "home">;
@@ -38,18 +36,18 @@ const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
   const setMode = useEditorStore((state) => state.setMode);
   // Al apretar, el editor pierde el foco y termina antes del clic: si se
   // estaba escribiendo se mira al apretar, no al soltar.
-  const wasEditingOnPressRef = useRef(false);
+  const wasWritingOnPressRef = useRef(false);
 
   const onPress = (pressed: EditorMode) => {
-    const isEditing = editorStore.getState().editingTextId !== null;
-    wasEditingOnPressRef.current = isEditing;
-    if (isEditing && pressed === "draw") setMode("draw");
+    const { isWriting } = getActivity();
+    wasWritingOnPressRef.current = isWriting;
+    if (isWriting && pressed === "draw") setMode("draw");
   };
 
   const addTextOnTextPress = (pressed: EditorMode) => {
-    const wasEditing = wasEditingOnPressRef.current;
-    wasEditingOnPressRef.current = false;
-    if (pressed !== "text" || wasEditing) return;
+    const wasWriting = wasWritingOnPressRef.current;
+    wasWritingOnPressRef.current = false;
+    if (pressed !== "text" || wasWriting) return;
     setMode("text");
     addTextAtViewCenter();
   };
