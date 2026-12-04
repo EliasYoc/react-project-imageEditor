@@ -65,16 +65,18 @@ describe("FontPicker", () => {
     expect(screen.getByRole("radio", { name: "Pacifico" })).toBeChecked();
   });
 
-  it("con el teclado, Tab entra en la fuente elegida y las flechas mueven el foco", async () => {
+  it("con el teclado, Tab entra en la fuente elegida y las flechas van como se ve", async () => {
     const user = userEvent.setup();
     render(<FontPicker text={text()} />);
     await user.tab();
     expect(screen.getByRole("radio", { name: "Sistema" })).toHaveFocus();
+    // Dos filas por columnas: Sistema y Caveat, Raleway y Rubik…
     await user.keyboard("{ArrowRight}");
-    const next = document.activeElement as HTMLElement;
-    expect(next).not.toBe(screen.getByRole("radio", { name: "Sistema" }));
+    expect(screen.getByRole("radio", { name: "Raleway" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "Rubik" })).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(text().fontId).not.toBe("normal");
+    expect(text().fontId).toBe("rubik");
   });
 });
 

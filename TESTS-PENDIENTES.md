@@ -40,8 +40,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** la lista tiene dos filas y se desplaza en horizontal; ningún
   nombre se monta sobre otro (Press Start 2P, Permanent Marker).
 - **e2e (móvil):** deslizar la lista no mueve ni cierra la hoja.
-- **e2e:** con el teclado, llevar el foco a una fuente fuera de la vista la
-  desplaza hasta ella.
+- **e2e:** con el teclado, llevar el foco a una fuente cortada en el borde la
+  desplaza hasta verla entera (flechas según la pantalla, `fontGrid.ts`).
 - **e2e:** con «Kalam» elegida, al volver a abrir el panel queda en el
   centro de la lista; con «Henny Penny», a la vista al final.
 - **e2e (escritorio):** con el panel abierto, elegir otro texto lleva su
