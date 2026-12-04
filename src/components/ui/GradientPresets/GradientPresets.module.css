@@ -29,6 +29,28 @@
   scrollbar-width: thin;
 }
 
+/*
+ * Con grupos, dos filas: los títulos arriba, cada uno encima de las casillas
+ * de su grupo (su columna va en el `style`), y las casillas debajo.
+ */
+.presets[data-grouped] {
+  grid-template-rows: auto auto;
+  row-gap: var(--space-1);
+}
+
+.presets[data-grouped] .preset {
+  grid-row: 2;
+}
+
+.groupTitle {
+  grid-row: 1;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* Sin borde: el degradado llena el botón entero (bajo un borde transparente se
    repetía y se veía un marco). */
 .preset {

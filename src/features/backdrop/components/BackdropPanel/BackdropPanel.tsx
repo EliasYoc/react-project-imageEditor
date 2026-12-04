@@ -48,12 +48,17 @@ const TABS: { value: Tab; label: string }[] = [
 /** Forma del degradado: uno de color a color, o el de manchas. */
 type Shape = GradientType | "mesh";
 
-const SHAPES: { value: Shape; label: string }[] = [
-  { value: "linear", label: "Lineal" },
-  { value: "radial", label: "Radial" },
-  { value: "conic", label: "Cónico" },
-  { value: "mesh", label: "Manchas" },
-];
+/** El nombre de cada forma: en el selector y en los grupos de presets. */
+const SHAPE_LABELS: Record<Shape, string> = {
+  linear: "Lineal",
+  radial: "Radial",
+  conic: "Cónico",
+  mesh: "Manchas",
+};
+
+const SHAPES = (["linear", "radial", "conic", "mesh"] as const).map(
+  (value) => ({ value, label: SHAPE_LABELS[value] })
+);
 
 const RADIAL_SHAPES: { value: RadialShape; label: string }[] = [
   { value: "ellipse", label: "Óvalo" },
@@ -207,6 +212,7 @@ const BackdropPanel = () => {
             toCss={(preset) => gradientToCss(preset.gradient)}
             minSize={48}
             isScrollable
+            groupOf={(preset) => SHAPE_LABELS[preset.gradient.type]}
             onSelect={({ gradient: preset }) => {
               // Óvalo o círculo es una elección aparte: un preset no la cambia.
               setGradient({ ...preset, radialShape: gradient.radialShape });

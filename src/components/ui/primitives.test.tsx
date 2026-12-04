@@ -492,6 +492,37 @@ describe("GradientPresets", () => {
     expect(onSelect).toHaveBeenCalledWith(second);
     expect(onSelect).not.toHaveBeenCalledWith(first);
   });
+
+  it("con grupos, cada título va encima de las casillas de su grupo", () => {
+    const presets = [
+      { id: "a", label: "A", kind: "Lineal" },
+      { id: "b", label: "B", kind: "Lineal" },
+      { id: "c", label: "C", kind: "Radial" },
+    ];
+    render(
+      <GradientPresets
+        presets={presets}
+        toCss={() => "none"}
+        minSize={48}
+        isScrollable
+        groupOf={(preset) => preset.kind}
+        onSelect={vi.fn()}
+      />
+    );
+    const group = screen.getByRole("group", { name: "Degradados" });
+    // El título va justo antes de sus casillas, y abarca sus columnas.
+    expect(
+      Array.from(
+        group.children,
+        (child) => child.textContent || child.getAttribute("aria-label")
+      )
+    ).toEqual(["Lineal", "A", "B", "Radial", "C"]);
+    expect(screen.getByText("Lineal").style.gridColumn).toBe("1 / span 2");
+    expect(screen.getByText("Radial").style.gridColumn).toBe("3 / span 1");
+    expect(screen.getByRole("button", { name: "C" }).style.gridColumn).toBe(
+      "3"
+    );
+  });
 });
 
 describe("Section", () => {
