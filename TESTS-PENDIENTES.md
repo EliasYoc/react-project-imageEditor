@@ -35,6 +35,13 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** con el alfa de una parada (o del color base de las manchas) a 0,
   la vista previa es blanca ahí, no del color del panel.
 
+## Papelera de «Quitar parada» en el degradado del texto (`TextGradientEditor`)
+
+- **unit:** con dos paradas la papelera está desactivada; con tres quita la
+  elegida.
+- **e2e (móvil):** en el globo de «Color del texto», la barra y la papelera
+  caben en una línea.
+
 ## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
 
 - **e2e:** con tres paradas, la papelera junto a la barra quita la elegida y

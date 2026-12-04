@@ -220,7 +220,7 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
-  it("degradado: «Quitar parada» va justo debajo de la barra de paradas, antes del color", () => {
+  it("degradado: «Quitar parada» va junto a la barra de paradas, antes del color", () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });

@@ -1,4 +1,5 @@
-import { Button } from "../../../../components/ui/Button";
+import { Trash2 } from "lucide-react";
+import { IconButton } from "../../../../components/ui/Button";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import { ColorField } from "../../../../components/ui/ColorField";
 import {
@@ -73,36 +74,38 @@ const TextGradientEditor = ({
         )}
       </div>
 
-      <GradientStopsBar
-        gradient={gradient}
-        selectedId={selectedStop?.id ?? null}
-        onSelect={selectStop}
-        onChange={onChange}
-      />
+      {/* La papelera, a la derecha de la barra: quita la parada elegida. */}
+      <div className={styles.stopsRow}>
+        <GradientStopsBar
+          gradient={gradient}
+          selectedId={selectedStop?.id ?? null}
+          onSelect={selectStop}
+          onChange={onChange}
+        />
+        <IconButton
+          icon={Trash2}
+          size="sm"
+          aria-label="Quitar parada"
+          disabled={!selectedStop || gradient.stops.length <= MIN_STOPS}
+          onClick={() =>
+            selectedStop && onChange(removeStop(gradient, selectedStop.id))
+          }
+        />
+      </div>
 
       {selectedStop && (
-        <div className={styles.stopRow}>
-          {/* Justo debajo de la barra de paradas, que es lo que quita. */}
-          <Button
-            size="sm"
-            disabled={gradient.stops.length <= MIN_STOPS}
-            onClick={() => onChange(removeStop(gradient, selectedStop.id))}
-          >
-            Quitar parada
-          </Button>
-          <ColorField
-            label="Color de la parada"
-            color={selectedStop.color}
-            isOpen={isColorOpen}
-            onToggle={onToggleColor}
-            onChange={(color) =>
-              onChange(
-                setStopColor(gradient, selectedStop.id, color),
-                `gradientStopColor:${selectedStop.id}`
-              )
-            }
-          />
-        </div>
+        <ColorField
+          label="Color de la parada"
+          color={selectedStop.color}
+          isOpen={isColorOpen}
+          onToggle={onToggleColor}
+          onChange={(color) =>
+            onChange(
+              setStopColor(gradient, selectedStop.id, color),
+              `gradientStopColor:${selectedStop.id}`
+            )
+          }
+        />
       )}
 
       <GradientPresets
