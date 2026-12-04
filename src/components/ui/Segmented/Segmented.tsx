@@ -28,6 +28,8 @@ export interface SegmentedProps<T extends string> {
   /** Solo iconos: el texto queda como nombre accesible y tooltip. */
   isIconOnly?: boolean;
   size?: "sm" | "md";
+  /** Las opciones una debajo de otra (las flechas arriba y abajo cambian de opción). */
+  isVertical?: boolean;
   className?: string;
 }
 
@@ -46,6 +48,7 @@ export function Segmented<T extends string>({
   items,
   isIconOnly = false,
   size = "md",
+  isVertical = false,
   className,
 }: SegmentedProps<T>) {
   return (
@@ -55,7 +58,14 @@ export function Segmented<T extends string>({
       value={value ?? ""}
       // Volver a pulsar la opción elegida no la deselecciona (llegaría "").
       onValueChange={(next) => next && onChange(next as T)}
-      className={classNames(styles.group, styles[size], className)}
+      // Sin orientación (en horizontal), Radix acepta las cuatro flechas.
+      orientation={isVertical ? "vertical" : undefined}
+      className={classNames(
+        styles.group,
+        styles[size],
+        isVertical && styles.vertical,
+        className
+      )}
     >
       {items.map(
         ({ value: itemValue, label: itemLabel, icon: Icon, disabled }) => {

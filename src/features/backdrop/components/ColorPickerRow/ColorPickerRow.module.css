@@ -1,0 +1,21 @@
+/*
+ * La columna de la derecha mide lo mismo que el dial del ángulo (88 px) con
+ * cualquier control: así el selector no cambia de ancho al cambiar de forma.
+ */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Un botón suelto (como «Mezclar») va centrado, no estirado. */
+.aside > button {
+  align-self: center;
+}

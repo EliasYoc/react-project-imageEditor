@@ -14,6 +14,15 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
   devuelve el óvalo.
 
+## Controles a la derecha del selector de color (panel Fondo)
+
+- **e2e (móvil):** en una pantalla de 375 px, el selector y la columna caben
+  sin desbordar el panel.
+- **unit:** `Segmented` en vertical: las flechas arriba y abajo cambian de
+  opción («Óvalo | Círculo»).
+- **unit:** en Manchas, «Mezclar» sigue junto al selector al elegir el color
+  base.
+
 ## Cónico: repeticiones (panel Fondo)
 
 - **e2e:** con 4 repeticiones, el lienzo tiene el primer color en los cuatro

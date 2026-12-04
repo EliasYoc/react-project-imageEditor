@@ -70,3 +70,9 @@
 .md {
   font-size: var(--font-size-md);
 }
+
+/* Una opción debajo de otra: en píldora quedaría casi un óvalo. */
+.vertical {
+  flex-direction: column;
+  border-radius: var(--radius-md);
+}

@@ -103,6 +103,25 @@ test.describe("Fondo", () => {
     await expect.poll(difference).toBeGreaterThan(30);
   });
 
+  test("el dial del ángulo va a la derecha del selector de color, arriba", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+
+    const dial = panel.getByRole("slider", { name: "Ángulo" });
+    await dial.scrollIntoViewIfNeeded();
+    const dialBox = await dial.boundingBox();
+    const colorBox = await panel
+      .locator(".react-colorful__saturation")
+      .boundingBox();
+    if (!dialBox || !colorBox) throw new Error("No se ven el dial o el color");
+    expect(dialBox.x).toBeGreaterThan(colorBox.x + colorBox.width);
+    expect(Math.abs(dialBox.y - colorBox.y)).toBeLessThan(4);
+  });
+
   test("cónico: «Rayos» alterna amarillo y naranja alrededor del centro", async ({
     page,
     isMobile,

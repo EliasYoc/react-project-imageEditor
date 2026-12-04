@@ -20,6 +20,7 @@ import type { MeshGradient, Rgba, Size } from "../../../../editor/model/types";
 import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
 import { MESH_PRESETS } from "../../constants/meshPresets";
+import ColorPickerRow from "../ColorPickerRow/ColorPickerRow";
 import MeshPreview from "../MeshPreview/MeshPreview";
 import styles from "./MeshEditor.module.css";
 
@@ -69,6 +70,15 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
     setSelectedId(id);
   };
 
+  // Junto al selector de color, sea el de la mancha elegida o el del color base.
+  const shuffleButton = (
+    <IconButton
+      icon={Shuffle}
+      aria-label="Mezclar"
+      onClick={() => onChange(shuffleBlobs(mesh))}
+    />
+  );
+
   return (
     <>
       <div className={styles.previewRow}>
@@ -78,11 +88,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           selectedBlob={selectedBlob}
           onSelect={setSelectedId}
           onMove={(id, center) => changeBlob(id, { center }, "blobCenter")}
-        />
-        <IconButton
-          icon={Shuffle}
-          aria-label="Mezclar"
-          onClick={() => onChange(shuffleBlobs(mesh))}
         />
       </div>
 
@@ -132,12 +137,14 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           >
             Quitar mancha
           </Button>
-          <ColorPicker
-            color={selectedBlob.color}
-            onChange={(color) =>
-              changeBlob(selectedBlob.id, { color }, "blobColor")
-            }
-          />
+          <ColorPickerRow aside={shuffleButton}>
+            <ColorPicker
+              color={selectedBlob.color}
+              onChange={(color) =>
+                changeBlob(selectedBlob.id, { color }, "blobColor")
+              }
+            />
+          </ColorPickerRow>
           <Slider
             label="Tamaño"
             min={2}
@@ -164,11 +171,13 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           />
         </div>
       ) : (
-        <ColorPicker
-          color={mesh.base}
-          hasAlpha
-          onChange={(base) => onChange({ ...mesh, base }, "meshBase")}
-        />
+        <ColorPickerRow aside={shuffleButton}>
+          <ColorPicker
+            color={mesh.base}
+            hasAlpha
+            onChange={(base) => onChange({ ...mesh, base }, "meshBase")}
+          />
+        </ColorPickerRow>
       )}
 
       <Section

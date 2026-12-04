@@ -1,9 +1,7 @@
-/* Como la fila de la vista previa y el dial de los degradados. */
+/* Como en los degradados: la vista previa va sola en su fila, centrada. */
 .previewRow {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: var(--space-3);
 }
 
 /* El color base y una muestra por mancha, y el botón de añadir. */

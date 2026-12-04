@@ -30,6 +30,7 @@ import type {
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import styles from "./BackdropPanel.module.css";
 import { MESH_PRESETS } from "../../constants/meshPresets";
+import ColorPickerRow from "../ColorPickerRow/ColorPickerRow";
 import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
@@ -210,7 +211,7 @@ const BackdropPanel = () => {
             </p>
           )}
 
-          <div className={styles.gradientRow}>
+          <div className={styles.previewRow}>
             <GradientPreview
               gradient={gradient}
               documentSize={canvasSize}
@@ -218,25 +219,6 @@ const BackdropPanel = () => {
                 setGradient({ ...gradient, center }, "center")
               }
             />
-            {gradient.type === "radial" ? (
-              <Segmented
-                label="Forma del radial"
-                size="sm"
-                value={gradient.radialShape ?? "ellipse"}
-                onChange={(radialShape) =>
-                  setGradient({ ...gradient, radialShape })
-                }
-                items={RADIAL_SHAPES}
-              />
-            ) : (
-              <AngleDial
-                value={gradient.angle}
-                label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
-                onChange={(angle) =>
-                  setGradient({ ...gradient, angle }, "angle")
-                }
-              />
-            )}
           </div>
 
           <GradientStopsBar
@@ -258,16 +240,41 @@ const BackdropPanel = () => {
               >
                 Quitar parada
               </Button>
-              <ColorPicker
-                color={selectedStop.color}
-                hasAlpha
-                onChange={(color) =>
-                  setGradient(
-                    setStopColor(gradient, selectedStop.id, color),
-                    `stopColor:${selectedStop.id}`
+              <ColorPickerRow
+                aside={
+                  gradient.type === "radial" ? (
+                    <Segmented
+                      label="Forma del radial"
+                      size="sm"
+                      isVertical
+                      value={gradient.radialShape ?? "ellipse"}
+                      onChange={(radialShape) =>
+                        setGradient({ ...gradient, radialShape })
+                      }
+                      items={RADIAL_SHAPES}
+                    />
+                  ) : (
+                    <AngleDial
+                      value={gradient.angle}
+                      label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
+                      onChange={(angle) =>
+                        setGradient({ ...gradient, angle }, "angle")
+                      }
+                    />
                   )
                 }
-              />
+              >
+                <ColorPicker
+                  color={selectedStop.color}
+                  hasAlpha
+                  onChange={(color) =>
+                    setGradient(
+                      setStopColor(gradient, selectedStop.id, color),
+                      `stopColor:${selectedStop.id}`
+                    )
+                  }
+                />
+              </ColorPickerRow>
             </div>
           )}
 
