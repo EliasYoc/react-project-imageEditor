@@ -53,7 +53,9 @@
    */
   --header-height: 67px;
   --panel-width: 360px;
-  --sheet-max-height: 75dvh;
+  /* Las hojas con mucho contenido (Fondo) llegan al 90 % del alto: arriba
+     queda a la vista un trozo del lienzo, que se toca para cerrarla. */
+  --sheet-max-height: 90dvh;
   --color-primary: #3d8bff; /* la acción principal (Exportar) */
   --color-primary-text: #fff;
   --color-border: rgba(255, 255, 255, 0.08);
