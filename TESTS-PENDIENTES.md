@@ -22,6 +22,14 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   lineal no las usa.
 - **unit:** arrastrar el slider es un solo paso del historial.
 
+## Cónico: bordes duros (panel Fondo)
+
+- **e2e:** con bordes duros, a ambos lados del corte el lienzo tiene los dos
+  colores puros, sin uno intermedio.
+- **unit:** con tres paradas o más, cada corte va a mitad de camino entre
+  las paradas vecinas, y dos paradas en la misma posición no dejan hueco.
+- **unit:** `Checkbox` (nombre accesible, marcada y sin marcar).
+
 ## Degradado de manchas (panel Fondo)
 
 - **e2e:** la imagen exportada (a la resolución de una foto, mayor que la

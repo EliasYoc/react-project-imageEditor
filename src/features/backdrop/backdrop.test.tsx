@@ -100,6 +100,23 @@ describe("BackdropPanel", () => {
     expect(fill?.kind === "gradient" && fill.gradient.repetitions).toBe(3);
   });
 
+  it("«Bordes duros» solo con el cónico, y se activa y desactiva", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    expect(screen.queryByRole("checkbox", { name: "Bordes duros" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Cónico" }));
+    const hardEdges = () => {
+      const { fill } = editorStore.getState().backdrop;
+      return fill?.kind === "gradient" && fill.gradient.hasHardEdges;
+    };
+    const checkbox = screen.getByRole("checkbox", { name: "Bordes duros" });
+    await userEvent.click(checkbox);
+    expect(hardEdges()).toBe(true);
+    await userEvent.click(checkbox);
+    expect(hardEdges()).toBe(false);
+  });
+
   it("«Quitar parada» va justo debajo de la barra de paradas, antes del color", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));

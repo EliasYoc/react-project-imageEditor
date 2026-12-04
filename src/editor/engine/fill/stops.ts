@@ -16,16 +16,19 @@ export type PaintStop = Pick<ColorStop, "offset" | "color">;
 export const sortStops = <T extends PaintStop>(stops: readonly T[]) =>
   [...stops].sort((a, b) => a.offset - b.offset);
 
+const sortedInRange = (stops: readonly ColorStop[]): PaintStop[] =>
+  sortStops(stops).map(({ offset, color }) => ({
+    offset: clamp01(offset),
+    color,
+  }));
+
 /**
  * Las paradas de una vuelta, de 0 a 1, con el primer y el último color
  * hasta los extremos (como los pinta CSS): así cada copia de la vuelta se
  * ve igual que la vuelta entera.
  */
-const fullTurn = (stops: readonly ColorStop[]): PaintStop[] => {
-  const sorted = sortStops(stops).map(({ offset, color }) => ({
-    offset: clamp01(offset),
-    color,
-  }));
+const smoothTurn = (stops: readonly ColorStop[]): PaintStop[] => {
+  const sorted = sortedInRange(stops);
   const first = sorted[0];
   const last = sorted[sorted.length - 1];
   return [
@@ -36,15 +39,37 @@ const fullTurn = (stops: readonly ColorStop[]): PaintStop[] => {
 };
 
 /**
- * Las paradas que se pintan en un cónico: las de una vuelta, repetidas
- * `repetitions` veces. Como `repeating-conic-gradient`, pero con paradas
- * normales, que el canvas también entiende.
+ * Una vuelta con bordes duros: cada color ocupa, sin mezclarse, la parte más
+ * cercana a su parada. El corte va a mitad de camino entre dos paradas, donde
+ * el degradado suave mezcla los dos colores a partes iguales; así no
+ * desaparece ningún color, tampoco con paradas en 0 y en 1. Dos paradas en la
+ * misma posición hacen el corte seco, en CSS y en el canvas.
+ */
+const hardTurn = (stops: readonly ColorStop[]): PaintStop[] => {
+  const sorted = sortedInRange(stops);
+  const cutBefore = (index: number) =>
+    index === 0 ? 0 : (sorted[index - 1].offset + sorted[index].offset) / 2;
+  return sorted.flatMap(({ color }, index) => [
+    { offset: cutBefore(index), color },
+    {
+      offset: index === sorted.length - 1 ? 1 : cutBefore(index + 1),
+      color,
+    },
+  ]);
+};
+
+/**
+ * Las paradas que se pintan en un cónico: las de una vuelta (suave o con
+ * bordes duros), repetidas `repetitions` veces. Como
+ * `repeating-conic-gradient`, pero con paradas normales, que el canvas
+ * también entiende.
  */
 export const conicStops = ({
   stops,
   repetitions = 1,
+  hasHardEdges = false,
 }: Gradient): PaintStop[] => {
-  const turn = fullTurn(stops);
+  const turn = hasHardEdges ? hardTurn(stops) : smoothTurn(stops);
   return Array.from({ length: repetitions }, (_, copy) =>
     turn.map(({ offset, color }) => ({
       offset: (copy + offset) / repetitions,

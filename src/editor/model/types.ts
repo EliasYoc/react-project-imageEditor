@@ -300,6 +300,8 @@ export interface Gradient {
    * vuelta, de 1 a 12 (sin él, 1).
    */
   repetitions?: number;
+  /** Solo el cónico del fondo: cada color, sin mezclarse, en su porción (como un gráfico de tarta). */
+  hasHardEdges?: boolean;
 }
 
 /**

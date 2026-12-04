@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Button } from "../../../../components/ui/Button";
+import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
@@ -279,6 +280,13 @@ const BackdropPanel = () => {
                 value={gradient.repetitions ?? 1}
                 onChange={(repetitions) =>
                   setGradient({ ...gradient, repetitions }, "repetitions")
+                }
+              />
+              <Checkbox
+                label="Bordes duros"
+                isChecked={gradient.hasHardEdges ?? false}
+                onChange={(hasHardEdges) =>
+                  setGradient({ ...gradient, hasHardEdges })
                 }
               />
             </div>

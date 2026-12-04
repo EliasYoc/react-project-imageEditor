@@ -196,6 +196,34 @@ describe("paradas del cónico", () => {
       ...["0.5 rojo", "0.6 rojo", "0.9 azul", "1 azul"],
     ]);
   });
+
+  it("bordes duros: cada color hasta la mitad del camino a la siguiente parada", () => {
+    expect(summary(conic({ hasHardEdges: true }))).toEqual([
+      ...["0 rojo", "0.5 rojo"],
+      ...["0.5 azul", "1 azul"],
+    ]);
+    // Con las paradas en 0 y en 1, el último color no desaparece.
+    const atEnds = conic({
+      hasHardEdges: true,
+      stops: [
+        { id: "a", color: RED, offset: 0 },
+        { id: "b", color: BLUE, offset: 1 },
+      ],
+    });
+    expect(summary(atEnds)).toEqual([
+      "0 rojo",
+      "0.5 rojo",
+      "0.5 azul",
+      "1 azul",
+    ]);
+  });
+
+  it("bordes duros y repeticiones: cada copia, con sus cortes", () => {
+    expect(summary(conic({ hasHardEdges: true, repetitions: 2 }))).toEqual([
+      ...["0 rojo", "0.25 rojo", "0.25 azul", "0.5 azul"],
+      ...["0.5 rojo", "0.75 rojo", "0.75 azul", "1 azul"],
+    ]);
+  });
 });
 
 describe("paintFill", () => {
