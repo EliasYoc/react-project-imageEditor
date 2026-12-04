@@ -285,8 +285,40 @@ export interface Gradient {
   center: Point;
 }
 
+/**
+ * Mancha de un degradado de manchas: un círculo de color que se desvanece
+ * hacia fuera, sin borde.
+ */
+export interface MeshBlob {
+  id: string;
+  /** Su transparencia no cuenta: la da `intensity`. */
+  color: Rgba;
+  /** Centro en proporción del documento (0–1). */
+  center: Point;
+  /**
+   * Radio donde la mancha queda a la mitad de su intensidad, en proporción
+   * del lado mayor del documento (así siempre es un círculo).
+   */
+  size: number;
+  /** Opacidad en el centro, de 0 a 1. */
+  intensity: number;
+}
+
+/** Un color base y, encima, manchas de color que se mezclan entre sí. */
+export interface MeshGradient {
+  base: Rgba;
+  /** De 1 a 7, de abajo arriba. */
+  blobs: MeshBlob[];
+  /** Difuminado del borde de todas las manchas: de 0 (definido) a 1. */
+  blur: number;
+  /** Cantidad de grano, de 0 a 1. */
+  grain: number;
+}
+
 export type Fill =
-  { kind: "color"; color: Rgba } | { kind: "gradient"; gradient: Gradient };
+  | { kind: "color"; color: Rgba }
+  | { kind: "gradient"; gradient: Gradient }
+  | { kind: "mesh"; mesh: MeshGradient };
 
 export type BackdropBlend =
   "source-over" | "multiply" | "screen" | "overlay" | "soft-light" | "color";

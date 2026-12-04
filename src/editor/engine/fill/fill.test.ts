@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Gradient } from "../../model/types";
+import type { Gradient, MeshGradient } from "../../model/types";
+import { meshToCss } from "./css";
 import {
   conicStartAngle,
   linearGradientLine,
   radialGradientEllipse,
 } from "./geometry";
+import { GAUSSIAN_BLUR, blobProfile } from "./mesh";
 import { paintFill } from "./paintFill";
 import { GRADIENT_PRESETS } from "./presets";
 import {
@@ -28,6 +30,28 @@ const twoStops = (): Gradient => ({
     { id: "a", color: { r: 0, g: 0, b: 0, a: 1 }, offset: 0 },
     { id: "b", color: { r: 200, g: 100, b: 50, a: 0 }, offset: 1 },
   ],
+});
+
+const twoBlobs = (): MeshGradient => ({
+  base: { r: 10, g: 20, b: 30, a: 1 },
+  blobs: [
+    {
+      id: "a",
+      color: { r: 255, g: 0, b: 0, a: 1 },
+      center: { x: 0, y: 0 },
+      size: 0.1,
+      intensity: 0.8,
+    },
+    {
+      id: "b",
+      color: { r: 0, g: 0, b: 255, a: 1 },
+      center: { x: 0.75, y: 0.5 },
+      size: 0.1,
+      intensity: 0.8,
+    },
+  ],
+  blur: GAUSSIAN_BLUR,
+  grain: 0,
 });
 
 describe("geometría de CSS", () => {
@@ -184,6 +208,45 @@ describe("paintFill", () => {
     expect(ctx.calls[1]).toEqual(["scale", 1, 0.5]);
     expect(ctx.calls[2]).toEqual(["radial", 0, 0, 0, 0, 0, 100 * Math.SQRT2]);
     expect(ctx.calls.at(-1)).toEqual(["fillRect", -100, -100, 200, 200]);
+  });
+
+  it("manchas: la base y un radial por mancha, solo en su cuadrado", () => {
+    const ctx = createContext();
+    const mesh = twoBlobs();
+    paintFill(
+      ctx as unknown as CanvasRenderingContext2D,
+      { kind: "mesh", mesh },
+      { width: 200, height: 100 }
+    );
+    expect(ctx.calls[0]).toEqual(["fillRect", 0, 0, 200, 100]);
+    // Las manchas en orden, con el radio medido sobre el lado mayor.
+    const radials = ctx.calls.filter(([name]) => name === "radial");
+    const radius = blobProfile(mesh.blobs[0], mesh.blur)!.radius * 200;
+    expect(radials).toEqual([
+      ["radial", 0, 0, 0, 0, 0, radius],
+      ["radial", 150, 50, 0, 150, 50, radius],
+    ]);
+    // La primera está en la esquina: su cuadrado se recorta al lienzo.
+    expect(ctx.calls).toContainEqual(["fillRect", 0, 0, radius, radius]);
+  });
+});
+
+describe("meshToCss", () => {
+  it("una elipse por mancha (un círculo en la caja del documento), al revés, y la base al final", () => {
+    const mesh = twoBlobs();
+    const css = meshToCss(mesh, { width: 200, height: 100 });
+    const layers = css.split(/, (?=radial|linear)/);
+    expect(layers).toHaveLength(3);
+    const radius = blobProfile(mesh.blobs[0], mesh.blur)!.radius * 200;
+    const rx = +((radius / 200) * 100).toFixed(2);
+    const ry = +((radius / 100) * 100).toFixed(2);
+    expect(layers[0]).toMatch(
+      `radial-gradient(${rx}% ${ry}% at 75% 50%, rgba(0, 0, 255, 0.8) 0%,`
+    );
+    expect(layers[1]).toMatch(`radial-gradient(${rx}% ${ry}% at 0% 0%, `);
+    expect(layers[2]).toBe(
+      "linear-gradient(rgba(10, 20, 30, 1), rgba(10, 20, 30, 1))"
+    );
   });
 });
 

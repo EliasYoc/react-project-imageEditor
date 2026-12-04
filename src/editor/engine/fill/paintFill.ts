@@ -5,6 +5,7 @@ import {
   linearGradientLine,
   radialGradientEllipse,
 } from "./geometry";
+import { paintMesh } from "./paintMesh";
 import { sortStops } from "./stops";
 
 /** El navegador sabe hacer degradados cónicos (Chrome 99, Safari 16.1, Firefox 112). */
@@ -51,6 +52,11 @@ export const paintFill = (
   if (fill.kind === "color") {
     ctx.fillStyle = rgbaToCss(fill.color);
     ctx.fillRect(0, 0, size.width, size.height);
+    ctx.restore();
+    return;
+  }
+  if (fill.kind === "mesh") {
+    paintMesh(ctx, fill.mesh, size);
     ctx.restore();
     return;
   }
