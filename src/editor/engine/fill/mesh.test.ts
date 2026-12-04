@@ -47,6 +47,9 @@ describe("caída de una mancha", () => {
     for (const blur of [0, 0.3, GAUSSIAN_BLUR, 1]) {
       expect(blobWeight(0.8, 1, profileExponent(blur))).toBeCloseTo(0.4, 6);
     }
+    // De borde definido a colas largas, sin llegar al pico de p = 1.
+    expect(profileExponent(0)).toBeCloseTo(10, 6);
+    expect(profileExponent(1)).toBeCloseTo(1.5, 6);
     // Más difuminado: más opacidad lejos del centro y menos cerca del borde.
     expect(blobWeight(1, 1.5, profileExponent(1))).toBeGreaterThan(
       blobWeight(1, 1.5, profileExponent(0))

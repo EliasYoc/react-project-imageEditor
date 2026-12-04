@@ -16,12 +16,27 @@ const MIN_WEIGHT = 1 / 255;
 /** Paradas con las que se dibuja la caída de cada mancha. */
 const PROFILE_STOPS = 32;
 
+/** Exponente de la caída sin difuminado: borde definido (pero suave). */
+const SHARPEST_EXPONENT = 10;
+
 /**
- * Exponente de la caída según el difuminado: 10 con 0 (borde definido),
- * 2 con `GAUSSIAN_BLUR` (campana de Gauss) y 1 con 1 (colas largas).
+ * Exponente con el difuminado al máximo: colas largas. Con menos de 1,5 el
+ * centro de cada mancha se ve como un punto brillante (con 1 tiene un pico).
+ */
+const SOFTEST_EXPONENT = 1.5;
+
+/** Curva entre los dos, elegida para que con `GAUSSIAN_BLUR` sea 2 (la campana). */
+const EXPONENT_CURVE =
+  Math.log((2 - SOFTEST_EXPONENT) / (SHARPEST_EXPONENT - SOFTEST_EXPONENT)) /
+  Math.log(1 - GAUSSIAN_BLUR);
+
+/**
+ * Exponente de la caída según el difuminado: 10 con 0, 2 con
+ * `GAUSSIAN_BLUR` (campana de Gauss) y 1,5 con 1.
  */
 export const profileExponent = (blur: number) =>
-  2 * 5 ** (1 - blur / GAUSSIAN_BLUR);
+  SOFTEST_EXPONENT +
+  (SHARPEST_EXPONENT - SOFTEST_EXPONENT) * (1 - blur) ** EXPONENT_CURVE;
 
 /**
  * Opacidad de una mancha a una distancia de su centro, medida en tamaños:
