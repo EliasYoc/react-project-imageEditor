@@ -1,19 +1,19 @@
 import { rgbaToCss } from "../../model/color";
-import type { ColorStop, Fill, Gradient, Size } from "../../model/types";
+import type { Fill, Gradient, Size } from "../../model/types";
 import {
   conicStartAngle,
   linearGradientLine,
   radialGradientEllipse,
 } from "./geometry";
 import { paintMesh } from "./paintMesh";
-import { sortStops } from "./stops";
+import { conicStops, sortStops, type PaintStop } from "./stops";
 
 /** El navegador sabe hacer degradados cónicos (Chrome 99, Safari 16.1, Firefox 112). */
 export const supportsConicGradient = () =>
   typeof CanvasRenderingContext2D !== "undefined" &&
   "createConicGradient" in CanvasRenderingContext2D.prototype;
 
-const addStops = (gradient: CanvasGradient, stops: readonly ColorStop[]) => {
+const addStops = (gradient: CanvasGradient, stops: readonly PaintStop[]) => {
   for (const stop of sortStops(stops)) {
     gradient.addColorStop(
       Math.min(1, Math.max(0, stop.offset)),
@@ -78,7 +78,7 @@ export const paintFill = (
       gradient.center.x * size.width,
       gradient.center.y * size.height
     );
-    addStops(conic, gradient.stops);
+    addStops(conic, conicStops(gradient));
     ctx.fillStyle = conic;
     ctx.fillRect(0, 0, size.width, size.height);
   } else {

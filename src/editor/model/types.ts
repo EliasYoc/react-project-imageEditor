@@ -295,6 +295,11 @@ export interface Gradient {
    * radial siempre es un círculo (Konva no deforma el degradado).
    */
   radialShape?: RadialShape;
+  /**
+   * Solo el cónico del fondo: cuántas veces se repiten los colores en la
+   * vuelta, de 1 a 12 (sin él, 1).
+   */
+  repetitions?: number;
 }
 
 /**

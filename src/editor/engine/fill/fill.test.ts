@@ -14,6 +14,7 @@ import {
   MIN_STOPS,
   addStop,
   colorAt,
+  conicStops,
   moveStop,
   removeStop,
   setStopColor,
@@ -156,6 +157,44 @@ describe("paradas", () => {
     const recolored = setStopColor(twoStops(), "b", { r: 1, g: 2, b: 3, a: 1 });
     expect(recolored.stops[1].color).toEqual({ r: 1, g: 2, b: 3, a: 1 });
     expect(recolored.stops[0].color).toEqual(twoStops().stops[0].color);
+  });
+});
+
+describe("paradas del cónico", () => {
+  const RED = { r: 255, g: 0, b: 0, a: 1 };
+  const BLUE = { r: 0, g: 0, b: 255, a: 1 };
+  /** Rojo en el 20 % y azul en el 80 %, al revés de como se guardan. */
+  const conic = (patch: Partial<Gradient> = {}): Gradient => ({
+    type: "conic",
+    angle: 0,
+    center: { x: 0.5, y: 0.5 },
+    stops: [
+      { id: "b", color: BLUE, offset: 0.8 },
+      { id: "a", color: RED, offset: 0.2 },
+    ],
+    ...patch,
+  });
+  /** Cada parada como "posición color", para leer el resultado de un vistazo. */
+  const summary = (gradient: Gradient) =>
+    conicStops(gradient).map(
+      ({ offset, color }) =>
+        `${+offset.toFixed(3)} ${color === RED ? "rojo" : "azul"}`
+    );
+
+  it("una vuelta: en orden y con los colores hasta 0 y 1 (como en CSS)", () => {
+    expect(summary(conic())).toEqual([
+      "0 rojo",
+      "0.2 rojo",
+      "0.8 azul",
+      "1 azul",
+    ]);
+  });
+
+  it("repeticiones: cada copia es la vuelta entera, encogida", () => {
+    expect(summary(conic({ repetitions: 2 }))).toEqual([
+      ...["0 rojo", "0.1 rojo", "0.4 azul", "0.5 azul"],
+      ...["0.5 rojo", "0.6 rojo", "0.9 azul", "1 azul"],
+    ]);
   });
 });
 

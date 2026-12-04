@@ -11,6 +11,7 @@ import {
   GRADIENT_PRESETS,
 } from "../../../../editor/engine/fill/presets";
 import {
+  MAX_REPETITIONS,
   MIN_STOPS,
   removeStop,
   setStopColor,
@@ -264,6 +265,20 @@ const BackdropPanel = () => {
                     setStopColor(gradient, selectedStop.id, color),
                     `stopColor:${selectedStop.id}`
                   )
+                }
+              />
+            </div>
+          )}
+
+          {gradient.type === "conic" && (
+            <div className={styles.conicOptions}>
+              <Slider
+                label="Repeticiones"
+                min={1}
+                max={MAX_REPETITIONS}
+                value={gradient.repetitions ?? 1}
+                onChange={(repetitions) =>
+                  setGradient({ ...gradient, repetitions }, "repetitions")
                 }
               />
             </div>

@@ -14,6 +14,14 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
   devuelve el óvalo.
 
+## Cónico: repeticiones (panel Fondo)
+
+- **e2e:** con 4 repeticiones, el lienzo tiene el primer color en los cuatro
+  ángulos donde empieza cada copia.
+- **unit:** cambiar de Cónico a Lineal y volver conserva las repeticiones; el
+  lineal no las usa.
+- **unit:** arrastrar el slider es un solo paso del historial.
+
 ## Degradado de manchas (panel Fondo)
 
 - **e2e:** la imagen exportada (a la resolución de una foto, mayor que la

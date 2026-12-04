@@ -8,11 +8,11 @@ import type {
   Size,
 } from "../../model/types";
 import { blobProfile } from "./mesh";
-import { sortStops } from "./stops";
+import { conicStops, sortStops, type PaintStop } from "./stops";
 
 const percent = (value: number) => `${+(value * 100).toFixed(2)}%`;
 
-const cssStops = (stops: readonly ColorStop[]) =>
+const cssStops = (stops: readonly PaintStop[]) =>
   sortStops(stops)
     .map((stop) => `${rgbaToCss(stop.color)} ${percent(stop.offset)}`)
     .join(", ");
@@ -36,7 +36,7 @@ export const gradientToCss = (
     case "radial":
       return `radial-gradient(${radialShape} farthest-corner at ${at}, ${stops})`;
     case "conic":
-      return `conic-gradient(from ${gradient.angle}deg at ${at}, ${stops})`;
+      return `conic-gradient(from ${gradient.angle}deg at ${at}, ${cssStops(conicStops(gradient))})`;
   }
 };
 

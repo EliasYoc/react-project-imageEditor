@@ -4,10 +4,54 @@ import type { ColorStop, Gradient, Rgba } from "../../model/types";
 export const MIN_STOPS = 2;
 export const MAX_STOPS = 8;
 
+/** Como mucho, cuántas veces se repiten los colores en la vuelta de un cónico. */
+export const MAX_REPETITIONS = 12;
+
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-export const sortStops = (stops: readonly ColorStop[]) =>
+/** Una parada que solo se pinta (sin id): las que salen de las del degradado. */
+export type PaintStop = Pick<ColorStop, "offset" | "color">;
+
+/** En orden de posición; con la misma posición, en el orden en que llegan. */
+export const sortStops = <T extends PaintStop>(stops: readonly T[]) =>
   [...stops].sort((a, b) => a.offset - b.offset);
+
+/**
+ * Las paradas de una vuelta, de 0 a 1, con el primer y el último color
+ * hasta los extremos (como los pinta CSS): así cada copia de la vuelta se
+ * ve igual que la vuelta entera.
+ */
+const fullTurn = (stops: readonly ColorStop[]): PaintStop[] => {
+  const sorted = sortStops(stops).map(({ offset, color }) => ({
+    offset: clamp01(offset),
+    color,
+  }));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  return [
+    ...(first.offset > 0 ? [{ offset: 0, color: first.color }] : []),
+    ...sorted,
+    ...(last.offset < 1 ? [{ offset: 1, color: last.color }] : []),
+  ];
+};
+
+/**
+ * Las paradas que se pintan en un cónico: las de una vuelta, repetidas
+ * `repetitions` veces. Como `repeating-conic-gradient`, pero con paradas
+ * normales, que el canvas también entiende.
+ */
+export const conicStops = ({
+  stops,
+  repetitions = 1,
+}: Gradient): PaintStop[] => {
+  const turn = fullTurn(stops);
+  return Array.from({ length: repetitions }, (_, copy) =>
+    turn.map(({ offset, color }) => ({
+      offset: (copy + offset) / repetitions,
+      color,
+    }))
+  ).flat();
+};
 
 const mix = (a: Rgba, b: Rgba, t: number): Rgba => ({
   r: Math.round(a.r + (b.r - a.r) * t),

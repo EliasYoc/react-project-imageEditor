@@ -27,8 +27,9 @@ describe("gradientToCss", () => {
     expect(gradientToCss({ ...gradient(), type: "radial" })).toBe(
       `radial-gradient(ellipse farthest-corner at 50% 25%, ${stops})`
     );
+    // El cónico lleva el primer color desde el 0 %, para poder repetirse.
     expect(gradientToCss({ ...gradient(), type: "conic" })).toBe(
-      `conic-gradient(from 90deg at 50% 25%, ${stops})`
+      `conic-gradient(from 90deg at 50% 25%, rgba(255, 0, 0, 1) 0%, ${stops})`
     );
     expect(stopsToCss(gradient().stops)).toBe(
       `linear-gradient(90deg, ${stops})`
@@ -85,6 +86,18 @@ describe("BackdropPanel", () => {
       "aria-checked",
       "true"
     );
+  });
+
+  it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    expect(screen.queryByRole("slider", { name: "Repeticiones" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Cónico" }));
+    screen.getByRole("slider", { name: "Repeticiones" }).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    const { fill } = editorStore.getState().backdrop;
+    expect(fill?.kind === "gradient" && fill.gradient.repetitions).toBe(3);
   });
 
   it("«Quitar parada» va justo debajo de la barra de paradas, antes del color", async () => {
