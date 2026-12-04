@@ -1,0 +1,29 @@
+/*
+ * Como el globo de `ResponsivePopover`: si el selector no cabe entre el
+ * elemento y el borde de la ventana, se desplaza dentro (Radix calcula el
+ * alto disponible).
+ */
+.popover {
+  z-index: var(--z-popover);
+  width: 260px;
+  max-height: var(--radix-popover-content-available-height);
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-strong);
+  box-shadow: var(--shadow-panel);
+  animation: fadeIn 0.12s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+}

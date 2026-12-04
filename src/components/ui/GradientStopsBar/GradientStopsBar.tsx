@@ -23,7 +23,15 @@ interface GradientStopsBarProps {
   onSelect: (id: string) => void;
   /** `mergeKey`: arrastrar una parada es un solo paso del historial. */
   onChange: (gradient: Gradient, mergeKey?: string) => void;
+  /**
+   * Al tocar una parada sin arrastrarla, o al pulsar Intro o Espacio en ella:
+   * p. ej. para abrir su color junto a ella.
+   */
+  onStopClick?: (id: string, stop: HTMLElement) => void;
 }
+
+/** Lo que puede moverse el dedo al tocar una parada sin arrastrarla, en px. */
+const TAP_TOLERANCE = 4;
 
 /**
  * Barra con el degradado y sus paradas:
@@ -31,7 +39,8 @@ interface GradientStopsBarProps {
  *   ya había en ese punto);
  * - con teclado, cada parada es un slider: flechas (±1 %, Shift ±10 %),
  *   Inicio/Fin, y Supr para quitarla;
- * - la papelera de su derecha quita la elegida (como Supr).
+ * - la papelera de su derecha quita la elegida (como Supr);
+ * - tocar una parada sin moverla, o Intro o Espacio, llama a `onStopClick`.
  *
  * Siempre quedan al menos `MIN_STOPS` paradas.
  */
@@ -40,6 +49,7 @@ export const GradientStopsBar = ({
   selectedId,
   onSelect,
   onChange,
+  onStopClick,
 }: GradientStopsBarProps) => {
   const barRef = useRef<HTMLDivElement>(null);
   const canRemoveStops = gradient.stops.length > MIN_STOPS;
@@ -47,6 +57,8 @@ export const GradientStopsBar = ({
     (stop) => stop.id === selectedId
   );
   const draggingRef = useRef<string | null>(null);
+  // Dónde empezó el toque y si ya se movió: un toque sin mover no es arrastre.
+  const pressRef = useRef({ startX: 0, hasMoved: false });
 
   const offsetAt = (clientX: number) => {
     const rect = barRef.current?.getBoundingClientRect();
@@ -71,12 +83,18 @@ export const GradientStopsBar = ({
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     draggingRef.current = id;
+    pressRef.current = { startX: event.clientX, hasMoved: false };
     onSelect(id);
   };
 
   const onStopPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const id = draggingRef.current;
     if (!id) return;
+    const press = pressRef.current;
+    if (Math.abs(event.clientX - press.startX) > TAP_TOLERANCE) {
+      press.hasMoved = true;
+    }
+    if (!press.hasMoved) return;
     onChange(moveStop(gradient, id, offsetAt(event.clientX)), `stop:${id}`);
   };
 
@@ -96,7 +114,10 @@ export const GradientStopsBar = ({
       Home: 0,
       End: 1,
     };
-    if (event.key in moves) {
+    if ((event.key === "Enter" || event.key === " ") && onStopClick) {
+      event.preventDefault();
+      onStopClick(id, event.currentTarget);
+    } else if (event.key in moves) {
       event.preventDefault();
       onChange(moveStop(gradient, id, moves[event.key]), `stop:${id}`);
     } else if (
@@ -137,6 +158,11 @@ export const GradientStopsBar = ({
             onPointerMove={onStopPointerMove}
             onPointerUp={onStopPointerUp}
             onPointerCancel={onStopPointerUp}
+            onClick={(event) => {
+              if (!pressRef.current.hasMoved) {
+                onStopClick?.(stop.id, event.currentTarget);
+              }
+            }}
             onFocus={() => onSelect(stop.id)}
             onKeyDown={(event) => onStopKeyDown(event, stop.id)}
           />

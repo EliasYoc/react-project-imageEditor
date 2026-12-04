@@ -68,6 +68,12 @@
   border-color: var(--color-focus);
 }
 
+/* «Mezclar», solo en su fila, como el dial del ángulo en los degradados. */
+.shuffleRow {
+  display: flex;
+  justify-content: center;
+}
+
 .blobEditor {
   display: flex;
   flex-direction: column;

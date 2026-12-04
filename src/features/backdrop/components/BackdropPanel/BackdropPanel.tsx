@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
+import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
@@ -25,9 +26,9 @@ import type {
   Rgba,
 } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
+import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
 import { MESH_PRESETS } from "../../constants/meshPresets";
-import ColorPickerRow from "../ColorPickerRow/ColorPickerRow";
 import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
@@ -114,6 +115,11 @@ const BackdropPanel = () => {
   const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
   const gradient = fill?.kind === "gradient" ? fill.gradient : lastGradient;
   const { selectedStop, selectStop } = useSelectedStop(gradient);
+  // La parada con el selector de color abierto, y su elemento (al que apunta).
+  const [openStop, setOpenStop] = useState<{
+    stopId: string;
+    element: HTMLElement;
+  } | null>(null);
 
   const update = (patch: Partial<Backdrop>, mergeKey?: string) =>
     setBackdrop({ ...backdrop, ...patch }, mergeKey);
@@ -236,50 +242,61 @@ const BackdropPanel = () => {
             />
           </div>
 
+          <p className={classNames(styles.hint, styles.stopsHint)}>
+            Selecciona una parada para cambiar su color.
+          </p>
           <GradientStopsBar
             gradient={gradient}
             selectedId={selectedStop?.id ?? null}
             onSelect={selectStop}
             onChange={setGradient}
+            onStopClick={(stopId, element) => {
+              selectStop(stopId);
+              setOpenStop({ stopId, element });
+            }}
           />
 
           {selectedStop && (
-            <ColorPickerRow
-              aside={
-                gradient.type === "radial" ? (
-                  <Segmented
-                    label="Forma del radial"
-                    size="sm"
-                    isVertical
-                    value={gradient.radialShape ?? "ellipse"}
-                    onChange={(radialShape) =>
-                      setGradient({ ...gradient, radialShape })
-                    }
-                    items={RADIAL_SHAPES}
-                  />
-                ) : (
-                  <AngleDial
-                    value={gradient.angle}
-                    label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
-                    onChange={(angle) =>
-                      setGradient({ ...gradient, angle }, "angle")
-                    }
-                  />
+            <ColorPopover
+              label={`Color de la parada ${gradient.stops.indexOf(selectedStop) + 1}`}
+              // Si la parada ya no existe (p. ej. al deshacer), se cierra.
+              anchor={
+                openStop?.stopId === selectedStop.id ? openStop.element : null
+              }
+              onClose={() => setOpenStop(null)}
+              color={selectedStop.color}
+              hasAlpha
+              onChange={(color) =>
+                setGradient(
+                  setStopColor(gradient, selectedStop.id, color),
+                  `stopColor:${selectedStop.id}`
                 )
               }
-            >
-              <ColorPicker
-                color={selectedStop.color}
-                hasAlpha
-                onChange={(color) =>
-                  setGradient(
-                    setStopColor(gradient, selectedStop.id, color),
-                    `stopColor:${selectedStop.id}`
-                  )
+            />
+          )}
+
+          <div className={styles.shapeControl}>
+            {gradient.type === "radial" ? (
+              <Segmented
+                label="Forma del radial"
+                size="sm"
+                isVertical
+                value={gradient.radialShape ?? "ellipse"}
+                onChange={(radialShape) =>
+                  setGradient({ ...gradient, radialShape })
+                }
+                items={RADIAL_SHAPES}
+              />
+            ) : (
+              <AngleDial
+                value={gradient.angle}
+                label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
+                onChange={(angle) =>
+                  setGradient({ ...gradient, angle }, "angle")
                 }
               />
-            </ColorPickerRow>
-          )}
+            )}
+          </div>
 
           {gradient.type === "conic" && (
             <div className={styles.conicOptions}>

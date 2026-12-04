@@ -2,7 +2,8 @@ import { Plus, Shuffle, Trash2 } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { useState, type CSSProperties } from "react";
 import { IconButton } from "../../../../components/ui/Button";
-import { ColorPicker } from "../../../../components/ui/ColorPicker";
+import type { ColorPickerProps } from "../../../../components/ui/ColorPicker";
+import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { Section } from "../../../../components/ui/Section";
 import { Slider } from "../../../../components/ui/Slider";
@@ -20,7 +21,6 @@ import type { MeshGradient, Rgba, Size } from "../../../../editor/model/types";
 import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
 import { MESH_PRESETS } from "../../constants/meshPresets";
-import ColorPickerRow from "../ColorPickerRow/ColorPickerRow";
 import MeshPreview from "../MeshPreview/MeshPreview";
 import styles from "./MeshEditor.module.css";
 
@@ -45,8 +45,8 @@ const swatchStyle = (color: Rgba) =>
 
 /**
  * Editor del degradado de manchas: la vista previa para moverlas, una fila
- * con el color base y cada mancha para elegir qué se edita, los ajustes de
- * la elegida, los de todas y los presets.
+ * con el color base y cada mancha para elegir qué se edita (tocar una abre su
+ * color en un globo), los ajustes de la elegida, los de todas y los presets.
  */
 const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
   const [selectedId, setSelectedId] = useState(mesh.blobs[0].id);
@@ -55,6 +55,17 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
     selectedId === BASE
       ? null
       : (mesh.blobs.find((blob) => blob.id === selectedId) ?? mesh.blobs[0]);
+  const selectedValue = selectedBlob?.id ?? BASE;
+  // La muestra con el selector de color abierto, y su elemento (al que apunta).
+  const [openColor, setOpenColor] = useState<{
+    value: string;
+    element: HTMLElement;
+  } | null>(null);
+
+  const openColorOf = (value: string, element: HTMLElement) => {
+    setSelectedId(value);
+    setOpenColor({ value, element });
+  };
 
   const changeBlob = (
     id: string,
@@ -70,14 +81,19 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
     setSelectedId(id);
   };
 
-  // Junto al selector de color, sea el de la mancha elegida o el del color base.
-  const shuffleButton = (
-    <IconButton
-      icon={Shuffle}
-      aria-label="Mezclar"
-      onClick={() => onChange(shuffleBlobs(mesh))}
-    />
-  );
+  // El color de la mancha elegida es opaco (su intensidad hace de
+  // transparencia); el color base sí puede ser transparente.
+  const colorPickerProps: ColorPickerProps = selectedBlob
+    ? {
+        color: selectedBlob.color,
+        onChange: (color) =>
+          changeBlob(selectedBlob.id, { color }, "blobColor"),
+      }
+    : {
+        color: mesh.base,
+        hasAlpha: true,
+        onChange: (base) => onChange({ ...mesh, base }, "meshBase"),
+      };
 
   return (
     <>
@@ -106,7 +122,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         <ToggleGroup.Root
           type="single"
           aria-label="Colores"
-          value={selectedBlob?.id ?? BASE}
+          value={selectedValue}
           // Volver a pulsar la elegida no la deselecciona (llegaría "").
           onValueChange={(value) => value && setSelectedId(value)}
           className={styles.swatches}
@@ -117,6 +133,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
             title="Color base"
             className={classNames(styles.swatch, styles.base)}
             style={swatchStyle(mesh.base)}
+            onClick={(event) => openColorOf(BASE, event.currentTarget)}
           />
           {mesh.blobs.map((blob, index) => (
             <ToggleGroup.Item
@@ -126,6 +143,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               title={`Mancha ${index + 1}`}
               className={styles.swatch}
               style={swatchStyle({ ...blob.color, a: 1 })}
+              onClick={(event) => openColorOf(blob.id, event.currentTarget)}
             />
           ))}
         </ToggleGroup.Root>
@@ -148,16 +166,28 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         />
       </div>
 
-      {selectedBlob ? (
+      <ColorPopover
+        label={
+          selectedBlob
+            ? `Color de la mancha ${mesh.blobs.indexOf(selectedBlob) + 1}`
+            : "Color base"
+        }
+        // Si la muestra ya no existe (se quitó, o al deshacer), se cierra.
+        anchor={openColor?.value === selectedValue ? openColor.element : null}
+        onClose={() => setOpenColor(null)}
+        {...colorPickerProps}
+      />
+
+      <div className={styles.shuffleRow}>
+        <IconButton
+          icon={Shuffle}
+          aria-label="Mezclar"
+          onClick={() => onChange(shuffleBlobs(mesh))}
+        />
+      </div>
+
+      {selectedBlob && (
         <div className={styles.blobEditor}>
-          <ColorPickerRow aside={shuffleButton}>
-            <ColorPicker
-              color={selectedBlob.color}
-              onChange={(color) =>
-                changeBlob(selectedBlob.id, { color }, "blobColor")
-              }
-            />
-          </ColorPickerRow>
           <Slider
             label="Tamaño"
             min={2}
@@ -183,14 +213,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
             }
           />
         </div>
-      ) : (
-        <ColorPickerRow aside={shuffleButton}>
-          <ColorPicker
-            color={mesh.base}
-            hasAlpha
-            onChange={(base) => onChange({ ...mesh, base }, "meshBase")}
-          />
-        </ColorPickerRow>
       )}
 
       <Section

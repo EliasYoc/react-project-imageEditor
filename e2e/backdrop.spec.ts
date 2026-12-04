@@ -103,7 +103,7 @@ test.describe("Fondo", () => {
     await expect.poll(difference).toBeGreaterThan(30);
   });
 
-  test("el dial del ángulo va a la derecha del selector de color, arriba", async ({
+  test("tocar una parada abre su color en un globo, debajo de ella", async ({
     page,
   }) => {
     await openBlankCanvas(page);
@@ -111,15 +111,39 @@ test.describe("Fondo", () => {
     const panel = page.getByRole("dialog", { name: "Fondo" });
     await panel.getByRole("radio", { name: "Degradado" }).click();
 
-    const dial = panel.getByRole("slider", { name: "Ángulo" });
-    await dial.scrollIntoViewIfNeeded();
-    const dialBox = await dial.boundingBox();
-    const colorBox = await panel
+    const stop = panel.getByRole("slider", { name: "Parada 2" });
+    await stop.scrollIntoViewIfNeeded();
+    await stop.click();
+    const popover = page.getByRole("dialog", { name: "Color de la parada 2" });
+    await expect(popover).toBeVisible();
+    const stopBox = await stop.boundingBox();
+    const popoverBox = await popover.boundingBox();
+    if (!stopBox || !popoverBox)
+      throw new Error("No se ve la parada o el globo");
+    // Debajo de la parada, o encima si no cabe; nunca tapándola.
+    expect(
+      popoverBox.y >= stopBox.y + stopBox.height ||
+        popoverBox.y + popoverBox.height <= stopBox.y
+    ).toBe(true);
+
+    // Arrastrar en el área de color cambia la parada (también dentro de la
+    // hoja del móvil, que es modal).
+    const hex = popover.getByLabel("Hex");
+    const before = await hex.inputValue();
+    const area = await popover
       .locator(".react-colorful__saturation")
       .boundingBox();
-    if (!dialBox || !colorBox) throw new Error("No se ven el dial o el color");
-    expect(dialBox.x).toBeGreaterThan(colorBox.x + colorBox.width);
-    expect(Math.abs(dialBox.y - colorBox.y)).toBeLessThan(4);
+    if (!area) throw new Error("No se ve el área de color");
+    await page.mouse.click(
+      area.x + area.width * 0.2,
+      area.y + area.height * 0.8
+    );
+    await expect(hex).not.toHaveValue(before);
+
+    // Escape cierra el globo, no el panel.
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await expect(panel).toBeVisible();
   });
 
   test("en un lienzo horizontal, la vista previa ocupa todo el ancho", async ({
@@ -133,19 +157,15 @@ test.describe("Fondo", () => {
     const previewBox = await panel
       .getByLabel("Vista previa del degradado")
       .boundingBox();
-    // El ancho del panel por dentro: del selector de color al borde del dial.
-    const colorBox = await panel
-      .locator(".react-colorful__saturation")
+    // La sección «Capa» ocupa el ancho del panel por dentro.
+    const layerBox = await panel
+      .getByRole("region", { name: "Capa" })
       .boundingBox();
-    const dialBox = await panel
-      .getByRole("slider", { name: "Ángulo" })
-      .boundingBox();
-    if (!previewBox || !colorBox || !dialBox) {
-      throw new Error("No se ven la vista previa, el color o el dial");
+    if (!previewBox || !layerBox) {
+      throw new Error("No se ven la vista previa o la sección «Capa»");
     }
-    const contentWidth = dialBox.x + dialBox.width - colorBox.x;
-    expect(Math.abs(previewBox.x - colorBox.x)).toBeLessThan(2);
-    expect(Math.abs(previewBox.width - contentWidth)).toBeLessThan(2);
+    expect(Math.abs(previewBox.x - layerBox.x)).toBeLessThan(2);
+    expect(Math.abs(previewBox.width - layerBox.width)).toBeLessThan(2);
   });
 
   test("cónico: «Rayos» alterna amarillo y naranja alrededor del centro", async ({

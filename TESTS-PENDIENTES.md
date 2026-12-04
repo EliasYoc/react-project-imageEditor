@@ -14,14 +14,23 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
   devuelve el óvalo.
 
-## Controles a la derecha del selector de color (panel Fondo)
+## «Óvalo | Círculo» en vertical (panel Fondo)
 
-- **e2e (móvil):** en una pantalla de 375 px, el selector y la columna caben
-  sin desbordar el panel.
 - **unit:** `Segmented` en vertical: las flechas arriba y abajo cambian de
   opción («Óvalo | Círculo»).
-- **unit:** en Manchas, «Mezclar» sigue junto al selector al elegir el color
-  base.
+
+## El color de las paradas y de las manchas, en un globo (panel Fondo)
+
+- **unit:** arrastrar una parada no abre el globo; tocarla sin moverla, sí.
+- **unit:** Intro o Espacio en una parada abren su globo; en el texto (sin
+  `onStopClick`), Espacio no hace nada nuevo.
+- **e2e:** con el globo abierto, tocar otra parada lo lleva a esa parada.
+- **e2e:** con el globo abierto, arrastrar su propia parada no lo cierra.
+- **unit:** al deshacer con el globo abierto, si la parada ya no existe, el
+  globo se cierra.
+- **unit:** en Manchas, Escape cierra el globo y el foco vuelve a la muestra.
+- **e2e (móvil):** en una pantalla de 375 px, el globo cabe entero y se
+  desplaza por dentro si no cabe en alto.
 
 ## Vista previa más grande (panel Fondo)
 

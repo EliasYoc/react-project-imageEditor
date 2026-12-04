@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
@@ -136,16 +136,33 @@ describe("BackdropPanel", () => {
     expect(fill?.kind === "gradient" && fill.gradient.isMirrored).toBe(true);
   });
 
-  it("«Quitar parada» va junto a la barra de paradas, antes del color", async () => {
+  it("tocar una parada abre su color en un globo, que cambia esa parada", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
-    const stop = screen.getAllByRole("slider", { name: /parada/i })[0];
-    const remove = screen.getByRole("button", { name: "Quitar parada" });
-    const colorField = screen.getByRole("slider", { name: /matiz|hue/i });
-    const before = (a: Element, b: Element) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(before(stop, remove)).toBe(true);
-    expect(before(remove, colorField)).toBe(true);
+    // El selector no está en el panel: sale al tocar una parada.
+    expect(screen.queryByLabelText("Hex")).toBeNull();
+    expect(
+      screen.getByText("Selecciona una parada para cambiar su color.")
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("slider", { name: "Parada 2" }));
+    const popover = screen.getByRole("dialog", {
+      name: "Color de la parada 2",
+    });
+    const hex = within(popover).getByLabelText("Hex");
+    fireEvent.change(hex, { target: { value: "00ff00" } });
+    const { fill } = editorStore.getState().backdrop;
+    expect(fill?.kind === "gradient" && fill.gradient.stops[1].color).toEqual({
+      r: 0,
+      g: 255,
+      b: 0,
+      a: 1,
+    });
+
+    // Escape lo cierra y el foco vuelve a la parada.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("slider", { name: "Parada 2" })).toHaveFocus();
   });
 
   it("los presets van encima de la vista previa, en una fila desplazable", async () => {
@@ -274,6 +291,18 @@ describe("BackdropPanel: manchas", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Color" }));
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     expect(currentMesh()).toEqual(edited);
+  });
+
+  it("tocar una muestra de la fila de colores abre su color en un globo", async () => {
+    await chooseMesh();
+    expect(screen.queryByLabelText("Hex")).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Color base" }));
+    const hex = within(
+      screen.getByRole("dialog", { name: "Color base" })
+    ).getByLabelText("Hex");
+    fireEvent.change(hex, { target: { value: "123456" } });
+    expect(currentMesh().base).toMatchObject({ r: 0x12, g: 0x34, b: 0x56 });
   });
 
   it("las flechas mueven la mancha elegida, en un solo paso del historial", async () => {

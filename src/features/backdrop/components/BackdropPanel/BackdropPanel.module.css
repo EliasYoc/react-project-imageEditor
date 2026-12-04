@@ -18,7 +18,18 @@
   justify-content: center;
 }
 
-/* Opciones que solo tiene el cónico, debajo del editor de la parada. */
+/* Pegada a la barra de paradas, que ya deja su margen encima. */
+.stopsHint {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+/* El dial del ángulo, o «Óvalo | Círculo», solo en su fila. */
+.shapeControl {
+  display: flex;
+  justify-content: center;
+}
+
+/* Opciones que solo tiene el cónico, debajo del dial. */
 .conicOptions {
   display: flex;
   flex-direction: column;
