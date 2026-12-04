@@ -65,6 +65,43 @@ test.describe("Fondo", () => {
     await expectColorAt(page, center, isWhite);
   });
 
+  test("radial: «Círculo» lo hace redondo en un documento alto", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Historia");
+    const doc = await documentRect(page);
+    // A la misma proporción del centro, a la izquierda y arriba.
+    const left = pointIn(doc, 0.05, 0.5);
+    const top = pointIn(doc, 0.5, 0.05);
+    const difference = async () =>
+      colorDistance(
+        await screenColor(page, left),
+        await screenColor(page, top)
+      );
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel.getByRole("button", { name: "Fuego" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+    // Óvalo (con las proporciones del documento): los dos, del mismo color.
+    await expect.poll(difference).toBeLessThan(12);
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel.getByRole("radio", { name: "Círculo" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+    // Círculo: arriba queda más lejos del centro, en proporción del radio.
+    await expect.poll(difference).toBeGreaterThan(30);
+  });
+
   test("manchas: arrastrar una en la vista previa la mueve en el lienzo", async ({
     page,
     isMobile,

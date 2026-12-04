@@ -27,7 +27,11 @@ const paintRadial = (
   gradient: Gradient,
   size: Size
 ) => {
-  const { cx, cy, rx, ry } = radialGradientEllipse(gradient.center, size);
+  const { cx, cy, rx, ry } = radialGradientEllipse(
+    gradient.center,
+    size,
+    gradient.radialShape
+  );
   // Elipse: se dibuja un círculo de radio rx en un espacio escalado en y.
   const squash = rx > 0 ? ry / rx : 1;
   ctx.translate(cx, cy);

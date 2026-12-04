@@ -22,6 +22,7 @@ import type {
   Gradient,
   GradientType,
   MeshGradient,
+  RadialShape,
   Rgba,
 } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
@@ -52,6 +53,11 @@ const SHAPES: { value: Shape; label: string }[] = [
   { value: "radial", label: "Radial" },
   { value: "conic", label: "Cónico" },
   { value: "mesh", label: "Manchas" },
+];
+
+const RADIAL_SHAPES: { value: RadialShape; label: string }[] = [
+  { value: "ellipse", label: "Óvalo" },
+  { value: "circle", label: "Círculo" },
 ];
 
 const BLENDS: { blend: BackdropBlend; label: string }[] = [
@@ -210,7 +216,17 @@ const BackdropPanel = () => {
                 setGradient({ ...gradient, center }, "center")
               }
             />
-            {gradient.type !== "radial" && (
+            {gradient.type === "radial" ? (
+              <Segmented
+                label="Forma del radial"
+                size="sm"
+                value={gradient.radialShape ?? "ellipse"}
+                onChange={(radialShape) =>
+                  setGradient({ ...gradient, radialShape })
+                }
+                items={RADIAL_SHAPES}
+              />
+            ) : (
               <AngleDial
                 value={gradient.angle}
                 label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
@@ -258,7 +274,8 @@ const BackdropPanel = () => {
             toCss={(preset) => gradientToCss(preset.gradient)}
             minSize={48}
             onSelect={({ gradient: preset }) => {
-              setGradient(preset);
+              // Óvalo o círculo es una elección aparte: un preset no la cambia.
+              setGradient({ ...preset, radialShape: gradient.radialShape });
               selectStop(preset.stops[0].id);
             }}
           />

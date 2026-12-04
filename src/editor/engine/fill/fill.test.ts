@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Gradient, MeshGradient } from "../../model/types";
-import { meshToCss } from "./css";
+import { gradientToCss, meshToCss } from "./css";
 import {
   conicStartAngle,
   linearGradientLine,
@@ -95,6 +95,23 @@ describe("geometría de CSS", () => {
     );
     close(offCenter.rx, 150 * Math.SQRT2);
     close(offCenter.ry, 100 * Math.SQRT2);
+  });
+
+  it("radial en círculo: el radio llega a la esquina más lejana (circle farthest-corner)", () => {
+    const circle = radialGradientEllipse(
+      { x: 0.25, y: 0 },
+      { width: 200, height: 100 },
+      "circle"
+    );
+    expect(circle).toMatchObject({ cx: 50, cy: 0 });
+    close(circle.rx, Math.hypot(150, 100));
+    close(circle.ry, circle.rx);
+    // En CSS, el círculo sale de la forma del degradado; el óvalo, si no la tiene.
+    const gradient = { ...twoStops(), type: "radial" as const };
+    expect(gradientToCss({ ...gradient, radialShape: "circle" })).toMatch(
+      /^radial-gradient\(circle farthest-corner at 50% 50%/
+    );
+    expect(gradientToCss(gradient)).toMatch(/^radial-gradient\(ellipse /);
   });
 
   it("cónico: 0° de CSS (arriba) es −90° en canvas", () => {
@@ -208,6 +225,21 @@ describe("paintFill", () => {
     expect(ctx.calls[1]).toEqual(["scale", 1, 0.5]);
     expect(ctx.calls[2]).toEqual(["radial", 0, 0, 0, 0, 0, 100 * Math.SQRT2]);
     expect(ctx.calls.at(-1)).toEqual(["fillRect", -100, -100, 200, 200]);
+  });
+
+  it("radial en círculo: sin escala en y, con el radio hasta la esquina", () => {
+    const ctx = createContext();
+    paintFill(
+      ctx as unknown as CanvasRenderingContext2D,
+      {
+        kind: "gradient",
+        gradient: { ...twoStops(), type: "radial", radialShape: "circle" },
+      },
+      { width: 200, height: 100 }
+    );
+    const radius = Math.hypot(100, 50);
+    expect(ctx.calls[1]).toEqual(["scale", 1, 1]);
+    expect(ctx.calls[2]).toEqual(["radial", 0, 0, 0, 0, 0, radius]);
   });
 
   it("manchas: la base y un radial por mancha, solo en su cuadrado", () => {

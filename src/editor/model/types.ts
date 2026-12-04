@@ -264,6 +264,13 @@ export interface Photo {
 
 export type GradientType = "linear" | "radial" | "conic";
 
+/**
+ * Forma del degradado radial, como en CSS (`farthest-corner`): un óvalo con
+ * las proporciones del documento o un círculo, los dos hasta la esquina más
+ * lejana del centro.
+ */
+export type RadialShape = "ellipse" | "circle";
+
 /** Parada de color de un degradado. */
 export interface ColorStop {
   id: string;
@@ -283,6 +290,11 @@ export interface Gradient {
   angle: number;
   /** Centro del radial y del cónico, en proporción del documento (0–1). */
   center: Point;
+  /**
+   * Forma del radial en el fondo; sin ella, óvalo. El texto no la usa: su
+   * radial siempre es un círculo (Konva no deforma el degradado).
+   */
+  radialShape?: RadialShape;
 }
 
 /**

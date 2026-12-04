@@ -3,6 +3,17 @@
 Casos que se apuntan al hacer una tarea para escribirlos cuando el dueño lo
 pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
+## Radial en óvalo o círculo (panel Fondo)
+
+- **e2e:** la imagen exportada de un radial en círculo (a la resolución de
+  una foto) se ve igual que el lienzo.
+- **e2e:** con el centro movido a una esquina, el círculo sigue cubriendo
+  todo el documento.
+- **unit:** el cónico, en un navegador sin degradado cónico, se pinta como
+  radial con la forma elegida.
+- **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
+  devuelve el óvalo.
+
 ## Degradado de manchas (panel Fondo)
 
 - **e2e:** la imagen exportada (a la resolución de una foto, mayor que la

@@ -4,6 +4,7 @@ import type {
   Gradient,
   MeshBlob,
   MeshGradient,
+  RadialShape,
   Size,
 } from "../../model/types";
 import { blobProfile } from "./mesh";
@@ -20,11 +21,12 @@ const cssStops = (stops: readonly ColorStop[]) =>
  * El mismo degradado en CSS. Como el motor usa la geometría de CSS, una
  * vista previa con este `background` se ve igual que el lienzo.
  *
- * `radialShape`: el fondo usa la elipse de CSS; el texto, un círculo.
+ * `radialShape`: en el fondo, la del degradado (óvalo si no tiene); el
+ * texto pide siempre un círculo.
  */
 export const gradientToCss = (
   gradient: Gradient,
-  radialShape: "ellipse" | "circle" = "ellipse"
+  radialShape: RadialShape = gradient.radialShape ?? "ellipse"
 ) => {
   const stops = cssStops(gradient.stops);
   const at = `${percent(gradient.center.x)} ${percent(gradient.center.y)}`;

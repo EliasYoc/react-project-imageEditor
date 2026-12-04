@@ -1,7 +1,10 @@
 import type { CSSProperties } from "react";
 import type { Text as KonvaText } from "konva/lib/shapes/Text";
 import { gradientToCss } from "../engine/fill/css";
-import { linearGradientLine } from "../engine/fill/geometry";
+import {
+  linearGradientLine,
+  radialGradientEllipse,
+} from "../engine/fill/geometry";
 import { sortStops } from "../engine/fill/stops";
 import { rgbaToCss } from "../model/color";
 import type { Gradient, Point, Size, TextStyle } from "../model/types";
@@ -46,18 +49,14 @@ export const textGradientAttrs = (gradient: Gradient, box: TextBox) => {
     } as const;
   }
 
-  const cx = gradient.center.x * box.width;
-  const cy = gradient.center.y * box.height;
+  const { cx, cy, rx } = radialGradientEllipse(gradient.center, box, "circle");
   const center = { x: box.x + cx, y: box.y + cy };
   return {
     fillPriority: "radial-gradient",
     fillRadialGradientStartPoint: center,
     fillRadialGradientEndPoint: center,
     fillRadialGradientStartRadius: 0,
-    fillRadialGradientEndRadius: Math.hypot(
-      Math.max(cx, box.width - cx),
-      Math.max(cy, box.height - cy)
-    ),
+    fillRadialGradientEndRadius: rx,
     fillRadialGradientColorStops: colorStops,
   } as const;
 };

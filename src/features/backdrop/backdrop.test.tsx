@@ -65,6 +65,28 @@ describe("BackdropPanel", () => {
     expect(screen.queryByRole("slider", { name: "Ángulo" })).toBeNull();
   });
 
+  it("en radial, «Óvalo | Círculo» va en lugar del ángulo y un preset no cambia la forma", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    expect(screen.queryByRole("radio", { name: "Círculo" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
+    expect(screen.queryByRole("slider", { name: "Ángulo" })).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "Círculo" }));
+    const shape = () => {
+      const { fill } = editorStore.getState().backdrop;
+      return fill?.kind === "gradient" ? fill.gradient.radialShape : null;
+    };
+    expect(shape()).toBe("circle");
+
+    await userEvent.click(screen.getByRole("button", { name: "Fuego" }));
+    expect(shape()).toBe("circle");
+    expect(screen.getByRole("radio", { name: "Círculo" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+  });
+
   it("«Quitar parada» va justo debajo de la barra de paradas, antes del color", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
