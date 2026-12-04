@@ -27,6 +27,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
 - **e2e:** en una vista previa más grande, arrastrar el centro del radial o
   una mancha sigue dejándolos donde se suelta el dedo.
+- **e2e:** en un lienzo vertical (Historia), la vista previa mide 300 px de
+  alto, del degradado y de las manchas, y cabe en el móvil.
 
 ## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
 
