@@ -9,6 +9,8 @@
   width: 240px;
   max-width: 100%;
   border-radius: var(--radius-sm);
+  /* Lo transparente del degradado deja ver el lienzo en blanco, no el panel. */
+  background-color: var(--color-paper);
   cursor: crosshair;
   touch-action: none;
 }

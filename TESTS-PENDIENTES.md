@@ -30,6 +30,11 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** en un lienzo vertical (Historia), la vista previa mide 300 px de
   alto, del degradado y de las manchas, y cabe en el móvil.
 
+## Blanco detrás de la vista previa (panel Fondo)
+
+- **e2e:** con el alfa de una parada (o del color base de las manchas) a 0,
+  la vista previa es blanca ahí, no del color del panel.
+
 ## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
 
 - **e2e:** con tres paradas, la papelera junto a la barra quita la elegida y

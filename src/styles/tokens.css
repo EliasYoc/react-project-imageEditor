@@ -21,6 +21,8 @@
   --color-accent-start: #8339e9;
   --color-accent-end: #00adff;
   --color-focus: rgb(68, 171, 255);
+  /* El lienzo en blanco (EditorStage lo pinta de blanco debajo del fondo). */
+  --color-paper: #fff;
 
   /* Espaciado */
   --space-1: 0.25rem;
