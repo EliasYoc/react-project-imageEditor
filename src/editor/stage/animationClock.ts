@@ -150,6 +150,54 @@ export const pauseAnimations = () => {
   };
 };
 
+/** Capas abiertas que piden la pausa (`pauseAnimationsForOverlays`). */
+let overlayPauseRequests = 0;
+/** Pedidos de ver las animaciones en marcha con capas abiertas (`keepAnimationsRunning`). */
+let keepRunningRequests = 0;
+/** Cómo quitar la pausa de las capas, mientras está puesta. */
+let releaseOverlayPause: (() => void) | null = null;
+
+const updateOverlayPause = () => {
+  const shouldPause = overlayPauseRequests > 0 && keepRunningRequests === 0;
+  if (shouldPause && !releaseOverlayPause) {
+    releaseOverlayPause = pauseAnimations();
+  } else if (!shouldPause && releaseOverlayPause) {
+    releaseOverlayPause();
+    releaseOverlayPause = null;
+  }
+};
+
+/** Un pedido que suma 1 a su contador y devuelve cómo restarlo. */
+const countRequest = (count: (step: 1 | -1) => void) => () => {
+  count(1);
+  updateOverlayPause();
+  return () => {
+    count(-1);
+    updateOverlayPause();
+  };
+};
+
+/**
+ * La pausa mientras hay un diálogo, un panel, un menú o un globo abierto:
+ * como `pauseAnimations`, salvo mientras alguien pide verlas en marcha
+ * (`keepAnimationsRunning`). Devuelve cómo dejar de pedirla; llamar a la
+ * función devuelta una sola vez.
+ */
+export const pauseAnimationsForOverlays = countRequest((step) => {
+  overlayPauseRequests += step;
+});
+
+/**
+ * Las animaciones (y el video, que es su reloj) siguen aunque haya capas
+ * abiertas: es para el panel Fondo con las manchas animadas, que hay que ver
+ * moverse mientras se ajustan. No quita las otras pausas (escribir un texto,
+ * apretar el lienzo). Devuelve cómo dejar de pedirlo; llamar a la función
+ * devuelta una sola vez.
+ */
+export const keepAnimationsRunning = countRequest((step) => {
+  keepRunningRequests += step;
+});
+
 /**
  * Deja quietos en pantalla los GIFs y los stickers, como `pauseAnimations`,
  * pero sin parar el video: es para mientras se aprieta el lienzo (dibujar,

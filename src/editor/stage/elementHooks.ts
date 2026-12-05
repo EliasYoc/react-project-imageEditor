@@ -10,7 +10,7 @@ import { getLoadedImage, loadImage } from "../elements/imageCache";
 import { maxTextWidth } from "../elements/textWidth";
 import type { ImageElement } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
-import { selectVideo } from "../store/selectors";
+import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
 import { onAnimationTick } from "./animationClock";
 
 /**
@@ -98,9 +98,7 @@ export const useImageAnimation = (
 ) => {
   const animation = useOpenedAnimation(element);
   const video = useEditorStore(selectVideo);
-  const isPlaying = useEditorStore(
-    (state) => state.mode !== "home" && state.status !== "exportingVideo"
-  );
+  const isPlaying = useEditorStore(selectAreAnimationsPlaying);
 
   useEffect(() => {
     if (!animation) return;

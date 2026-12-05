@@ -150,6 +150,21 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** un preset elegido desde «Manchas» elige su primera mancha, y
   «Deshacer» devuelve las manchas de antes.
 
+## Degradado de manchas animado (panel Fondo)
+
+- **e2e:** el lienzo se para con un panel que no es Fondo (p. ej. «Más
+  opciones») y sigue al cerrarlo, desde el fotograma en que se quedó.
+- **e2e:** mientras se dibuja (se aprieta el lienzo), las manchas se quedan
+  quietas y siguen al soltar.
+- **e2e:** con un video de fondo, las manchas siguen el tiempo del video: se
+  paran con él y saltan con la barra de tiempo.
+- **e2e:** con trazos del pincel de desenfoque, lo desenfocado se mueve con
+  las manchas.
+- **e2e:** si se pierde el contexto WebGL (`WEBGL_lose_context`), el lienzo
+  sigue moviéndose (con un contexto nuevo o con el pintor 2D).
+- **e2e:** sin WebGL (`getContext("webgl")` devuelve null), las manchas
+  animadas se ven y se mueven con el pintor 2D.
+
 ## Barra de debajo del elemento seleccionado (Duplicar y Eliminar)
 
 - **e2e:** también sale con una imagen, un GIF y un sticker, y «Duplicar»

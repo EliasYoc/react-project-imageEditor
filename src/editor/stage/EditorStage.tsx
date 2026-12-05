@@ -42,6 +42,7 @@ import { startElementPinch, type Touch } from "./elementPinch";
 import ElementsLayer from "./ElementsLayer";
 import SelectionOverlay from "./SelectionOverlay";
 import TextEditorOverlay from "./textEditor/TextEditorOverlay";
+import { useAnimatedBackdrop } from "./useAnimatedBackdrop";
 import { useBackdropCanvas } from "./useBackdropCanvas";
 import { useBackgroundBlur } from "./useBackgroundBlur";
 import { useActivity } from "../hooks/useActivity";
@@ -97,7 +98,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
 
   const { getScratch, raster, highlightRaster, liveCanvas } =
     usePaintRasters(canvasSize);
-  const { fillCanvas } = useBackdropCanvas(
+  const { fillCanvas, paintFillAt } = useBackdropCanvas(
     canvasSize,
     backdrop.fill,
     backgroundLayerRef
@@ -113,6 +114,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
       background,
       backdrop,
     });
+  useAnimatedBackdrop({ fill: backdrop.fill, paintFillAt, backgroundBlur });
 
   // batchDraw agrupa las peticiones y pinta una sola vez por frame.
   const requestDraw = useCallback(() => {

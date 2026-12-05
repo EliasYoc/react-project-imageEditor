@@ -9,8 +9,10 @@ import { selectVideo } from "../store/selectors";
 import {
   currentAnimationTime,
   holdAnimations,
+  keepAnimationsRunning,
   onAnimationTick,
   pauseAnimations,
+  pauseAnimationsForOverlays,
 } from "./animationClock";
 
 /** Abre un documento con un video en marcha y lo devuelve. */
@@ -110,5 +112,28 @@ describe("holdAnimations", () => {
     release();
     expect(onTick).toHaveBeenLastCalledWith(2);
     stopTicking();
+  });
+});
+
+describe("keepAnimationsRunning", () => {
+  it("quita la pausa de los paneles mientras se pide, pero no la de escribir", () => {
+    const video = openPlayingVideo();
+    const closePanel = pauseAnimationsForOverlays();
+    expect(video.paused).toBe(true);
+
+    // El panel Fondo pasa a manchas animadas: todo sigue.
+    const stopKeeping = keepAnimationsRunning();
+    expect(video.paused).toBe(false);
+    // Escribir un texto sí lo pausa.
+    const stopTyping = pauseAnimations();
+    expect(video.paused).toBe(true);
+    stopTyping();
+    expect(video.paused).toBe(false);
+
+    // Vuelve a manchas quietas con el panel abierto: se pausa otra vez.
+    stopKeeping();
+    expect(video.paused).toBe(true);
+    closePanel();
+    expect(video.paused).toBe(false);
   });
 });

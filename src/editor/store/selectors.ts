@@ -100,6 +100,14 @@ export const selectCanUndo = (state: EditorStore) => state.past.length > 0;
 export const selectVideo = (state: EditorStore) => state.photo.video;
 
 /**
+ * Las animaciones del lienzo (GIFs, stickers, manchas) se mueven: el editor
+ * está abierto y no se está exportando un video (la exportación pinta sus
+ * fotogramas aparte, y el lienzo no debe quitarle tiempo).
+ */
+export const selectAreAnimationsPlaying = (state: EditorStore) =>
+  state.mode !== "home" && state.status !== "exportingVideo";
+
+/**
  * Hay algún GIF o sticker que se mueve: un lienzo o una foto se pueden
  * exportar como video. En Safari, solo con stickers (los GIFs no se mueven).
  */
