@@ -97,7 +97,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
 
   const { getScratch, raster, highlightRaster, liveCanvas } =
     usePaintRasters(canvasSize);
-  const fillCanvas = useBackdropCanvas(
+  const { fillCanvas } = useBackdropCanvas(
     canvasSize,
     backdrop.fill,
     backgroundLayerRef

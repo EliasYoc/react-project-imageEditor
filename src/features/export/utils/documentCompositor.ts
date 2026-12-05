@@ -3,6 +3,7 @@ import {
   paintBlurMask,
   paintStroke,
 } from "../../../editor/engine/brushes/paint";
+import { isFillAnimated } from "../../../editor/engine/fill/meshMotion";
 import { paintFill } from "../../../editor/engine/fill/paintFill";
 import type { Size, StrokeEntry } from "../../../editor/model/types";
 import type { EditorStore } from "../../../editor/store/editorStore";
@@ -44,7 +45,7 @@ export const drawStillBackground =
 export interface DocumentCompositor {
   /**
    * Compone el documento sobre el fondo que pinta `drawBackground`, con los
-   * GIFs en su fotograma del segundo `seconds`. Devuelve SIEMPRE el mismo
+   * GIFs y las manchas animadas en su fotograma del segundo `seconds`. Devuelve SIEMPRE el mismo
    * canvas: la siguiente llamada lo vuelve a pintar.
    */
   render: (
@@ -101,7 +102,8 @@ const drawLayer = (
  * el resaltador, la pintura y los elementos) se pinta UNA vez, aquí. `render`
  * solo repite lo que cambia con el fondo, así que sirve igual para una imagen
  * (una llamada) que para cada fotograma de un video. Con GIFs, los elementos
- * cambian con el tiempo: se vuelven a pintar en cada `render`.
+ * cambian con el tiempo: se vuelven a pintar en cada `render`. Lo mismo la
+ * capa de color, si es un degradado de manchas animado.
  */
 export const createDocumentCompositor = async (
   state: EditorStore,
@@ -116,11 +118,14 @@ export const createDocumentCompositor = async (
   // Búfer de cada trazo, a la resolución de salida (opacidad y modo de fusión).
   const scratch = createCanvas(output);
 
-  let fill: HTMLCanvasElement | null = null;
-  if (backdrop.fill) {
-    fill = createCanvas(output);
-    paintFill(get2dContext(fill), backdrop.fill, output);
-  }
+  const fill = backdrop.fill ? createCanvas(output) : null;
+  const isFillChanging = isFillAnimated(backdrop.fill);
+  const paintFillAt = (seconds: number) => {
+    if (!fill || !backdrop.fill) return;
+    paintFill(get2dContext(fill), backdrop.fill, output, seconds);
+  };
+  // Un degradado de manchas animado se pinta en cada `render`.
+  if (!isFillChanging) paintFillAt(0);
   // El modo de fusión solo tiene sentido sobre una foto o un video.
   const fillBlend = selectHasBackground(state) ? backdrop.blend : "source-over";
 
@@ -161,6 +166,11 @@ export const createDocumentCompositor = async (
     drawBackground(ctx, output);
     ctx.restore();
 
+    if (fill && isFillChanging) {
+      // Sin el fotograma anterior: el color base puede ser transparente.
+      get2dContext(fill).clearRect(0, 0, output.width, output.height);
+      paintFillAt(seconds);
+    }
     if (fill) {
       ctx.save();
       ctx.globalAlpha = backdrop.opacity;

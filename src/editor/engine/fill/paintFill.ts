@@ -45,12 +45,14 @@ const paintRadial = (
 /**
  * Pinta una capa de color o degradado que ocupa `size` (en las unidades del
  * contexto). La geometría es la de CSS y no depende de la resolución: el
- * lienzo y la exportación a la resolución de la foto se ven igual.
+ * lienzo y la exportación a la resolución de la foto se ven igual. Un
+ * degradado de manchas animado se pinta como se ve a los `seconds` segundos.
  */
 export const paintFill = (
   ctx: CanvasRenderingContext2D,
   fill: Fill,
-  size: Size
+  size: Size,
+  seconds: number
 ) => {
   ctx.save();
   if (fill.kind === "color") {
@@ -60,7 +62,7 @@ export const paintFill = (
     return;
   }
   if (fill.kind === "mesh") {
-    paintMesh(ctx, fill.mesh, size);
+    paintMesh(ctx, fill.mesh, size, seconds);
     ctx.restore();
     return;
   }

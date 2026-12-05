@@ -1,4 +1,5 @@
 import type {
+  Fill,
   MeshBlob,
   MeshGradient,
   MeshMotion,
@@ -122,3 +123,7 @@ export const meshAtTime = (
         })),
       }
     : mesh;
+
+/** La capa de color es un degradado de manchas animado: cambia con el tiempo. */
+export const isFillAnimated = (fill: Fill | null) =>
+  fill?.kind === "mesh" && fill.mesh.motion.isAnimated;

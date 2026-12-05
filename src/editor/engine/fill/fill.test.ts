@@ -278,7 +278,8 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "color", color: { r: 1, g: 2, b: 3, a: 1 } },
-      { width: 40, height: 30 }
+      { width: 40, height: 30 },
+      0
     );
     expect(ctx.fillStyle).toBe("rgba(1, 2, 3, 1)");
     expect(ctx.calls).toEqual([["fillRect", 0, 0, 40, 30]]);
@@ -291,7 +292,8 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "gradient", gradient },
-      { width: 200, height: 100 }
+      { width: 200, height: 100 },
+      0
     );
     const [name, ...line] = ctx.calls[0] as [string, ...number[]];
     expect(name).toBe("linear");
@@ -306,7 +308,8 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "gradient", gradient: { ...twoStops(), type: "radial" } },
-      { width: 200, height: 100 }
+      { width: 200, height: 100 },
+      0
     );
     expect(ctx.calls[0]).toEqual(["translate", 100, 50]);
     expect(ctx.calls[1]).toEqual(["scale", 1, 0.5]);
@@ -322,7 +325,8 @@ describe("paintFill", () => {
         kind: "gradient",
         gradient: { ...twoStops(), type: "radial", radialShape: "circle" },
       },
-      { width: 200, height: 100 }
+      { width: 200, height: 100 },
+      0
     );
     const radius = Math.hypot(100, 50);
     expect(ctx.calls[1]).toEqual(["scale", 1, 1]);
@@ -335,7 +339,8 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "mesh", mesh },
-      { width: 200, height: 100 }
+      { width: 200, height: 100 },
+      0
     );
     expect(ctx.calls[0]).toEqual(["fillRect", 0, 0, 200, 100]);
     // Las manchas en orden, con el radio medido sobre el lado mayor.
