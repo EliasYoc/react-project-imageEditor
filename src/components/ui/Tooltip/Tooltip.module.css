@@ -14,6 +14,61 @@
   animation: fadeIn 0.12s ease;
 }
 
+/* InfoTooltip: un texto de varias líneas, con su icono arriba. */
+.rich {
+  align-items: flex-start;
+  max-width: 260px;
+  line-height: 1.4;
+}
+
+.rich svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/*
+ * El icono de InfoTooltip: solo el icono, sin fondo, pero con el área de un
+ * botón para tocarlo cómodo con el dedo.
+ */
+.infoTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-icon-sm);
+  cursor: help;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.infoTrigger svg {
+  width: 1em;
+  height: 1em;
+}
+
+.infoTrigger[data-state$="open"] {
+  color: var(--color-text-strong);
+}
+
+.infoTrigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .infoTrigger:hover {
+    color: var(--color-text-strong);
+  }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

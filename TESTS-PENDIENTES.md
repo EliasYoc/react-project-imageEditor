@@ -735,6 +735,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
   quedan debajo de la cabecera.
 - **e2e:** los atajos 1 a 7, ← → y C con el panel abierto en escritorio.
+- **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
+  Escape y un clic fuera lo cierran sin cerrar el panel.
+- **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
+  fuera lo cierra; la hoja sigue abierta.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

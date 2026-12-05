@@ -9,6 +9,7 @@ import {
 } from "../../editor/store/editorStore";
 import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
+import { TooltipProvider } from "../../components/ui/Tooltip";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
 
 // jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
@@ -350,23 +351,32 @@ describe("BackdropPanel: filtros", () => {
     return fill.filter;
   };
 
+  // El icono de información de Pausar es un tooltip de Radix: en la app lo
+  // da la raíz.
+  const renderPanel = () =>
+    render(
+      <TooltipProvider>
+        <BackdropPanel />
+      </TooltipProvider>
+    );
+
   beforeEach(() => {
     editorStore.setState({ ...createInitialState(), mode: "draw" });
   });
 
   it("la pestaña Filtros solo aparece con una foto", () => {
-    const { unmount } = render(<BackdropPanel />);
+    const { unmount } = renderPanel();
     expect(screen.queryByRole("radio", { name: "Filtros" })).toBeNull();
     unmount();
 
     openPhoto();
-    render(<BackdropPanel />);
+    renderPanel();
     expect(screen.getByRole("radio", { name: "Filtros" })).toBeInTheDocument();
   });
 
   it("Filtros aplica Dibujo; otro filtro lo cambia y vuelve con sus ajustes", async () => {
     openPhoto();
-    render(<BackdropPanel />);
+    renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
     expect(currentFilter().id).toBe("drawing");
 
@@ -386,7 +396,7 @@ describe("BackdropPanel: filtros", () => {
 
   it("mover un slider es un solo paso del historial", async () => {
     openPhoto();
-    render(<BackdropPanel />);
+    renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
     screen.getByRole("slider", { name: "Grosor de tinta" }).focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
@@ -398,7 +408,7 @@ describe("BackdropPanel: filtros", () => {
 
   it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida y deja de comparar", async () => {
     openPhoto();
-    render(<BackdropPanel />);
+    renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
     // Dibujo no se anima.
     expect(screen.getByRole("button", { name: "Pausar" })).toBeDisabled();
@@ -420,9 +430,19 @@ describe("BackdropPanel: filtros", () => {
     expect(comparisonStore.getState().isComparing).toBe(false);
   });
 
+  it("el icono de información se abre al tocarlo y explica cómo se descarga un filtro en pausa", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sobre Pausar" }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "se descargan solo como imagen"
+    );
+  });
+
   it("los atajos eligen filtro y comparan; las flechas no, con el foco en un slider", async () => {
     openPhoto();
-    render(<BackdropPanel />);
+    renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
     await userEvent.keyboard("3");
     expect(currentFilter().id).toBe("retro");

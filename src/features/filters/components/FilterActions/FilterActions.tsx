@@ -1,5 +1,6 @@
 import { Columns2, Pause, Play, RotateCcw } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
+import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
 import {
   createPhotoFilter,
@@ -21,7 +22,8 @@ interface FilterActionsProps {
 
 /**
  * Los botones del filtro: Comparar, Pausar o Reanudar (solo los animados) y
- * Restablecer.
+ * Restablecer, y un icono de información que explica cómo se descarga un
+ * filtro en pausa.
  *
  * - Pausar queda en el documento: se ve y se exporta ese fotograma, y es un
  *   paso del historial. Los filtros quietos no se pausan.
@@ -62,6 +64,13 @@ const FilterActions = ({
         onClick={onTogglePause}
       />
       <IconButton icon={RotateCcw} aria-label="Restablecer" onClick={reset} />
+      <InfoTooltip label="Sobre Pausar">
+        <Pause aria-hidden="true" />
+        <span>
+          En los filtros animados, al pausar, se descargan solo como imagen, en
+          el punto pausado.
+        </span>
+      </InfoTooltip>
     </div>
   );
 };
