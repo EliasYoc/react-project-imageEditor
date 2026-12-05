@@ -55,3 +55,9 @@
   color: var(--color-accent-end);
   font-size: 0.6875rem;
 }
+
+/* La tecla que elige el filtro, como en el ejemplo (solo con teclado). */
+.shortcut {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}

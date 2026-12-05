@@ -419,4 +419,26 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().pausedAt).toEqual(expect.any(Number));
     expect(comparisonStore.getState().isComparing).toBe(false);
   });
+
+  it("los atajos eligen filtro y comparan; las flechas no, con el foco en un slider", async () => {
+    openPhoto();
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.keyboard("3");
+    expect(currentFilter().id).toBe("retro");
+
+    // Con el foco fuera del panel, como al volver al lienzo.
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(currentFilter().id).toBe("tv");
+    await userEvent.keyboard("c");
+    expect(comparisonStore.getState().isComparing).toBe(true);
+
+    screen.getByRole("slider", { name: "Interferencia" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(currentFilter()).toMatchObject({
+      id: "tv",
+      settings: { interference: 0.76 },
+    });
+  });
 });

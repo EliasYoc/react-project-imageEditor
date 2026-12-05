@@ -1,5 +1,8 @@
 import { useEffect, useId, useState } from "react";
-import { isFilterMoving } from "../../../../editor/engine/filters/animatedFilters";
+import {
+  isAnimatedFilter,
+  isFilterMoving,
+} from "../../../../editor/engine/filters/animatedFilters";
 import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
 import { canPaintFilters } from "../../../../editor/engine/filters/filterWebGl";
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
@@ -7,8 +10,12 @@ import type {
   PhotoFilter,
   PhotoFilterId,
 } from "../../../../editor/model/types";
+import { Kbd } from "../../../../components/ui/Kbd";
+import { HOVER_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { NO_WEBGL_MESSAGE } from "../../constants/filters";
 import { useComparison } from "../../hooks/useComparison";
+import { useFilterShortcuts } from "../../hooks/useFilterShortcuts";
+import { togglePaused } from "../../utils/togglePaused";
 import ComparisonOverlay from "../ComparisonOverlay/ComparisonOverlay";
 import FilterActions from "../FilterActions/FilterActions";
 import FilterPicker from "../FilterPicker/FilterPicker";
@@ -41,6 +48,8 @@ const FilterEditor = ({
   const [canPaint] = useState(canPaintFilters);
   const aboutTitleId = useId();
   const { isComparing, isPanelAside, toggleComparing } = useComparison();
+  // Los números de los atajos, solo con teclado y ratón (no en el móvil).
+  const hasKeyboard = useMediaQuery(HOVER_QUERY);
 
   // Con un panel abierto, las animaciones se pausan; un filtro animado no:
   // hay que verlo moverse mientras se ajusta.
@@ -49,11 +58,24 @@ const FilterEditor = ({
     if (isMoving) return keepAnimationsRunning();
   }, [isMoving]);
 
-  if (!canPaint) return <p className={styles.hint}>{NO_WEBGL_MESSAGE}</p>;
-
   // Al cambiar de filtro sigue la pausa: la del ejemplo es de todos.
   const chooseFilter = (id: PhotoFilterId) =>
     onChange({ ...filterOf(id), pausedAt: filter.pausedAt });
+
+  // Los filtros quietos no se pausan.
+  const togglePause = () => {
+    if (isAnimatedFilter(filter.id)) onChange(togglePaused(filter));
+  };
+
+  useFilterShortcuts({
+    isEnabled: canPaint,
+    currentId: filter.id,
+    chooseFilter,
+    toggleComparing,
+    togglePause,
+  });
+
+  if (!canPaint) return <p className={styles.hint}>{NO_WEBGL_MESSAGE}</p>;
 
   const { name, description } = PHOTO_FILTERS[filter.id];
 
@@ -64,12 +86,14 @@ const FilterEditor = ({
         onChange={chooseFilter}
         filterOf={filterOf}
         photo={photo}
+        hasShortcutNumbers={hasKeyboard}
       />
       <FilterActions
         filter={filter}
         onChange={onChange}
         isComparing={isComparing}
         onToggleComparing={toggleComparing}
+        onTogglePause={togglePause}
         isPanelAside={isPanelAside}
       />
       <FilterSettings filter={filter} onChange={onChange} />
@@ -79,6 +103,12 @@ const FilterEditor = ({
         </h3>
         <p className={styles.description}>{description}</p>
       </section>
+      {hasKeyboard && (
+        <p className={styles.shortcuts}>
+          Atajos: <Kbd>1</Kbd> a <Kbd>7</Kbd> eligen filtro, <Kbd>←</Kbd>{" "}
+          <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
+        </p>
+      )}
       {isComparing && <ComparisonOverlay filterName={name} />}
     </>
   );

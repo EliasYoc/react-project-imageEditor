@@ -13,7 +13,6 @@ import {
   hasDefaultSettings,
 } from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter } from "../../../../editor/model/types";
-import { currentAnimationTime } from "../../../../editor/stage/animationClock";
 import { resetComparison } from "../../../../editor/stage/comparisonStore";
 import { useFullscreen } from "../../hooks/useFullscreen";
 import styles from "./FilterActions.module.css";
@@ -23,6 +22,7 @@ interface FilterActionsProps {
   onChange: (filter: PhotoFilter) => void;
   isComparing: boolean;
   onToggleComparing: () => void;
+  onTogglePause: () => void;
   /** En el móvil, mientras se compara, el panel se aparta (`useComparison`). */
   isPanelAside: boolean;
 }
@@ -41,17 +41,11 @@ const FilterActions = ({
   onChange,
   isComparing,
   onToggleComparing,
+  onTogglePause,
   isPanelAside,
 }: FilterActionsProps) => {
   const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
   const isPaused = filter.pausedAt !== null;
-
-  const togglePause = () =>
-    onChange({
-      ...filter,
-      // Una foto no tiene video: es la hora del reloj de las animaciones.
-      pausedAt: isPaused ? null : currentAnimationTime(null),
-    });
 
   const reset = () => {
     resetComparison();
@@ -74,7 +68,7 @@ const FilterActions = ({
         icon={isPaused ? Play : Pause}
         aria-label={isPaused ? "Reanudar" : "Pausar"}
         disabled={!isAnimatedFilter(filter.id)}
-        onClick={togglePause}
+        onClick={onTogglePause}
       />
       <IconButton icon={RotateCcw} aria-label="Restablecer" onClick={reset} />
       {canFullscreen && (

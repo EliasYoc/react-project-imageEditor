@@ -20,6 +20,8 @@ interface FilterPickerProps {
   filterOf: (id: PhotoFilterId) => PhotoFilter;
   /** La foto del documento. */
   photo: HTMLCanvasElement;
+  /** Delante del nombre, la tecla que lo elige (con teclado). */
+  hasShortcutNumbers: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ const FilterPicker = ({
   onChange,
   filterOf,
   photo,
+  hasShortcutNumbers,
 }: FilterPickerProps) => {
   const thumbnailPhoto = useThumbnailPhoto(photo);
 
@@ -44,7 +47,7 @@ const FilterPicker = ({
       onValueChange={(next) => next && onChange(next as PhotoFilterId)}
       className={styles.grid}
     >
-      {PHOTO_FILTER_IDS.map((id) => {
+      {PHOTO_FILTER_IDS.map((id, index) => {
         const { name } = PHOTO_FILTERS[id];
         const isAnimated = isAnimatedFilter(id);
         return (
@@ -61,7 +64,12 @@ const FilterPicker = ({
               photo={thumbnailPhoto}
               className={styles.thumbnail}
             />
-            <span>{name}</span>
+            <span>
+              {hasShortcutNumbers && (
+                <span className={styles.shortcut}>{index + 1} </span>
+              )}
+              {name}
+            </span>
             {isAnimated && <span className={styles.animated}>animado</span>}
           </ToggleGroup.Item>
         );
