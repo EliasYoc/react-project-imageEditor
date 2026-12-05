@@ -15,6 +15,7 @@ import {
   type EditingBox,
 } from "../../elements/textEditorBox";
 import { elementPose } from "../../elements/textEditorMotion";
+import { textEditorEffects } from "../../elements/textEditorEffects";
 import { textEditorPaint } from "../../elements/textGradient";
 import type { TextElement } from "../../model/types";
 import { editorStore, useEditorStore } from "../../store/editorStore";
@@ -31,8 +32,8 @@ import { useEditorMotion } from "./useEditorMotion";
 import { useFitTextarea } from "./useFitTextarea";
 
 /**
- * Textarea para escribir un texto, con la misma fuente, color y forma que el
- * nodo de Konva. Mientras se edita, el nodo se oculta y el textarea no se
+ * Textarea para escribir un texto, con la misma fuente, color, contorno,
+ * sombra y forma que el nodo de Konva. Mientras se edita, el nodo se oculta y el textarea no se
  * pone encima: sale horizontal, centrado y un poco arriba, y al tamaño de un
  * texto nuevo (`useEditingBox`), para leerlo aunque el texto esté girado,
  * lejos, o sea muy grande o muy pequeño; si se cambia su tamaño mientras se
@@ -296,6 +297,8 @@ const TextEditor = ({ element }: { element: TextElement }) => {
           textAlign: element.align,
           // Color o degradado, y la caja de fondo, también mientras se escribe.
           ...textEditorPaint(element),
+          // El contorno y la sombra, como en el lienzo.
+          ...textEditorEffects(element),
           ...(element.background.isEnabled && {
             borderRadius: element.fontSize * element.background.radius,
           }),

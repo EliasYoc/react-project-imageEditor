@@ -14,6 +14,13 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
   devuelve el óvalo.
 
+## Contorno y sombra mientras se escribe un texto
+
+- **e2e:** un texto con contorno y sombra se ve igual en el editor y en el
+  lienzo (píxeles del contorno y de la sombra junto a una letra).
+- **e2e:** con degradado, el editor no pinta ni contorno ni sombra (la letra
+  se sigue viendo).
+
 ## Al arrastrar Opacidad o Grano, solo se ve el slider
 
 - **e2e:** arrastrar «Grano» (Manchas) también deja solo su slider a la vista.
