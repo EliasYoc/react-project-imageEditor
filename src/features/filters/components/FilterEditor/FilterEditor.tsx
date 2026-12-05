@@ -1,0 +1,73 @@
+import { useEffect, useId, useState } from "react";
+import { isFilterMoving } from "../../../../editor/engine/filters/animatedFilters";
+import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import { canPaintFilters } from "../../../../editor/engine/filters/filterWebGl";
+import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
+import type {
+  PhotoFilter,
+  PhotoFilterId,
+} from "../../../../editor/model/types";
+import { NO_WEBGL_MESSAGE } from "../../constants/filters";
+import FilterPicker from "../FilterPicker/FilterPicker";
+import FilterSettings from "../FilterSettings/FilterSettings";
+import styles from "./FilterEditor.module.css";
+
+interface FilterEditorProps {
+  filter: PhotoFilter;
+  /** La foto del documento (la copia del lienzo). */
+  photo: HTMLCanvasElement;
+  /** Cada filtro con sus últimos ajustes (ver `useFilterMemory`). */
+  filterOf: (id: PhotoFilterId) => PhotoFilter;
+  /** `mergeKey`: los cambios seguidos con la misma clave son un solo paso del historial. */
+  onChange: (filter: PhotoFilter, mergeKey?: string) => void;
+}
+
+/**
+ * La pestaña Filtros del panel Fondo: la rejilla de filtros, los ajustes del
+ * elegido y cómo funciona. El filtro se ve en vivo en el lienzo.
+ */
+const FilterEditor = ({
+  filter,
+  photo,
+  filterOf,
+  onChange,
+}: FilterEditorProps) => {
+  // Crea el contexto WebGL una vez, al abrir la pestaña.
+  const [canPaint] = useState(canPaintFilters);
+  const aboutTitleId = useId();
+
+  // Con un panel abierto, las animaciones se pausan; un filtro animado no:
+  // hay que verlo moverse mientras se ajusta.
+  const isMoving = isFilterMoving(filter);
+  useEffect(() => {
+    if (isMoving) return keepAnimationsRunning();
+  }, [isMoving]);
+
+  if (!canPaint) return <p className={styles.hint}>{NO_WEBGL_MESSAGE}</p>;
+
+  // Al cambiar de filtro sigue la pausa: la del ejemplo es de todos.
+  const chooseFilter = (id: PhotoFilterId) =>
+    onChange({ ...filterOf(id), pausedAt: filter.pausedAt });
+
+  const { name, description } = PHOTO_FILTERS[filter.id];
+
+  return (
+    <>
+      <FilterPicker
+        filter={filter}
+        onChange={chooseFilter}
+        filterOf={filterOf}
+        photo={photo}
+      />
+      <FilterSettings filter={filter} onChange={onChange} />
+      <section className={styles.about} aria-labelledby={aboutTitleId}>
+        <h3 id={aboutTitleId} className={styles.title}>
+          {name}
+        </h3>
+        <p className={styles.description}>{description}</p>
+      </section>
+    </>
+  );
+};
+
+export default FilterEditor;

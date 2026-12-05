@@ -1,14 +1,24 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
-import type { Gradient } from "../../editor/model/types";
+import type { Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
+
+// jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
+vi.mock("../../editor/engine/filters/filterWebGl", () => ({
+  canPaintFilters: () => true,
+  copyPhotoForFilter: () => document.createElement("canvas"),
+  paintFilterWithWebGl: () => null,
+}));
+vi.mock("../../editor/engine/filters/paintFilter", () => ({
+  paintFilterThumbnail: () => undefined,
+}));
 
 const gradient = (): Gradient => ({
   type: "linear",
@@ -318,5 +328,70 @@ describe("BackdropPanel: manchas", () => {
     expect(after.y).toBeCloseTo(before.y + 0.1);
     // «Degradado», «Manchas» y el movimiento.
     expect(editorStore.getState().past).toHaveLength(3);
+  });
+});
+
+describe("BackdropPanel: filtros", () => {
+  const openPhoto = () =>
+    editorStore.setState({
+      photo: {
+        source: document.createElement("canvas"),
+        preview: document.createElement("canvas"),
+        mimeType: "image/png",
+        fileName: "foto",
+        video: null,
+      },
+    });
+
+  const currentFilter = (): PhotoFilter => {
+    const { fill } = editorStore.getState().backdrop;
+    if (fill?.kind !== "filter") throw new Error("El fondo no tiene filtro");
+    return fill.filter;
+  };
+
+  beforeEach(() => {
+    editorStore.setState({ ...createInitialState(), mode: "draw" });
+  });
+
+  it("la pestaña Filtros solo aparece con una foto", () => {
+    const { unmount } = render(<BackdropPanel />);
+    expect(screen.queryByRole("radio", { name: "Filtros" })).toBeNull();
+    unmount();
+
+    openPhoto();
+    render(<BackdropPanel />);
+    expect(screen.getByRole("radio", { name: "Filtros" })).toBeInTheDocument();
+  });
+
+  it("Filtros aplica Dibujo; otro filtro lo cambia y vuelve con sus ajustes", async () => {
+    openPhoto();
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    expect(currentFilter().id).toBe("drawing");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Retro" }));
+    expect(currentFilter().id).toBe("retro");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Rejilla" }));
+    expect(currentFilter().settings).toMatchObject({ hasGrid: false });
+
+    // Al volver de otra pestaña, el último filtro con lo que se ajustó.
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    expect(currentFilter()).toMatchObject({
+      id: "retro",
+      settings: { hasGrid: false },
+    });
+  });
+
+  it("mover un slider es un solo paso del historial", async () => {
+    openPhoto();
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    screen.getByRole("slider", { name: "Grosor de tinta" }).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+
+    expect(currentFilter().settings).toMatchObject({ inkWidth: 0.72 });
+    // «Filtros» y el slider.
+    expect(editorStore.getState().past).toHaveLength(2);
   });
 });

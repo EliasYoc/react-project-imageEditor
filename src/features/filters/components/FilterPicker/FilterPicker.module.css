@@ -1,0 +1,57 @@
+/* Cuatro por fila: en el panel (360 px) y en la hoja del móvil caben los 7 en dos filas. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* El aspecto de las tarjetas de los pinceles, más pequeño. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card[aria-checked="true"] {
+  border-color: var(--color-text-active);
+  background: var(--color-surface-active);
+  color: var(--color-text-strong);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .card:hover:not([aria-checked="true"]) {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* Cuadrada, recortada al centro: todas iguales aunque la foto sea vertical. */
+.thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: #000;
+}
+
+.animated {
+  color: var(--color-accent-end);
+  font-size: 0.6875rem;
+}

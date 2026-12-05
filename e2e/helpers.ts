@@ -218,6 +218,42 @@ export async function documentRect(page: Page): Promise<Rect> {
   };
 }
 
+/**
+ * Dónde se ve la foto de prueba (`PHOTO`) ajustada, sin nada encima. Como
+ * `documentRect`, pero se mide en la mitad derecha, la blanca: por el centro
+ * pasa el borde entre el negro y el blanco.
+ */
+export async function photoRect(page: Page): Promise<Rect> {
+  const stage = await stageRect(page);
+  const center = await fittedCenter(page);
+  // Un poco a la derecha del borde, ya en el blanco.
+  const x = center.x + 4;
+  const row = await screenPixels(page, {
+    x,
+    y: center.y,
+    width: Math.floor(stage.x + stage.width - x),
+    height: 1,
+  });
+  const column = await screenPixels(page, {
+    x,
+    y: stage.y,
+    width: 1,
+    height: Math.floor(center.y - stage.y),
+  });
+  let right = 0;
+  while (right < row.width - 1 && isWhite(row.at(right + 1, 0))) right++;
+  let top = column.height - 1;
+  while (top > 0 && isWhite(column.at(0, top - 1))) top--;
+  const halfWidth = x + right - center.x;
+  const halfHeight = center.y - (stage.y + top);
+  return {
+    x: center.x - halfWidth,
+    y: center.y - halfHeight,
+    width: halfWidth * 2,
+    height: halfHeight * 2,
+  };
+}
+
 /** Un punto del documento en proporción (0–1) de su ancho y su alto. */
 export const pointIn = (rect: Rect, fx: number, fy: number): Point => ({
   x: Math.round(rect.x + rect.width * fx),

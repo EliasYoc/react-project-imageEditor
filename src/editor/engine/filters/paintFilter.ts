@@ -1,3 +1,4 @@
+import { get2dContext } from "../../../lib/canvas";
 import type { PhotoFilter, Size } from "../../model/types";
 import {
   paintFilterWithWebGl,
@@ -39,12 +40,20 @@ export const paintPhotoFilter = (
 ) => paintFiltered(ctx, filter, photo, size, seconds, "document");
 
 /**
- * La miniatura de un filtro en el panel: como `paintPhotoFilter`, con una
- * copia pequeña de la foto y, si se anima, en `THUMBNAIL_SECONDS`.
+ * Pinta en `canvas`, entero, la miniatura de un filtro en el panel: como
+ * `paintPhotoFilter`, con una copia pequeña de la foto y, si se anima, en
+ * `THUMBNAIL_SECONDS`.
  */
 export const paintFilterThumbnail = (
-  ctx: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
   filter: PhotoFilter,
-  photo: FilterPhoto,
-  size: Size
-) => paintFiltered(ctx, filter, photo, size, THUMBNAIL_SECONDS, "thumbnail");
+  photo: FilterPhoto
+) =>
+  paintFiltered(
+    get2dContext(canvas),
+    filter,
+    photo,
+    canvas,
+    THUMBNAIL_SECONDS,
+    "thumbnail"
+  );

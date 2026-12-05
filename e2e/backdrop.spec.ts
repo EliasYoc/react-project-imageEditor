@@ -4,6 +4,7 @@ import {
   documentRect,
   drag,
   expectColorAt,
+  exportImage,
   exportVideo,
   fakeShareSheet,
   isColorful,
@@ -11,7 +12,10 @@ import {
   isWhite,
   openBlankCanvas,
   openMenuItem,
+  openPhoto,
+  photoRect,
   pointIn,
+  readPng,
   readVideo,
   screenColor,
   screenPixels,
@@ -359,6 +363,41 @@ test.describe("Fondo", () => {
       )
     );
     expect(moved).toBeGreaterThan(40);
+  });
+
+  test("filtros: «Ojo de pez» oscurece las esquinas de la foto, también al exportar", async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await fakeShareSheet(page);
+    await openPhoto(page);
+    // La foto es blanca a la derecha; la esquina queda fuera de la lente.
+    const corner = pointIn(await photoRect(page), 0.97, 0.04);
+    await expectColorAt(page, corner, isWhite);
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel
+      .getByRole("radiogroup", { name: "Filtros" })
+      .getByRole("radio", { name: "Ojo de pez" })
+      .click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expectColorAt(page, corner, isDark);
+
+    // Igual en la imagen exportada (400 × 300).
+    const { bytes } = await exportImage(page, isMobile);
+    const exported = await readPng(page, bytes, {
+      x: 392,
+      y: 4,
+      width: 1,
+      height: 1,
+    });
+    expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
   test("al arrastrar «Opacidad», solo se ve el slider hasta soltarlo", async ({
