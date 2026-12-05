@@ -46,6 +46,23 @@ export const VIDEO = {
 } as const;
 
 /**
+ * Bytes en base64, para pasarlos entre el test y la página: en un string
+ * pasan en un momento. Como array de números (uno por byte), el MP4 de unas
+ * manchas animadas (6,5 MB) tardaba más de un minuto en pasar como JSON.
+ */
+const bytesToBase64 = (bytes: Uint8Array) => {
+  let binary = "";
+  // Por trozos: `String.fromCharCode` no admite millones de argumentos.
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+  return btoa(binary);
+};
+
+const base64ToBytes = (base64: string) =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+
+/**
  * Decodifica un PNG en el navegador (createImageBitmap + canvas): así se leen
  * píxeles sin instalar un decodificador de PNG para Node. `region` limita los
  * datos que vuelven del navegador (una imagen grande serían millones).
@@ -56,9 +73,10 @@ export async function readPng(
   region?: Rect
 ): Promise<Pixels> {
   const result = await page.evaluate(
-    async ({ bytes, region }) => {
+    async ({ base64, region }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const bitmap = await createImageBitmap(
-        new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+        new Blob([bytes], { type: "image/png" }),
         { colorSpaceConversion: "none", premultiplyAlpha: "none" }
       );
       const box = region ?? {
@@ -72,11 +90,17 @@ export async function readPng(
       if (!ctx) throw new Error("Sin contexto 2D");
       ctx.drawImage(bitmap, 0, 0);
       const { data } = ctx.getImageData(box.x, box.y, box.width, box.height);
-      return { width: box.width, height: box.height, data: Array.from(data) };
+      // En base64, como los bytes de ida (ver `bytesToBase64`).
+      let binary = "";
+      for (let start = 0; start < data.length; start += 0x8000) {
+        binary += String.fromCharCode(...data.subarray(start, start + 0x8000));
+      }
+      return { width: box.width, height: box.height, base64: btoa(binary) };
     },
-    { bytes: Array.from(png), region }
+    { base64: bytesToBase64(png), region }
   );
-  const { width, height, data } = result;
+  const { width, height } = result;
+  const data = base64ToBytes(result.base64);
   return {
     width,
     height,
@@ -461,7 +485,8 @@ export const colorDistance = (a: Rgba, b: Omit<Rgba, "a">) =>
 interface SharedFile {
   name: string;
   type: string;
-  bytes: number[];
+  /** Los bytes en base64 (ver `bytesToBase64`). */
+  base64: string;
 }
 
 declare global {
@@ -481,10 +506,17 @@ export async function fakeShareSheet(page: Page) {
     navigator.share = async (data?: ShareData) => {
       const file = data?.files?.[0];
       if (!file) throw new Error("Sin archivo para compartir");
+      // «data:<tipo>;base64,<bytes>»: se queda lo de después de la coma.
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
       window.__shared = {
         name: file.name,
         type: file.type,
-        bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
+        base64: dataUrl.slice(dataUrl.indexOf(",") + 1),
       };
     };
   });
@@ -516,9 +548,9 @@ export async function exportImage(
   }
   await submit.click();
   const shared = await page.waitForFunction(() => window.__shared);
-  const { name, type, bytes } = (await shared.jsonValue()) as SharedFile;
+  const { name, type, base64 } = (await shared.jsonValue()) as SharedFile;
   expect(type).toBe("image/png");
-  return { name, bytes: new Uint8Array(bytes) };
+  return { name, bytes: base64ToBytes(base64) };
 }
 
 /**
@@ -548,9 +580,9 @@ export async function exportVideo(page: Page, isMobile: boolean) {
     .toBe(true);
   if (!(await hasShared())) await ready.click();
   const shared = await page.waitForFunction(() => window.__shared);
-  const { name, type, bytes } = (await shared.jsonValue()) as SharedFile;
+  const { name, type, base64 } = (await shared.jsonValue()) as SharedFile;
   expect(type).toBe("video/mp4");
-  return { name, bytes: new Uint8Array(bytes) };
+  return { name, bytes: base64ToBytes(base64) };
 }
 
 /** Lo que se lee de un video exportado (ver `readVideo`). */
@@ -576,8 +608,9 @@ export const readVideo = (
   { times, points }: { times: number[]; points: Point[] }
 ): Promise<VideoContents> =>
   page.evaluate(
-    async ({ bytes, times, points }) => {
-      const blob = new Blob([new Uint8Array(bytes)], { type: "video/mp4" });
+    async ({ base64, times, points }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const blob = new Blob([bytes], { type: "video/mp4" });
       const url = URL.createObjectURL(blob);
       const video = document.createElement("video");
       video.muted = true;
@@ -627,7 +660,7 @@ export const readVideo = (
         soundSeconds,
       };
     },
-    { bytes: Array.from(bytes), times, points }
+    { base64: bytesToBase64(bytes), times, points }
   );
 
 /** Ancho y alto de un PNG, leídos de su cabecera (el bloque IHDR). */
@@ -663,15 +696,14 @@ export const readEveryFrame = (
   { frameRate, untilSeconds }: { frameRate: number; untilSeconds: number }
 ): Promise<FrameColor[]> =>
   page.evaluate(
-    async ({ bytes, point, frameRate, untilSeconds }) => {
+    async ({ base64, point, frameRate, untilSeconds }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const video = document.createElement("video");
       video.muted = true;
       // En la página, para que el navegador pinte cada fotograma.
       video.style.cssText = "position: fixed; top: 0; left: 0; width: 64px";
       document.body.append(video);
-      const url = URL.createObjectURL(
-        new Blob([new Uint8Array(bytes)], { type: "video/mp4" })
-      );
+      const url = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
       video.src = url;
       await new Promise((resolve, reject) => {
         video.onloadeddata = resolve;
@@ -701,7 +733,7 @@ export const readEveryFrame = (
       URL.revokeObjectURL(url);
       return frames;
     },
-    { bytes: Array.from(bytes), point, frameRate, untilSeconds }
+    { base64: bytesToBase64(bytes), point, frameRate, untilSeconds }
   );
 
 /**
