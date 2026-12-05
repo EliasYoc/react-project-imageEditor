@@ -100,7 +100,10 @@ const bindFullScreenTriangle = (
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 };
 
-/** Crea el canvas, el contexto y el programa; null si el navegador no puede. */
+/**
+ * Crea el canvas, el contexto y el programa; null si el navegador no puede o
+ * si no tiene GPU.
+ */
 const createMeshRenderer = (): MeshRenderer | null => {
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl", {
@@ -109,6 +112,10 @@ const createMeshRenderer = (): MeshRenderer | null => {
     antialias: false,
     depth: false,
     stencil: false,
+    // Sin GPU, el navegador emula WebGL en la CPU (SwiftShader) y el pintor
+    // 2D es casi el doble de rápido (medido en Edge a 1080 × 1080: 6,4 ms
+    // por fotograma contra 11,8): así no se crea el contexto y se pinta en 2D.
+    failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
   const program = linkProgram(gl);
@@ -134,7 +141,7 @@ const createMeshRenderer = (): MeshRenderer | null => {
 
 /**
  * El pintor, que se crea la primera vez y lo comparten el lienzo y la
- * exportación. null: el navegador no tiene WebGL (se pinta en 2D).
+ * exportación. null: no hay WebGL o no hay GPU (se pinta en 2D).
  */
 let renderer: MeshRenderer | null | undefined;
 
@@ -188,7 +195,7 @@ const uploadMesh = (
  * Pinta las manchas (sin grano) en un canvas de WebGL que mide `size` y lo
  * devuelve. Hay que copiarlo enseguida, en la misma tarea: el siguiente
  * fotograma lo vuelve a pintar, y el navegador lo vacía al mostrarlo. null
- * si no hay WebGL: entonces se pinta en 2D.
+ * si no hay WebGL o no hay GPU: entonces se pinta en 2D.
  */
 export const paintMeshWithWebGl = (
   mesh: MeshGradient,
