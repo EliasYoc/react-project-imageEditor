@@ -1,0 +1,298 @@
+import { SHADER_MODES as MODE } from "./shaderParams";
+
+/*
+ * Los shaders de los filtros de foto, sacados del ejemplo «Filtros WebGL»:
+ * un solo programa con una rama por filtro (`mode`). Mover un slider solo
+ * cambia los uniforms, no recompila nada.
+ *
+ * - `amount`: el ajuste principal del filtro, de 0 a 1.
+ * - `options`: sus ajustes propios (ver `toShaderParams`). Con los de partida,
+ *   cada rama da las mismas constantes que el ejemplo.
+ * - Los tamaños (grosor de la tinta, del píxel, del vidrio…) se miden en
+ *   píxeles de una imagen de 1200 de ancho (`unit`): el lienzo, la
+ *   exportación a la resolución de la foto y las miniaturas se ven igual.
+ *
+ * Diferencias con el ejemplo: la comparación con la original no está aquí
+ * (la hace el lienzo, que recorta la capa) y se conserva la transparencia
+ * de la foto (la salida lleva el alfa del píxel, premultiplicado).
+ */
+
+export const VERTEX_SHADER = `
+attribute vec2 position;
+varying vec2 uv;
+void main() {
+  // uv empieza arriba a la izquierda, como la textura (su fila 0 es la de
+  // arriba de la foto).
+  uv = vec2(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
+  gl_Position = vec4(position, 0.0, 1.0);
+}`;
+
+export const FRAGMENT_SHADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 uv;
+uniform sampler2D photo;
+uniform vec2 resolution;
+uniform float time;
+uniform float amount;
+uniform vec4 options;
+uniform int mode;
+
+vec3 photoAt(vec2 point) {
+  return texture2D(photo, clamp(point, 0.0, 1.0)).rgb;
+}
+
+float luma(vec3 color) {
+  return dot(color, vec3(0.299, 0.587, 0.114));
+}
+
+float hash(vec2 point) {
+  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+vec2 hash2(vec2 point) {
+  return fract(sin(vec2(
+    dot(point, vec2(127.1, 311.7)),
+    dot(point, vec2(269.5, 183.3))
+  )) * 43758.5453);
+}
+
+float noise(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 inside = fract(point);
+  inside = inside * inside * (3.0 - 2.0 * inside);
+  return mix(
+    mix(hash(cell), hash(cell + vec2(1.0, 0.0)), inside.x),
+    mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), inside.x),
+    inside.y
+  );
+}
+
+// Cuánto cambia el brillo alrededor del punto (operador Sobel), mirando a
+// radius píxeles.
+float edgeAt(vec2 point, float radius) {
+  vec2 offset = vec2(radius) / resolution;
+  float a = luma(photoAt(point + offset * vec2(-1.0, -1.0)));
+  float b = luma(photoAt(point + offset * vec2(0.0, -1.0)));
+  float c = luma(photoAt(point + offset * vec2(1.0, -1.0)));
+  float d = luma(photoAt(point + offset * vec2(-1.0, 0.0)));
+  float f = luma(photoAt(point + offset * vec2(1.0, 0.0)));
+  float g = luma(photoAt(point + offset * vec2(-1.0, 1.0)));
+  float h = luma(photoAt(point + offset * vec2(0.0, 1.0)));
+  float k = luma(photoAt(point + offset * vec2(1.0, 1.0)));
+  return length(vec2(
+    -a - 2.0 * d - g + c + 2.0 * f + k,
+    -a - 2.0 * b - c + g + 2.0 * h + k
+  ));
+}
+
+float bayer2(vec2 cell) {
+  cell = floor(cell);
+  return fract(cell.x * 0.5 + cell.y * cell.y * 0.75);
+}
+
+// Umbral del tramado Bayer de 4 × 4, de 0 a 1.
+float bayer4(vec2 cell) {
+  return bayer2(0.5 * cell) * 0.25 + bayer2(cell);
+}
+
+// Una capa de rayas de lápiz con ese ángulo y esa separación, un poco
+// onduladas.
+float hatch(vec2 point, float angle, float spacing) {
+  float along = dot(point, vec2(cos(angle), sin(angle))) + noise(point * 0.07) * 2.0;
+  float away = abs(fract(along / spacing) - 0.5) * spacing;
+  return 1.0 - smoothstep(0.3, 1.0, away);
+}
+
+// options: x = pasos de color, y = detalle de los bordes.
+vec3 drawing(vec3 color, float unit) {
+  float threshold = mix(0.4, 0.08, options.y);
+  float ink = smoothstep(
+    threshold,
+    threshold + 0.36,
+    edgeAt(uv, max(mix(0.8, 2.4, amount) * unit, 1.0))
+  );
+  color = mix(color, floor(color * options.x + 0.5) / options.x, 0.45);
+  color = mix(vec3(luma(color)), color, 1.3);
+  return mix(color, vec3(0.06, 0.05, 0.07), ink * mix(0.6, 1.0, amount));
+}
+
+// options: x = separación del rayado, y = color de la foto en el trazo.
+vec3 pencil(vec3 original, vec2 scaled, float unit) {
+  float light = luma(original);
+  float edge = smoothstep(0.1, 0.45, edgeAt(uv, max(1.3 * unit, 1.0)));
+  float spacing = mix(3.0, 6.0, options.x);
+  float strokes = (1.0 - smoothstep(0.45, 0.85, light)) * hatch(scaled, 0.785, spacing);
+  strokes += (1.0 - smoothstep(0.25, 0.6, light)) * hatch(scaled, -0.785, spacing);
+  strokes += (1.0 - smoothstep(0.08, 0.35, light)) * hatch(scaled, 0.1, spacing - 1.0);
+  float graphite = clamp(
+    (strokes * 0.45 + edge * 0.95) * mix(0.4, 1.4, amount) + (1.0 - light) * 0.18,
+    0.0,
+    1.0
+  );
+  vec3 paper = vec3(0.96, 0.95, 0.92) * (0.94 + 0.06 * noise(scaled * 0.5));
+  vec3 lead = mix(vec3(0.17, 0.17, 0.2), original * 0.85, options.y);
+  return mix(paper, lead, graphite);
+}
+
+// options: x = pasos de color, y = tramado, z = rejilla.
+vec3 retro(float unit) {
+  float size = max(floor(mix(3.0, 12.0, amount) * unit + 0.5), 2.0);
+  vec2 pixel = uv * resolution;
+  vec2 cell = floor(pixel / size);
+  vec3 color = photoAt((cell + 0.5) * size / resolution);
+  color = clamp(mix(vec3(luma(color)), color, 1.25), 0.0, 1.0);
+  float threshold = mix(0.5, bayer4(cell), options.y);
+  color = floor(color * options.x + threshold) / options.x;
+  vec2 inside = fract(pixel / size);
+  float isInside = step(1.0 / size, inside.x) * step(1.0 / size, inside.y);
+  return color * mix(1.0, mix(0.82, 1.0, isInside), options.z);
+}
+
+// options: x = curvatura de la pantalla, y = blanco y negro.
+vec3 television(float unit) {
+  vec2 screen = uv * 2.0 - 1.0;
+  float bulge = 0.08 * options.x;
+  screen *= 1.0 + bulge * dot(screen, screen);
+  screen /= 1.0 + bulge * 1.4;
+  vec2 point = screen * 0.5 + 0.5;
+
+  float line = floor(point.y * resolution.y / max(2.0 * unit, 1.0));
+  float jitter = (hash(vec2(line, floor(time * 24.0))) - 0.5) * 0.003 * amount;
+  float bar = 1.0 - smoothstep(0.0, 0.07, abs(point.y - fract(time * 0.12)));
+  jitter += bar * 0.01 * amount * sin(point.y * 180.0 + time * 40.0);
+  float tick = floor(time * 5.0);
+  float tear = step(0.86, hash(vec2(tick, 3.0)))
+    * step(abs(point.y - hash(vec2(tick, 9.0))), 0.04 + 0.06 * hash(vec2(tick, 5.0)));
+  jitter += tear * (0.02 + 0.03 * hash(vec2(tick, 1.0))) * amount;
+
+  vec2 shifted = point + vec2(jitter, 0.0);
+  float split = 0.0035 * amount * (1.0 + tear * 3.0);
+  vec3 color = vec3(
+    photoAt(shifted + vec2(split, 0.0)).r,
+    photoAt(shifted).g,
+    photoAt(shifted - vec2(split, 0.0)).b
+  );
+  color = (color + photoAt(shifted - vec2(0.01, 0.0)) * 0.15 * amount) / (1.0 + 0.15 * amount);
+  color = mix(color, vec3(luma(color)), mix(0.4 * amount, 1.0, options.y));
+  float period = max(3.0 * unit, 2.0);
+  color *= mix(1.0, 0.7 + 0.3 * (0.5 + 0.5 * sin(point.y * resolution.y * 6.2831 / period)), amount);
+  color += (hash(uv * resolution + fract(time * 7.0) * 137.0) - 0.5) * 0.14 * amount;
+  color *= 1.0 + bar * 0.18 * amount;
+  color *= 1.0 - 0.04 * amount * (0.5 + 0.5 * sin(time * 55.0));
+  color *= mix(1.0, 1.0 - smoothstep(0.45, 1.5, length(screen * vec2(0.9, 1.0))), 0.75 * amount);
+  if (point.x < 0.0 || point.x > 1.0 || point.y < 0.0 || point.y > 1.0) color = vec3(0.0);
+  return color;
+}
+
+// options: x = grosor del plomo, y = titileo de la luz.
+vec3 stainedGlass(float unit) {
+  float size = max(mix(8.0, 30.0, amount) * unit, 4.0);
+  vec2 point = uv * resolution / size;
+  vec2 cell = floor(point);
+  vec2 inside = fract(point);
+  float nearest = 9.0;
+  float second = 9.0;
+  vec2 center = vec2(0.0);
+  vec2 glass = vec2(0.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 neighbor = vec2(float(i), float(j));
+      vec2 seed = 0.12 + 0.76 * hash2(cell + neighbor);
+      vec2 toSeed = neighbor + seed - inside;
+      float squared = dot(toSeed, toSeed);
+      if (squared < nearest) {
+        second = nearest;
+        nearest = squared;
+        center = cell + neighbor + seed;
+        glass = cell + neighbor;
+      } else if (squared < second) {
+        second = squared;
+      }
+    }
+  }
+  nearest = sqrt(nearest);
+  second = sqrt(second);
+
+  vec3 color = photoAt(center * size / resolution);
+  color = mix(vec3(luma(color)), color, 1.35);
+  float tone = hash(glass);
+  color *= 0.82 + 0.32 * tone;
+  color *= 0.92 + 0.12 * noise(point * 5.0 + tone * 10.0);
+  color *= mix(1.18, 0.8, smoothstep(0.0, 0.75, nearest));
+  color *= 1.0 + 0.2 * options.y * sin(time * 1.6 + tone * 6.2831);
+  float lead = max(options.x * 2.0, 0.05);
+  return mix(
+    color,
+    vec3(0.05, 0.045, 0.04),
+    1.0 - smoothstep(0.05 * lead, 0.11 * lead, second - nearest)
+  );
+}
+
+// options: x = viñeta, y = separación de los colores en el borde.
+vec3 fisheye() {
+  vec2 point = uv * 2.0 - 1.0;
+  float radius = length(point);
+  float bent = mix(radius, radius * radius, mix(0.25, 0.75, amount));
+  vec2 lens = point * (bent / max(radius, 1e-4)) * 0.98;
+  vec2 at = lens * 0.5 + 0.5;
+  float split = 0.008 * options.y * radius * radius;
+  vec3 color = vec3(
+    photoAt(at + lens * split).r,
+    photoAt(at).g,
+    photoAt(at - lens * split).b
+  );
+  color *= mix(1.0, 1.0 - smoothstep(0.45, 1.08, radius), options.x);
+  return color * (1.0 - smoothstep(0.975, 1.0, radius));
+}
+
+// options: x = reflejos, y = gotas (anillos), z = tinte frío.
+vec3 wet(vec2 scaled, float unit) {
+  vec2 aspect = vec2(resolution.x / resolution.y, 1.0);
+  vec2 slope = vec2(0.0);
+  slope.x += sin(scaled.y * 0.035 + time * 1.6) * 0.55
+    + sin(scaled.y * 0.09 - time * 2.2 + scaled.x * 0.017) * 0.3
+    + sin((scaled.x + scaled.y) * 0.05 + time * 3.1) * 0.15;
+  slope.y += cos(scaled.x * 0.03 + time * 1.2) * 0.55
+    + sin(scaled.x * 0.08 + time * 2.7 - scaled.y * 0.02) * 0.3
+    + cos((scaled.x - scaled.y) * 0.045 - time * 2.6) * 0.15;
+  if (options.y > 0.5) {
+    for (int i = 0; i < 3; i++) {
+      float index = float(i);
+      float phase = (time + index * 1.7) / 4.0;
+      float age = fract(phase) * 4.0;
+      vec2 center = 0.15 + 0.7 * hash2(vec2(index * 13.0, floor(phase)));
+      vec2 away = (uv - center) * aspect;
+      float far = length(away);
+      float front = age * 0.22;
+      float envelope = exp(-abs(far - front) * 18.0) * (1.0 - age / 4.0);
+      slope += away / (far + 1e-4) * sin((far - front) * 90.0) * envelope * 2.2;
+    }
+  }
+  vec3 color = photoAt(uv + slope * amount * 7.0 * unit / resolution);
+  float shine = pow(
+    clamp(dot(normalize(vec3(-slope, 3.0)), normalize(vec3(0.4, 0.6, 1.0))), 0.0, 1.0),
+    40.0
+  );
+  color += shine * 0.7 * options.x * amount;
+  return mix(color, color * vec3(0.86, 0.96, 1.08), 0.4 * amount * options.z);
+}
+
+void main() {
+  vec4 pixel = texture2D(photo, uv);
+  float unit = resolution.x / 1200.0;
+  vec2 scaled = uv * resolution / unit;
+  vec3 color = pixel.rgb;
+  if (mode == ${MODE.drawing}) color = drawing(pixel.rgb, unit);
+  else if (mode == ${MODE.pencil}) color = pencil(pixel.rgb, scaled, unit);
+  else if (mode == ${MODE.retro}) color = retro(unit);
+  else if (mode == ${MODE.tv}) color = television(unit);
+  else if (mode == ${MODE.stainedGlass}) color = stainedGlass(unit);
+  else if (mode == ${MODE.fisheye}) color = fisheye();
+  else if (mode == ${MODE.wet}) color = wet(scaled, unit);
+  // Con el alfa premultiplicado, como lo espera el canvas.
+  gl_FragColor = vec4(clamp(color, 0.0, 1.0) * pixel.a, pixel.a);
+}`;

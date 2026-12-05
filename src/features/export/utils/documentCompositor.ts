@@ -5,6 +5,10 @@ import {
 } from "../../../editor/engine/brushes/paint";
 import { isFillAnimated } from "../../../editor/engine/fill/isFillAnimated";
 import { paintFill } from "../../../editor/engine/fill/paintFill";
+import {
+  copyPhotoForFilter,
+  releaseFilterPhoto,
+} from "../../../editor/engine/filters/filterWebGl";
 import type { Size, StrokeEntry } from "../../../editor/model/types";
 import type { EditorStore } from "../../../editor/store/editorStore";
 import {
@@ -52,7 +56,10 @@ export interface DocumentCompositor {
     drawBackground: DrawBackground,
     seconds: number
   ) => Promise<HTMLCanvasElement>;
-  /** Suelta lo que guarda entre fotogramas (la escena de los GIFs). */
+  /**
+   * Suelta lo que guarda entre fotogramas (la escena de los GIFs y la copia
+   * de la foto que filtra un filtro).
+   */
   dispose: () => void;
 }
 
@@ -120,9 +127,14 @@ export const createDocumentCompositor = async (
 
   const fill = backdrop.fill ? createCanvas(output) : null;
   const isFillChanging = isFillAnimated(backdrop.fill);
+  // Un filtro filtra la foto original, escalada una sola vez a la salida.
+  const filterPhoto =
+    backdrop.fill?.kind === "filter" && state.photo.source
+      ? copyPhotoForFilter(state.photo.source, output)
+      : null;
   const paintFillAt = (seconds: number) => {
     if (!fill || !backdrop.fill) return;
-    paintFill(get2dContext(fill), backdrop.fill, output, seconds);
+    paintFill(get2dContext(fill), backdrop.fill, output, seconds, filterPhoto);
   };
   // Un degradado de manchas animado se pinta en cada `render`.
   if (!isFillChanging) paintFillAt(0);
@@ -205,5 +217,10 @@ export const createDocumentCompositor = async (
     return canvas;
   };
 
-  return { render, dispose: () => animatedElements?.dispose() };
+  const dispose = () => {
+    animatedElements?.dispose();
+    if (filterPhoto) releaseFilterPhoto(filterPhoto);
+  };
+
+  return { render, dispose };
 };
