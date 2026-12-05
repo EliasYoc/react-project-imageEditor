@@ -66,6 +66,7 @@ const ViewMenu = () => {
   return (
     <div className={styles.controls}>
       <IconButton
+        size="sm"
         icon={areBarsHidden ? Eye : EyeOff}
         aria-label={areBarsHidden ? "Mostrar las barras" : "Ocultar las barras"}
         shortcut={SHORTCUT_LABELS.toggleBars}
@@ -74,7 +75,11 @@ const ViewMenu = () => {
       />
       <Menu
         trigger={
-          <IconButton icon={Ellipsis} aria-label="Más opciones de la vista" />
+          <IconButton
+            size="sm"
+            icon={Ellipsis}
+            aria-label="Más opciones de la vista"
+          />
         }
         label={`Zoom: ${Math.round(scale * 100)} %`}
         items={items}

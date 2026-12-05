@@ -21,6 +21,8 @@
   --color-accent-start: #8339e9;
   --color-accent-end: #00adff;
   --color-focus: rgb(68, 171, 255);
+  /* El lienzo en blanco (EditorStage lo pinta de blanco debajo del fondo). */
+  --color-paper: #fff;
 
   /* Espaciado */
   --space-1: 0.25rem;
@@ -35,20 +37,25 @@
 
   /* Tamaños */
   --size-touch: 45px; /* área mínima cómoda para tocar con el dedo */
+  --size-icon-button-sm: 32px; /* IconButton size="sm", para barras compactas */
   --font-size-sm: 14px;
   --font-size-md: 1rem;
   --font-size-icon: 1.5rem;
+  --font-size-icon-sm: 1.125rem; /* 18px: casi la proporción de 24 en 45 */
 
   /* Paneles (hoja inferior en el móvil, lateral en escritorio). */
   /*
-   * Alto de la cabecera: sus cápsulas (51px: el botón táctil de 45px, 2px
-   * de relleno y 1px de borde por lado) con 8px (--space-2) por encima y por
-   * debajo, el mismo margen que deja la barra inferior. En px fijos: el
-   * editor lo lee desde JS para ajustar el documento.
+   * Alto de la cabecera. Se calculó con cápsulas de 51px (el botón táctil de
+   * 45px, 2px de relleno y 1px de borde por lado) y 8px (--space-2) por
+   * encima y por debajo, el mismo margen que deja la barra inferior. Con los
+   * botones «sm» las cápsulas son más bajas y quedan centradas en ese alto.
+   * En px fijos: el editor lo lee desde JS para ajustar el documento.
    */
   --header-height: 67px;
   --panel-width: 360px;
-  --sheet-max-height: 75dvh;
+  /* Las hojas con mucho contenido (Fondo) llegan al 90 % del alto: arriba
+     queda a la vista un trozo del lienzo, que se toca para cerrarla. */
+  --sheet-max-height: 90dvh;
   --color-primary: #3d8bff; /* la acción principal (Exportar) */
   --color-primary-text: #fff;
   --color-border: rgba(255, 255, 255, 0.08);

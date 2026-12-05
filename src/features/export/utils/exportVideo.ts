@@ -77,9 +77,9 @@ export const exportVideo = async ({
 };
 
 /**
- * Exporta un lienzo o una foto con GIFs como video: un MP4 sin sonido de
- * `ANIMATION_VIDEO_SECONDS` segundos con los GIFs moviéndose. Mide lo que el
- * documento, reducido a Full HD si es mayor.
+ * Exporta un lienzo o una foto con GIFs, stickers o manchas animadas como
+ * video: un MP4 sin sonido de `ANIMATION_VIDEO_SECONDS` segundos con todo
+ * moviéndose. Mide lo que el documento, reducido a Full HD si es mayor.
  */
 export const exportAnimation = async ({
   onProgress,

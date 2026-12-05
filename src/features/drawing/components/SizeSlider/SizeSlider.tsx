@@ -3,6 +3,8 @@ import {
   BRUSH_SIZE_RANGE,
   TEXT_SIZE_RANGE,
 } from "../../../../editor/model/factories";
+import { editTextStyle } from "../../../../editor/stage/editTextStyle";
+import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   selectCurrentBrush,
@@ -23,8 +25,9 @@ const SIZE_STEP = 5;
  * pasar el ratón, al tocarlo o al llegar con el teclado.
  *
  * - modo Dibujar: tamaño del pincel actual;
- * - modo Texto: tamaño de letra del texto seleccionado (un solo paso del
- *   historial por arrastre).
+ * - modo Texto: tamaño de letra del texto seleccionado, que crece o encoge
+ *   alrededor de su centro (un solo paso del historial por arrastre),
+ *   también mientras se escribe.
  *
  * Escala cuadrática (ver `sizeScale`): más recorrido para los tamaños
  * pequeños.
@@ -34,7 +37,6 @@ const SizeSlider = () => {
   const brushSize = useEditorStore((state) => selectCurrentBrush(state).size);
   const selectedText = useEditorStore(selectSelectedText);
   const setBrushSize = useEditorStore((state) => state.setBrushSize);
-  const editElement = useEditorStore((state) => state.editElement);
 
   if (mode === "draw") {
     return (
@@ -56,23 +58,26 @@ const SizeSlider = () => {
 
   if (mode === "text" && selectedText) {
     return (
-      <div className={styles.wrapper}>
-        <VerticalSlider
-          label="Tamaño del texto"
-          value={sizeToSlider(selectedText.fontSize, TEXT_SIZE_RANGE)}
-          min={0}
-          max={SLIDER_STEPS}
-          step={SIZE_STEP}
-          valueText={`${selectedText.fontSize} px`}
-          onChange={(position) =>
-            editElement(
-              selectedText.id,
-              { fontSize: sliderToSize(position, TEXT_SIZE_RANGE) },
-              `fontSize:${selectedText.id}`
-            )
-          }
-        />
-      </div>
+      // Se puede usar mientras se escribe el texto, sin terminar de editarlo.
+      <TextEditingControls>
+        <div className={styles.wrapper}>
+          <VerticalSlider
+            label="Tamaño del texto"
+            value={sizeToSlider(selectedText.fontSize, TEXT_SIZE_RANGE)}
+            min={0}
+            max={SLIDER_STEPS}
+            step={SIZE_STEP}
+            valueText={`${selectedText.fontSize} px`}
+            onChange={(position) =>
+              editTextStyle(
+                selectedText.id,
+                { fontSize: sliderToSize(position, TEXT_SIZE_RANGE) },
+                `fontSize:${selectedText.id}`
+              )
+            }
+          />
+        </div>
+      </TextEditingControls>
     );
   }
 

@@ -32,7 +32,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   fontId: DEFAULT_FONT_ID,
   fontWeight: 500,
   color: { r: 0, g: 0, b: 0, a: 1 },
-  align: "left",
+  align: "center",
   lineHeight: 1.15,
   stroke: {
     isEnabled: false,
@@ -53,8 +53,6 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   },
   gradient: null,
 });
-
-export const DEFAULT_TEXT_STYLE = createDefaultTextStyle();
 
 /** Límites del tamaño de texto que ofrece el slider (píxeles del documento). */
 export const TEXT_SIZE_RANGE = { min: 8, max: 600 } as const;
@@ -137,6 +135,7 @@ export const createTextElement = ({
   y: position.y,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
   fontSize,
   text: "",
   width: null,
@@ -171,4 +170,5 @@ export const createImageElement = ({
   y: center.y - height / 2,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
 });

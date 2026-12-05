@@ -4,16 +4,24 @@ import {
   documentRect,
   drag,
   expectColorAt,
+  exportVideo,
+  fakeShareSheet,
   isColorful,
   isDark,
   isWhite,
   openBlankCanvas,
   openMenuItem,
   pointIn,
+  readVideo,
   screenColor,
+  screenPixels,
+  type Pixels,
+  type Rgba,
 } from "./helpers";
 
 const PINK = { r: 255, g: 59, b: 96 };
+/** Una de las manchas del preset «Neón». */
+const CYAN = { r: 0, g: 229, b: 255 };
 
 /** Abre el panel Fondo, elige el tipo y lo cierra. */
 const chooseBackdrop = async (
@@ -30,6 +38,16 @@ const chooseBackdrop = async (
   if (swatch) await panel.getByRole("button", { name: swatch }).click();
   await panel.getByRole("button", { name: "Cerrar" }).click();
   await expect(panel).toBeHidden();
+};
+
+/** Dos capturas de la misma zona se ven distintas. */
+const pixelsDiffer = (a: Pixels, b: Pixels) => {
+  for (let y = 0; y < a.height; y += 2) {
+    for (let x = 0; x < a.width; x += 2) {
+      if (colorDistance(a.at(x, y), b.at(x, y)) > 6) return true;
+    }
+  }
+  return false;
 };
 
 test.describe("Fondo", () => {
@@ -61,6 +79,322 @@ test.describe("Fondo", () => {
 
     await chooseBackdrop(page, "Ninguno");
     await expectColorAt(page, center, isWhite);
+  });
+
+  test("radial: «Círculo» lo hace redondo en un documento alto", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Historia");
+    const doc = await documentRect(page);
+    // A la misma proporción del centro, a la izquierda y arriba.
+    const left = pointIn(doc, 0.05, 0.5);
+    const top = pointIn(doc, 0.5, 0.05);
+    const difference = async () =>
+      colorDistance(
+        await screenColor(page, left),
+        await screenColor(page, top)
+      );
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel.getByRole("button", { name: "Fuego" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+    // Óvalo (con las proporciones del documento): los dos, del mismo color.
+    await expect.poll(difference).toBeLessThan(12);
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel.getByRole("radio", { name: "Círculo" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+    // Círculo: arriba queda más lejos del centro, en proporción del radio.
+    await expect.poll(difference).toBeGreaterThan(30);
+  });
+
+  test("tocar una parada abre su color en un globo, debajo de ella", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+
+    const stop = panel.getByRole("slider", { name: "Parada 2" });
+    await stop.scrollIntoViewIfNeeded();
+    await stop.click();
+    const popover = page.getByRole("dialog", { name: "Color de la parada 2" });
+    await expect(popover).toBeVisible();
+    const stopBox = await stop.boundingBox();
+    const popoverBox = await popover.boundingBox();
+    if (!stopBox || !popoverBox)
+      throw new Error("No se ve la parada o el globo");
+    // Debajo de la parada, o encima si no cabe; nunca tapándola.
+    expect(
+      popoverBox.y >= stopBox.y + stopBox.height ||
+        popoverBox.y + popoverBox.height <= stopBox.y
+    ).toBe(true);
+
+    // Arrastrar en el área de color cambia la parada (también dentro de la
+    // hoja del móvil, que es modal).
+    const hex = popover.getByLabel("Hex");
+    const before = await hex.inputValue();
+    const area = await popover
+      .locator(".react-colorful__saturation")
+      .boundingBox();
+    if (!area) throw new Error("No se ve el área de color");
+    await page.mouse.click(
+      area.x + area.width * 0.2,
+      area.y + area.height * 0.8
+    );
+    await expect(hex).not.toHaveValue(before);
+
+    // Escape cierra el globo, no el panel.
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await expect(panel).toBeVisible();
+  });
+
+  test("en un lienzo horizontal, la vista previa ocupa todo el ancho", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page, "Horizontal");
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+
+    const previewBox = await panel
+      .getByLabel("Vista previa del degradado")
+      .boundingBox();
+    // La sección «Capa» ocupa el ancho del panel por dentro.
+    const layerBox = await panel
+      .getByRole("region", { name: "Capa" })
+      .boundingBox();
+    if (!previewBox || !layerBox) {
+      throw new Error("No se ven la vista previa o la sección «Capa»");
+    }
+    expect(Math.abs(previewBox.x - layerBox.x)).toBeLessThan(2);
+    expect(Math.abs(previewBox.width - layerBox.width)).toBeLessThan(2);
+  });
+
+  test("cónico: «Rayos» alterna amarillo y naranja alrededor del centro", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const radius = 0.3 * Math.min(doc.width, doc.height);
+    /** Punto a `degrees` grados desde arriba, en el sentido del reloj. */
+    const around = (degrees: number) => {
+      const radians = (degrees * Math.PI) / 180;
+      return {
+        x: Math.round(doc.x + doc.width / 2 + radius * Math.sin(radians)),
+        y: Math.round(doc.y + doc.height / 2 - radius * Math.cos(radians)),
+      };
+    };
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel.getByRole("button", { name: "Rayos" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+
+    // Doce rayos de 30°: amarillo los primeros 15° de cada uno, naranja el resto.
+    const YELLOW = { r: 255, g: 214, b: 0 };
+    const ORANGE = { r: 255, g: 140, b: 0 };
+    const isYellow = (color: Rgba) => colorDistance(color, YELLOW) < 16;
+    const isOrange = (color: Rgba) => colorDistance(color, ORANGE) < 16;
+    await expectColorAt(page, around(7.5), isYellow);
+    await expectColorAt(page, around(22.5), isOrange);
+    await expectColorAt(page, around(37.5), isYellow);
+    await expectColorAt(page, around(187.5), isYellow);
+  });
+
+  test("manchas: arrastrar una en la vista previa la mueve en el lienzo", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Neón" }).click();
+
+    // La mancha cian de «Neón» está en (0,8; 0,7): se lleva arriba a la
+    // derecha, donde no hay otra.
+    const preview = panel.getByLabel(/Posición de las manchas/);
+    await preview.scrollIntoViewIfNeeded();
+    const box = await preview.boundingBox();
+    if (!box) throw new Error("No se ve la vista previa de las manchas");
+    await drag(
+      page,
+      [pointIn(box, 0.8, 0.7), pointIn(box, 0.92, 0.08)],
+      isMobile
+    );
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    if (!isMobile) await page.mouse.move(2, 2);
+
+    await expect
+      .poll(() =>
+        screenColor(page, pointIn(doc, 0.92, 0.08)).then((c) =>
+          colorDistance(c, CYAN)
+        )
+      )
+      .toBeLessThan(70);
+    // Donde estaba queda el fondo oscuro de «Neón».
+    await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
+  });
+
+  test("manchas animadas: el lienzo se mueve (en escritorio, con el panel abierto), y «Estático» lo para", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const strip = { x: doc.x, y: doc.y, width: doc.width, height: 60 };
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    const openPanel = async () => {
+      await page.getByRole("button", { name: "Fondo" }).click();
+      await expect(panel).toBeVisible();
+    };
+    // En el móvil, la hoja del panel tapa el documento: se mira el lienzo
+    // con el panel cerrado. En escritorio va al lado y se mira con él abierto.
+    const closePanelOnMobile = async () => {
+      if (!isMobile) return;
+      await panel.getByRole("button", { name: "Cerrar" }).click();
+      await expect(panel).toBeHidden();
+    };
+    await openPanel();
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Neón" }).click();
+    const movement = panel.getByRole("radiogroup", { name: "Movimiento" });
+    await movement.getByRole("radio", { name: "Animado" }).click();
+    await expect(
+      panel.getByRole("slider", { name: "Velocidad" }).first()
+    ).toBeVisible();
+    await closePanelOnMobile();
+
+    const before = await screenPixels(page, strip);
+    await expect
+      .poll(async () => pixelsDiffer(before, await screenPixels(page, strip)))
+      .toBe(true);
+
+    if (isMobile) await openPanel();
+    await movement.getByRole("radio", { name: "Estático" }).click();
+    await expect(panel.getByRole("slider", { name: "Velocidad" })).toHaveCount(
+      0
+    );
+    await closePanelOnMobile();
+    // Lo que tarde en pintarse el cambio; después, quieto.
+    await page.waitForTimeout(200);
+    const still = await screenPixels(page, strip);
+    await page.waitForTimeout(500);
+    expect(pixelsDiffer(still, await screenPixels(page, strip))).toBe(false);
+  });
+
+  test("un lienzo con manchas animadas se exporta como un video en el que se mueven", async ({
+    page,
+    isMobile,
+  }) => {
+    // Componer y codificar 900 fotogramas tarda más que un test normal.
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Neón" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Movimiento" })
+      .getByRole("radio", { name: "Animado" })
+      .click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // Sin GIFs ni stickers, el diálogo ya ofrece el video.
+    const { bytes } = await exportVideo(page, isMobile);
+    const grid = Array.from({ length: 25 }, (_, index) => ({
+      x: 108 + (index % 5) * 216,
+      y: 108 + Math.floor(index / 5) * 216,
+    }));
+    const { duration, colors } = await readVideo(page, bytes, {
+      times: [1, 8],
+      points: grid,
+    });
+    expect(duration).toBeCloseTo(15, 0);
+    // Se ven las manchas (no un fondo blanco o vacío)…
+    expect(colors[0].some(isColorful)).toBe(true);
+    // …y en otro momento están en otro sitio.
+    const moved = Math.max(
+      ...grid.map((_, index) =>
+        colorDistance(colors[0][index], colors[1][index])
+      )
+    );
+    expect(moved).toBeGreaterThan(40);
+  });
+
+  test("al arrastrar «Opacidad», solo se ve el slider hasta soltarlo", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Color" }).click();
+
+    // Fuera del panel: mientras se arrastra, el panel no está a la vista (ni
+    // en el árbol de accesibilidad), pero el slider sí.
+    const thumb = page.getByRole("slider", { name: "Opacidad" });
+    await thumb.scrollIntoViewIfNeeded();
+    const box = await thumb.boundingBox();
+    if (!box) throw new Error("No se ve el slider de la opacidad");
+    const panelElement = await panel.elementHandle();
+    if (!panelElement) throw new Error("No se encuentra el panel");
+    const panelVisibility = () =>
+      panelElement.evaluate((element) => getComputedStyle(element).visibility);
+    const start = pointIn(box, 0.5, 0.5);
+
+    await drag(
+      page,
+      [start, { x: start.x - 60, y: start.y }],
+      isMobile,
+      async () => {
+        await expect.poll(panelVisibility).toBe("hidden");
+        await expect(thumb).toBeVisible();
+        await expect(page.getByText("Opacidad", { exact: true })).toBeVisible();
+      }
+    );
+    await expect.poll(panelVisibility).toBe("visible");
+    // El arrastre cambió la opacidad aunque el panel no se viera.
+    await expect(thumb).not.toHaveAttribute("aria-valuenow", "100");
   });
 
   test("«Borrar todo definitivamente» quita el dibujo y el color, y no se puede deshacer", async ({

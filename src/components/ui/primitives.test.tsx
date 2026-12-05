@@ -15,9 +15,11 @@ import type { Rgba } from "../../editor/model/types";
 import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
 import { mockMediaQueries } from "../../test/media";
 import { IconButton } from "./Button";
-import { ColorControl, ColorPicker } from "./ColorControl";
+import { ColorControl } from "./ColorControl";
+import { ColorPicker } from "./ColorPicker";
 import { ConfirmDialog } from "./Dialog";
 import { ChoiceMenu, Menu } from "./Menu";
+import { whileAnyOverlayOpen } from "./openOverlays";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
 import { CardSection } from "./CardSection";
@@ -120,6 +122,41 @@ describe("Menu", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("capas abiertas", () => {
+  it("avisan al abrirse la primera y al cerrarse la última", async () => {
+    asDesktop();
+    const user = userEvent.setup();
+    const onLastClose = vi.fn();
+    const onFirstOpen = vi.fn(() => onLastClose);
+    const stopWatching = whileAnyOverlayOpen(onFirstOpen);
+    render(
+      <>
+        <PanelHarness />
+        <Menu
+          trigger={<button type="button">Más opciones</button>}
+          items={[{ label: "Duplicar", onSelect: vi.fn() }]}
+        />
+      </>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(onFirstOpen).toHaveBeenCalledTimes(1);
+
+    // Un menú encima del panel (en escritorio no es modal): sigue abierto.
+    screen.getByRole("button", { name: "Más opciones" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onFirstOpen).toHaveBeenCalledTimes(1);
+    expect(onLastClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(onLastClose).toHaveBeenCalledTimes(1);
+    stopWatching();
   });
 });
 
@@ -452,8 +489,39 @@ describe("GradientPresets", () => {
       GRADIENT_PRESETS.length
     );
     await user.click(screen.getByRole("button", { name: second.label }));
-    expect(onSelect).toHaveBeenCalledWith(second.gradient);
-    expect(onSelect).not.toHaveBeenCalledWith(first.gradient);
+    expect(onSelect).toHaveBeenCalledWith(second);
+    expect(onSelect).not.toHaveBeenCalledWith(first);
+  });
+
+  it("con grupos, cada título va encima de las casillas de su grupo", () => {
+    const presets = [
+      { id: "a", label: "A", kind: "Lineal" },
+      { id: "b", label: "B", kind: "Lineal" },
+      { id: "c", label: "C", kind: "Radial" },
+    ];
+    render(
+      <GradientPresets
+        presets={presets}
+        toCss={() => "none"}
+        minSize={48}
+        isScrollable
+        groupOf={(preset) => preset.kind}
+        onSelect={vi.fn()}
+      />
+    );
+    const group = screen.getByRole("group", { name: "Degradados" });
+    // El título va justo antes de sus casillas, y abarca sus columnas.
+    expect(
+      Array.from(
+        group.children,
+        (child) => child.textContent || child.getAttribute("aria-label")
+      )
+    ).toEqual(["Lineal", "A", "B", "Radial", "C"]);
+    expect(screen.getByText("Lineal").style.gridColumn).toBe("1 / span 2");
+    expect(screen.getByText("Radial").style.gridColumn).toBe("3 / span 1");
+    expect(screen.getByRole("button", { name: "C" }).style.gridColumn).toBe(
+      "3"
+    );
   });
 });
 

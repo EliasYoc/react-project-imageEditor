@@ -47,12 +47,46 @@
 //   mide 147,1). Repartir EditorStage en hooks (usePaintRasters,
 //   useBackdropCanvas, useBackgroundBlur) suma 0,2 kB: los nombres de las
 //   opciones y de lo que devuelven no se acortan al minificar.
+// - 120 / 149 / Video 119 / Stickers 59: la barra de Texto y el slider de
+//   tamaño se usan mientras se escribe (el editor mide 148,3). Saber qué
+//   controles no terminan la edición (TextEditingControls) y escuchar el foco
+//   y los toques fuera suman 0,3 kB; que la vista previa muestre lo escrito
+//   (textDraftStore) y que el editor crezca con el tamaño, 0,1 kB.
+// - 121 / 150 / Video 119 / Stickers 59: la rama fix/editor-issues (miden
+//   120,3 y 149,2): pausar stickers y GIFs, seguir en Texto al terminar de
+//   escribir y la transición entre las barras de abajo (FooterToolbar).
+//   Inicio ya pasaba de 120 antes de la rama (120,05): su chunk lleva React
+//   y el store, que comparte con el editor.
+// - 121 / 153 / Video 119 / Stickers 59: el degradado de manchas del panel
+//   Fondo (el editor mide 152,9; Inicio no cambia). Suman 3,7 kB: el motor
+//   (la caída, el pintado en canvas y en CSS, el grano y las operaciones) y
+//   el panel (la vista previa, el editor y 10 presets). Cargar el panel bajo
+//   demanda no ayuda (seguiría contando en Editor).
+// - 121 / 154 / Video 119 / Stickers 59: las opciones del degradado cónico
+//   (el editor mide 153,7; Inicio no cambia). Suman 0,7 kB: repeticiones
+//   (0,2), bordes duros con la casilla Checkbox (0,2), cinco presets (0,2)
+//   y espejo (0,1).
+// - 121 / 155 / Video 119 / Stickers 59: ajustes del panel Fondo y de la
+//   lista de fuentes (el editor mide 154,1; Inicio no cambia). Las flechas
+//   que siguen la pantalla en la lista de fuentes suman 0,2 kB y centrar la
+//   fuente elegida al abrir, 0,1; meter la papelera en GradientStopsBar
+//   ahorra 0,05.
+// - 121 / 156 / Video 119 / Stickers 59: más ajustes del panel Fondo (el
+//   editor mide 155,0; Inicio, 120,5). Los títulos de los grupos de presets,
+//   el color en un globo (ColorPopover) y apartar el panel al arrastrar
+//   Opacidad o Grano. useActivity va en Inicio (+0,2), porque lo usan los
+//   atajos de teclado.
+// - 121 / 158 / Video 119 / Stickers 59: el degradado de manchas animado
+//   (el editor mide 157,4; Inicio, 120,6). El pintor WebGL con su shader,
+//   el movimiento, el lienzo que se mueve y los sliders de animación suman
+//   2,2 kB. `isFillAnimated` va solo en su archivo: los selectores están en
+//   Inicio, y desde meshMotion.ts arrastraba todo el movimiento (+0,4).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 120, Editor: 148, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 158, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

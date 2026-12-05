@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
-import { Button } from "../../../../components/ui/Button";
-import { ColorPicker } from "../../../../components/ui/ColorControl";
+import { Checkbox } from "../../../../components/ui/Checkbox";
+import { ColorPicker } from "../../../../components/ui/ColorPicker";
+import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
@@ -11,8 +12,7 @@ import {
   GRADIENT_PRESETS,
 } from "../../../../editor/engine/fill/presets";
 import {
-  MIN_STOPS,
-  removeStop,
+  MAX_REPETITIONS,
   setStopColor,
 } from "../../../../editor/engine/fill/stops";
 import type {
@@ -21,11 +21,17 @@ import type {
   Fill,
   Gradient,
   GradientType,
+  MeshGradient,
+  RadialShape,
   Rgba,
 } from "../../../../editor/model/types";
+import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
+import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
+import { MESH_PRESETS } from "../../constants/meshPresets";
 import GradientPreview from "../GradientPreview/GradientPreview";
+import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
   GradientStopsBar,
@@ -41,10 +47,24 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "gradient", label: "Degradado" },
 ];
 
-const TYPES: { value: GradientType; label: string }[] = [
-  { value: "linear", label: "Lineal" },
-  { value: "radial", label: "Radial" },
-  { value: "conic", label: "Cónico" },
+/** Forma del degradado: uno de color a color, o el de manchas. */
+type Shape = GradientType | "mesh";
+
+/** El nombre de cada forma: en el selector y en los grupos de presets. */
+const SHAPE_LABELS: Record<Shape, string> = {
+  linear: "Lineal",
+  radial: "Radial",
+  conic: "Cónico",
+  mesh: "Manchas",
+};
+
+const SHAPES = (["linear", "radial", "conic", "mesh"] as const).map(
+  (value) => ({ value, label: SHAPE_LABELS[value] })
+);
+
+const RADIAL_SHAPES: { value: RadialShape; label: string }[] = [
+  { value: "ellipse", label: "Óvalo" },
+  { value: "circle", label: "Círculo" },
 ];
 
 const BLENDS: { blend: BackdropBlend; label: string }[] = [
@@ -88,8 +108,19 @@ const BackdropPanel = () => {
   const [lastGradient, setLastGradient] = useState<Gradient>(
     fill?.kind === "gradient" ? fill.gradient : GRADIENT_PRESETS[0].gradient
   );
+  const [lastMesh, setLastMesh] = useState<MeshGradient>(
+    fill?.kind === "mesh" ? fill.mesh : MESH_PRESETS[0].mesh
+  );
+  // Si en «Degradado» lo último elegido fueron las manchas, para volver a
+  // ellas desde otra pestaña.
+  const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
   const gradient = fill?.kind === "gradient" ? fill.gradient : lastGradient;
   const { selectedStop, selectStop } = useSelectedStop(gradient);
+  // La parada con el selector de color abierto, y su elemento (al que apunta).
+  const [openStop, setOpenStop] = useState<{
+    stopId: string;
+    element: HTMLElement;
+  } | null>(null);
 
   const update = (patch: Partial<Backdrop>, mergeKey?: string) =>
     setBackdrop({ ...backdrop, ...patch }, mergeKey);
@@ -101,14 +132,27 @@ const BackdropPanel = () => {
 
   const setGradient = (next: Gradient, mergeKey?: string) => {
     setLastGradient(next);
+    setIsMeshLast(false);
     update({ fill: { kind: "gradient", gradient: next } }, mergeKey);
+  };
+
+  const setMesh = (next: MeshGradient, mergeKey?: string) => {
+    setLastMesh(next);
+    setIsMeshLast(true);
+    update({ fill: { kind: "mesh", mesh: next } }, mergeKey);
   };
 
   const chooseTab = (tab: Tab) => {
     if (tab === tabOf(fill)) return;
     if (tab === "none") update({ fill: null });
     else if (tab === "color") setColor(lastColor);
+    else if (isMeshLast) setMesh(lastMesh);
     else setGradient(lastGradient);
+  };
+
+  const chooseShape = (shape: Shape) => {
+    if (shape === "mesh") setMesh(lastMesh);
+    else setGradient({ ...gradient, type: shape });
   };
 
   const tab = tabOf(fill);
@@ -150,22 +194,46 @@ const BackdropPanel = () => {
         </>
       )}
 
-      {tab === "gradient" && fill?.kind === "gradient" && (
+      {tab === "gradient" && (
+        <Segmented
+          label="Forma"
+          size="sm"
+          value={fill?.kind === "mesh" ? "mesh" : gradient.type}
+          onChange={chooseShape}
+          items={SHAPES}
+        />
+      )}
+
+      {fill?.kind === "mesh" && (
+        <MeshEditor
+          mesh={fill.mesh}
+          documentSize={canvasSize}
+          onChange={setMesh}
+        />
+      )}
+
+      {fill?.kind === "gradient" && (
         <>
-          <Segmented
-            label="Forma"
-            size="sm"
-            value={gradient.type}
-            onChange={(type) => setGradient({ ...gradient, type })}
-            items={TYPES}
+          <GradientPresets
+            presets={GRADIENT_PRESETS}
+            toCss={(preset) => gradientToCss(preset.gradient)}
+            minSize={48}
+            isScrollable
+            groupOf={(preset) => SHAPE_LABELS[preset.gradient.type]}
+            onSelect={({ gradient: preset }) => {
+              // Óvalo o círculo es una elección aparte: un preset no la cambia.
+              setGradient({ ...preset, radialShape: gradient.radialShape });
+              selectStop(preset.stops[0].id);
+            }}
           />
+
           {gradient.type === "conic" && !supportsConicGradient() && (
             <p className={styles.hint}>
               Tu navegador no admite degradados cónicos: se muestra como radial.
             </p>
           )}
 
-          <div className={styles.gradientRow}>
+          <div className={styles.previewRow}>
             <GradientPreview
               gradient={gradient}
               documentSize={canvasSize}
@@ -173,7 +241,54 @@ const BackdropPanel = () => {
                 setGradient({ ...gradient, center }, "center")
               }
             />
-            {gradient.type !== "radial" && (
+          </div>
+
+          <p className={classNames(styles.hint, styles.stopsHint)}>
+            Selecciona una parada para cambiar su color.
+          </p>
+          <GradientStopsBar
+            gradient={gradient}
+            selectedId={selectedStop?.id ?? null}
+            onSelect={selectStop}
+            onChange={setGradient}
+            onStopClick={(stopId, element) => {
+              selectStop(stopId);
+              setOpenStop({ stopId, element });
+            }}
+          />
+
+          {selectedStop && (
+            <ColorPopover
+              label={`Color de la parada ${gradient.stops.indexOf(selectedStop) + 1}`}
+              // Si la parada ya no existe (p. ej. al deshacer), se cierra.
+              anchor={
+                openStop?.stopId === selectedStop.id ? openStop.element : null
+              }
+              onClose={() => setOpenStop(null)}
+              color={selectedStop.color}
+              hasAlpha
+              onChange={(color) =>
+                setGradient(
+                  setStopColor(gradient, selectedStop.id, color),
+                  `stopColor:${selectedStop.id}`
+                )
+              }
+            />
+          )}
+
+          <div className={styles.shapeControl}>
+            {gradient.type === "radial" ? (
+              <Segmented
+                label="Forma del radial"
+                size="sm"
+                isVertical
+                value={gradient.radialShape ?? "ellipse"}
+                onChange={(radialShape) =>
+                  setGradient({ ...gradient, radialShape })
+                }
+                items={RADIAL_SHAPES}
+              />
+            ) : (
               <AngleDial
                 value={gradient.angle}
                 label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
@@ -184,47 +299,33 @@ const BackdropPanel = () => {
             )}
           </div>
 
-          <GradientStopsBar
-            gradient={gradient}
-            selectedId={selectedStop?.id ?? null}
-            onSelect={selectStop}
-            onChange={setGradient}
-          />
-
-          {selectedStop && (
-            <div className={styles.stopEditor}>
-              {/* Justo debajo de la barra de paradas, que es lo que quita. */}
-              <Button
-                size="sm"
-                disabled={gradient.stops.length <= MIN_STOPS}
-                onClick={() =>
-                  setGradient(removeStop(gradient, selectedStop.id))
+          {gradient.type === "conic" && (
+            <div className={styles.conicOptions}>
+              <Slider
+                label="Repeticiones"
+                min={1}
+                max={MAX_REPETITIONS}
+                value={gradient.repetitions ?? 1}
+                onChange={(repetitions) =>
+                  setGradient({ ...gradient, repetitions }, "repetitions")
                 }
-              >
-                Quitar parada
-              </Button>
-              <ColorPicker
-                color={selectedStop.color}
-                hasAlpha
-                onChange={(color) =>
-                  setGradient(
-                    setStopColor(gradient, selectedStop.id, color),
-                    `stopColor:${selectedStop.id}`
-                  )
+              />
+              <Checkbox
+                label="Espejo"
+                isChecked={gradient.isMirrored ?? false}
+                onChange={(isMirrored) =>
+                  setGradient({ ...gradient, isMirrored })
+                }
+              />
+              <Checkbox
+                label="Bordes duros"
+                isChecked={gradient.hasHardEdges ?? false}
+                onChange={(hasHardEdges) =>
+                  setGradient({ ...gradient, hasHardEdges })
                 }
               />
             </div>
           )}
-
-          <GradientPresets
-            presets={GRADIENT_PRESETS}
-            toCss={gradientToCss}
-            minSize={48}
-            onSelect={(preset) => {
-              setGradient(preset);
-              selectStop(preset.stops[0].id);
-            }}
-          />
         </>
       )}
 
@@ -237,6 +338,8 @@ const BackdropPanel = () => {
             value={Math.round(backdrop.opacity * 100)}
             valueText={`${Math.round(backdrop.opacity * 100)} %`}
             onChange={(value) => update({ opacity: value / 100 }, "opacity")}
+            // Al arrastrarla, el panel se aparta y se ve el lienzo entero.
+            onDraggingChange={setAdjusting}
           />
           {hasBackground && (
             <div className={styles.field}>

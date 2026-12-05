@@ -4,9 +4,11 @@ import { ToggleSection } from "../../../../components/ui/ToggleSection";
 import { ColorField } from "../../../../components/ui/ColorField";
 import type {
   Gradient,
+  TextBackground,
   TextElement,
   TextStyle,
 } from "../../../../editor/model/types";
+import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
@@ -26,18 +28,29 @@ const percent = (value: number) => `${Math.round(value)} %`;
 const TextStylePanel = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
   const [openColor, setOpenColor] = useState<ColorTarget | null>(null);
-  // El último degradado usado: al desactivarlo y volver a activarlo no se pierde.
+  // El degradado que había al desactivarlo: al volver a activarlo no se pierde.
+  // Se guarda al desactivarlo, no en cada cambio, porque también se edita
+  // desde el botón de color de la barra (`TextColorControl`).
   const [lastGradient, setLastGradient] = useState<Gradient>(
     text.gradient ?? DEFAULT_TEXT_GRADIENT
   );
 
   const edit = (patch: Partial<TextStyle>, mergeKey?: string) =>
     editElement(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
+  // El margen de la caja de fondo y activarla o quitarla cambian el tamaño de
+  // la caja del texto: se hace sin mover su centro. El color y las esquinas no
+  // lo cambian, y van por `edit`.
+  const editBox = (background: TextBackground, mergeKey?: string) =>
+    editTextStyle(
+      text.id,
+      { background },
+      mergeKey && `${mergeKey}:${text.id}`
+    );
   const toggleColor = (target: ColorTarget) =>
     setOpenColor(openColor === target ? null : target);
-  const setGradient = (gradient: Gradient, mergeKey?: string) => {
-    setLastGradient(gradient);
-    edit({ gradient }, mergeKey);
+  const toggleGradient = (isEnabled: boolean) => {
+    if (text.gradient) setLastGradient(text.gradient);
+    edit({ gradient: isEnabled ? lastGradient : null });
   };
 
   const { stroke, shadow, background } = text;
@@ -57,14 +70,12 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       <ToggleSection
         title="Degradado"
         isEnabled={text.gradient !== null}
-        onToggle={(isEnabled) =>
-          edit({ gradient: isEnabled ? lastGradient : null })
-        }
+        onToggle={toggleGradient}
       >
         {text.gradient && (
           <TextGradientEditor
             gradient={text.gradient}
-            onChange={setGradient}
+            onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
             isColorOpen={openColor === "gradient"}
             onToggleColor={() => toggleColor("gradient")}
           />
@@ -136,9 +147,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       <ToggleSection
         title="Caja de fondo"
         isEnabled={background.isEnabled}
-        onToggle={(isEnabled) =>
-          edit({ background: { ...background, isEnabled } })
-        }
+        onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
       >
         <ColorField
           label="Color de la caja"
@@ -156,8 +165,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
           value={Math.round(background.padding * 100)}
           valueText={percent(background.padding * 100)}
           onChange={(value) =>
-            edit(
-              { background: { ...background, padding: value / 100 } },
+            editBox(
+              { ...background, padding: value / 100 },
               "backgroundPadding"
             )
           }

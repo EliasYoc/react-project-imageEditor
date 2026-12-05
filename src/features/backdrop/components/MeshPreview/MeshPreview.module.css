@@ -1,0 +1,72 @@
+/*
+ * Vista previa con las proporciones del documento, del mismo tamaño que la
+ * de los degradados (GradientPreview): en horizontal ocupa todo el ancho, en
+ * cuadrado mide 240 px y en vertical, 300 px de alto. Solo se fija un lado y el otro sale de
+ * `aspect-ratio`.
+ */
+.preview {
+  position: relative;
+  width: 240px;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  /* Lo transparente del degradado deja ver el lienzo en blanco, no el panel. */
+  background-color: var(--color-paper);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.preview:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/*
+ * Más alta que ancha (p. ej. Historia): se fija el alto y el ancho sale solo.
+ * Más alta que la cuadrada: si no, quedaría muy estrecha.
+ */
+.preview[data-portrait] {
+  width: auto;
+  height: 300px;
+}
+
+/* Más ancha que alta: todo el ancho, para verla mejor. */
+.preview[data-landscape] {
+  width: 100%;
+}
+
+/* Recorta el círculo del tamaño, que puede ser mayor que la vista previa. */
+.sizeClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.sizeRing {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 1px dashed #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.marker {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.marker[data-selected] {
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-width: 3px;
+  border-color: var(--color-focus);
+}

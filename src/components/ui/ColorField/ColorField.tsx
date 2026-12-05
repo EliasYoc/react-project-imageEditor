@@ -1,4 +1,4 @@
-import { ColorPicker } from "../ColorControl";
+import { ColorPicker } from "../ColorPicker";
 import { rgbaToCss } from "../../../editor/model/color";
 import type { Rgba } from "../../../editor/model/types";
 import styles from "./ColorField.module.css";

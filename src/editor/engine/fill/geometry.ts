@@ -1,4 +1,4 @@
-import type { Point, Size } from "../../model/types";
+import type { Point, RadialShape, Size } from "../../model/types";
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -48,19 +48,27 @@ export interface GradientEllipse {
 }
 
 /**
- * Elipse del degradado radial como en CSS (`radial-gradient(ellipse
- * farthest-corner at x y, …)`, la forma por defecto): tiene las proporciones
- * de `farthest-side` y pasa por la esquina más lejana, así que sus radios son
- * los de `farthest-side` × √2.
+ * Elipse del degradado radial como en CSS, hasta la esquina más lejana
+ * (`farthest-corner`):
+ *
+ * - óvalo (`ellipse`, la forma por defecto): tiene las proporciones de
+ *   `farthest-side` y pasa por esa esquina, así que sus radios son los de
+ *   `farthest-side` × √2;
+ * - círculo (`circle`): su radio es la distancia a esa esquina.
  */
 export const radialGradientEllipse = (
   center: Point,
-  { width, height }: Size
+  { width, height }: Size,
+  shape: RadialShape = "ellipse"
 ): GradientEllipse => {
   const cx = center.x * width;
   const cy = center.y * height;
   const sideX = Math.max(cx, width - cx);
   const sideY = Math.max(cy, height - cy);
+  if (shape === "circle") {
+    const radius = Math.hypot(sideX, sideY);
+    return { cx, cy, rx: radius, ry: radius };
+  }
   return { cx, cy, rx: sideX * Math.SQRT2, ry: sideY * Math.SQRT2 };
 };
 

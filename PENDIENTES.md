@@ -22,6 +22,12 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
    - **Arreglo:** que `Menu` (`components/ui`) avise de cuándo se abre y se cierra (una prop opcional), y que `ViewMenu` lea el zoom solo con el menú abierto.
    - **Ganancia pequeña:** son componentes HTML sencillos; no se ha medido el tiempo.
 
+6. **Que un sticker lento se pinte menos veces.** El pintado por turnos (`lottieSticker.ts`) da 8 ms por frame a los stickers, pero siempre pinta al menos uno, aunque tarde mucho más. Un sticker que tarda 50 ms en pintarse se pinta igual en cada frame, y la página no atiende el trazo, el arrastre ni los paneles. Pasó con un sticker con máscaras de capa (arreglado aparte el 03/12/2026: su canvas va en la CPU), pero puede pasar con otros pesados, p. ej. con muchísimas formas.
+   - **Arreglo:** que el tiempo de más quede como deuda. Si pintar un sticker tardó 40 ms, los siguientes frames no pintan stickers hasta pagarla (8 ms por frame), así la app siempre tiene tiempo.
+   - **Se ve:** los stickers normales no cambian. Los muy pesados, en un móvil lento, se ven a menos fotogramas por segundo, pero todo lo demás va fluido.
+   - **Ya hecho aparte** (03/12/2026): mientras se aprieta el lienzo (dibujar, arrastrar, pellizcar), los GIFs y los stickers se quedan quietos (`holdAnimations`), y con un panel abierto se pausan. Este punto sigue haciendo falta para el resto del tiempo: un sticker pesado que se reproduce mientras se usan los botones o la barra de herramientas.
+   - **Descartado por ahora** (03/12/2026): pintarlos en un _worker_ (la versión para _worker_ de lottie-web usa `eval`, y hacerlo con la versión sin `eval` es un trabajo grande).
+
 ## Ideas de funciones nuevas
 
 Cada una necesita un plan propio, aprobado antes de empezar:

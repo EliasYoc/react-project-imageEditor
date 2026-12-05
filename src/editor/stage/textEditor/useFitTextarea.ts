@@ -7,6 +7,11 @@ interface FitOptions {
   /** Ancho fijado con las asas laterales (null = ancho automático). */
   fixedWidth: number | null;
   fontSize: number;
+  /**
+   * La fuente del textarea (`font` de CSS, con el interlineado): se puede
+   * cambiar mientras se escribe, y con ella se vuelve a medir.
+   */
+  font: string;
   padding: number;
   /** Ancho máximo de un texto de ancho automático (`maxTextWidth`). */
   maxWidth: number;
@@ -18,13 +23,15 @@ interface FitOptions {
  * reparte en líneas; el alto crece con las líneas.
  *
  * Devuelve su tamaño sin escalar y con todo el texto, aunque luego el editor
- * tenga un alto máximo: con él se decide si cabe en pantalla.
+ * tenga un alto máximo: con él se decide si cabe en pantalla. `initialSize` es
+ * la primera medida, la del texto antes de editarlo (null hasta medirlo).
  */
 export const useFitTextarea = (
   textareaRef: RefObject<HTMLTextAreaElement | null>,
-  { draft, fixedWidth, fontSize, padding, maxWidth }: FitOptions
+  { draft, fixedWidth, fontSize, font, padding, maxWidth }: FitOptions
 ) => {
   const [contentSize, setContentSize] = useState<Size>({ width: 0, height: 0 });
+  const [initialSize, setInitialSize] = useState<Size | null>(null);
 
   useLayoutEffect(
     function fitToContent() {
@@ -38,24 +45,33 @@ export const useFitTextarea = (
         // movido).
         const inlinePadding = textarea.style.padding;
         textarea.style.whiteSpace = "";
+        textarea.style.overflowWrap = "";
         textarea.style.padding = "0px";
         textarea.style.width = "0px";
         const textWidth = textarea.scrollWidth;
         textarea.style.padding = inlinePadding;
         const naturalWidth = Math.max(textWidth + 2 * padding, fontSize);
-        textarea.style.whiteSpace = naturalWidth > maxWidth ? "pre-wrap" : "";
+        // Desde el máximo se reparte en líneas, y una palabra más larga que la
+        // línea (sin espacios) se parte por letras, como hace Konva en el
+        // lienzo: con `wrap="off"` el textarea no lo hace por su cuenta
+        // (`overflow-wrap` es `normal`) y la palabra se salía por el lado.
+        const isWrapped = naturalWidth > maxWidth;
+        textarea.style.whiteSpace = isWrapped ? "pre-wrap" : "";
+        textarea.style.overflowWrap = isWrapped ? "break-word" : "";
         textarea.style.width = `${Math.min(naturalWidth, maxWidth)}px`;
       }
       textarea.style.height = "0px";
       textarea.style.height = `${textarea.scrollHeight}px`;
       // scrollHeight: todo el texto, aunque el editor tenga un alto máximo.
-      setContentSize({
+      const size = {
         width: textarea.offsetWidth,
         height: textarea.scrollHeight,
-      });
+      };
+      setContentSize(size);
+      setInitialSize((initial) => initial ?? size);
     },
-    [textareaRef, draft, fixedWidth, fontSize, padding, maxWidth]
+    [textareaRef, draft, fixedWidth, fontSize, font, padding, maxWidth]
   );
 
-  return contentSize;
+  return { contentSize, initialSize };
 };

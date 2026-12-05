@@ -1,11 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import { NO_INSETS } from "../../editor/engine/viewport";
 import { BRUSH_SIZE_RANGE } from "../../editor/model/factories";
+import TextEditorOverlay from "../../editor/stage/textEditor/TextEditorOverlay";
+import { viewStore } from "../../editor/stage/viewStore";
 import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { selectElements } from "../../editor/store/selectors";
 import BrushLibrary from "./components/BrushLibrary/BrushLibrary";
 import ModeSwitcher from "./components/ModeSwitcher/ModeSwitcher";
 import {
@@ -244,5 +248,88 @@ describe("selector de modo", () => {
     render(<ModeSwitcher />);
     expect(screen.getByText("Dibujar")).toBeInTheDocument();
     expect(screen.getByText("Texto")).toBeInTheDocument();
+  });
+
+  describe("«Texto» agrega un texto", () => {
+    beforeEach(() => {
+      editorStore.setState({ ...createInitialState(), mode: "draw" });
+      viewStore.setState({
+        stageSize: { width: 400, height: 800 },
+        insets: NO_INSETS,
+        view: { x: 0, y: 0, scale: 0.5 },
+      });
+    });
+
+    it("desde Dibujar pasa a Texto y abre el editor de un texto nuevo; ya en Texto, agrega otro", async () => {
+      const user = userEvent.setup();
+      render(<ModeSwitcher />);
+      const text = screen.getByRole("radio", { name: "Texto" });
+
+      await user.click(text);
+      const first = editorStore.getState();
+      expect(first.mode).toBe("text");
+      expect(first.log).toHaveLength(1);
+      expect(first.editingTextId).toBe(selectElements(first)[0].id);
+
+      first.stopTextEditing();
+      await user.click(text);
+      const second = editorStore.getState();
+      expect(second.log).toHaveLength(2);
+      expect(second.editingTextId).toBe(selectElements(second)[1].id);
+    });
+
+    const renderWithEditor = () => {
+      render(
+        <>
+          <TextEditorOverlay />
+          <ModeSwitcher />
+        </>
+      );
+      return screen.getByRole("radio", { name: "Texto" });
+    };
+
+    it("mientras se escribe no agrega otro: guarda lo escrito y termina", async () => {
+      const user = userEvent.setup();
+      const text = renderWithEditor();
+      await user.click(text);
+      await user.type(screen.getByRole("textbox", { name: "Texto" }), "Hola");
+
+      await user.click(text);
+      const elements = selectElements(editorStore.getState());
+      expect(elements).toHaveLength(1);
+      expect(elements[0]).toMatchObject({ text: "Hola" });
+    });
+
+    it("con el texto nuevo aún vacío, tampoco: se descarta y no queda ninguno", async () => {
+      const user = userEvent.setup();
+      const text = renderWithEditor();
+      await user.click(text);
+
+      // Al apretar, el editor pierde el foco y descarta el texto vacío antes
+      // del clic: aun así, se estaba escribiendo.
+      await user.click(text);
+      const state = editorStore.getState();
+      expect(state.log).toHaveLength(0);
+      expect(state.editingTextId).toBeNull();
+    });
+
+    it("mientras se escribe, «Dibujar» pasa a Dibujar ya al apretar", async () => {
+      const user = userEvent.setup();
+      const text = renderWithEditor();
+      await user.click(text);
+
+      // Sin soltar. Si esperase al clic, el texto vacío se descartaría al
+      // apretar y, hasta soltar, se quedaría en Texto sin barra.
+      await user.pointer({
+        keys: "[MouseLeft>]",
+        target: screen.getByRole("radio", { name: "Dibujar" }),
+      });
+      const state = editorStore.getState();
+      expect(state.mode).toBe("draw");
+      expect(state.log).toHaveLength(0);
+
+      await user.pointer({ keys: "[/MouseLeft]" });
+      expect(editorStore.getState().mode).toBe("draw");
+    });
   });
 });

@@ -19,7 +19,11 @@ import { Toolbar, ToolbarButton } from "../../../components/ui/Toolbar";
 import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectCanRedo, selectCanUndo } from "../../../editor/store/selectors";
 import { classNames } from "../../../lib/classNames";
-import { HOVER_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
+import {
+  DESKTOP_QUERY,
+  HOVER_QUERY,
+  useMediaQuery,
+} from "../../../hooks/useMediaQuery";
 import { BackdropPanel } from "../../backdrop";
 import { ExportDialog } from "../../export";
 import { SHORTCUT_LABELS } from "../../shortcuts";
@@ -28,10 +32,12 @@ import styles from "./EditorHeader.module.css";
 
 /**
  * Cabecera del editor. Es transparente y flota sobre el lienzo: cada grupo de
- * botones lleva su propio fondo, como la barra inferior. Se oculta con las
- * barras (menú de la vista → "Ocultar las barras").
+ * botones lleva su propio fondo, como la barra inferior. Sus botones de icono
+ * de los lados son del tamaño «md» de `IconButton` en escritorio y «sm» en el
+ * móvil. Se oculta con las barras (menú de la vista → "Ocultar las barras").
  * - a la izquierda, deshacer y rehacer;
- * - en el centro, lo que pase el shell (en escritorio, el selector de modo);
+ * - en el centro, lo que pase el shell (el selector de modo y el menú "Más
+ *   opciones" para insertar archivos);
  * - a la derecha, "Actualizar" (solo si hay una versión nueva de la app), el
  *   fondo (siempre a la vista) y el menú ⋮, con Exportar
  *   (también Ctrl/⌘ + S), volver al inicio (el documento se conserva), los
@@ -65,6 +71,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   // Los atajos solo tienen sentido con teclado y ratón (no en el móvil).
   const hasKeyboard = useMediaQuery(HOVER_QUERY);
+  const iconSize = useMediaQuery(DESKTOP_QUERY) ? "md" : "sm";
 
   const [isBackdropOpen, setIsBackdropOpen] = useState(false);
   const [isClearOpen, setIsClearOpen] = useState(false);
@@ -123,6 +130,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         <ToolbarButton>
           <IconButton
             icon={Undo2}
+            size={iconSize}
             aria-label="Deshacer"
             shortcut={SHORTCUT_LABELS.undo}
             disabled={!canUndo}
@@ -132,6 +140,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         <ToolbarButton>
           <IconButton
             icon={Redo2}
+            size={iconSize}
             aria-label="Rehacer"
             shortcut={SHORTCUT_LABELS.redo}
             disabled={!canRedo}
@@ -150,6 +159,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
           <ToolbarButton>
             <IconButton
               icon={Layers}
+              size={iconSize}
               aria-label="Fondo"
               title="Color o degradado de fondo"
               aria-haspopup="dialog"
@@ -159,7 +169,11 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
           <Menu
             trigger={
               <ToolbarButton>
-                <IconButton icon={EllipsisVertical} aria-label="Más opciones" />
+                <IconButton
+                  icon={EllipsisVertical}
+                  aria-label="Más opciones"
+                  size={iconSize}
+                />
               </ToolbarButton>
             }
             items={menuItems}

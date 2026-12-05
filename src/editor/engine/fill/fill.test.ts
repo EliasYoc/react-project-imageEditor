@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Gradient } from "../../model/types";
+import type { Gradient, MeshGradient } from "../../model/types";
+import { gradientToCss, meshToCss } from "./css";
 import {
   conicStartAngle,
   linearGradientLine,
   radialGradientEllipse,
 } from "./geometry";
+import { GAUSSIAN_BLUR, blobProfile } from "./mesh";
+import { STILL_MOTION } from "./meshMotion";
 import { paintFill } from "./paintFill";
 import { GRADIENT_PRESETS } from "./presets";
 import {
@@ -12,6 +15,7 @@ import {
   MIN_STOPS,
   addStop,
   colorAt,
+  conicStops,
   moveStop,
   removeStop,
   setStopColor,
@@ -28,6 +32,33 @@ const twoStops = (): Gradient => ({
     { id: "a", color: { r: 0, g: 0, b: 0, a: 1 }, offset: 0 },
     { id: "b", color: { r: 200, g: 100, b: 50, a: 0 }, offset: 1 },
   ],
+});
+
+const twoBlobs = (): MeshGradient => ({
+  base: { r: 10, g: 20, b: 30, a: 1 },
+  blobs: [
+    {
+      id: "a",
+      color: { r: 255, g: 0, b: 0, a: 1 },
+      center: { x: 0, y: 0 },
+      size: 0.1,
+      intensity: 0.8,
+      speed: 0.5,
+      travel: 0.5,
+    },
+    {
+      id: "b",
+      color: { r: 0, g: 0, b: 255, a: 1 },
+      center: { x: 0.75, y: 0.5 },
+      size: 0.1,
+      intensity: 0.8,
+      speed: 0.5,
+      travel: 0.5,
+    },
+  ],
+  blur: GAUSSIAN_BLUR,
+  grain: 0,
+  motion: STILL_MOTION,
 });
 
 describe("geometría de CSS", () => {
@@ -71,6 +102,23 @@ describe("geometría de CSS", () => {
     );
     close(offCenter.rx, 150 * Math.SQRT2);
     close(offCenter.ry, 100 * Math.SQRT2);
+  });
+
+  it("radial en círculo: el radio llega a la esquina más lejana (circle farthest-corner)", () => {
+    const circle = radialGradientEllipse(
+      { x: 0.25, y: 0 },
+      { width: 200, height: 100 },
+      "circle"
+    );
+    expect(circle).toMatchObject({ cx: 50, cy: 0 });
+    close(circle.rx, Math.hypot(150, 100));
+    close(circle.ry, circle.rx);
+    // En CSS, el círculo sale de la forma del degradado; el óvalo, si no la tiene.
+    const gradient = { ...twoStops(), type: "radial" as const };
+    expect(gradientToCss({ ...gradient, radialShape: "circle" })).toMatch(
+      /^radial-gradient\(circle farthest-corner at 50% 50%/
+    );
+    expect(gradientToCss(gradient)).toMatch(/^radial-gradient\(ellipse /);
   });
 
   it("cónico: 0° de CSS (arriba) es −90° en canvas", () => {
@@ -118,6 +166,86 @@ describe("paradas", () => {
   });
 });
 
+describe("paradas del cónico", () => {
+  const RED = { r: 255, g: 0, b: 0, a: 1 };
+  const BLUE = { r: 0, g: 0, b: 255, a: 1 };
+  /** Rojo en el 20 % y azul en el 80 %, al revés de como se guardan. */
+  const conic = (patch: Partial<Gradient> = {}): Gradient => ({
+    type: "conic",
+    angle: 0,
+    center: { x: 0.5, y: 0.5 },
+    stops: [
+      { id: "b", color: BLUE, offset: 0.8 },
+      { id: "a", color: RED, offset: 0.2 },
+    ],
+    ...patch,
+  });
+  /** Cada parada como "posición color", para leer el resultado de un vistazo. */
+  const summary = (gradient: Gradient) =>
+    conicStops(gradient).map(
+      ({ offset, color }) =>
+        `${+offset.toFixed(3)} ${color === RED ? "rojo" : "azul"}`
+    );
+
+  it("una vuelta: en orden y con los colores hasta 0 y 1 (como en CSS)", () => {
+    expect(summary(conic())).toEqual([
+      "0 rojo",
+      "0.2 rojo",
+      "0.8 azul",
+      "1 azul",
+    ]);
+  });
+
+  it("repeticiones: cada copia es la vuelta entera, encogida", () => {
+    expect(summary(conic({ repetitions: 2 }))).toEqual([
+      ...["0 rojo", "0.1 rojo", "0.4 azul", "0.5 azul"],
+      ...["0.5 rojo", "0.6 rojo", "0.9 azul", "1 azul"],
+    ]);
+  });
+
+  it("bordes duros: cada color hasta la mitad del camino a la siguiente parada", () => {
+    expect(summary(conic({ hasHardEdges: true }))).toEqual([
+      ...["0 rojo", "0.5 rojo"],
+      ...["0.5 azul", "1 azul"],
+    ]);
+    // Con las paradas en 0 y en 1, el último color no desaparece.
+    const atEnds = conic({
+      hasHardEdges: true,
+      stops: [
+        { id: "a", color: RED, offset: 0 },
+        { id: "b", color: BLUE, offset: 1 },
+      ],
+    });
+    expect(summary(atEnds)).toEqual([
+      "0 rojo",
+      "0.5 rojo",
+      "0.5 azul",
+      "1 azul",
+    ]);
+  });
+
+  it("bordes duros y repeticiones: cada copia, con sus cortes", () => {
+    expect(summary(conic({ hasHardEdges: true, repetitions: 2 }))).toEqual([
+      ...["0 rojo", "0.25 rojo", "0.25 azul", "0.5 azul"],
+      ...["0.5 rojo", "0.75 rojo", "0.75 azul", "1 azul"],
+    ]);
+  });
+
+  it("espejo: la vuelta va y vuelve, y acaba en el primer color", () => {
+    expect(summary(conic({ isMirrored: true }))).toEqual([
+      ...["0 rojo", "0.1 rojo", "0.4 azul", "0.5 azul"],
+      ...["0.5 azul", "0.6 azul", "0.9 rojo", "1 rojo"],
+    ]);
+  });
+
+  it("espejo con bordes duros: los cortes de la vuelta de regreso, en orden", () => {
+    expect(summary(conic({ isMirrored: true, hasHardEdges: true }))).toEqual([
+      ...["0 rojo", "0.25 rojo", "0.25 azul", "0.5 azul"],
+      ...["0.5 azul", "0.75 azul", "0.75 rojo", "1 rojo"],
+    ]);
+  });
+});
+
 describe("paintFill", () => {
   /** Contexto falso que registra qué degradado se crea y sus paradas. */
   const createContext = () => {
@@ -150,7 +278,8 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "color", color: { r: 1, g: 2, b: 3, a: 1 } },
-      { width: 40, height: 30 }
+      { width: 40, height: 30 },
+      0
     );
     expect(ctx.fillStyle).toBe("rgba(1, 2, 3, 1)");
     expect(ctx.calls).toEqual([["fillRect", 0, 0, 40, 30]]);
@@ -163,7 +292,8 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "gradient", gradient },
-      { width: 200, height: 100 }
+      { width: 200, height: 100 },
+      0
     );
     const [name, ...line] = ctx.calls[0] as [string, ...number[]];
     expect(name).toBe("linear");
@@ -178,12 +308,69 @@ describe("paintFill", () => {
     paintFill(
       ctx as unknown as CanvasRenderingContext2D,
       { kind: "gradient", gradient: { ...twoStops(), type: "radial" } },
-      { width: 200, height: 100 }
+      { width: 200, height: 100 },
+      0
     );
     expect(ctx.calls[0]).toEqual(["translate", 100, 50]);
     expect(ctx.calls[1]).toEqual(["scale", 1, 0.5]);
     expect(ctx.calls[2]).toEqual(["radial", 0, 0, 0, 0, 0, 100 * Math.SQRT2]);
     expect(ctx.calls.at(-1)).toEqual(["fillRect", -100, -100, 200, 200]);
+  });
+
+  it("radial en círculo: sin escala en y, con el radio hasta la esquina", () => {
+    const ctx = createContext();
+    paintFill(
+      ctx as unknown as CanvasRenderingContext2D,
+      {
+        kind: "gradient",
+        gradient: { ...twoStops(), type: "radial", radialShape: "circle" },
+      },
+      { width: 200, height: 100 },
+      0
+    );
+    const radius = Math.hypot(100, 50);
+    expect(ctx.calls[1]).toEqual(["scale", 1, 1]);
+    expect(ctx.calls[2]).toEqual(["radial", 0, 0, 0, 0, 0, radius]);
+  });
+
+  it("manchas: la base y un radial por mancha, solo en su cuadrado", () => {
+    const ctx = createContext();
+    const mesh = twoBlobs();
+    paintFill(
+      ctx as unknown as CanvasRenderingContext2D,
+      { kind: "mesh", mesh },
+      { width: 200, height: 100 },
+      0
+    );
+    expect(ctx.calls[0]).toEqual(["fillRect", 0, 0, 200, 100]);
+    // Las manchas en orden, con el radio medido sobre el lado mayor.
+    const radials = ctx.calls.filter(([name]) => name === "radial");
+    const radius = blobProfile(mesh.blobs[0], mesh.blur)!.radius * 200;
+    expect(radials).toEqual([
+      ["radial", 0, 0, 0, 0, 0, radius],
+      ["radial", 150, 50, 0, 150, 50, radius],
+    ]);
+    // La primera está en la esquina: su cuadrado se recorta al lienzo.
+    expect(ctx.calls).toContainEqual(["fillRect", 0, 0, radius, radius]);
+  });
+});
+
+describe("meshToCss", () => {
+  it("una elipse por mancha (un círculo en la caja del documento), al revés, y la base al final", () => {
+    const mesh = twoBlobs();
+    const css = meshToCss(mesh, { width: 200, height: 100 });
+    const layers = css.split(/, (?=radial|linear)/);
+    expect(layers).toHaveLength(3);
+    const radius = blobProfile(mesh.blobs[0], mesh.blur)!.radius * 200;
+    const rx = +((radius / 200) * 100).toFixed(2);
+    const ry = +((radius / 100) * 100).toFixed(2);
+    expect(layers[0]).toMatch(
+      `radial-gradient(${rx}% ${ry}% at 75% 50%, rgba(0, 0, 255, 0.8) 0%,`
+    );
+    expect(layers[1]).toMatch(`radial-gradient(${rx}% ${ry}% at 0% 0%, `);
+    expect(layers[2]).toBe(
+      "linear-gradient(rgba(10, 20, 30, 1), rgba(10, 20, 30, 1))"
+    );
   });
 });
 

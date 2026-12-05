@@ -1,19 +1,29 @@
 import { useEffect, useRef } from "react";
-import { Toolbar } from "../components/ui/Toolbar";
+import { whileAnyOverlayOpen } from "../components/ui/openOverlays";
+import { measureTextBox } from "../editor/elements/textMeasure";
 import { NO_INSETS } from "../editor/engine/viewport";
+import { pauseAnimationsForOverlays } from "../editor/stage/animationClock";
 import EditorStage from "../editor/stage/EditorStage";
+import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
 import { useEditorStore } from "../editor/store/editorStore";
 import { selectVideo } from "../editor/store/selectors";
-import { DrawingTools, ModeSwitcher, SizeSlider } from "../features/drawing";
+import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
-import { TextToolbar } from "../features/text";
+import { InsertMenu } from "../features/images";
+import { ElementActions } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import styles from "./EditorShell.module.css";
+import FooterToolbar from "./FooterToolbar";
 import { useUiStore } from "./uiStore";
+
+// Cambiar la fuente, el grosor o el tamaño de un texto mide su caja con Konva,
+// que solo está en el editor: se lo damos a `editTextStyle`, que usan también
+// los atajos de teclado (del inicio).
+setTextBoxMeasurer(measureTextBox);
 
 /**
  * El editor: el lienzo a pantalla completa, con la cabecera y la barra
@@ -30,20 +40,27 @@ import { useUiStore } from "./uiStore";
  * El lienzo es el Stage de Konva con el fondo, la pintura, los textos y las
  * imágenes. Encima, el slider de tamaño (borde izquierdo) y el menú de la
  * vista (derecha), colocados por encima de la barra inferior con su altura
- * (`--footer-height`, 0 con las barras ocultas). El selector de modo va en la
- * cabecera: con texto en escritorio y solo con iconos en el móvil. Con un
- * video abierto, la barra de reproducción va encima de las herramientas.
+ * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
+ * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
+ * cabecera: con texto en escritorio y solo con iconos en el móvil. A su
+ * derecha, en los dos modos, el menú "Más opciones" para insertar archivos.
+ * Con un video abierto, la barra de reproducción va encima de las
+ * herramientas (`FooterToolbar`). En modo Texto, las herramientas solo salen
+ * con un texto seleccionado, como el slider de tamaño.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
  * montado: el documento y sus rasters no se pierden.
  */
 const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
-  const mode = useEditorStore((state) => state.mode);
   const video = useEditorStore(selectVideo);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
+
+  // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
+  // un menú o un globo abierto, se pausan (y el video con ellos).
+  useEffect(() => whileAnyOverlayOpen(pauseAnimationsForOverlays), []);
 
   useEffect(
     function keepDocumentClearOfHeader() {
@@ -86,12 +103,22 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   return (
     <>
       {isOpen && (
-        <EditorHeader center={<ModeSwitcher isIconOnly={!isDesktop} />} />
+        <EditorHeader
+          center={
+            <div className={styles.headerCenter}>
+              <ModeSwitcher isIconOnly={!isDesktop} />
+              <InsertMenu />
+            </div>
+          }
+        />
       )}
 
       <main ref={stageRef} className={styles.stage}>
         <div className={styles.canvas} hidden={!isOpen}>
-          <EditorStage />
+          <EditorStage
+            // Es una barra más: con las barras ocultas, no se ve.
+            selectionBar={isOpen && !areBarsHidden && <ElementActions />}
+          />
         </div>
         {isOpen && (
           <>
@@ -110,17 +137,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           inert={areBarsHidden}
         >
           {video && <PlaybackBar video={video} />}
-          <Toolbar
-            className={styles.toolbar}
-            label={
-              mode === "draw"
-                ? "Herramientas de dibujo"
-                : "Herramientas de texto"
-            }
-          >
-            {mode === "draw" && <DrawingTools />}
-            {mode === "text" && <TextToolbar />}
-          </Toolbar>
+          <FooterToolbar />
         </footer>
       )}
 

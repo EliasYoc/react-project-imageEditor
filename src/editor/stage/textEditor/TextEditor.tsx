@@ -1,4 +1,6 @@
 import {
+  useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -7,32 +9,46 @@ import {
 } from "react";
 import { getFont } from "../../elements/fonts";
 import { textPadding } from "../../elements/nodeConfig";
-import { newTextPosition, type EditingBox } from "../../elements/textEditorBox";
+import {
+  editedTextPosition,
+  newTextPosition,
+  type EditingBox,
+} from "../../elements/textEditorBox";
 import { elementPose } from "../../elements/textEditorMotion";
+import { textEditorEffects } from "../../elements/textEditorEffects";
 import { textEditorPaint } from "../../elements/textGradient";
 import type { TextElement } from "../../model/types";
-import { editorStore } from "../../store/editorStore";
+import { editorStore, useEditorStore } from "../../store/editorStore";
 import { selectEditingText } from "../../store/selectors";
+import { pauseAnimations } from "../animationClock";
 import { useMaxTextWidth } from "../elementHooks";
 import { useViewStore } from "../viewStore";
 import { editingBackdropColor } from "./editingBackdrop";
 import styles from "./TextEditor.module.css";
+import { isTextEditingControlsEvent } from "./textEditingControlsEvents";
+import { clearTextDraft, setTextDraft, useTextDraft } from "./textDraftStore";
 import { useEditingBox } from "./useEditingBox";
 import { useEditorMotion } from "./useEditorMotion";
 import { useFitTextarea } from "./useFitTextarea";
 
 /**
- * Textarea para escribir un texto, con la misma fuente, color y forma que el
- * nodo de Konva. Mientras se edita, el nodo se oculta y el textarea no se
+ * Textarea para escribir un texto, con la misma fuente, color, contorno,
+ * sombra y forma que el nodo de Konva. Mientras se edita, el nodo se oculta y el textarea no se
  * pone encima: sale horizontal, centrado y un poco arriba, y al tamaño de un
  * texto nuevo (`useEditingBox`), para leerlo aunque el texto esté girado,
- * lejos, o sea muy grande o muy pequeño. En el móvil no queda debajo del
- * teclado. Al terminar, el texto sigue donde estaba y con su tamaño; uno
- * recién escrito se queda donde estaba el editor.
+ * lejos, o sea muy grande o muy pequeño; si se cambia su tamaño mientras se
+ * escribe, crece o encoge con él. En el móvil no queda debajo del teclado. Al terminar, el texto vuelve a su tamaño y su centro sigue donde
+ * estaba, aunque ahora sea más largo; uno recién escrito se queda donde
+ * estaba el editor.
  *
- * Una capa tapa el lienzo mientras se escribe. Se confirma al salir (tocar
- * fuera o la capa) o con Ctrl/⌘ + Enter; Escape cancela. Un texto nuevo que
- * se deja vacío se descarta sin dejar rastro.
+ * Una capa tapa el lienzo mientras se escribe, y los GIFs y los stickers se
+ * pausan (`pauseAnimations`). Se confirma al salir (tocar fuera o la capa) o
+ * con Ctrl/⌘ + Enter; Escape cancela. Al salir se sigue en modo Texto, con
+ * el texto seleccionado (si se dejó vacío y desaparece, sin selección).
+ * Los controles del texto
+ * (`TextEditingControls`: su estilo en la barra y el slider de tamaño)
+ * no cuentan como fuera: se pueden usar mientras se escribe. Un texto nuevo
+ * que se deja vacío se descarta sin dejar rastro.
  *
  * Al volver a editar un texto, el editor sale de donde está en el lienzo; al
  * terminar, vuelve a él (`useEditorMotion`). Mientras vuelve, el texto ya
@@ -45,7 +61,16 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   // Un texto nuevo se crea vacío: ese es el único momento en que lo está
   // (al guardarlo, mientras el editor vuelve al lienzo, ya no lo está).
   const [isNewText] = useState(element.text === "");
-  const [draft, setDraft] = useState(element.text);
+  // Cambiar el tamaño o la fuente mientras se escribe mueve la esquina del
+  // texto, pero no su centro (`editTextStyle`): con la esquina y el tamaño de
+  // cuando se abrió el editor, el centro es el mismo.
+  const [openingCorner] = useState({ x: element.x, y: element.y });
+  // Lo escrito, aún sin guardar (`textDraftStore`): lo muestra también la
+  // vista previa del panel. Mientras no se escribe nada, el texto guardado.
+  const draft = useTextDraft(element.id) ?? element.text;
+  const isSelected = useEditorStore(
+    (state) => state.selectedElementId === element.id
+  );
   const padding = textPadding(element);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -55,10 +80,15 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   const [closingBox, setClosingBox] = useState<EditingBox | null>(null);
   const isClosing = closingBox !== null;
 
-  const contentSize = useFitTextarea(textareaRef, {
+  // El interlineado va dentro de `font`: aparte, cambiar la fuente o el
+  // tamaño mientras se escribe lo devolvería a `normal` (lo hace el `font` de
+  // CSS) y React no lo volvería a poner, porque no ha cambiado.
+  const font = `${element.fontWeight} ${element.fontSize}px/${element.lineHeight} ${getFont(element.fontId).family}`;
+  const { contentSize, initialSize } = useFitTextarea(textareaRef, {
     draft,
     fixedWidth: element.width,
     fontSize: element.fontSize,
+    font,
     padding,
     maxWidth,
   });
@@ -83,6 +113,33 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     textarea.setSelectionRange(end, end);
   }, []);
 
+  // Lo escrito pasa al borrador con el evento `input` del navegador, no con
+  // `onChange`: mientras React prepara una transición de vista (p. ej. la de
+  // la barra de abajo, justo al apretar «Texto») desactiva sus eventos, y
+  // las teclas de ese momento no llegarían al borrador.
+  useLayoutEffect(
+    function copyTypingToDraft() {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      const copyToDraft = () => setTextDraft(element.id, textarea.value);
+      textarea.addEventListener("input", copyToDraft);
+      return () => textarea.removeEventListener("input", copyToDraft);
+    },
+    [element.id]
+  );
+
+  // Si se cierra sin terminar (p. ej. al deshacer hasta antes de crear el
+  // texto), lo escrito no se queda para la próxima vez.
+  useEffect(function clearDraftOnClose() {
+    return clearTextDraft;
+  }, []);
+
+  // Pintar stickers y GIFs ralentiza la escritura: se pausan mientras el
+  // editor está abierto (también mientras vuelve al lienzo).
+  useEffect(function pauseAnimationsWhileTyping() {
+    return pauseAnimations();
+  }, []);
+
   useLayoutEffect(
     function keepCaretInView() {
       const textarea = textareaRef.current;
@@ -99,37 +156,44 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   const finish = (save: boolean) => {
     if (isFinishedRef.current) return;
     isFinishedRef.current = true;
-    const { editElement, removeElement, discardNewText, stopTextEditing } =
+    const { mode, editElement, removeElement, discardNewText, setMode } =
       editorStore.getState();
     const text = save ? draft : element.text;
+    // Desde aquí el editor muestra el texto guardado (o el de antes, si se
+    // cancela), y la vista previa también.
+    clearTextDraft();
     if (!text.trim()) {
       // Vacío: un texto nuevo desaparece; uno que ya existía se elimina
       // (se puede deshacer). Sin transición: no queda nada a lo que volver.
-      stopTextEditing();
+      // Al quitarlo, el store termina también su edición.
       if (isNewText) discardNewText(element.id);
       else removeElement(element.id);
+      // Sin selección, el store pasa de Texto a Dibujar; al salir de escribir
+      // se sigue en el modo de antes: Texto, o Dibujar si ya se había quitado
+      // la selección (p. ej. con Escape desde un control).
+      setMode(mode);
       return;
     }
     if (text !== element.text) {
-      // Un texto nuevo se queda donde estaba el editor, no donde se creó; en
-      // el mismo cambio, así que no añade un paso al historial.
-      editElement(
-        element.id,
-        isNewText
-          ? {
-              text,
-              ...newTextPosition(
-                position,
-                contentSize.width,
-                element.scale,
-                view
-              ),
-            }
-          : { text }
-      );
+      // La posición va en el mismo cambio: no añade un paso al historial.
+      editElement(element.id, { text, ...savedTextPosition() });
     }
     returnToCanvas();
   };
+
+  /**
+   * Dónde queda el texto al guardarlo: uno nuevo, donde estaba el editor (no
+   * donde se creó); uno que ya existía, con su centro donde estaba aunque
+   * ahora sea más largo o más corto.
+   */
+  const savedTextPosition = () =>
+    isNewText
+      ? newTextPosition(position, contentSize.width, element.scale, view)
+      : editedTextPosition(
+          { ...element, ...openingCorner },
+          initialSize ?? contentSize,
+          contentSize
+        );
 
   /** Vuelve al texto (ya guardado) en el lienzo y, al llegar, termina la edición. */
   const returnToCanvas = () => {
@@ -142,16 +206,53 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     });
   };
 
-  // Tocar la capa confirma el texto (el textarea pierde el foco al apretar)
-  // y quita la selección, como tocar el fondo. Salvo el segundo clic de un
-  // doble clic: sobre un texto ya seleccionado, el primero abre el editor y
-  // el segundo cae aquí; evitar que se pierda el foco lo deja abierto.
+  /** El evento viene del editor o de los controles del texto (o de lo que abren). */
+  const isFromEditing = (event: Event) =>
+    event.target === textareaRef.current || isTextEditingControlsEvent(event);
+
+  // El foco pasa a otro elemento: si no es de la edición, termina. (Si no va
+  // a ninguno, termina `onBlur`.)
+  const onFocusIn = useEffectEvent((event: FocusEvent) => {
+    if (!isFromEditing(event)) finish(true);
+  });
+
+  // Tocar fuera con el foco en un control (p. ej. después de mover el
+  // slider) también termina. Con el foco en el editor decide su `onBlur`:
+  // así la capa puede dejarlo abierto en un doble clic.
+  const onPointerDown = useEffectEvent((event: PointerEvent) => {
+    if (document.activeElement === textareaRef.current) return;
+    if (!isFromEditing(event)) finish(true);
+  });
+
+  useEffect(function finishOnLeaving() {
+    // En la fase de burbuja: los controles ya marcaron el evento (React).
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, []);
+
+  // Escape con el foco en un control quita la selección: el texto se
+  // confirma, como al tocar fuera.
+  const finishIfDeselected = useEffectEvent(() => {
+    if (!isSelected) finish(true);
+  });
+  useEffect(
+    function finishWhenDeselected() {
+      finishIfDeselected();
+    },
+    [isSelected]
+  );
+
+  // Tocar la capa confirma el texto (el textarea pierde el foco al apretar),
+  // que sigue seleccionado: se queda en modo Texto, listo para moverlo. Salvo
+  // el segundo clic de un doble clic: sobre un texto ya seleccionado, el
+  // primero abre el editor y el segundo cae aquí; evitar que se pierda el
+  // foco lo deja abierto.
   const onBackdropMouseDown = (event: MouseEvent) => {
-    if (event.detail >= 2) {
-      event.preventDefault();
-      return;
-    }
-    editorStore.getState().selectElement(null);
+    if (event.detail >= 2) event.preventDefault();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -178,7 +279,10 @@ const TextEditor = ({ element }: { element: TextElement }) => {
         className={styles.editor}
         data-closing={isClosing || undefined}
         aria-label="Texto"
-        value={draft}
+        // No controlado: lo escrito lo guarda el navegador y se copia al
+        // borrador (`copyTypingToDraft`). Controlado, React lo devolvería al
+        // último valor que pintó si no le ha llegado una tecla.
+        defaultValue={element.text}
         readOnly={isClosing}
         wrap={element.width === null ? "off" : "soft"}
         spellCheck={false}
@@ -189,19 +293,23 @@ const TextEditor = ({ element }: { element: TextElement }) => {
           overflowY: maxHeight === undefined ? undefined : "auto",
           width: element.width ?? undefined,
           padding,
-          font: `${element.fontWeight} ${element.fontSize}px ${getFont(element.fontId).family}`,
-          lineHeight: element.lineHeight,
+          font,
           textAlign: element.align,
           // Color o degradado, y la caja de fondo, también mientras se escribe.
           ...textEditorPaint(element),
+          // El contorno y la sombra, como en el lienzo.
+          ...textEditorEffects(element),
           ...(element.background.isEnabled && {
             borderRadius: element.fontSize * element.background.radius,
           }),
           // Se quita el escalado del borde: siempre 1 px en pantalla.
           outlineWidth: `${1 / scale}px`,
         }}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => finish(true)}
+        // Sin un elemento que reciba el foco (se toca algo que no lo admite,
+        // o se cambia de ventana), termina; si lo hay, decide `onFocusIn`.
+        onBlur={(event) => {
+          if (event.relatedTarget === null) finish(true);
+        }}
         onKeyDown={onKeyDown}
       />
     </>

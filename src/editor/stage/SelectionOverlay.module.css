@@ -1,0 +1,12 @@
+/* Flota sobre el lienzo; su sitio lo pone `transform` (ver SelectionOverlay). */
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Sin `visibility: visible` al mostrarse: con el editor cerrado, el área del
+   lienzo está oculta y la barra también debe estarlo. */
+.overlay[data-hidden] {
+  visibility: hidden;
+}

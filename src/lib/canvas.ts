@@ -8,9 +8,15 @@ export const createCanvas = ({ width, height }: Size): HTMLCanvasElement => {
   return canvas;
 };
 
-/** Contexto 2D de un canvas; falla con un mensaje claro si no se puede crear. */
-export const get2dContext = (canvas: HTMLCanvasElement) => {
-  const ctx = canvas.getContext("2d");
+/**
+ * Contexto 2D de un canvas; falla con un mensaje claro si no se puede crear.
+ * `settings` solo cuenta la primera vez que se pide el contexto.
+ */
+export const get2dContext = (
+  canvas: HTMLCanvasElement,
+  settings?: CanvasRenderingContext2DSettings
+) => {
+  const ctx = canvas.getContext("2d", settings);
   if (!ctx) throw new Error("El navegador no pudo crear un contexto 2D");
   return ctx;
 };

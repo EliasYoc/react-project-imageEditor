@@ -5,3 +5,18 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* En pantallas estrechas la fuente se resume en «Aa» (en su tipo) para que la
+   barra quepa en una fila. */
+.fontButtonShort {
+  width: var(--size-touch);
+}
+
+/* El grosor se ve en el trazo de la «B»: fina en «Normal» y gruesa en «Negrita». */
+.weightButton[data-weight="normal"] svg {
+  stroke-width: 1.75;
+}
+
+.weightButton[data-weight="bold"] svg {
+  stroke-width: 3.25;
+}

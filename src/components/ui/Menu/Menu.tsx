@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Fragment, type ReactElement } from "react";
 import type { IconComponent } from "../Button/IconButton";
+import { useCountingOnOpenChange } from "../openOverlays";
 import styles from "./Menu.module.css";
 
 export interface MenuItem {
@@ -45,8 +46,9 @@ export function Menu({
   align = "end",
   side = "bottom",
 }: MenuProps) {
+  const onOpenChange = useCountingOnOpenChange();
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -124,8 +126,9 @@ export function ChoiceMenu<T extends string>({
   options,
   align = "end",
 }: ChoiceMenuProps<T>) {
+  const onOpenChange = useCountingOnOpenChange();
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

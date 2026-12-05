@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_TEXT_STYLE, createStroke } from "../model/factories";
+import { createDefaultTextStyle, createStroke } from "../model/factories";
 import type {
   Backdrop,
   ImageAnimation,
@@ -305,7 +305,7 @@ describe("elementos", () => {
       rotation: 0,
       scale: 1,
       width: null,
-      ...DEFAULT_TEXT_STYLE,
+      ...createDefaultTextStyle(),
     });
     expect(state().selectedElementId).toBe(id);
   });
@@ -374,6 +374,42 @@ describe("elementos", () => {
     expect(selectElements(state())[0].id).toBe(id);
   });
 
+  it("duplicateElement copia el elemento movido, encima de todos y seleccionado; deshacer lo quita", () => {
+    const id = addText();
+    state().editElement(id, { text: "Hola", rotation: 30, scale: 2 });
+    addImage();
+    const copyId = state().duplicateElement(id, { x: 10, y: 20 });
+
+    const elements = selectElements(state());
+    const original = elements.find((element) => element.id === id);
+    const copy = elements.find((element) => element.id === copyId);
+    expect(copy).toEqual({
+      ...original,
+      id: copyId,
+      x: (original?.x ?? 0) + 10,
+      y: (original?.y ?? 0) + 20,
+      zIndex: Math.max(...elements.map((element) => element.zIndex)),
+    });
+    expect(copy?.zIndex).toBeGreaterThan(
+      Math.max(
+        ...elements
+          .filter((element) => element.id !== copyId)
+          .map((element) => element.zIndex)
+      )
+    );
+    expect(state().selectedElementId).toBe(copyId);
+
+    state().undo();
+    expect(selectElements(state())).toHaveLength(2);
+    expect(state().selectedElementId).toBeNull();
+  });
+
+  it("duplicateElement no hace nada si el elemento no existe", () => {
+    const pastLength = state().past.length;
+    expect(state().duplicateElement("no-existe", { x: 10, y: 10 })).toBeNull();
+    expect(state().past).toHaveLength(pastLength);
+  });
+
   it("discardNewText quita un texto recién creado sin dejar rastro en el historial", () => {
     state().addStroke(stroke());
     const pastLength = state().past.length;
@@ -385,6 +421,32 @@ describe("elementos", () => {
     expect(selectElements(state())).toHaveLength(0);
     expect(state().past).toHaveLength(pastLength);
     expect(selectCanRedo(state())).toBe(false);
+  });
+
+  it("discardNewText tampoco deja rastro si se le cambió el estilo mientras se escribía", () => {
+    state().addStroke(stroke());
+    const { log, past } = state();
+    const id = addText();
+    state().startTextEditing(id);
+    state().editElement(id, { align: "left" });
+    state().editElement(id, { fontWeight: 700 });
+    state().stopTextEditing();
+    state().discardNewText(id);
+
+    expect(state().log).toBe(log);
+    expect(state().past).toEqual(past);
+    expect(selectCanRedo(state())).toBe(false);
+  });
+
+  it("discardNewText, si mientras tanto cambió otra cosa, quita el texto en un paso que se puede deshacer", () => {
+    const id = addText();
+    state().addStroke(stroke());
+    state().discardNewText(id);
+
+    expect(selectElements(state())).toHaveLength(0);
+    expect(state().log).toHaveLength(1);
+    state().undo();
+    expect(selectElements(state())).toHaveLength(1);
   });
 
   it("startTextEditing selecciona el texto y deshacerlo termina la edición", () => {
@@ -418,6 +480,58 @@ describe("elementos", () => {
     state().selectElement(null);
     state().selectElement(b);
     expect(selectElements(state())[1].zIndex).toBe(zBefore);
+  });
+});
+
+describe("modo Texto sin selección", () => {
+  beforeEach(() => state().setMode("text"));
+
+  it("quitar la selección pasa a Dibujar; elegir otro elemento sigue en Texto", () => {
+    const a = addText();
+    const b = addText();
+    state().selectElement(a);
+    expect(state().mode).toBe("text");
+
+    state().selectElement(b);
+    expect(state().mode).toBe("text");
+
+    state().selectElement(null);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("en Dibujar, quitar la selección no cambia el modo", () => {
+    state().setMode("draw");
+    state().selectElement(null);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("eliminar el elemento seleccionado pasa a Dibujar; eliminar otro, no", () => {
+    const a = addText();
+    const b = addText();
+    state().removeElement(a);
+    expect(state().selectedElementId).toBe(b);
+    expect(state().mode).toBe("text");
+
+    state().removeElement(b);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("deshacer el texto seleccionado (desaparece) pasa a Dibujar", () => {
+    addText();
+    state().undo();
+    expect(state().selectedElementId).toBeNull();
+    expect(state().mode).toBe("draw");
+  });
+
+  it("borrar el dibujo o borrar todo pasa a Dibujar", () => {
+    addText();
+    state().clearLog();
+    expect(state().mode).toBe("draw");
+
+    state().setMode("text");
+    addText();
+    state().resetDrawing();
+    expect(state().mode).toBe("draw");
   });
 });
 

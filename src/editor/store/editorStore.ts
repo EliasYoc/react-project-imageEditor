@@ -13,11 +13,11 @@ import {
 import {
   isEditorElement,
   isStroke,
-  isTextElement,
   type Backdrop,
   type BrushPresetId,
   type BrushState,
   type BrushSettings,
+  type EditorElement,
   type ImageAnimation,
   type ImageElement,
   type LogEntry,
@@ -122,11 +122,18 @@ export interface EditorActions {
    * cambios seguidos con la misma clave se juntan en un solo paso.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
+  /**
+   * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
+   * documento), por encima de los demás, y la selecciona. Es un paso del
+   * historial. Devuelve el id de la copia (null si el elemento no existe).
+   */
+  duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). */
   removeElement: (id: string) => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
-   * el historial (como si no se hubiera creado).
+   * el historial (como si no se hubiera creado), aunque se le cambiara el
+   * estilo mientras se escribía.
    */
   discardNewText: (id: string) => void;
   /** Selecciona un elemento y lo trae al frente (null deselecciona). */
@@ -182,19 +189,44 @@ const commit = (
 const hasElement = (log: LogEntry[], id: string | null) =>
   id !== null && log.some((entry) => isEditorElement(entry) && entry.id === id);
 
-/** Mantiene la selección y la edición solo si el elemento sigue existiendo. */
+const withoutElement = (log: LogEntry[], id: string) =>
+  log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
+
+/**
+ * El modo Texto es para mover y editar el elemento seleccionado: si se queda
+ * sin ninguno (se quita la selección o el elemento desaparece), se vuelve a
+ * Dibujar, y así se puede dibujar enseguida. Salvo al salir de escribir un
+ * texto que se dejó vacío: se sigue en Texto (ver `TextEditor`).
+ */
+const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
+  mode === "text" && selectedElementId === null ? "draw" : mode;
+
+/**
+ * Mantiene la selección y la edición solo si el elemento sigue existiendo
+ * (y, sin selección, el modo Texto pasa a Dibujar).
+ */
 const keepElementUi = (
   log: LogEntry[],
   {
+    mode,
     selectedElementId,
     editingTextId,
-  }: Pick<EditorState, "selectedElementId" | "editingTextId">
-) => ({
-  selectedElementId: hasElement(log, selectedElementId)
+  }: Pick<EditorState, "mode" | "selectedElementId" | "editingTextId">
+) => {
+  const keptSelectionId = hasElement(log, selectedElementId)
     ? selectedElementId
-    : null,
-  editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
-});
+    : null;
+  return {
+    mode: modeForSelection(mode, keptSelectionId),
+    selectedElementId: keptSelectionId,
+    editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
+  };
+};
+
+const findElement = (log: LogEntry[], id: string) =>
+  log.find(
+    (entry): entry is EditorElement => isEditorElement(entry) && entry.id === id
+  );
 
 const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
   log.map((entry) =>
@@ -388,6 +420,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 state.log.length
                   ? {
                       ...commit(state, []),
+                      mode: modeForSelection(state.mode, null),
                       selectedElementId: null,
                       editingTextId: null,
                     }
@@ -397,7 +430,14 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           resetDrawing: () =>
-            set({ ...createDocumentReset() }, false, "resetDrawing"),
+            set(
+              (state) => ({
+                ...createDocumentReset(),
+                mode: modeForSelection(state.mode, null),
+              }),
+              false,
+              "resetDrawing"
+            ),
 
           addText: (position, fontSize) => {
             const id = createId();
@@ -463,13 +503,35 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "editElement"
             ),
 
+          duplicateElement: (id, offset) => {
+            const original = findElement(get().log, id);
+            if (!original) return null;
+            const copyId = createId();
+            set(
+              (state) => ({
+                ...commit(state, [
+                  ...state.log,
+                  {
+                    ...original,
+                    id: copyId,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                    x: original.x + offset.x,
+                    y: original.y + offset.y,
+                  },
+                ]),
+                selectedElementId: copyId,
+              }),
+              false,
+              "duplicateElement"
+            );
+            return copyId;
+          },
+
           removeElement: (id) =>
             set(
               (state) => {
                 if (!hasElement(state.log, id)) return {};
-                const log = state.log.filter(
-                  (entry) => !(isEditorElement(entry) && entry.id === id)
-                );
+                const log = withoutElement(state.log, id);
                 return { ...commit(state, log), ...keepElementUi(log, state) };
               },
               false,
@@ -477,26 +539,31 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           discardNewText: (id) => {
-            const { log, past } = get();
-            const previous = past.at(-1);
-            const last = log.at(-1);
-            const wasJustAdded =
-              previous !== undefined &&
-              previous.log.length === log.length - 1 &&
-              last !== undefined &&
-              isTextElement(last) &&
-              last.id === id;
-            if (!wasJustAdded) {
+            const { log, backdrop, past } = get();
+            // La versión de antes de crearlo: la última del historial sin él.
+            // Mientras se escribía solo pudo cambiar ese texto (su estilo,
+            // desde la barra): si todo lo demás sigue igual, se vuelve a ella.
+            const createdAt = past.findLastIndex(
+              (snapshot) => !hasElement(snapshot.log, id)
+            );
+            const before = past[createdAt];
+            const rest = withoutElement(log, id);
+            const isOnlyThisText =
+              before !== undefined &&
+              before.backdrop === backdrop &&
+              rest.length === before.log.length &&
+              rest.every((entry, index) => entry === before.log[index]);
+            if (!isOnlyThisText) {
               get().removeElement(id);
               return;
             }
-            // Se vuelve a la versión anterior sin pasarla a "rehacer".
+            // Se vuelve a esa versión sin pasar nada a "rehacer".
             set(
               (state) => ({
-                ...previous,
-                past: state.past.slice(0, -1),
+                ...before,
+                past: state.past.slice(0, createdAt),
                 lastMergeKey: null,
-                ...keepElementUi(previous.log, state),
+                ...keepElementUi(before.log, state),
               }),
               false,
               "discardNewText"
@@ -514,7 +581,14 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           selectElement: (id) => {
             if (id === null || id === get().selectedElementId) {
-              set({ selectedElementId: id }, false, "selectElement");
+              set(
+                ({ mode }) => ({
+                  mode: modeForSelection(mode, id),
+                  selectedElementId: id,
+                }),
+                false,
+                "selectElement"
+              );
               return;
             }
             set(

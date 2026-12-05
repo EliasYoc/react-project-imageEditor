@@ -4,6 +4,53 @@
   gap: var(--space-2);
 }
 
+/*
+ * Una sola fila que se desplaza en horizontal. Las casillas miden lo justo
+ * para que se vean cinco y media (5 casillas, 5 huecos y media casilla): la
+ * media avisa de que hay más. Con un ancho fijo, en algunos paneles cabían
+ * justas y no se notaba. Nunca miden menos de --preset-min-size.
+ *
+ * El relleno deja sitio al contorno del foco (2 px más 2 de separación), que
+ * el desplazamiento recortaría; el margen negativo deja las casillas
+ * alineadas con el resto.
+ */
+.presets[data-scrollable] {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: max(
+    var(--preset-min-size),
+    calc((100% - 5 * var(--space-2)) / 5.5)
+  );
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  /* Al llegar al final, el gesto no pasa a la página (p. ej. «atrás»). */
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+/*
+ * Con grupos, dos filas: los títulos arriba, cada uno encima de las casillas
+ * de su grupo (su columna va en el `style`), y las casillas debajo.
+ */
+.presets[data-grouped] {
+  grid-template-rows: auto auto;
+  row-gap: var(--space-1);
+}
+
+.presets[data-grouped] .preset {
+  grid-row: 2;
+}
+
+.groupTitle {
+  grid-row: 1;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* Sin borde: el degradado llena el botón entero (bajo un borde transparente se
    repetía y se veía un marco). */
 .preset {

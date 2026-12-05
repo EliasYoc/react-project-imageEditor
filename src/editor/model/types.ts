@@ -127,6 +127,8 @@ interface BaseElement {
   rotation: number;
   /** Escala uniforme. */
   scale: number;
+  /** Volteado en horizontal (en espejo), sin moverse de su sitio. */
+  isFlipped: boolean;
 }
 
 export type TextAlign = "left" | "center" | "right";
@@ -262,6 +264,13 @@ export interface Photo {
 
 export type GradientType = "linear" | "radial" | "conic";
 
+/**
+ * Forma del degradado radial, como en CSS (`farthest-corner`): un óvalo con
+ * las proporciones del documento o un círculo, los dos hasta la esquina más
+ * lejana del centro.
+ */
+export type RadialShape = "ellipse" | "circle";
+
 /** Parada de color de un degradado. */
 export interface ColorStop {
   id: string;
@@ -281,10 +290,73 @@ export interface Gradient {
   angle: number;
   /** Centro del radial y del cónico, en proporción del documento (0–1). */
   center: Point;
+  /**
+   * Forma del radial en el fondo; sin ella, óvalo. El texto no la usa: su
+   * radial siempre es un círculo (Konva no deforma el degradado).
+   */
+  radialShape?: RadialShape;
+  /**
+   * Solo el cónico del fondo: cuántas veces se repiten los colores en la
+   * vuelta, de 1 a 12 (sin él, 1).
+   */
+  repetitions?: number;
+  /** Solo el cónico del fondo: cada color, sin mezclarse, en su porción (como un gráfico de tarta). */
+  hasHardEdges?: boolean;
+  /** Solo el cónico del fondo: media vuelta con los colores y la otra media al revés, sin corte. */
+  isMirrored?: boolean;
+}
+
+/**
+ * Mancha de un degradado de manchas: un círculo de color que se desvanece
+ * hacia fuera, sin borde.
+ */
+export interface MeshBlob {
+  id: string;
+  /** Su transparencia no cuenta: la da `intensity`. */
+  color: Rgba;
+  /** Centro en proporción del documento (0–1). */
+  center: Point;
+  /**
+   * Radio donde la mancha queda a la mitad de su intensidad, en proporción
+   * del lado mayor del documento (así siempre es un círculo).
+   */
+  size: number;
+  /** Opacidad en el centro, de 0 a 1. */
+  intensity: number;
+  /** Con el degradado animado: lo rápido que gira esta mancha, de 0 a 1. */
+  speed: number;
+  /** Con el degradado animado: cuánto se aleja esta mancha de su centro, de 0 a 1. */
+  travel: number;
+}
+
+/**
+ * El movimiento de todas las manchas. Velocidad y recorrido multiplican los
+ * de cada mancha. Se guardan aunque esté quieto: al volver a animarlo, siguen.
+ */
+export interface MeshMotion {
+  isAnimated: boolean;
+  /** De 0 a 1. */
+  speed: number;
+  /** De 0 a 1. */
+  travel: number;
+}
+
+/** Un color base y, encima, manchas de color que se mezclan entre sí. */
+export interface MeshGradient {
+  base: Rgba;
+  /** De 1 a 7, de abajo arriba. */
+  blobs: MeshBlob[];
+  /** Difuminado del borde de todas las manchas: de 0 (definido) a 1. */
+  blur: number;
+  /** Cantidad de grano, de 0 a 1. */
+  grain: number;
+  motion: MeshMotion;
 }
 
 export type Fill =
-  { kind: "color"; color: Rgba } | { kind: "gradient"; gradient: Gradient };
+  | { kind: "color"; color: Rgba }
+  | { kind: "gradient"; gradient: Gradient }
+  | { kind: "mesh"; mesh: MeshGradient };
 
 export type BackdropBlend =
   "source-over" | "multiply" | "screen" | "overlay" | "soft-light" | "color";

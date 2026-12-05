@@ -3,10 +3,17 @@ import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Layer as KonvaLayer } from "konva/lib/Layer";
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
+import type { Transformer as KonvaTransformer } from "konva/lib/shapes/Transformer";
 import "konva/lib/shapes/Circle";
 import "konva/lib/shapes/Image";
 import "konva/lib/shapes/Rect";
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 // Versión mínima de react-konva: solo se registran las formas que se usan
 // (Circle, Image y Rect, arriba) en lugar de todas las de Konva.
 import {
@@ -18,18 +25,27 @@ import {
   Stage,
 } from "react-konva/lib/ReactKonvaCore";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
+import { whilePressed } from "../../lib/whilePressed";
+import type { Point } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import {
   selectBackgroundImage,
+  selectElements,
   selectStrokeLayers,
   selectVideo,
 } from "../store/selectors";
+import { holdAnimations } from "./animationClock";
+import { markDeselectingEvent } from "./deselectingEvents";
+import { elementAtPoint } from "./elementAtPoint";
 import styles from "./EditorStage.module.css";
 import { startElementPinch, type Touch } from "./elementPinch";
 import ElementsLayer from "./ElementsLayer";
+import SelectionOverlay from "./SelectionOverlay";
 import TextEditorOverlay from "./textEditor/TextEditorOverlay";
+import { useAnimatedBackdrop } from "./useAnimatedBackdrop";
 import { useBackdropCanvas } from "./useBackdropCanvas";
 import { useBackgroundBlur } from "./useBackgroundBlur";
+import { useActivity } from "../hooks/useActivity";
 import { usePaintRasters } from "./usePaintRasters";
 import { useViewTransform } from "./useViewTransform";
 import { useStageInput } from "./useStageInput";
@@ -51,13 +67,20 @@ import { useViewStore, viewStore } from "./viewStore";
  * Encima, los textos e imágenes (ElementsLayer) y su capa sin transformar,
  * con el marco de selección y el círculo del tamaño del pincel. En total
  * cinco capas: Konva recomienda no pasar de ahí (cada una es un <canvas>).
+ * Los elementos solo escuchan el puntero en modo Texto; en modo Dibujar, un
+ * clic sobre uno pasa a modo Texto con él seleccionado (`elementAtPoint`).
  *
  * Todas las capas del documento se dibujan con la transformación de la vista
  * (posición y escala), así que todo se guarda en coordenadas del documento.
+ *
+ * `selectionBar` (las acciones del elemento seleccionado) flota debajo del
+ * marco de selección (ver SelectionOverlay). Va fuera del área del lienzo:
+ * tocarla no dibuja, no desplaza la vista ni la oculta.
  */
-const EditorStage = () => {
+const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<KonvaStage>(null);
+  const transformerRef = useRef<KonvaTransformer>(null);
   const paintLayerRef = useRef<KonvaLayer>(null);
   const highlightLayerRef = useRef<KonvaLayer>(null);
   const backgroundLayerRef = useRef<KonvaLayer>(null);
@@ -69,13 +92,13 @@ const EditorStage = () => {
   const background = useEditorStore(selectBackgroundImage);
   const video = useEditorStore(selectVideo);
   const backdrop = useEditorStore((state) => state.backdrop);
-  const isDrawing = useEditorStore((state) => state.mode === "draw");
+  const isDrawing = useActivity("isDrawing");
   const isEditingElements = useEditorStore((state) => state.mode === "text");
   const stageSize = useViewStore((state) => state.stageSize);
 
   const { getScratch, raster, highlightRaster, liveCanvas } =
     usePaintRasters(canvasSize);
-  const fillCanvas = useBackdropCanvas(
+  const { fillCanvas, paintFillAt } = useBackdropCanvas(
     canvasSize,
     backdrop.fill,
     backgroundLayerRef
@@ -91,6 +114,7 @@ const EditorStage = () => {
       background,
       backdrop,
     });
+  useAnimatedBackdrop({ fill: backdrop.fill, paintFillAt, backgroundBlur });
 
   // batchDraw agrupa las peticiones y pinta una sola vez por frame.
   const requestDraw = useCallback(() => {
@@ -175,6 +199,22 @@ const EditorStage = () => {
     []
   );
 
+  // Modo Dibujar: qué elemento hay bajo un clic (ver `useStageInput`).
+  const findElementAt = useCallback((point: Point) => {
+    const stage = stageRef.current;
+    if (!stage) return null;
+    return elementAtPoint(stage, selectElements(editorStore.getState()), point);
+  }, []);
+
+  useEffect(function holdAnimationsWhilePressed() {
+    const stageArea = containerRef.current;
+    if (!stageArea) return;
+    // Pintar un sticker pesado, en el móvil, quita tiempo al trazo, al
+    // arrastre y al pellizco, que se notaban lentos: mientras se aprieta el
+    // lienzo, los GIFs y los stickers se quedan quietos.
+    return whilePressed(stageArea, holdAnimations);
+  }, []);
+
   useEffect(
     function followVideoFrames() {
       if (!video) return;
@@ -201,110 +241,128 @@ const EditorStage = () => {
     liveBlur,
     onPinchStart: stopElementDrags,
     startElementPinch: isEditingElements ? pinchSelectedElement : undefined,
+    findElementAt: isDrawing ? findElementAt : undefined,
   });
 
-  // Tocar el fondo (fuera de cualquier elemento) quita la selección.
-  // Solo el primer dedo: el segundo de un pellizco puede caer fuera del
-  // elemento que se está pellizcando.
+  // Tocar el fondo (fuera de cualquier elemento) quita la selección. Solo el
+  // primer dedo: el segundo de un pellizco puede caer fuera del elemento que
+  // se está pellizcando. Konva lo avisa también en Dibujar, donde ese toque
+  // dibuja; en modo Texto pasa a Dibujar, pero ese toque no debe dibujar.
   const onStagePointerDown = (event: KonvaEventObject<PointerEvent>) => {
     if (event.evt.isPrimary && event.target === event.target.getStage()) {
+      if (isEditingElements) markDeselectingEvent(event.evt);
       editorStore.getState().selectElement(null);
     }
   };
 
   return (
-    <div
-      ref={containerRef}
-      className={styles.stage}
-      data-drawing={isDrawing || undefined}
-    >
-      <Stage
-        ref={stageRef}
-        width={stageSize.width}
-        height={stageSize.height}
-        listening={isEditingElements}
-        onPointerDown={onStagePointerDown}
+    <>
+      <div
+        ref={containerRef}
+        className={styles.stage}
+        data-drawing={isDrawing || undefined}
       >
-        <Layer ref={backgroundLayerRef} listening={false}>
-          {background ? (
-            <KonvaImage
-              image={background}
-              width={canvasSize.width}
-              height={canvasSize.height}
-            />
-          ) : (
-            <Rect
-              width={canvasSize.width}
-              height={canvasSize.height}
-              fill="white"
-            />
-          )}
-          {/* Sin foto ni video es el fondo del lienzo; con uno de ellos, un
+        <Stage
+          ref={stageRef}
+          width={stageSize.width}
+          height={stageSize.height}
+          listening={isEditingElements}
+          onPointerDown={onStagePointerDown}
+        >
+          <Layer ref={backgroundLayerRef} listening={false}>
+            {background ? (
+              <KonvaImage
+                image={background}
+                width={canvasSize.width}
+                height={canvasSize.height}
+              />
+            ) : (
+              <Rect
+                width={canvasSize.width}
+                height={canvasSize.height}
+                fill="white"
+              />
+            )}
+            {/* Sin foto ni video es el fondo del lienzo; con uno de ellos, un
               filtro encima (el modo de fusión solo tiene sentido sobre él). */}
-          <KonvaImage
-            image={fillCanvas}
-            width={canvasSize.width}
-            height={canvasSize.height}
-            visible={Boolean(backdrop.fill)}
-            opacity={backdrop.opacity}
-            globalCompositeOperation={
-              background ? backdrop.blend : "source-over"
+            <KonvaImage
+              image={fillCanvas}
+              width={canvasSize.width}
+              height={canvasSize.height}
+              visible={Boolean(backdrop.fill)}
+              opacity={backdrop.opacity}
+              globalCompositeOperation={
+                background ? backdrop.blend : "source-over"
+              }
+            />
+            {/* El fondo desenfocado, solo donde pasó el pincel de desenfoque
+              (ver backgroundBlur.ts). Su imagen se pone desde fuera de React. */}
+            <KonvaImage
+              ref={blurNodeRef}
+              image={undefined}
+              width={canvasSize.width}
+              height={canvasSize.height}
+              visible={false}
+            />
+          </Layer>
+          <Layer ref={highlightLayerRef} listening={false}>
+            <KonvaImage
+              image={highlightRaster.canvas}
+              width={canvasSize.width}
+              height={canvasSize.height}
+            />
+            <KonvaImage
+              ref={highlightLiveNodeRef}
+              image={liveCanvas}
+              width={canvasSize.width}
+              height={canvasSize.height}
+              visible={false}
+            />
+          </Layer>
+          <Layer ref={paintLayerRef} listening={false}>
+            <KonvaImage
+              image={raster.canvas}
+              width={canvasSize.width}
+              height={canvasSize.height}
+            />
+            <KonvaImage
+              ref={liveNodeRef}
+              image={liveCanvas}
+              width={canvasSize.width}
+              height={canvasSize.height}
+            />
+          </Layer>
+          <ElementsLayer
+            isInteractive={isEditingElements}
+            transformerRef={transformerRef}
+            overlay={
+              // Dos círculos (blanco y negro) para que se vea sobre cualquier color.
+              <Group ref={cursorRef} visible={false} listening={false}>
+                <Circle
+                  radius={1}
+                  stroke="rgba(255, 255, 255, 0.9)"
+                  strokeWidth={3}
+                />
+                <Circle
+                  radius={1}
+                  stroke="rgba(0, 0, 0, 0.9)"
+                  strokeWidth={1}
+                />
+              </Group>
             }
           />
-          {/* El fondo desenfocado, solo donde pasó el pincel de desenfoque
-              (ver backgroundBlur.ts). Su imagen se pone desde fuera de React. */}
-          <KonvaImage
-            ref={blurNodeRef}
-            image={undefined}
-            width={canvasSize.width}
-            height={canvasSize.height}
-            visible={false}
-          />
-        </Layer>
-        <Layer ref={highlightLayerRef} listening={false}>
-          <KonvaImage
-            image={highlightRaster.canvas}
-            width={canvasSize.width}
-            height={canvasSize.height}
-          />
-          <KonvaImage
-            ref={highlightLiveNodeRef}
-            image={liveCanvas}
-            width={canvasSize.width}
-            height={canvasSize.height}
-            visible={false}
-          />
-        </Layer>
-        <Layer ref={paintLayerRef} listening={false}>
-          <KonvaImage
-            image={raster.canvas}
-            width={canvasSize.width}
-            height={canvasSize.height}
-          />
-          <KonvaImage
-            ref={liveNodeRef}
-            image={liveCanvas}
-            width={canvasSize.width}
-            height={canvasSize.height}
-          />
-        </Layer>
-        <ElementsLayer
-          isInteractive={isEditingElements}
-          overlay={
-            // Dos círculos (blanco y negro) para que se vea sobre cualquier color.
-            <Group ref={cursorRef} visible={false} listening={false}>
-              <Circle
-                radius={1}
-                stroke="rgba(255, 255, 255, 0.9)"
-                strokeWidth={3}
-              />
-              <Circle radius={1} stroke="rgba(0, 0, 0, 0.9)" strokeWidth={1} />
-            </Group>
-          }
-        />
-      </Stage>
-      <TextEditorOverlay />
-    </div>
+        </Stage>
+        <TextEditorOverlay />
+      </div>
+      {selectionBar && (
+        <SelectionOverlay
+          transformerRef={transformerRef}
+          stageAreaRef={containerRef}
+        >
+          {selectionBar}
+        </SelectionOverlay>
+      )}
+    </>
   );
 };
 

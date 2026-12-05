@@ -1,19 +1,23 @@
 import type { ReactElement } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TextElement } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { setTextBoxMeasurer } from "../../editor/stage/editTextStyle";
 import { selectSelectedText } from "../../editor/store/selectors";
 import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
+import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
+import { mockMediaQueries } from "../../test/media";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
+import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
 
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
@@ -41,6 +45,9 @@ vi.mock("./components/TextPreview/TextPreview", async () => {
 const text = () => selectSelectedText(editorStore.getState()) as TextElement;
 
 beforeEach(() => {
+  // Konva no puede medir texto en jsdom: el tamaño de la caja es de mentira (el
+  // real se comprueba en el e2e).
+  setTextBoxMeasurer(fakeMeasureTextBox);
   editorStore.setState({ ...createInitialState(), mode: "text" });
   editorStore.getState().addText({ x: 0, y: 0 }, 100);
 });
@@ -58,49 +65,33 @@ describe("FontPicker", () => {
     expect(screen.getByRole("radio", { name: "Pacifico" })).toBeChecked();
   });
 
-  it("con el teclado, Tab entra en la fuente elegida y las flechas mueven el foco", async () => {
+  it("con el teclado, Tab entra en la fuente elegida y las flechas van como se ve", async () => {
     const user = userEvent.setup();
     render(<FontPicker text={text()} />);
     await user.tab();
     expect(screen.getByRole("radio", { name: "Sistema" })).toHaveFocus();
+    // Dos filas por columnas: Sistema y Caveat, Raleway y Rubik…
     await user.keyboard("{ArrowRight}");
-    const next = document.activeElement as HTMLElement;
-    expect(next).not.toBe(screen.getByRole("radio", { name: "Sistema" }));
+    expect(screen.getByRole("radio", { name: "Raleway" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "Rubik" })).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(text().fontId).not.toBe("normal");
+    expect(text().fontId).toBe("rubik");
   });
 });
 
 describe("TextPanel", () => {
-  it("cambia el grosor entre normal y negrita", async () => {
-    render(<TextPanel text={text()} />);
-    // Grosor es un grupo de radio (hay otro "Normal": la fuente del sistema).
-    const weights = screen.getByRole("radiogroup", { name: "Grosor" });
-    await userEvent.click(
-      within(weights).getByRole("radio", { name: "Negrita" })
-    );
-    expect(text().fontWeight).toBe(900);
-  });
-
-  it("alinea el texto", async () => {
-    render(<TextPanel text={text()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Centrar" }));
-    expect(text().align).toBe("center");
-  });
-
-  it("junta fuente y estilo: vista previa arriba, grosor y alineación, fuentes y la sección «Estilo»", () => {
+  it("junta fuente y estilo: vista previa arriba, fuentes y la sección «Estilo»; grosor y alineación ya no están", () => {
     render(<TextPanel text={text()} />);
     const preview = screen.getByRole("img", { name: "Vista previa del texto" });
-    const weights = screen.getByRole("radiogroup", { name: "Grosor" });
+    const fonts = screen.getByRole("radiogroup", { name: "Fuentes" });
     expect(
-      preview.compareDocumentPosition(weights) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+      preview.compareDocumentPosition(fonts) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(weights).toBeVisible();
-    expect(
-      screen.getByRole("radiogroup", { name: "Alineación" })
-    ).toBeVisible();
-    expect(screen.getByRole("radiogroup", { name: "Fuentes" })).toBeVisible();
+    expect(fonts).toBeVisible();
+    // Son botones de la barra (TextToolbar), no segmentos del panel.
+    expect(screen.queryByRole("radiogroup", { name: "Grosor" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Alineación" })).toBeNull();
     const style = screen.getByRole("region", { name: "Estilo" });
     expect(
       within(style).getByRole("slider", { name: "Interlineado" })
@@ -146,6 +137,29 @@ describe("TextStylePanel", () => {
     expect(text().background.isEnabled).toBe(false);
   });
 
+  it("caja de fondo: el margen y activarla o quitarla no mueven el centro del texto, y cada ajuste del slider es un solo paso", async () => {
+    editorStore.getState().editElement(text().id, { text: "Hola" });
+    const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
+    const before = centerX();
+    const { rerender } = render(<TextStylePanel text={text()} />);
+
+    const pastBefore = editorStore.getState().past.length;
+    screen.getByRole("slider", { name: "Margen" }).focus();
+    await userEvent.keyboard("{End}");
+    expect(text().background.padding).toBe(0.8);
+    // El margen creció: la esquina se movió hacia la izquierda.
+    expect(text().x).toBeLessThan(0);
+    expect(centerX()).toBeCloseTo(before);
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    rerender(<TextStylePanel text={text()} />);
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Caja de fondo" })
+    );
+    expect(text().background.isEnabled).toBe(false);
+    expect(centerX()).toBeCloseTo(before);
+  });
+
   it("degradado: activarlo, cambiar la forma y recuperarlo al reactivarlo", async () => {
     const { rerender } = render(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Degradado" });
@@ -173,6 +187,24 @@ describe("TextStylePanel", () => {
     expect(text().gradient?.type).toBe("radial");
   });
 
+  it("degradado: lo cambiado fuera del panel (el botón de color) se conserva al desactivarlo y reactivarlo", async () => {
+    editorStore.getState().editElement(text().id, {
+      gradient: DEFAULT_TEXT_GRADIENT,
+    });
+    const { rerender } = render(<TextStylePanel text={text()} />);
+    editorStore.getState().editElement(text().id, {
+      gradient: { ...DEFAULT_TEXT_GRADIENT, type: "radial" },
+    });
+    rerender(<TextStylePanel text={text()} />);
+
+    const toggle = screen.getByRole("checkbox", { name: "Degradado" });
+    await userEvent.click(toggle);
+    expect(text().gradient).toBeNull();
+    rerender(<TextStylePanel text={text()} />);
+    await userEvent.click(toggle);
+    expect(text().gradient?.type).toBe("radial");
+  });
+
   it("degradado: girar el dial con el teclado es un solo paso del historial", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: { ...DEFAULT_TEXT_GRADIENT, type: "linear", angle: 90 },
@@ -190,7 +222,7 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
-  it("degradado: «Quitar parada» va justo debajo de la barra de paradas, antes del color", () => {
+  it("degradado: «Quitar parada» va junto a la barra de paradas, antes del color", () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
@@ -227,6 +259,119 @@ describe("TextStylePanel", () => {
 });
 
 describe("TextToolbar", () => {
+  // Los tests de pantalla estrecha no deben dejar su matchMedia a los demás.
+  afterEach(() => mockMediaQueries(() => false));
+
+  it("el grosor es un botón de icono: «Normal» al empezar y cada clic alterna con «Negrita»", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(text().fontWeight).toBe(500);
+    const weight = () => screen.getByRole("button", { name: /^Grosor:/ });
+    // Es un icono (la «B»): el estado está en su nombre y en el atributo que
+    // pone el grosor del trazo.
+    expect(weight()).toHaveAccessibleName("Grosor: Normal");
+    expect(weight()).toHaveAttribute("data-weight", "normal");
+    expect(weight()).toHaveTextContent("");
+
+    await user.click(weight());
+    expect(text().fontWeight).toBe(900);
+    expect(weight()).toHaveAccessibleName("Grosor: Negrita");
+    expect(weight()).toHaveAttribute("data-weight", "bold");
+
+    await user.click(weight());
+    expect(text().fontWeight).toBe(500);
+    expect(weight()).toHaveAccessibleName("Grosor: Normal");
+    expect(weight()).toHaveAttribute("data-weight", "normal");
+  });
+
+  it("al pasar a «Negrita», el texto crece hacia los dos lados: su centro no se mueve", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().editElement(text().id, { text: "Hola" });
+    const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
+    const before = centerX();
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: /^Grosor:/ }));
+    expect(text().fontWeight).toBe(900);
+    // El texto nuevo estaba en x = 0: ensanchó hacia la izquierda también.
+    expect(text().x).toBeLessThan(0);
+    expect(centerX()).toBeCloseTo(before);
+  });
+
+  it("la alineación es un botón: empieza centrada y cada clic pasa a izquierda, derecha y de nuevo al centro", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(text().align).toBe("center");
+    const alignment = () =>
+      screen.getByRole("button", { name: /^Alineación:/ });
+    expect(alignment()).toHaveAccessibleName("Alineación: centrado");
+
+    for (const [name, align] of [
+      ["Alineación: a la izquierda", "left"],
+      ["Alineación: a la derecha", "right"],
+      ["Alineación: centrado", "center"],
+    ] as const) {
+      await user.click(alignment());
+      expect(text().align).toBe(align);
+      expect(alignment()).toHaveAccessibleName(name);
+    }
+  });
+
+  it("grosor y alineación son un solo paso del historial cada uno", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(screen.getByRole("button", { name: /^Grosor:/ }));
+    await user.click(screen.getByRole("button", { name: /^Alineación:/ }));
+    expect(editorStore.getState().past.length).toBe(pastBefore + 2);
+  });
+
+  it("sin texto seleccionado no muestra ningún botón, como el slider de tamaño", () => {
+    editorStore.getState().selectElement(null);
+    renderInToolbar(<TextToolbar />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("el botón de fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {
+    const { unmount } = renderInToolbar(<TextToolbar />);
+    expect(screen.getByRole("button", { name: /^Fuente:/ })).toHaveTextContent(
+      "Sistema"
+    );
+    unmount();
+
+    mockMediaQueries((query) => query === NARROW_TOOLBAR_QUERY);
+    renderInToolbar(<TextToolbar />);
+    const font = screen.getByRole("button", { name: /^Fuente:/ });
+    expect(font).toHaveTextContent("Aa");
+    // El nombre accesible sigue diciendo qué fuente es.
+    expect(font).toHaveAccessibleName("Fuente: Sistema");
+  });
+
+  it("con «Degradado», el botón de color abre el editor del degradado; sin él, vuelve el selector", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().editElement(text().id, {
+      gradient: DEFAULT_TEXT_GRADIENT,
+    });
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Color del texto" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color del texto",
+    });
+    expect(within(dialog).queryByLabelText("Hex")).toBeNull();
+    await user.click(within(dialog).getByRole("radio", { name: "Radial" }));
+    expect(text().gradient?.type).toBe("radial");
+
+    // Se desactiva en "Fuente y estilo": el mismo menú pasa al selector.
+    act(() => {
+      editorStore.getState().editElement(text().id, { gradient: null });
+    });
+    expect(within(dialog).getByLabelText("Hex")).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("radiogroup", { name: "Forma del degradado" })
+    ).toBeNull();
+  });
+
   it("un solo botón abre «Fuente y estilo»; ya no hay un botón aparte de estilo", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
@@ -239,55 +384,5 @@ describe("TextToolbar", () => {
       name: "Fuente y estilo",
     });
     expect(within(panel).getByRole("region", { name: "Estilo" })).toBeVisible();
-  });
-
-  it("«Insertar archivo» está en el menú «Más opciones» y abre el selector de archivos", async () => {
-    const user = userEvent.setup();
-    const { container } = renderInToolbar(<TextToolbar />);
-    expect(
-      screen.queryByRole("button", { name: "Insertar archivo" })
-    ).toBeNull();
-
-    const input = container.querySelector<HTMLInputElement>(
-      'input[type="file"]'
-    ) as HTMLInputElement;
-    const openPicker = vi.spyOn(input, "click");
-
-    screen.getByRole("button", { name: "Más opciones" }).focus();
-    await user.keyboard("{Enter}");
-    await user.click(
-      screen.getByRole("menuitem", { name: "Insertar archivo" })
-    );
-    expect(openPicker).toHaveBeenCalledOnce();
-  });
-
-  it("«¿Qué puedo insertar?», encima de «Insertar archivo», explica los tipos de archivo", async () => {
-    const user = userEvent.setup();
-    renderInToolbar(<TextToolbar />);
-    await user.click(screen.getByRole("button", { name: "Más opciones" }));
-    const items = screen
-      .getAllByRole("menuitem")
-      .map((item) => item.textContent);
-    expect(items).toEqual(["¿Qué puedo insertar?", "Insertar archivo"]);
-    expect(screen.getByRole("separator")).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("menuitem", { name: "¿Qué puedo insertar?" })
-    );
-    const dialog = await screen.findByRole("dialog", {
-      name: "¿Qué puedo insertar?",
-    });
-    for (const kind of [
-      /^Imágenes/,
-      /^GIFs/,
-      /^Stickers Lottie/,
-      /^Stickers de Telegram/,
-    ]) {
-      expect(within(dialog).getByRole("region", { name: kind })).toBeVisible();
-    }
-    // Las webs para conseguir stickers se abren en otra pestaña.
-    expect(
-      within(dialog).getByRole("link", { name: "LottieFiles" })
-    ).toHaveAttribute("target", "_blank");
   });
 });

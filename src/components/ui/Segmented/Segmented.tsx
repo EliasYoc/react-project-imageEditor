@@ -17,10 +17,19 @@ export interface SegmentedProps<T extends string> {
   /** La opción elegida (null = ninguna). */
   value: T | null;
   onChange: (value: T) => void;
+  /**
+   * Al pulsar una opción (con el puntero, Enter o Espacio), también la que ya
+   * está elegida: ahí `onChange` no se llama, porque no cambia nada.
+   */
+  onItemPress?: (value: T) => void;
+  /** Al apretar una opción con el puntero, antes de soltar. */
+  onItemPointerDown?: (value: T) => void;
   items: readonly SegmentedItem<T>[];
   /** Solo iconos: el texto queda como nombre accesible y tooltip. */
   isIconOnly?: boolean;
   size?: "sm" | "md";
+  /** Las opciones una debajo de otra (las flechas arriba y abajo cambian de opción). */
+  isVertical?: boolean;
   className?: string;
 }
 
@@ -34,9 +43,12 @@ export function Segmented<T extends string>({
   label,
   value,
   onChange,
+  onItemPress,
+  onItemPointerDown,
   items,
   isIconOnly = false,
   size = "md",
+  isVertical = false,
   className,
 }: SegmentedProps<T>) {
   return (
@@ -46,7 +58,14 @@ export function Segmented<T extends string>({
       value={value ?? ""}
       // Volver a pulsar la opción elegida no la deselecciona (llegaría "").
       onValueChange={(next) => next && onChange(next as T)}
-      className={classNames(styles.group, styles[size], className)}
+      // Sin orientación (en horizontal), Radix acepta las cuatro flechas.
+      orientation={isVertical ? "vertical" : undefined}
+      className={classNames(
+        styles.group,
+        styles[size],
+        isVertical && styles.vertical,
+        className
+      )}
     >
       {items.map(
         ({ value: itemValue, label: itemLabel, icon: Icon, disabled }) => {
@@ -57,6 +76,10 @@ export function Segmented<T extends string>({
               disabled={disabled}
               aria-label={isIconOnly ? itemLabel : undefined}
               className={styles.item}
+              onClick={onItemPress && (() => onItemPress(itemValue))}
+              onPointerDown={
+                onItemPointerDown && (() => onItemPointerDown(itemValue))
+              }
             >
               {Icon && <Icon aria-hidden="true" />}
               {!isIconOnly && <span>{itemLabel}</span>}

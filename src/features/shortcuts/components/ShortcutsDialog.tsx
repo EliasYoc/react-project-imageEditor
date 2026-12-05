@@ -2,6 +2,7 @@ import {
   Bold,
   Brush,
   CircleDot,
+  CopyPlus,
   Download,
   EyeOff,
   Hand,
@@ -68,6 +69,7 @@ const GROUPS: ShortcutGroup[] = [
     items: [
       ["Editar un texto", "Doble clic", TextCursorInput],
       ["Negrita", KEYS.bold, Bold],
+      ["Duplicar el elemento", KEYS.duplicateElement, CopyPlus],
       ["Eliminar el elemento", KEYS.deleteElement, Trash2],
       ["Quitar la selección", KEYS.deselect, SquareDashed],
     ],

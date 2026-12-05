@@ -34,6 +34,24 @@ describe("Slider", () => {
     expect(onChange).toHaveBeenLastCalledWith(200);
   });
 
+  it("con el teclado no avisa de un arrastre", async () => {
+    const user = userEvent.setup();
+    const onDraggingChange = vi.fn();
+    render(
+      <Slider
+        label="Opacidad"
+        value={50}
+        min={0}
+        max={100}
+        onChange={() => {}}
+        onDraggingChange={onDraggingChange}
+      />
+    );
+    screen.getByRole("slider").focus();
+    await user.keyboard("{ArrowLeft}{End}");
+    expect(onDraggingChange).not.toHaveBeenCalled();
+  });
+
   // El arrastre con el ratón o el dedo necesita medidas reales: lo cubren los
   // tests e2e. Aquí solo se comprueba que se llega con el teclado.
   it("se alcanza con Tab", async () => {

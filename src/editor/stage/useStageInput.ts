@@ -7,6 +7,7 @@ import { getLocalPoint, getPointerSamples } from "../engine/pointer";
 import { pinchView, type View } from "../engine/viewport";
 import type { Point } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { isDeselectingEvent } from "./deselectingEvents";
 import type { ElementPinch, Touch } from "./elementPinch";
 import { createStrokeSession, type LiveBlur } from "./strokeSession";
 import { selectZoomLimits, viewStore } from "./viewStore";
@@ -23,10 +24,23 @@ const TWO_FINGER_TAP_SLOP = 10;
 const DOUBLE_TAP_MS = 400;
 /** Sensibilidad del zoom con Ctrl + rueda (y el pellizco del trackpad). */
 const WHEEL_ZOOM_SPEED = 0.002;
+/**
+ * Un clic (modo Dibujar): soltar antes de este tiempo y casi sin moverse.
+ * Sobre un elemento, selecciona en vez de pintar un punto.
+ */
+const CLICK_MS = 300;
+const CLICK_SLOP = 6;
 
 type Gesture =
   | { kind: "idle" }
-  | { kind: "drawing"; pointerId: number }
+  | {
+      kind: "drawing";
+      pointerId: number;
+      /** Dónde y cuándo empezó, y si se movió: ¿fue un clic? */
+      start: Point;
+      startedAt: number;
+      hasMoved: boolean;
+    }
   | { kind: "panning"; pointerId: number; last: Point }
   | {
       kind: "pinching";
@@ -67,7 +81,19 @@ interface StageInputOptions {
     elementId: string,
     touches: [Touch, Touch]
   ) => ElementPinch | null;
+  /**
+   * El elemento bajo un punto del área del lienzo, o null (modo Dibujar). Un
+   * clic sobre uno no pinta: pasa a modo Texto con él seleccionado.
+   */
+  findElementAt?: (point: Point) => string | null;
 }
+
+/** Un clic sobre un elemento en modo Dibujar: se pasa a moverlo en modo Texto. */
+const selectInTextMode = (elementId: string) => {
+  const { setMode, selectElement } = editorStore.getState();
+  setMode("text");
+  selectElement(elementId);
+};
 
 const midpoint = (a: Point, b: Point): Point => ({
   x: (a.x + b.x) / 2,
@@ -79,7 +105,8 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /**
  * Toda la entrada del lienzo con Pointer Events (ratón, dedo y lápiz):
  *
- * - dibujar: botón principal, un dedo o la punta del lápiz;
+ * - dibujar: botón principal, un dedo o la punta del lápiz. Un clic sobre un
+ *   elemento (sin arrastrar) no pinta: pasa a modo Texto con él seleccionado;
  * - desplazar: espacio + arrastrar, botón central o la rueda;
  * - zoom: Ctrl/⌘ + rueda, pellizco del trackpad o con dos dedos;
  * - escalar y girar el elemento seleccionado: pellizcarlo con dos dedos;
@@ -102,6 +129,7 @@ export function useStageInput({
   liveBlur,
   onPinchStart,
   startElementPinch,
+  findElementAt,
 }: StageInputOptions) {
   useEffect(() => {
     const container = containerRef.current;
@@ -288,12 +316,19 @@ export function useStageInput({
       }
 
       // Dibujar: solo el botón principal (clic izquierdo, dedo, punta del
-      // lápiz). En modo Texto ese puntero es de Konva (seleccionar, arrastrar).
-      if (event.button !== 0 || !canDraw) return;
+      // lápiz). En modo Texto ese puntero es de Konva (seleccionar, arrastrar),
+      // y el toque que quitó la selección para pasar a Dibujar tampoco dibuja.
+      if (event.button !== 0 || !canDraw || isDeselectingEvent(event)) return;
       event.preventDefault();
       capture(event.pointerId);
       if (event.pointerType === "pen") isPenDown = true;
-      gesture = { kind: "drawing", pointerId: event.pointerId };
+      gesture = {
+        kind: "drawing",
+        pointerId: event.pointerId,
+        start: point,
+        startedAt: performance.now(),
+        hasMoved: false,
+      };
       strokes.start(event, rect);
     };
 
@@ -308,6 +343,9 @@ export function useStageInput({
       switch (gesture.kind) {
         case "drawing":
           if (gesture.pointerId !== event.pointerId) return;
+          if (distance(point, gesture.start) > CLICK_SLOP) {
+            gesture.hasMoved = true;
+          }
           strokes.extend(getPointerSamples(event), rect);
           if (isHoverDevice) showBrushCursor(point);
           return;
@@ -338,9 +376,17 @@ export function useStageInput({
       if (event.pointerType === "pen") isPenDown = false;
 
       if (gesture.kind === "drawing" && gesture.pointerId === event.pointerId) {
-        if (commit) strokes.finish();
+        const isClick =
+          commit &&
+          !gesture.hasMoved &&
+          performance.now() - gesture.startedAt < CLICK_MS;
+        const clickedElement = isClick ? findElementAt?.(gesture.start) : null;
+        // Un clic sobre un elemento no pinta un punto: lo selecciona.
+        if (clickedElement) strokes.cancel();
+        else if (commit) strokes.finish();
         else strokes.cancel();
         gesture = { kind: "idle" };
+        if (clickedElement) selectInTextMode(clickedElement);
       } else if (
         gesture.kind === "panning" &&
         gesture.pointerId === event.pointerId
@@ -467,5 +513,6 @@ export function useStageInput({
     liveBlur,
     onPinchStart,
     startElementPinch,
+    findElementAt,
   ]);
 }

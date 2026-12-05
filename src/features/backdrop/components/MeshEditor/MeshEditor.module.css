@@ -1,0 +1,92 @@
+/* Como en los degradados: la vista previa va sola en su fila, centrada. */
+.previewRow {
+  display: flex;
+  justify-content: center;
+}
+
+/*
+ * El color base y una muestra por mancha, y los botones de añadir y quitar.
+ * Con 7 manchas mide 308 px: cabe en una línea en el panel de escritorio
+ * (311 px por dentro con la barra de desplazamiento de Windows).
+ */
+.colors {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* La transparencia del color base se ve sobre cuadros. */
+.swatch {
+  --checker: 10px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(var(--swatch-color), var(--swatch-color)), #eee;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.base {
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--swatch-color), var(--swatch-color)),
+    linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.25) 25%,
+        transparent 0 75%,
+        rgba(0, 0, 0, 0.25) 0
+      )
+      0 0 / var(--checker) var(--checker),
+    linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.25) 25%,
+        transparent 0 75%,
+        rgba(0, 0, 0, 0.25) 0
+      )
+      calc(var(--checker) / 2) calc(var(--checker) / 2) / var(--checker)
+      var(--checker),
+    #eee;
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Radix pone aria-checked en la opción elegida. */
+.swatch[aria-checked="true"] {
+  border-color: var(--color-focus);
+}
+
+/* «Mezclar», solo en su fila, como el dial del ángulo en los degradados. */
+.shuffleRow {
+  display: flex;
+  justify-content: center;
+}
+
+.blobEditor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+/* Como la sección «Capa» del panel. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+}

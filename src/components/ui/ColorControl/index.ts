@@ -1,6 +1,2 @@
-export { ColorButton, ColorControl, ColorPicker } from "./ColorControl";
-export type {
-  ColorButtonProps,
-  ColorControlProps,
-  ColorPickerProps,
-} from "./ColorControl";
+export { ColorControl } from "./ColorControl";
+export type { ColorControlProps } from "./ColorControl";

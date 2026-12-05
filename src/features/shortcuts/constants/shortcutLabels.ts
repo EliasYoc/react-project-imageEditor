@@ -23,6 +23,7 @@ export const SHORTCUT_LABELS = {
   eraser: "E",
   brushSize: "[ / ]",
   deleteElement: "Supr",
+  duplicateElement: `${MOD_KEY}+D`,
   deselect: "Esc",
   bold: `${MOD_KEY}+B`,
 } as const;

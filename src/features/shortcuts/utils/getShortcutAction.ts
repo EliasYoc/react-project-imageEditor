@@ -10,6 +10,7 @@ export type ShortcutAction =
   | { type: "eraser" }
   | { type: "brushSize"; factor: number }
   | { type: "deleteElement" }
+  | { type: "duplicateElement" }
   | { type: "toggleBold" }
   | { type: "deselect" }
   | { type: "export" }
@@ -38,7 +39,8 @@ export const BRUSH_SIZE_STEP = 1.25;
  * - B / E: último pincel / último borrador (modo Dibujar)
  * - [ / ]: pincel más pequeño / más grande (modo Dibujar). Se usa la tecla
  *   física (`code`): en un teclado español los corchetes necesitan AltGr.
- * - Supr / Retroceso: eliminar el elemento seleccionado · Escape: quitar la
+ * - Supr / Retroceso: eliminar el elemento seleccionado · Ctrl/⌘ + D:
+ *   duplicarlo (en el navegador, «añadir a favoritos») · Escape: quitar la
  *   selección · Ctrl/⌘ + B: negrita (modo Texto)
  *
  * Es una función pura (sin DOM ni store) para poder probarla sin más.
@@ -56,6 +58,9 @@ export const getShortcutAction = (
     if (lowerKey === "y") return { type: "redo" };
     if (lowerKey === "s") return { type: "export" };
     if (lowerKey === "b" && mode === "text") return { type: "toggleBold" };
+    if (lowerKey === "d" && mode === "text") {
+      return { type: "duplicateElement" };
+    }
     if (key === "0") return { type: "fit" };
     if (key === "=" || key === "+") return { type: "zoomIn" };
     if (key === "-" || key === "_") return { type: "zoomOut" };
