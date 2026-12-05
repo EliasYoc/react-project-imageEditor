@@ -3,7 +3,7 @@ import {
   paintBlurMask,
   paintStroke,
 } from "../../../editor/engine/brushes/paint";
-import { isFillAnimated } from "../../../editor/engine/fill/meshMotion";
+import { isFillAnimated } from "../../../editor/engine/fill/isFillAnimated";
 import { paintFill } from "../../../editor/engine/fill/paintFill";
 import type { Size, StrokeEntry } from "../../../editor/model/types";
 import type { EditorStore } from "../../../editor/store/editorStore";

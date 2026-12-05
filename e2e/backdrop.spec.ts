@@ -4,12 +4,15 @@ import {
   documentRect,
   drag,
   expectColorAt,
+  exportVideo,
+  fakeShareSheet,
   isColorful,
   isDark,
   isWhite,
   openBlankCanvas,
   openMenuItem,
   pointIn,
+  readVideo,
   screenColor,
   screenPixels,
   type Pixels,
@@ -297,6 +300,51 @@ test.describe("Fondo", () => {
     const still = await screenPixels(page, strip);
     await page.waitForTimeout(500);
     expect(pixelsDiffer(still, await screenPixels(page, strip))).toBe(false);
+  });
+
+  test("un lienzo con manchas animadas se exporta como un video en el que se mueven", async ({
+    page,
+    isMobile,
+  }) => {
+    // Componer y codificar 450 fotogramas tarda más que un test normal.
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Neón" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Movimiento" })
+      .getByRole("radio", { name: "Animado" })
+      .click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // Sin GIFs ni stickers, el diálogo ya ofrece el video.
+    const { bytes } = await exportVideo(page, isMobile);
+    const grid = Array.from({ length: 25 }, (_, index) => ({
+      x: 108 + (index % 5) * 216,
+      y: 108 + Math.floor(index / 5) * 216,
+    }));
+    const { duration, colors } = await readVideo(page, bytes, {
+      times: [1, 8],
+      points: grid,
+    });
+    expect(duration).toBeCloseTo(15, 0);
+    // Se ven las manchas (no un fondo blanco o vacío)…
+    expect(colors[0].some(isColorful)).toBe(true);
+    // …y en otro momento están en otro sitio.
+    const moved = Math.max(
+      ...grid.map((_, index) =>
+        colorDistance(colors[0][index], colors[1][index])
+      )
+    );
+    expect(moved).toBeGreaterThan(40);
   });
 
   test("al arrastrar «Opacidad», solo se ve el slider hasta soltarlo", async ({

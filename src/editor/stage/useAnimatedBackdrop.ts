@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { isFillAnimated } from "../engine/fill/meshMotion";
+import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import type { Fill } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";

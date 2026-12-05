@@ -174,6 +174,13 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   no para el lienzo; pasar a «Estático» con un video en marcha lo pausa.
 - **e2e (móvil):** con «Animado», el panel se desplaza hasta los sliders
   nuevos y caben en el ancho.
+- **e2e:** exportar como «Imagen» unas manchas animadas guarda el fotograma
+  que se ve en el lienzo (las manchas en el mismo sitio).
+- **e2e:** un video con manchas animadas encima se exporta con las manchas
+  moviéndose al ritmo del video (el mismo sitio que en el lienzo en ese
+  segundo).
+- **e2e:** una foto con manchas animadas (modo de fusión) se exporta como
+  video de 15 s con la foto debajo.
 
 ## Barra de debajo del elemento seleccionado (Duplicar y Eliminar)
 

@@ -7,6 +7,7 @@ import {
   type StrokeEntry,
 } from "../model/types";
 import { splitStrokeLayers } from "../engine/brushes/layers";
+import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import type { EditorStore } from "./editorStore";
 
 /**
@@ -115,6 +116,13 @@ export const selectHasAnimatedElements = (state: EditorStore) =>
   selectElements(state).some(
     (element) => element.whatTask === "image" && element.animation !== "none"
   );
+
+/**
+ * Algo del documento se mueve (un GIF, un sticker o unas manchas animadas):
+ * un lienzo o una foto se pueden exportar como video.
+ */
+export const selectHasAnimation = (state: EditorStore) =>
+  selectHasAnimatedElements(state) || isFillAnimated(state.backdrop.fill);
 
 /** El documento tiene de fondo una foto. */
 export const selectHasPhoto = (state: EditorStore) =>

@@ -13,7 +13,7 @@ import {
 import { toast } from "../../../../components/ui/Toast";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
-  selectHasAnimatedElements,
+  selectHasAnimation,
   selectHasPhoto,
   selectHasVideo,
 } from "../../../../editor/store/selectors";
@@ -46,11 +46,12 @@ export interface ExportDialogProps {
 /**
  * Exportar el documento: una imagen; si el fondo es un video, ese video con
  * el dibujo encima (`VideoExportDialog`); y si es un lienzo o una foto con
- * GIFs, a elegir entre imagen y video (`AnimatedExportDialog`).
+ * algo que se mueve (GIFs, stickers, manchas animadas), a elegir entre imagen
+ * y video (`AnimatedExportDialog`).
  */
 const ExportDialog = (props: ExportDialogProps) => {
   const isVideo = useEditorStore(selectHasVideo);
-  const hasAnimation = useEditorStore(selectHasAnimatedElements);
+  const hasAnimation = useEditorStore(selectHasAnimation);
   if (isVideo) {
     return (
       // Se pide al abrir el video, no al pulsar Exportar: para entonces ya está.
@@ -100,13 +101,13 @@ const EXPORT_KINDS: readonly SegmentedItem<ExportKind>[] = [
   { value: "video", label: "Video" },
 ];
 
-/** Al abrir el diálogo: con GIFs, lo normal es querer que se muevan. */
+/** Al abrir el diálogo: si algo se mueve, lo normal es querer verlo moverse. */
 const DEFAULT_KIND: ExportKind = "video";
 
 /**
- * Exportar un lienzo o una foto con GIFs: como imagen (el fotograma que se
- * ve) o como video de `ANIMATION_VIDEO_SECONDS` segundos con los GIFs
- * moviéndose. Mientras se exporta el video no se puede cambiar de opción ni
+ * Exportar un lienzo o una foto con GIFs, stickers o manchas animadas: como
+ * imagen (el fotograma que se ve) o como video de `ANIMATION_VIDEO_SECONDS`
+ * segundos con todo moviéndose. Mientras se exporta el video no se puede cambiar de opción ni
  * cerrar el diálogo.
  */
 const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
