@@ -183,7 +183,7 @@ test.describe("Stickers", () => {
     page,
     isMobile,
   }) => {
-    // Componer y codificar 450 fotogramas tarda más que un test normal.
+    // Componer y codificar 900 fotogramas tarda más que un test normal.
     test.setTimeout(120_000);
     if (isMobile) await fakeShareSheet(page);
     await openBlankCanvas(page);

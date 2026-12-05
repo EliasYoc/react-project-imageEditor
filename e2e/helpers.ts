@@ -706,11 +706,11 @@ export const readEveryFrame = (
 
 /**
  * El color de los archivos animados de prueba (el GIF y el sticker) en un
- * momento de un video de 30 fps: cambian cada 200 ms, es decir, cada 6
- * fotogramas.
+ * momento del video: cambian cada 200 ms, es decir, cada 12 fotogramas a 60
+ * fps.
  */
 const testAnimationColorAt = (seconds: number) =>
-  Math.floor(Math.round(seconds * 30) / 6) % 2 === 0 ? "rojo" : "azul";
+  Math.floor(Math.round(seconds * 60) / 12) % 2 === 0 ? "rojo" : "azul";
 
 /**
  * Exporta como video un lienzo de 1080 × 1080 con un archivo animado de prueba
@@ -744,11 +744,11 @@ export async function expectCanvasExportsAnimation(
     bytes,
     { x: 540, y: 540 },
     {
-      frameRate: 30,
+      frameRate: 60,
       untilSeconds: 2,
     }
   );
-  expect(frames).toHaveLength(60);
+  expect(frames).toHaveLength(120);
   const wrong = frames.filter(({ time, color }) =>
     testAnimationColorAt(time) === "rojo" ? !isRed(color) : !isBlue(color)
   );
