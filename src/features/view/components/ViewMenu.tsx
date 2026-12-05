@@ -1,10 +1,10 @@
 import {
   Ellipsis,
+  Expand,
   Eye,
   EyeOff,
-  Maximize,
-  Minimize,
   Scan,
+  Shrink,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -78,7 +78,7 @@ const ViewMenu = () => {
             label: isFullscreen
               ? "Salir de la pantalla completa"
               : "Pantalla completa",
-            icon: isFullscreen ? Minimize : Maximize,
+            icon: isFullscreen ? Shrink : Expand,
             onSelect: toggleFullscreen,
           },
         ]
