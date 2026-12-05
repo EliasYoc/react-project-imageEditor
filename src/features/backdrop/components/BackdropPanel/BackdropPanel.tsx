@@ -22,9 +22,11 @@ import type {
   Gradient,
   GradientType,
   MeshGradient,
+  PhotoFilter,
   RadialShape,
   Rgba,
 } from "../../../../editor/model/types";
+import { FilterEditor, useFilterMemory } from "../../../filters";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
@@ -39,12 +41,18 @@ import {
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 
-type Tab = "none" | "color" | "gradient";
+type Tab = "none" | "color" | "gradient" | "filter";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "none", label: "Ninguno" },
   { value: "color", label: "Color" },
   { value: "gradient", label: "Degradado" },
+];
+
+/** Los filtros solo existen con una foto de fondo. */
+const PHOTO_TABS: { value: Tab; label: string }[] = [
+  ...TABS,
+  { value: "filter", label: "Filtros" },
 ];
 
 /** Forma del degradado: uno de color a color, o el de manchas. */
@@ -78,13 +86,21 @@ const BLENDS: { blend: BackdropBlend; label: string }[] = [
 
 const DEFAULT_COLOR: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 
+const TAB_OF_FILL: Record<Fill["kind"], Tab> = {
+  color: "color",
+  gradient: "gradient",
+  mesh: "gradient",
+  filter: "filter",
+};
+
 const tabOf = (fill: Fill | null): Tab =>
-  fill === null ? "none" : fill.kind === "color" ? "color" : "gradient";
+  fill === null ? "none" : TAB_OF_FILL[fill.kind];
 
 /**
  * Capa de color o degradado. Sin foto ni video es el fondo del lienzo; con
  * uno de ellos se pone encima como un filtro (opacidad y modo de fusión), sin
- * reemplazarlo.
+ * reemplazarlo. Con una foto, la capa puede ser también la foto con un
+ * filtro de foto (pestaña Filtros).
  *
  * Todo se aplica en vivo (el lienzo se ve detrás de la hoja) y cada ajuste es
  * un paso del historial: para volver atrás, se deshace.
@@ -96,6 +112,8 @@ const BackdropPanel = () => {
     state.photo.video ? "video" : state.photo.source ? "foto" : null
   );
   const hasBackground = backgroundName !== null;
+  // La copia de la foto del lienzo: la que filtran los filtros.
+  const photo = useEditorStore((state) => state.photo.preview);
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const setBackdrop = useEditorStore((state) => state.setBackdrop);
   const blendId = useId();
@@ -114,6 +132,9 @@ const BackdropPanel = () => {
   // Si en «Degradado» lo último elegido fueron las manchas, para volver a
   // ellas desde otra pestaña.
   const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
+  const filterMemory = useFilterMemory(
+    fill?.kind === "filter" ? fill.filter : null
+  );
   const gradient = fill?.kind === "gradient" ? fill.gradient : lastGradient;
   const { selectedStop, selectStop } = useSelectedStop(gradient);
   // La parada con el selector de color abierto, y su elemento (al que apunta).
@@ -142,10 +163,16 @@ const BackdropPanel = () => {
     update({ fill: { kind: "mesh", mesh: next } }, mergeKey);
   };
 
+  const setFilter = (next: PhotoFilter, mergeKey?: string) => {
+    filterMemory.remember(next);
+    update({ fill: { kind: "filter", filter: next } }, mergeKey);
+  };
+
   const chooseTab = (tab: Tab) => {
     if (tab === tabOf(fill)) return;
     if (tab === "none") update({ fill: null });
     else if (tab === "color") setColor(lastColor);
+    else if (tab === "filter") setFilter(filterMemory.lastFilter);
     else if (isMeshLast) setMesh(lastMesh);
     else setGradient(lastGradient);
   };
@@ -165,11 +192,14 @@ const BackdropPanel = () => {
 
   return (
     <div className={styles.panel}>
+      {/* Pequeño, como «Forma»: las cuatro pestañas de una foto no cabían en
+          el panel (362 px en «md», 270 en «sm»). */}
       <Segmented
         label="Tipo de fondo"
+        size="sm"
         value={tabOf(fill)}
         onChange={chooseTab}
-        items={TABS}
+        items={photo ? PHOTO_TABS : TABS}
       />
 
       {tab === "none" && (
@@ -177,7 +207,7 @@ const BackdropPanel = () => {
           {backgroundName === "video" &&
             "El video se ve tal cual. Elige un color o un degradado para ponerlo encima como un filtro."}
           {backgroundName === "foto" &&
-            "La foto se ve tal cual. Elige un color o un degradado para ponerlo encima como un filtro."}
+            "La foto se ve tal cual. Elige un color o un degradado para ponerlo encima, o aplícale un filtro."}
           {!backgroundName &&
             "El lienzo es blanco. Elige un color o un degradado de fondo."}
         </p>
@@ -201,6 +231,15 @@ const BackdropPanel = () => {
           value={fill?.kind === "mesh" ? "mesh" : gradient.type}
           onChange={chooseShape}
           items={SHAPES}
+        />
+      )}
+
+      {fill?.kind === "filter" && photo && (
+        <FilterEditor
+          filter={fill.filter}
+          photo={photo}
+          filterOf={filterMemory.filterOf}
+          onChange={setFilter}
         />
       )}
 

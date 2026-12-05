@@ -1,0 +1,117 @@
+import { useEffect, useId, useState } from "react";
+import {
+  isAnimatedFilter,
+  isFilterMoving,
+} from "../../../../editor/engine/filters/animatedFilters";
+import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import { canPaintFilters } from "../../../../editor/engine/filters/filterWebGl";
+import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
+import type {
+  PhotoFilter,
+  PhotoFilterId,
+} from "../../../../editor/model/types";
+import { Kbd } from "../../../../components/ui/Kbd";
+import { HOVER_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
+import { NO_WEBGL_MESSAGE } from "../../constants/filters";
+import { useComparison } from "../../hooks/useComparison";
+import { useFilterShortcuts } from "../../hooks/useFilterShortcuts";
+import { togglePaused } from "../../utils/togglePaused";
+import ComparisonOverlay from "../ComparisonOverlay/ComparisonOverlay";
+import FilterActions from "../FilterActions/FilterActions";
+import FilterPicker from "../FilterPicker/FilterPicker";
+import FilterSettings from "../FilterSettings/FilterSettings";
+import styles from "./FilterEditor.module.css";
+
+interface FilterEditorProps {
+  filter: PhotoFilter;
+  /** La foto del documento (la copia del lienzo). */
+  photo: HTMLCanvasElement;
+  /** Cada filtro con sus últimos ajustes (ver `useFilterMemory`). */
+  filterOf: (id: PhotoFilterId) => PhotoFilter;
+  /** `mergeKey`: los cambios seguidos con la misma clave son un solo paso del historial. */
+  onChange: (filter: PhotoFilter, mergeKey?: string) => void;
+}
+
+/**
+ * La pestaña Filtros del panel Fondo: la rejilla de filtros, sus botones
+ * (Comparar, Pausar y Restablecer), qué hace el elegido
+ * (con los atajos, si hay teclado) y sus ajustes. El filtro se ve en vivo en
+ * el lienzo, y al comparar, la línea va encima de la foto.
+ */
+const FilterEditor = ({
+  filter,
+  photo,
+  filterOf,
+  onChange,
+}: FilterEditorProps) => {
+  // Crea el contexto WebGL una vez, al abrir la pestaña.
+  const [canPaint] = useState(canPaintFilters);
+  const aboutTitleId = useId();
+  const { isComparing, isPanelAside, toggleComparing } = useComparison();
+  // Los números de los atajos, solo con teclado y ratón (no en el móvil).
+  const hasKeyboard = useMediaQuery(HOVER_QUERY);
+
+  // Con un panel abierto, las animaciones se pausan; un filtro animado no:
+  // hay que verlo moverse mientras se ajusta.
+  const isMoving = isFilterMoving(filter);
+  useEffect(() => {
+    if (isMoving) return keepAnimationsRunning();
+  }, [isMoving]);
+
+  // Al cambiar de filtro sigue la pausa: la del ejemplo es de todos.
+  const chooseFilter = (id: PhotoFilterId) =>
+    onChange({ ...filterOf(id), pausedAt: filter.pausedAt });
+
+  // Los filtros quietos no se pausan.
+  const togglePause = () => {
+    if (isAnimatedFilter(filter.id)) onChange(togglePaused(filter));
+  };
+
+  useFilterShortcuts({
+    isEnabled: canPaint,
+    currentId: filter.id,
+    chooseFilter,
+    toggleComparing,
+    togglePause,
+  });
+
+  if (!canPaint) return <p className={styles.hint}>{NO_WEBGL_MESSAGE}</p>;
+
+  const { name, description } = PHOTO_FILTERS[filter.id];
+
+  return (
+    <>
+      <FilterPicker
+        filter={filter}
+        onChange={chooseFilter}
+        filterOf={filterOf}
+        photo={photo}
+        hasShortcutNumbers={hasKeyboard}
+      />
+      <FilterActions
+        filter={filter}
+        onChange={onChange}
+        isComparing={isComparing}
+        onToggleComparing={toggleComparing}
+        onTogglePause={togglePause}
+        isPanelAside={isPanelAside}
+      />
+      <section className={styles.about} aria-labelledby={aboutTitleId}>
+        <h3 id={aboutTitleId} className={styles.title}>
+          {name}
+        </h3>
+        <p className={styles.description}>{description}</p>
+      </section>
+      {hasKeyboard && (
+        <p className={styles.shortcuts}>
+          Atajos: <Kbd>1</Kbd> a <Kbd>7</Kbd> eligen filtro, <Kbd>←</Kbd>{" "}
+          <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
+        </p>
+      )}
+      <FilterSettings filter={filter} onChange={onChange} />
+      {isComparing && <ComparisonOverlay filterName={name} />}
+    </>
+  );
+};
+
+export default FilterEditor;

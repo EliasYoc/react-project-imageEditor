@@ -81,12 +81,18 @@
 //   el movimiento, el lienzo que se mueve y los sliders de animación suman
 //   2,2 kB. `isFillAnimated` va solo en su archivo: los selectores están en
 //   Inicio, y desde meshMotion.ts arrastraba todo el movimiento (+0,4).
+// - 121 / 170 / Video 119 / Stickers 59: los filtros de foto (el editor mide
+//   166,5; Inicio, 120,7). Suman 9,1 kB: el motor con el shader WebGL de los
+//   siete filtros (4,5; el GLSL son 3,4), la pestaña Filtros (2,5), Comparar,
+//   Pausar, Restablecer y Pantalla completa (1,4) y los atajos (0,7). Quitar
+//   los comentarios del GLSL al compilar ahorraría 0,6 y pediría un plugin de
+//   Vite. El límite deja margen para lo que venga (lo eligió el dueño).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 158, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 170, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

@@ -4,6 +4,7 @@ import {
   documentRect,
   drag,
   expectColorAt,
+  exportImage,
   exportVideo,
   fakeShareSheet,
   isColorful,
@@ -11,7 +12,10 @@ import {
   isWhite,
   openBlankCanvas,
   openMenuItem,
+  openPhoto,
+  photoRect,
   pointIn,
+  readPng,
   readVideo,
   screenColor,
   screenPixels,
@@ -359,6 +363,82 @@ test.describe("Fondo", () => {
       )
     );
     expect(moved).toBeGreaterThan(40);
+  });
+
+  test("filtros: «Ojo de pez» oscurece las esquinas de la foto, también al exportar", async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await fakeShareSheet(page);
+    await openPhoto(page);
+    // La foto es blanca a la derecha; la esquina queda fuera de la lente.
+    const corner = pointIn(await photoRect(page), 0.97, 0.04);
+    await expectColorAt(page, corner, isWhite);
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel
+      .getByRole("radiogroup", { name: "Filtros" })
+      .getByRole("radio", { name: "Ojo de pez" })
+      .click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expectColorAt(page, corner, isDark);
+
+    // Igual en la imagen exportada (400 × 300).
+    const { bytes } = await exportImage(page, isMobile);
+    const exported = await readPng(page, bytes, {
+      x: 392,
+      y: 4,
+      width: 1,
+      height: 1,
+    });
+    expect(isDark(exported.at(0, 0))).toBe(true);
+  });
+
+  test("filtros: «Comparar» muestra la foto original a la izquierda de la línea, que se arrastra", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    // En la mitad blanca de la foto, a la derecha del centro.
+    const point = pointIn(photo, 0.6, 0.5);
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel.getByRole("radio", { name: "Lápiz" }).click();
+    // El papel del lápiz no es blanco del todo.
+    await expectColorAt(page, point, (color) => !isWhite(color));
+
+    // En el móvil la hoja se aparta y solo queda el botón (fuera del diálogo
+    // para el lector de pantalla, por eso se busca en la página).
+    const compare = page.getByRole("button", { name: "Comparar" });
+    await compare.click();
+    await expect(page.getByText("Original", { exact: true })).toBeVisible();
+    // La línea empieza en el centro: el punto sigue con el filtro.
+    await expectColorAt(page, point, (color) => !isWhite(color));
+
+    // Se arrastra desde cualquier punto de la foto.
+    await drag(
+      page,
+      [pointIn(photo, 0.3, 0.7), pointIn(photo, 0.7, 0.7)],
+      isMobile
+    );
+    await expectColorAt(page, point, isWhite);
+
+    await compare.click();
+    await expect(page.getByText("Original", { exact: true })).toBeHidden();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expectColorAt(page, point, (color) => !isWhite(color));
   });
 
   test("al arrastrar «Opacidad», solo se ve el slider hasta soltarlo", async ({

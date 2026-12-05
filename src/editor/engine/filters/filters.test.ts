@@ -1,0 +1,137 @@
+import { describe, expect, it, vi } from "vitest";
+import type { PhotoFilter } from "../../model/types";
+import { isFillAnimated } from "../fill/isFillAnimated";
+import { paintFill } from "../fill/paintFill";
+import {
+  PHOTO_FILTERS,
+  PHOTO_FILTER_IDS,
+  controlsOf,
+  createPhotoFilter,
+  readSetting,
+  withSetting,
+} from "./definitions";
+import { paintFilterWithWebGl } from "./filterWebGl";
+import { SHADER_MODES, toShaderParams } from "./shaderParams";
+
+// En jsdom no hay WebGL: el pintor se sustituye y cada test dice qué pinta.
+vi.mock("./filterWebGl", () => ({ paintFilterWithWebGl: vi.fn() }));
+
+describe("catálogo de filtros", () => {
+  it("cada ajuste tiene su control, del tipo de su valor y con el valor dentro del rango", () => {
+    for (const id of PHOTO_FILTER_IDS) {
+      const filter = createPhotoFilter(id);
+      const controls = controlsOf(filter);
+      expect(controls.map((control) => control.key).sort()).toEqual(
+        Object.keys(PHOTO_FILTERS[id].defaults).sort()
+      );
+      for (const control of controls) {
+        const value = readSetting(filter, control.key);
+        if (control.kind === "checkbox") {
+          expect(typeof value).toBe("boolean");
+          continue;
+        }
+        expect(typeof value).toBe("number");
+        const [min, max] =
+          control.range.unit === "percent"
+            ? [0, 1]
+            : [control.range.min, control.range.max];
+        expect(value).toBeGreaterThanOrEqual(min);
+        expect(value).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+
+  it("un filtro nuevo no comparte los ajustes de partida", () => {
+    const filter = createPhotoFilter("retro");
+    const changed = withSetting(filter, "pixelSize", 0.9);
+    expect(readSetting(changed, "pixelSize")).toBe(0.9);
+    expect(readSetting(createPhotoFilter("retro"), "pixelSize")).toBe(0.45);
+    expect(changed.pausedAt).toBeNull();
+  });
+});
+
+describe("toShaderParams", () => {
+  it("cada filtro tiene su propia rama del shader", () => {
+    const modes = PHOTO_FILTER_IDS.map((id) => SHADER_MODES[id]);
+    expect(new Set(modes).size).toBe(PHOTO_FILTER_IDS.length);
+  });
+
+  it("con los ajustes de partida, da las constantes del ejemplo", () => {
+    const params = (id: PhotoFilter["id"]) =>
+      toShaderParams(createPhotoFilter(id));
+    // Dibujo posteriza en 6 pasos (`floor(c * 6. + .5) / 6.`).
+    expect(params("drawing")).toMatchObject({
+      amount: 0.7,
+      options: [6, 0.5, 0, 0],
+    });
+    // Retro: 5 pasos, con tramado y rejilla.
+    expect(params("retro")).toMatchObject({
+      amount: 0.45,
+      options: [5, 1, 1, 0],
+    });
+    // Tele: la curvatura de partida (0,75) es la del ejemplo con la
+    // interferencia de partida (0,08 × 0,75).
+    expect(params("tv")).toMatchObject({
+      amount: 0.75,
+      options: [0.75, 0, 0, 0],
+    });
+    expect(params("wet")).toMatchObject({
+      amount: 0.6,
+      options: [0.5, 1, 1, 0],
+    });
+  });
+});
+
+describe("filtros animados", () => {
+  const fillOf = (filter: PhotoFilter) => ({ kind: "filter" as const, filter });
+
+  it("Tele, Vidriera y Mojado se mueven; en pausa, no", () => {
+    expect(isFillAnimated(fillOf(createPhotoFilter("tv")))).toBe(true);
+    expect(isFillAnimated(fillOf(createPhotoFilter("stainedGlass")))).toBe(
+      true
+    );
+    expect(isFillAnimated(fillOf(createPhotoFilter("wet", 3)))).toBe(false);
+    expect(isFillAnimated(fillOf(createPhotoFilter("retro")))).toBe(false);
+  });
+});
+
+describe("paintFill con un filtro", () => {
+  const photo = document.createElement("canvas");
+  const size = { width: 40, height: 30 };
+  const createContext = () => ({ drawImage: vi.fn() });
+
+  it("pinta lo que devuelve WebGL, en el segundo en que se pausó si está en pausa", () => {
+    const painted = document.createElement("canvas");
+    vi.mocked(paintFilterWithWebGl).mockReturnValue(painted);
+    const ctx = createContext();
+    const filter = createPhotoFilter("tv", 4.5);
+    paintFill(
+      ctx as unknown as CanvasRenderingContext2D,
+      { kind: "filter", filter },
+      size,
+      10,
+      photo
+    );
+    expect(paintFilterWithWebGl).toHaveBeenCalledWith(
+      photo,
+      filter,
+      size,
+      4.5,
+      "document"
+    );
+    expect(ctx.drawImage).toHaveBeenCalledWith(painted, 0, 0, 40, 30);
+  });
+
+  it("sin WebGL pinta la foto tal cual", () => {
+    vi.mocked(paintFilterWithWebGl).mockReturnValue(null);
+    const ctx = createContext();
+    paintFill(
+      ctx as unknown as CanvasRenderingContext2D,
+      { kind: "filter", filter: createPhotoFilter("drawing") },
+      size,
+      0,
+      photo
+    );
+    expect(ctx.drawImage).toHaveBeenCalledWith(photo, 0, 0, 40, 30);
+  });
+});

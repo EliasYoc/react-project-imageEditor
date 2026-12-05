@@ -706,3 +706,42 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   cambian sin animación.
 - **e2e:** dibujar justo después de cambiar de barra, mientras dura la
   transición, deja el trazo (los toques no se pierden).
+
+## Filtros de foto (panel Fondo, `features/filters`)
+
+- **unit:** sin WebGL (`canPaintFilters` false), la pestaña muestra el aviso
+  y no la rejilla; los atajos no hacen nada.
+- **unit:** al elegir otro filtro con un animado en pausa, el nuevo sigue en
+  pausa (`pausedAt` se conserva).
+- **unit:** Restablecer con los ajustes de partida no añade un paso al
+  historial.
+- **unit:** con un video de fondo no hay pestaña Filtros (`photo.preview` es
+  null).
+- **unit:** deshacer hasta antes del filtro cambia de pestaña y deja de
+  comparar.
+- **unit:** `ComparisonOverlay` con las flechas mueve la línea un 1 % (con
+  Mayús, un 10 %) y no pasa de 0 ni de 100.
+- **unit:** los atajos no actúan con el diálogo de exportar abierto, ni con el
+  foco en un campo de texto.
+- **unit (`filterWebGl`):** una foto más grande que el lado máximo de la GPU
+  se reduce antes de subirla; al perderse el contexto se crea otro.
+- **e2e:** un filtro animado en pausa se exporta como imagen (el diálogo no
+  ofrece video) y sin pausa, como video.
+- **e2e:** con el desenfoque del pincel sobre la foto, el filtro se ve
+  desenfocado igual en el lienzo y en la imagen exportada.
+- **e2e:** las miniaturas pintan la foto filtrada (no negras ni vacías).
+- **e2e (móvil):** al comparar, tocar fuera de la foto no cierra la hoja; al
+  dejar de comparar vuelve la hoja entera.
+- **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
+  quedan debajo de la cabecera.
+- **e2e:** los atajos 1 a 7, ← → y C con el panel abierto en escritorio.
+- **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
+  Escape y un clic fuera lo cierran sin cerrar el panel.
+- **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
+  fuera lo cierra; la hoja sigue abierta.
+
+## Pantalla completa en el menú de la vista (`ViewMenu`)
+
+- **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la
+  pantalla completa» la quita; con un panel abierto, el panel sigue a la
+  vista y el documento se vuelve a ajustar.

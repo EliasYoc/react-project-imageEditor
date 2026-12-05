@@ -1,0 +1,243 @@
+import type {
+  PhotoFilter,
+  PhotoFilterId,
+  PhotoFilterSettings,
+} from "../../model/types";
+
+/**
+ * Cómo se muestra un slider: de 0 a 1 en % (`percent`), o un número entero
+ * entre `min` y `max` (`count`).
+ */
+export type SliderRange =
+  { unit: "percent" } | { unit: "count"; min: number; max: number };
+
+/** El control de un ajuste de cualquier filtro. */
+export type FilterControl =
+  | { kind: "slider"; key: string; label: string; range: SliderRange }
+  | { kind: "checkbox"; key: string; label: string };
+
+/**
+ * Los controles de unos ajustes: un slider para cada número y una casilla
+ * para cada sí/no, con las claves de esos ajustes.
+ */
+type ControlOf<Settings> = {
+  [Key in keyof Settings & string]: Settings[Key] extends boolean
+    ? { kind: "checkbox"; key: Key; label: string }
+    : { kind: "slider"; key: Key; label: string; range: SliderRange };
+}[keyof Settings & string];
+
+interface FilterDefinition<Id extends PhotoFilterId> {
+  name: string;
+  /** Cómo funciona, para quien tenga curiosidad. */
+  description: string;
+  /** Los ajustes al elegirlo y al restablecerlo. */
+  defaults: PhotoFilterSettings[Id];
+  /** En el orden del panel: el primero es el ajuste principal. */
+  controls: readonly ControlOf<PhotoFilterSettings[Id]>[];
+}
+
+const PERCENT: SliderRange = { unit: "percent" };
+
+/**
+ * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 7. Con
+ * los ajustes de partida se ven como en el ejemplo del que salen; los demás
+ * ajustes (tonos, rayado, tramado…) son nuevos.
+ */
+export const PHOTO_FILTERS: {
+  [Id in PhotoFilterId]: FilterDefinition<Id>;
+} = {
+  drawing: {
+    name: "Dibujo",
+    description:
+      "Un operador Sobel mide cuánto cambia el brillo entre píxeles vecinos y traza esos bordes en tinta oscura. Además se simplifican los colores a pocos tonos (posterizado), como en una caricatura.",
+    defaults: { inkWidth: 0.7, colorLevels: 7, detail: 0.5 },
+    controls: [
+      {
+        kind: "slider",
+        key: "inkWidth",
+        label: "Grosor de tinta",
+        range: PERCENT,
+      },
+      {
+        kind: "slider",
+        key: "colorLevels",
+        label: "Tonos",
+        range: { unit: "count", min: 2, max: 12 },
+      },
+      { kind: "slider", key: "detail", label: "Detalle", range: PERCENT },
+    ],
+  },
+  pencil: {
+    name: "Lápiz",
+    description:
+      "Pasa a escala de grises, convierte los bordes en trazos de grafito y sombrea con rayado: una capa diagonal en tonos medios, cruzada en sombras y una tercera en lo más oscuro, todo sobre textura de papel.",
+    defaults: { graphite: 0.6, hatchSpacing: 0.5, color: 0 },
+    controls: [
+      {
+        kind: "slider",
+        key: "graphite",
+        label: "Cantidad de grafito",
+        range: PERCENT,
+      },
+      {
+        kind: "slider",
+        key: "hatchSpacing",
+        label: "Separación del rayado",
+        range: PERCENT,
+      },
+      { kind: "slider", key: "color", label: "Color", range: PERCENT },
+    ],
+  },
+  retro: {
+    name: "Retro",
+    description:
+      "Agrupa la imagen en bloques, reduce cada canal a unos pocos niveles y reparte el error con un tramado Bayer de 4×4. De ahí sale el patrón de puntitos de las consolas viejas.",
+    defaults: {
+      pixelSize: 0.45,
+      colorLevels: 6,
+      hasDither: true,
+      hasGrid: true,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "pixelSize",
+        label: "Tamaño de píxel",
+        range: PERCENT,
+      },
+      {
+        kind: "slider",
+        key: "colorLevels",
+        label: "Tonos",
+        range: { unit: "count", min: 2, max: 8 },
+      },
+      { kind: "checkbox", key: "hasDither", label: "Tramado" },
+      { kind: "checkbox", key: "hasGrid", label: "Rejilla" },
+    ],
+  },
+  tv: {
+    name: "Tele",
+    description:
+      "Curva la pantalla, separa los canales rojo y azul, añade líneas de barrido, imagen fantasma, ruido que cambia en cada cuadro, una franja que rueda, temblor por línea y cortes ocasionales.",
+    defaults: { interference: 0.75, curvature: 0.75, isBlackAndWhite: false },
+    controls: [
+      {
+        kind: "slider",
+        key: "interference",
+        label: "Interferencia",
+        range: PERCENT,
+      },
+      { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
+      { kind: "checkbox", key: "isBlackAndWhite", label: "Blanco y negro" },
+    ],
+  },
+  stainedGlass: {
+    name: "Vidriera de colores",
+    description:
+      "Divide la imagen en celdas Voronoi, pinta cada una con el color de su centro y oscurece las juntas como si fueran de plomo. Cada vidrio tiene su propio tono y la luz titila suavemente.",
+    defaults: { glassSize: 0.45, leadWidth: 0.5, flicker: 0.5 },
+    controls: [
+      {
+        kind: "slider",
+        key: "glassSize",
+        label: "Tamaño de vidrio",
+        range: PERCENT,
+      },
+      {
+        kind: "slider",
+        key: "leadWidth",
+        label: "Grosor del plomo",
+        range: PERCENT,
+      },
+      { kind: "slider", key: "flicker", label: "Titileo", range: PERCENT },
+    ],
+  },
+  fisheye: {
+    name: "Ojo de pez",
+    description:
+      "Una distorsión radial amplía el centro y comprime la orilla. Luego recorta en elipse, separa un poco los colores hacia el borde y oscurece las esquinas como un lente gran angular.",
+    defaults: { curvature: 0.6, vignette: 0.55, aberration: 0.5 },
+    controls: [
+      { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
+      { kind: "slider", key: "vignette", label: "Viñeta", range: PERCENT },
+      {
+        kind: "slider",
+        key: "aberration",
+        label: "Aberración de color",
+        range: PERCENT,
+      },
+    ],
+  },
+  wet: {
+    name: "Mojado",
+    description:
+      "Desplaza los píxeles con seis ondas senoidales cruzadas y tres anillos que nacen en puntos al azar. La pendiente de las ondas genera reflejos de luz y un tinte frío.",
+    defaults: {
+      waveStrength: 0.6,
+      highlights: 0.5,
+      hasDrops: true,
+      isCold: true,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "waveStrength",
+        label: "Fuerza de las ondas",
+        range: PERCENT,
+      },
+      { kind: "slider", key: "highlights", label: "Reflejos", range: PERCENT },
+      { kind: "checkbox", key: "hasDrops", label: "Gotas" },
+      { kind: "checkbox", key: "isCold", label: "Tinte frío" },
+    ],
+  },
+};
+
+/** Los filtros en orden (el de la tabla). */
+export const PHOTO_FILTER_IDS = Object.keys(PHOTO_FILTERS) as PhotoFilterId[];
+
+/*
+ * Ayudas para leer y cambiar los ajustes de un filtro cualquiera por su
+ * clave. TypeScript no puede ligar el id de un `PhotoFilter` con el tipo de
+ * sus ajustes cuando el filtro es uno cualquiera: por eso hay un `as` en
+ * cada una. Las claves salen siempre de `controlsOf` del mismo filtro.
+ */
+
+/** Un filtro con sus ajustes de partida. */
+export const createPhotoFilter = (
+  id: PhotoFilterId,
+  pausedAt: number | null = null
+) =>
+  ({
+    id,
+    settings: { ...PHOTO_FILTERS[id].defaults },
+    pausedAt,
+  }) as PhotoFilter;
+
+/** Los controles del filtro, en el orden del panel. */
+export const controlsOf = (filter: PhotoFilter): readonly FilterControl[] =>
+  PHOTO_FILTERS[filter.id].controls;
+
+/** El valor de un ajuste del filtro. */
+export const readSetting = (filter: PhotoFilter, key: string) => {
+  const settings: Readonly<Record<string, number | boolean>> = filter.settings;
+  return settings[key];
+};
+
+/** Si el filtro tiene sus ajustes de partida (restablecerlo no cambia nada). */
+export const hasDefaultSettings = (filter: PhotoFilter) => {
+  const defaults = createPhotoFilter(filter.id);
+  return controlsOf(filter).every(
+    ({ key }) => readSetting(filter, key) === readSetting(defaults, key)
+  );
+};
+
+/** El filtro con un ajuste cambiado. */
+export const withSetting = (
+  filter: PhotoFilter,
+  key: string,
+  value: number | boolean
+) =>
+  ({
+    ...filter,
+    settings: { ...filter.settings, [key]: value },
+  }) as PhotoFilter;

@@ -2,8 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-// El index.ts de una feature: src/features/<feature>/index.ts.
-const FEATURE_INDEX = /\/src\/features\/[^/]+\/index\.ts$/;
+// Los index.ts que solo reexportan: el de cada feature
+// (src/features/<feature>/index.ts) y el de cada componente de la interfaz
+// (src/components/ui/<Componente>/index.ts).
+const REEXPORT_INDEX = /\/src\/(features|components\/ui)\/[^/]+\/index\.ts$/;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -71,11 +73,12 @@ export default defineConfig({
     outDir: "build",
     rolldownOptions: {
       treeshake: {
-        // El index.ts de cada feature solo reexporta. Sin esto, importar
-        // algo pequeño de una feature desde el inicio (p. ej. un atajo)
-        // arrastraría al bundle del inicio todo lo demás que reexporta,
-        // aunque sea del editor (que se carga aparte, bajo demanda).
-        moduleSideEffects: (id) => !FEATURE_INDEX.test(id),
+        // Esos index.ts solo reexportan. Sin esto, importar algo pequeño de
+        // una feature desde el inicio (p. ej. un atajo) arrastraría al bundle
+        // del inicio todo lo demás que reexporta, aunque sea del editor (que
+        // se carga aparte, bajo demanda). Con components/ui pasa igual:
+        // InfoTooltip solo lo usa el editor, pero Tooltip está en el inicio.
+        moduleSideEffects: (id) => !REEXPORT_INDEX.test(id),
       },
     },
   },

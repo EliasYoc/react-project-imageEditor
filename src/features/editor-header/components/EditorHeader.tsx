@@ -161,7 +161,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
               icon={Layers}
               size={iconSize}
               aria-label="Fondo"
-              title="Color o degradado de fondo"
+              title="Color, degradado o filtro de fondo"
               aria-haspopup="dialog"
               onClick={() => setIsBackdropOpen(true)}
             />

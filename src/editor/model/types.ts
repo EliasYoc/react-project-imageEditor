@@ -353,10 +353,55 @@ export interface MeshGradient {
   motion: MeshMotion;
 }
 
+// ---------------------------------------------------------------- filtros de foto
+
+/**
+ * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
+ * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
+ * número de tonos que se ve.
+ */
+export interface PhotoFilterSettings {
+  drawing: { inkWidth: number; colorLevels: number; detail: number };
+  pencil: { graphite: number; hatchSpacing: number; color: number };
+  retro: {
+    pixelSize: number;
+    colorLevels: number;
+    hasDither: boolean;
+    hasGrid: boolean;
+  };
+  tv: { interference: number; curvature: number; isBlackAndWhite: boolean };
+  stainedGlass: { glassSize: number; leadWidth: number; flicker: number };
+  fisheye: { curvature: number; vignette: number; aberration: number };
+  wet: {
+    waveStrength: number;
+    highlights: number;
+    hasDrops: boolean;
+    isCold: boolean;
+  };
+}
+
+export type PhotoFilterId = keyof PhotoFilterSettings;
+
+/** Un filtro aplicado a la foto, con sus ajustes. */
+export type PhotoFilter = {
+  [Id in PhotoFilterId]: {
+    id: Id;
+    settings: PhotoFilterSettings[Id];
+    /**
+     * Solo en los filtros animados: el segundo en que se pausó (se ve y se
+     * exporta ese fotograma). null = se mueve.
+     */
+    pausedAt: number | null;
+  };
+}[PhotoFilterId];
+
+/** Lo que pinta la capa: un color, un degradado o la foto con un filtro. */
 export type Fill =
   | { kind: "color"; color: Rgba }
   | { kind: "gradient"; gradient: Gradient }
-  | { kind: "mesh"; mesh: MeshGradient };
+  | { kind: "mesh"; mesh: MeshGradient }
+  /** Solo con una foto de fondo: la capa es la foto filtrada. */
+  | { kind: "filter"; filter: PhotoFilter };
 
 export type BackdropBlend =
   "source-over" | "multiply" | "screen" | "overlay" | "soft-light" | "color";
@@ -364,6 +409,8 @@ export type BackdropBlend =
 /**
  * Capa de color o degradado. Sin foto es el fondo del lienzo; con foto va
  * encima como un filtro (con su opacidad y modo de fusión), sin reemplazarla.
+ * Con una foto puede ser también la propia foto con un filtro de foto: con
+ * opacidad, se mezcla con la original.
  */
 export interface Backdrop {
   fill: Fill | null;

@@ -45,7 +45,7 @@ src/
       brushes/  Motor de pinceles: tinta (perfect-freehand), sellos, desenfoque, estabilizador, presets
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
-  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, export, shortcuts, update, video, view.
+  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, video, view.
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
@@ -102,6 +102,7 @@ Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del
 | Desplazar                    | Rueda, espacio + arrastrar o botón central                                            | Arrastrar con dos dedos                 |
 | Ajustar a la pantalla        | Ctrl/⌘ + 0 o menú … → "Ajustar a la pantalla"                                         | Doble toque con dos dedos o menú …      |
 | Ocultar las barras           | O (otra vez para mostrarlas), o el botón del ojo junto al menú … (abajo a la derecha) | Botón del ojo junto al menú …           |
+| Pantalla completa            | Menú … → "Pantalla completa" (la del navegador; otra vez para salir, o Esc)           | Menú … (no en el Safari del iPhone)     |
 | Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                  |
 | Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado   |
 | Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado          |
@@ -187,6 +188,26 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
     - **Con WebGL** (`meshWebGl.ts`): un shader calcula cada píxel con la misma caída y la misma mezcla que el pintor 2D (alfa premultiplicado: la base puede ser transparente), a 512 px de lado mayor, y `paintMesh` lo amplía y pone el grano encima. El shader se compila una vez; las manchas van en uniforms. Medido contra el pintor 2D en el mismo instante: 0,3 niveles de 255 de diferencia media. Sin WebGL, o si se pierde el contexto, se pinta en 2D.
     - **En el lienzo** (`useAnimatedBackdrop`): se repinta con el reloj de los GIFs, a 30 fotogramas por segundo como mucho, y se para con sus pausas. Excepción: con el panel Fondo mostrando manchas animadas, las capas abiertas no pausan nada (`keepAnimationsRunning`), para ver el efecto de cada ajuste. Con un video de fondo, siguen el tiempo del video.
     - **Al exportar:** un lienzo o una foto con manchas animadas deja elegir imagen (el fotograma que se ve) o video de 15 s a 60 fps (`selectHasAnimation`); el compositor repinta la capa en cada fotograma.
+
+## Filtros de foto (panel Fondo)
+
+- **Qué son:** siete filtros para una foto (no para un lienzo en blanco ni un video): **Dibujo**, **Lápiz**, **Retro**, **Tele**, **Vidriera de colores**, **Ojo de pez** y **Mojado**. Tele, Vidriera y Mojado se animan. Salen del ejemplo «Filtros WebGL», sin su botón «Subir otra imagen».
+- **Dónde:** con una foto, el panel **Fondo** tiene una cuarta pestaña, **Filtros**. Es otra capa sobre la foto (`fill.kind === "filter"`), así que excluye el color, el degradado y las manchas, y le valen la **opacidad** y el **modo de fusión** de «Sobre la foto». Es parte del documento y del historial.
+- **El panel** (`features/filters`):
+  - una rejilla de tarjetas, cada una con la foto filtrada en pequeño (sobre una copia de 240 px; los animados, en el segundo 2,3). Es un grupo de radio: las flechas pasan de uno a otro;
+  - **Comparar**, **Pausar / Reanudar** (solo los animados) y **Restablecer**, y un icono de información que explica que un filtro animado en pausa se descarga solo como imagen, en el punto pausado (`InfoTooltip`, de `components/ui/Tooltip`: con ratón se abre al pasar por encima y, a diferencia de `Tooltip`, también al tocarlo);
+  - qué hace el filtro elegido (con los atajos, si hay teclado) y, debajo, sus ajustes (sliders y casillas, de la tabla `PHOTO_FILTERS`; con los de partida, cada filtro se ve como en el ejemplo);
+  - cada filtro recuerda sus ajustes mientras el panel está abierto. La primera vez se aplica Dibujo.
+- **Cómo se pinta** (`editor/engine/filters/`): un solo programa WebGL 1 con una rama por filtro (`shader.ts`); los ajustes van en uniforms (`shaderParams.ts`). Dos contextos: uno para el lienzo y la exportación, y otro para las miniaturas, así no se turnan la textura de la foto. Si se pierde el contexto, se crea otro. Sin WebGL, la pestaña lo explica y la capa deja la foto tal cual.
+  - **En el lienzo** se filtra la copia de la foto del tamaño del documento; **al exportar**, la foto original a la resolución de salida (como mucho, el lado máximo de la GPU, hasta 4096 px).
+  - **Los animados** siguen el reloj de las animaciones, como las manchas (también con el panel abierto). **Pausar** queda en el documento (`pausedAt`): se ve y se exporta ese fotograma, como imagen.
+- **Comparar:** a la izquierda de una línea, la foto sin el filtro; a la derecha, el filtro, con las etiquetas «Original» y su nombre.
+  - El lienzo recorta la capa del filtro con un `Group` de Konva (`useComparisonClip`, fuera de React): mover la línea no vuelve a pintar el filtro. Dónde está la línea va en `editor/stage/comparisonStore.ts`, como la vista: no es parte del documento ni se exporta.
+  - La línea es un slider de Radix del tamaño de la foto: se arrastra desde cualquier punto de ella y se mueve con las flechas (con Mayús, de 10 en 10 %). Mientras se compara no se dibuja sobre la foto.
+  - La pinta el panel con `StageOverlayPortal` (`editor/stage`), un portal al área del lienzo, debajo de las barras: tocarla no cierra la hoja del móvil (es del árbol del panel) ni dibuja (no está dentro del lienzo).
+  - En el móvil, mientras se compara, la hoja se aparta como al arrastrar la Opacidad y solo queda el botón Comparar.
+  - Termina al salir de la pestaña, al cerrar el panel o con Restablecer.
+- **Atajos** (con la pestaña a la vista): **1** a **7** eligen filtro, **← →** los recorren, **C** compara y **P** pausa. No actúan mientras se escribe ni, las flechas, con el foco en un control que ya las usa. Con teclado y ratón, las tarjetas llevan su número y el panel, una línea con los atajos.
 
 ## Textos
 
@@ -320,7 +341,7 @@ En cada PR y cada push a `dev` y `main`, GitHub ejecuta `.github/workflows/ci.ym
 - **Por qué en Linux:** distingue mayúsculas en los nombres de archivo y Windows no. Un import `./button` hacia `Button.tsx` funciona en Windows y falla aquí, como fallaría en muchos servidores.
 - **Presupuesto de tamaño** (`scripts/check-bundle-size.js`):
   - mide con gzip el JS del **inicio** (lo que enlaza `build/index.html`), el del **video** (lo que solo se descarga para exportar un video, el de un video abierto o el de un lienzo con GIFs: el diálogo y el codificador, `VideoExportDialog-*` y `encodeVideo-*`), el de los **stickers** (lo que solo se descarga con el primer sticker: lottie-web y la lectura del archivo, `lottieSticker-*` y `lottieFile-*`) y el del **editor** (el resto);
-  - falla si pasan de **121 kB**, **119 kB**, **59 kB** y **156 kB**: hoy son unos 120,5, 114, 57 y 155;
+  - falla si pasan de **121 kB**, **119 kB**, **59 kB** y **170 kB**: hoy son unos 120,7, 114, 57 y 166,5;
   - si un cambio necesita más, se sube el límite en ese archivo, en la misma PR, explicando por qué.
 - **Acciones fijadas por commit (SHA):** el comentario indica la versión (`# v7.0.1`). **Dependabot** (`.github/dependabot.yml`) abre una vez al mes una PR a `dev` para actualizarlas, solo con versiones de más de 14 días. Empieza a funcionar cuando el archivo llega a `main`.
 - **Coste:** gratis en repos públicos. En privados, el plan gratuito incluye unos 2.000 minutos al mes, y cada ejecución tarda unos 5. Un push nuevo a la misma PR cancela la ejecución anterior.

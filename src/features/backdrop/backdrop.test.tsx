@@ -1,14 +1,26 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
-import type { Gradient } from "../../editor/model/types";
+import type { Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
+import { TooltipProvider } from "../../components/ui/Tooltip";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
+
+// jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
+vi.mock("../../editor/engine/filters/filterWebGl", () => ({
+  canPaintFilters: () => true,
+  copyPhotoForFilter: () => document.createElement("canvas"),
+  paintFilterWithWebGl: () => null,
+}));
+vi.mock("../../editor/engine/filters/paintFilter", () => ({
+  paintFilterThumbnail: () => undefined,
+}));
 
 const gradient = (): Gradient => ({
   type: "linear",
@@ -318,5 +330,135 @@ describe("BackdropPanel: manchas", () => {
     expect(after.y).toBeCloseTo(before.y + 0.1);
     // «Degradado», «Manchas» y el movimiento.
     expect(editorStore.getState().past).toHaveLength(3);
+  });
+});
+
+describe("BackdropPanel: filtros", () => {
+  const openPhoto = () =>
+    editorStore.setState({
+      photo: {
+        source: document.createElement("canvas"),
+        preview: document.createElement("canvas"),
+        mimeType: "image/png",
+        fileName: "foto",
+        video: null,
+      },
+    });
+
+  const currentFilter = (): PhotoFilter => {
+    const { fill } = editorStore.getState().backdrop;
+    if (fill?.kind !== "filter") throw new Error("El fondo no tiene filtro");
+    return fill.filter;
+  };
+
+  // El icono de información de Pausar es un tooltip de Radix: en la app lo
+  // da la raíz.
+  const renderPanel = () =>
+    render(
+      <TooltipProvider>
+        <BackdropPanel />
+      </TooltipProvider>
+    );
+
+  beforeEach(() => {
+    editorStore.setState({ ...createInitialState(), mode: "draw" });
+  });
+
+  it("la pestaña Filtros solo aparece con una foto", () => {
+    const { unmount } = renderPanel();
+    expect(screen.queryByRole("radio", { name: "Filtros" })).toBeNull();
+    unmount();
+
+    openPhoto();
+    renderPanel();
+    expect(screen.getByRole("radio", { name: "Filtros" })).toBeInTheDocument();
+  });
+
+  it("Filtros aplica Dibujo; otro filtro lo cambia y vuelve con sus ajustes", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    expect(currentFilter().id).toBe("drawing");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Retro" }));
+    expect(currentFilter().id).toBe("retro");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Rejilla" }));
+    expect(currentFilter().settings).toMatchObject({ hasGrid: false });
+
+    // Al volver de otra pestaña, el último filtro con lo que se ajustó.
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    expect(currentFilter()).toMatchObject({
+      id: "retro",
+      settings: { hasGrid: false },
+    });
+  });
+
+  it("mover un slider es un solo paso del historial", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    screen.getByRole("slider", { name: "Grosor de tinta" }).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+
+    expect(currentFilter().settings).toMatchObject({ inkWidth: 0.72 });
+    // «Filtros» y el slider.
+    expect(editorStore.getState().past).toHaveLength(2);
+  });
+
+  it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida y deja de comparar", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    // Dibujo no se anima.
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Tele, animado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(currentFilter().pausedAt).toEqual(expect.any(Number));
+    expect(screen.getByRole("button", { name: "Reanudar" })).toBeEnabled();
+
+    screen.getByRole("slider", { name: "Interferencia" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    expect(comparisonStore.getState().isComparing).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+    expect(currentFilter().settings).toMatchObject({ interference: 0.75 });
+    // La pausa no se restablece.
+    expect(currentFilter().pausedAt).toEqual(expect.any(Number));
+    expect(comparisonStore.getState().isComparing).toBe(false);
+  });
+
+  it("el icono de información se abre al tocarlo y explica cómo se descarga un filtro en pausa", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sobre Pausar" }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "se descargan solo como imagen"
+    );
+  });
+
+  it("los atajos eligen filtro y comparan; las flechas no, con el foco en un slider", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.keyboard("3");
+    expect(currentFilter().id).toBe("retro");
+
+    // Con el foco fuera del panel, como al volver al lienzo.
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(currentFilter().id).toBe("tv");
+    await userEvent.keyboard("c");
+    expect(comparisonStore.getState().isComparing).toBe(true);
+
+    screen.getByRole("slider", { name: "Interferencia" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(currentFilter()).toMatchObject({
+      id: "tv",
+      settings: { interference: 0.76 },
+    });
   });
 });

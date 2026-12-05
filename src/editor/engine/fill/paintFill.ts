@@ -1,5 +1,7 @@
 import { rgbaToCss } from "../../model/color";
 import type { Fill, Gradient, Size } from "../../model/types";
+import type { FilterPhoto } from "../filters/filterWebGl";
+import { paintPhotoFilter } from "../filters/paintFilter";
 import {
   conicStartAngle,
   linearGradientLine,
@@ -46,14 +48,23 @@ const paintRadial = (
  * Pinta una capa de color o degradado que ocupa `size` (en las unidades del
  * contexto). La geometría es la de CSS y no depende de la resolución: el
  * lienzo y la exportación a la resolución de la foto se ven igual. Un
- * degradado de manchas animado se pinta como se ve a los `seconds` segundos.
+ * degradado de manchas o un filtro animados se pintan como se ven a los
+ * `seconds` segundos.
+ *
+ * Un filtro pinta `photo` filtrada: la foto del fondo, del tamaño de la
+ * salida o con sus proporciones. Sin foto no pinta nada.
  */
 export const paintFill = (
   ctx: CanvasRenderingContext2D,
   fill: Fill,
   size: Size,
-  seconds: number
+  seconds: number,
+  photo: FilterPhoto | null
 ) => {
+  if (fill.kind === "filter") {
+    if (photo) paintPhotoFilter(ctx, fill.filter, photo, size, seconds);
+    return;
+  }
   ctx.save();
   if (fill.kind === "color") {
     ctx.fillStyle = rgbaToCss(fill.color);

@@ -49,6 +49,8 @@ import { useActivity } from "../hooks/useActivity";
 import { usePaintRasters } from "./usePaintRasters";
 import { useViewTransform } from "./useViewTransform";
 import { useStageInput } from "./useStageInput";
+import { StageOverlaySlot } from "./StageOverlayPortal";
+import { useComparisonClip } from "./useComparisonClip";
 import { onVideoFrame } from "./videoFrames";
 import { useViewStore, viewStore } from "./viewStore";
 
@@ -75,7 +77,9 @@ import { useViewStore, viewStore } from "./viewStore";
  *
  * `selectionBar` (las acciones del elemento seleccionado) flota debajo del
  * marco de selección (ver SelectionOverlay). Va fuera del área del lienzo:
- * tocarla no dibuja, no desplaza la vista ni la oculta.
+ * tocarla no dibuja, no desplaza la vista ni la oculta. Debajo de ella, el
+ * sitio donde otras partes de la app pintan sobre el lienzo (ver
+ * `StageOverlayPortal`; p. ej. la línea de Comparar de los filtros).
  */
 const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -87,6 +91,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const liveNodeRef = useRef<KonvaImageNode>(null);
   const highlightLiveNodeRef = useRef<KonvaImageNode>(null);
   const cursorRef = useRef<KonvaGroup>(null);
+  const fillGroupRef = useRef<KonvaGroup>(null);
 
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const background = useEditorStore(selectBackgroundImage);
@@ -115,6 +120,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
       backdrop,
     });
   useAnimatedBackdrop({ fill: backdrop.fill, paintFillAt, backgroundBlur });
+  useComparisonClip(fillGroupRef, backgroundLayerRef, canvasSize);
 
   // batchDraw agrupa las peticiones y pinta una sola vez por frame.
   const requestDraw = useCallback(() => {
@@ -284,17 +290,20 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
               />
             )}
             {/* Sin foto ni video es el fondo del lienzo; con uno de ellos, un
-              filtro encima (el modo de fusión solo tiene sentido sobre él). */}
-            <KonvaImage
-              image={fillCanvas}
-              width={canvasSize.width}
-              height={canvasSize.height}
-              visible={Boolean(backdrop.fill)}
-              opacity={backdrop.opacity}
-              globalCompositeOperation={
-                background ? backdrop.blend : "source-over"
-              }
-            />
+              filtro encima (el modo de fusión solo tiene sentido sobre él).
+              Al comparar un filtro, el grupo lo recorta (useComparisonClip). */}
+            <Group ref={fillGroupRef}>
+              <KonvaImage
+                image={fillCanvas}
+                width={canvasSize.width}
+                height={canvasSize.height}
+                visible={Boolean(backdrop.fill)}
+                opacity={backdrop.opacity}
+                globalCompositeOperation={
+                  background ? backdrop.blend : "source-over"
+                }
+              />
+            </Group>
             {/* El fondo desenfocado, solo donde pasó el pincel de desenfoque
               (ver backgroundBlur.ts). Su imagen se pone desde fuera de React. */}
             <KonvaImage
@@ -354,6 +363,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
         </Stage>
         <TextEditorOverlay />
       </div>
+      <StageOverlaySlot />
       {selectionBar && (
         <SelectionOverlay
           transformerRef={transformerRef}
