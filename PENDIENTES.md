@@ -32,8 +32,7 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 Cada una necesita un plan propio, aprobado antes de empezar:
 
-- capas;
-- filtros.
+- capas.
 
 ### Ideas para el video
 
@@ -46,5 +45,5 @@ Recomendadas al hacer la primera versión (abrir, reproducir y exportar, 17/11/2
 5. **Recortar el inicio y el fin** (lo más útil de todo). Medio: mediabunny lo trae, pero empezar más tarde obliga a volver a codificar el sonido, y algunos navegadores (Firefox, Linux) no tienen codificador AAC.
 6. **Videos de más de 2 minutos.** Medio: escribir el MP4 en disco mientras se exporta (OPFS) en lugar de en memoria.
 7. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
-8. **Filtros de color sobre el video** (ver "filtros"). De medio a grande: un filtro por fotograma, quizá con WebGL.
+8. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
 9. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
