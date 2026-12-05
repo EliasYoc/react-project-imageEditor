@@ -76,12 +76,17 @@
 //   el color en un globo (ColorPopover) y apartar el panel al arrastrar
 //   Opacidad o Grano. useActivity va en Inicio (+0,2), porque lo usan los
 //   atajos de teclado.
+// - 121 / 158 / Video 119 / Stickers 59: el degradado de manchas animado
+//   (el editor mide 157,4; Inicio, 120,6). El pintor WebGL con su shader,
+//   el movimiento, el lienzo que se mueve y los sliders de animación suman
+//   2,2 kB. `isFillAnimated` va solo en su archivo: los selectores están en
+//   Inicio, y desde meshMotion.ts arrastraba todo el movimiento (+0,4).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 156, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 158, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
