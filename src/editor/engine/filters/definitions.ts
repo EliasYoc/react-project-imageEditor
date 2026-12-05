@@ -223,6 +223,14 @@ export const readSetting = (filter: PhotoFilter, key: string) => {
   return settings[key];
 };
 
+/** Si el filtro tiene sus ajustes de partida (restablecerlo no cambia nada). */
+export const hasDefaultSettings = (filter: PhotoFilter) => {
+  const defaults = createPhotoFilter(filter.id);
+  return controlsOf(filter).every(
+    ({ key }) => readSetting(filter, key) === readSetting(defaults, key)
+  );
+};
+
 /** El filtro con un ajuste cambiado. */
 export const withSetting = (
   filter: PhotoFilter,

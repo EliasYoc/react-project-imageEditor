@@ -7,6 +7,7 @@ import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
 
@@ -393,5 +394,29 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().settings).toMatchObject({ inkWidth: 0.72 });
     // «Filtros» y el slider.
     expect(editorStore.getState().past).toHaveLength(2);
+  });
+
+  it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida y deja de comparar", async () => {
+    openPhoto();
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    // Dibujo no se anima.
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Tele, animado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(currentFilter().pausedAt).toEqual(expect.any(Number));
+    expect(screen.getByRole("button", { name: "Reanudar" })).toBeEnabled();
+
+    screen.getByRole("slider", { name: "Interferencia" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    expect(comparisonStore.getState().isComparing).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+    expect(currentFilter().settings).toMatchObject({ interference: 0.75 });
+    // La pausa no se restablece.
+    expect(currentFilter().pausedAt).toEqual(expect.any(Number));
+    expect(comparisonStore.getState().isComparing).toBe(false);
   });
 });

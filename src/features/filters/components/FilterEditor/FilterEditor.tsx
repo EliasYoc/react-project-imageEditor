@@ -8,6 +8,9 @@ import type {
   PhotoFilterId,
 } from "../../../../editor/model/types";
 import { NO_WEBGL_MESSAGE } from "../../constants/filters";
+import { useComparison } from "../../hooks/useComparison";
+import ComparisonOverlay from "../ComparisonOverlay/ComparisonOverlay";
+import FilterActions from "../FilterActions/FilterActions";
 import FilterPicker from "../FilterPicker/FilterPicker";
 import FilterSettings from "../FilterSettings/FilterSettings";
 import styles from "./FilterEditor.module.css";
@@ -23,8 +26,10 @@ interface FilterEditorProps {
 }
 
 /**
- * La pestaña Filtros del panel Fondo: la rejilla de filtros, los ajustes del
- * elegido y cómo funciona. El filtro se ve en vivo en el lienzo.
+ * La pestaña Filtros del panel Fondo: la rejilla de filtros, sus botones
+ * (Comparar, Pausar, Restablecer y Pantalla completa), los ajustes del
+ * elegido y cómo funciona. El filtro se ve en vivo en el lienzo, y al
+ * comparar, la línea va encima de la foto.
  */
 const FilterEditor = ({
   filter,
@@ -35,6 +40,7 @@ const FilterEditor = ({
   // Crea el contexto WebGL una vez, al abrir la pestaña.
   const [canPaint] = useState(canPaintFilters);
   const aboutTitleId = useId();
+  const { isComparing, isPanelAside, toggleComparing } = useComparison();
 
   // Con un panel abierto, las animaciones se pausan; un filtro animado no:
   // hay que verlo moverse mientras se ajusta.
@@ -59,6 +65,13 @@ const FilterEditor = ({
         filterOf={filterOf}
         photo={photo}
       />
+      <FilterActions
+        filter={filter}
+        onChange={onChange}
+        isComparing={isComparing}
+        onToggleComparing={toggleComparing}
+        isPanelAside={isPanelAside}
+      />
       <FilterSettings filter={filter} onChange={onChange} />
       <section className={styles.about} aria-labelledby={aboutTitleId}>
         <h3 id={aboutTitleId} className={styles.title}>
@@ -66,6 +79,7 @@ const FilterEditor = ({
         </h3>
         <p className={styles.description}>{description}</p>
       </section>
+      {isComparing && <ComparisonOverlay filterName={name} />}
     </>
   );
 };

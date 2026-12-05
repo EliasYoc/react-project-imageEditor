@@ -1,0 +1,78 @@
+/*
+ * Del tamaño de la foto en pantalla (lo que salga del área del lienzo se
+ * recorta). Las medidas en píxeles las pone el componente.
+ */
+.root {
+  position: absolute;
+  /* La parte de la foto que no tapan la cabecera ni la barra inferior, en
+     coordenadas de la foto (EditorShell pone lo que tapan). */
+  --visible-top: max(0px, var(--header-offset, 0px) - var(--photo-top));
+  --visible-bottom: min(
+    var(--photo-height),
+    var(--stage-height) - var(--footer-height, 0px) - var(--photo-top)
+  );
+  /* Con la hoja del móvil abierta, el cuerpo no recibe el puntero. */
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* La línea: el pulgar del slider, de arriba abajo de la foto. */
+.line {
+  display: block;
+  width: 2px;
+  height: var(--photo-height);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  outline: none;
+}
+
+/* El círculo para arrastrarla, en medio de la parte de la foto que se ve. */
+.handle {
+  position: absolute;
+  top: calc((var(--visible-top) + var(--visible-bottom)) / 2);
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  color: #111;
+}
+
+.handle svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Solo con el teclado (Tab). */
+.line:focus-visible .handle {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* «Original» a la izquierda de la línea y el filtro a la derecha. */
+.label {
+  position: absolute;
+  top: calc(var(--visible-top) + var(--space-2));
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.62);
+  color: var(--color-text-strong);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.label[data-side="original"] {
+  right: calc(100% + var(--space-2));
+}
+
+.label[data-side="filter"] {
+  left: calc(100% + var(--space-2));
+}

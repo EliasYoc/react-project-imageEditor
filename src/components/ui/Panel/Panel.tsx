@@ -92,6 +92,10 @@ export function Panel({
           <Dialog.Overlay
             className={styles.overlay}
             data-adjusting={isAdjusting || undefined}
+            // Transparente, tampoco recibe el puntero: lo que se ajusta puede
+            // estar en el lienzo (la línea de Comparar de los filtros). Va en
+            // `style` porque Radix le pone ahí `pointer-events: auto`.
+            style={isAdjusting ? { pointerEvents: "none" } : undefined}
           />
         )}
         <Dialog.Content
