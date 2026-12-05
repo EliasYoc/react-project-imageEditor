@@ -102,6 +102,7 @@ Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del
 | Desplazar                    | Rueda, espacio + arrastrar o botón central                                            | Arrastrar con dos dedos                 |
 | Ajustar a la pantalla        | Ctrl/⌘ + 0 o menú … → "Ajustar a la pantalla"                                         | Doble toque con dos dedos o menú …      |
 | Ocultar las barras           | O (otra vez para mostrarlas), o el botón del ojo junto al menú … (abajo a la derecha) | Botón del ojo junto al menú …           |
+| Pantalla completa            | Menú … → "Pantalla completa" (la del navegador; otra vez para salir, o Esc)           | Menú … (no en el Safari del iPhone)     |
 | Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                  |
 | Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado   |
 | Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado          |
@@ -194,7 +195,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
 - **Dónde:** con una foto, el panel **Fondo** tiene una cuarta pestaña, **Filtros**. Es otra capa sobre la foto (`fill.kind === "filter"`), así que excluye el color, el degradado y las manchas, y le valen la **opacidad** y el **modo de fusión** de «Sobre la foto». Es parte del documento y del historial.
 - **El panel** (`features/filters`):
   - una rejilla de tarjetas, cada una con la foto filtrada en pequeño (sobre una copia de 240 px; los animados, en el segundo 2,3). Es un grupo de radio: las flechas pasan de uno a otro;
-  - **Comparar**, **Pausar / Reanudar** (solo los animados), **Restablecer** y **Pantalla completa** (la del navegador, donde exista: no en el Safari del iPhone);
+  - **Comparar**, **Pausar / Reanudar** (solo los animados) y **Restablecer**;
   - qué hace el filtro elegido (con los atajos, si hay teclado) y, debajo, sus ajustes (sliders y casillas, de la tabla `PHOTO_FILTERS`; con los de partida, cada filtro se ve como en el ejemplo);
   - cada filtro recuerda sus ajustes mientras el panel está abierto. La primera vez se aplica Dibujo.
 - **Cómo se pinta** (`editor/engine/filters/`): un solo programa WebGL 1 con una rama por filtro (`shader.ts`); los ajustes van en uniforms (`shaderParams.ts`). Dos contextos: uno para el lienzo y la exportación, y otro para las miniaturas, así no se turnan la textura de la foto. Si se pierde el contexto, se crea otro. Sin WebGL, la pestaña lo explica y la capa deja la foto tal cual.

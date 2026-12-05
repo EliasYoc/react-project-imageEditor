@@ -1,11 +1,4 @@
-import {
-  Columns2,
-  Maximize,
-  Minimize,
-  Pause,
-  Play,
-  RotateCcw,
-} from "lucide-react";
+import { Columns2, Pause, Play, RotateCcw } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
 import {
@@ -14,7 +7,6 @@ import {
 } from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter } from "../../../../editor/model/types";
 import { resetComparison } from "../../../../editor/stage/comparisonStore";
-import { useFullscreen } from "../../hooks/useFullscreen";
 import styles from "./FilterActions.module.css";
 
 interface FilterActionsProps {
@@ -28,8 +20,8 @@ interface FilterActionsProps {
 }
 
 /**
- * Los botones del filtro: Comparar, Pausar o Reanudar (solo los animados),
- * Restablecer y Pantalla completa (donde exista).
+ * Los botones del filtro: Comparar, Pausar o Reanudar (solo los animados) y
+ * Restablecer.
  *
  * - Pausar queda en el documento: se ve y se exporta ese fotograma, y es un
  *   paso del historial. Los filtros quietos no se pausan.
@@ -44,7 +36,6 @@ const FilterActions = ({
   onTogglePause,
   isPanelAside,
 }: FilterActionsProps) => {
-  const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
   const isPaused = filter.pausedAt !== null;
 
   const reset = () => {
@@ -71,15 +62,6 @@ const FilterActions = ({
         onClick={onTogglePause}
       />
       <IconButton icon={RotateCcw} aria-label="Restablecer" onClick={reset} />
-      {canFullscreen && (
-        <IconButton
-          icon={isFullscreen ? Minimize : Maximize}
-          aria-label={
-            isFullscreen ? "Salir de la pantalla completa" : "Pantalla completa"
-          }
-          onClick={toggleFullscreen}
-        />
-      )}
     </div>
   );
 };

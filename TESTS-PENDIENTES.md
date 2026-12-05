@@ -730,10 +730,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con el desenfoque del pincel sobre la foto, el filtro se ve
   desenfocado igual en el lienzo y en la imagen exportada.
 - **e2e:** las miniaturas pintan la foto filtrada (no negras ni vacías).
-- **e2e (escritorio):** Pantalla completa la activa y la quita; el panel
-  sigue abierto.
 - **e2e (móvil):** al comparar, tocar fuera de la foto no cierra la hoja; al
   dejar de comparar vuelve la hoja entera.
 - **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
   quedan debajo de la cabecera.
 - **e2e:** los atajos 1 a 7, ← → y C con el panel abierto en escritorio.
+
+## Pantalla completa en el menú de la vista (`ViewMenu`)
+
+- **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la
+  pantalla completa» la quita; con un panel abierto, el panel sigue a la
+  vista y el documento se vuelve a ajustar.

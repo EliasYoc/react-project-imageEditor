@@ -34,7 +34,7 @@ interface FilterEditorProps {
 
 /**
  * La pestaña Filtros del panel Fondo: la rejilla de filtros, sus botones
- * (Comparar, Pausar, Restablecer y Pantalla completa), qué hace el elegido
+ * (Comparar, Pausar y Restablecer), qué hace el elegido
  * (con los atajos, si hay teclado) y sus ajustes. El filtro se ve en vivo en
  * el lienzo, y al comparar, la línea va encima de la foto.
  */
