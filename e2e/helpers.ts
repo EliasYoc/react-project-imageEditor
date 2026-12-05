@@ -573,9 +573,12 @@ export async function exportVideo(page: Page, isMobile: boolean) {
   await submit.click();
   const ready = dialog.getByRole("button", { name: "Compartir o guardar" });
   const hasShared = () => page.evaluate(() => Boolean(window.__shared));
+  // En la CI, sin GPU, componer y codificar los 900 fotogramas de una
+  // animación (15 s a 60 fps) pasa de 30 s. En escritorio no hay límite
+  // propio: espera la descarga hasta el del test.
   await expect
     .poll(async () => (await hasShared()) || (await ready.isVisible()), {
-      timeout: 30_000,
+      timeout: 90_000,
     })
     .toBe(true);
   if (!(await hasShared())) await ready.click();
