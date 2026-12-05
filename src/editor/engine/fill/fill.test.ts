@@ -7,6 +7,7 @@ import {
   radialGradientEllipse,
 } from "./geometry";
 import { GAUSSIAN_BLUR, blobProfile } from "./mesh";
+import { STILL_MOTION } from "./meshMotion";
 import { paintFill } from "./paintFill";
 import { GRADIENT_PRESETS } from "./presets";
 import {
@@ -42,6 +43,8 @@ const twoBlobs = (): MeshGradient => ({
       center: { x: 0, y: 0 },
       size: 0.1,
       intensity: 0.8,
+      speed: 0.5,
+      travel: 0.5,
     },
     {
       id: "b",
@@ -49,10 +52,13 @@ const twoBlobs = (): MeshGradient => ({
       center: { x: 0.75, y: 0.5 },
       size: 0.1,
       intensity: 0.8,
+      speed: 0.5,
+      travel: 0.5,
     },
   ],
   blur: GAUSSIAN_BLUR,
   grain: 0,
+  motion: STILL_MOTION,
 });
 
 describe("geometría de CSS", () => {

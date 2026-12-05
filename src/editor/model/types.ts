@@ -323,6 +323,22 @@ export interface MeshBlob {
   size: number;
   /** Opacidad en el centro, de 0 a 1. */
   intensity: number;
+  /** Con el degradado animado: lo rápido que gira esta mancha, de 0 a 1. */
+  speed: number;
+  /** Con el degradado animado: cuánto se aleja esta mancha de su centro, de 0 a 1. */
+  travel: number;
+}
+
+/**
+ * El movimiento de todas las manchas. Velocidad y recorrido multiplican los
+ * de cada mancha. Se guardan aunque esté quieto: al volver a animarlo, siguen.
+ */
+export interface MeshMotion {
+  isAnimated: boolean;
+  /** De 0 a 1. */
+  speed: number;
+  /** De 0 a 1. */
+  travel: number;
 }
 
 /** Un color base y, encima, manchas de color que se mezclan entre sí. */
@@ -334,6 +350,7 @@ export interface MeshGradient {
   blur: number;
   /** Cantidad de grano, de 0 a 1. */
   grain: number;
+  motion: MeshMotion;
 }
 
 export type Fill =

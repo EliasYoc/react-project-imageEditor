@@ -1,4 +1,8 @@
 import { GAUSSIAN_BLUR } from "../../../editor/engine/fill/mesh";
+import {
+  STILL_MOTION,
+  defaultBlobMotion,
+} from "../../../editor/engine/fill/meshMotion";
 import type { MeshGradient, Rgba } from "../../../editor/model/types";
 
 const rgb = (r: number, g: number, b: number): Rgba => ({ r, g, b, a: 1 });
@@ -20,9 +24,11 @@ const mesh = (base: Rgba, blobs: BlobSpec[], grain: number): MeshGradient => ({
     center: { x, y },
     size,
     intensity,
+    ...defaultBlobMotion(index),
   })),
   blur: GAUSSIAN_BLUR,
   grain,
+  motion: STILL_MOTION,
 });
 
 export interface MeshPreset {

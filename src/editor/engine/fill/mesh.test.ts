@@ -12,6 +12,7 @@ import {
   removeBlob,
   shuffleBlobs,
 } from "./mesh";
+import { STILL_MOTION } from "./meshMotion";
 
 const blob = (id: string, x: number, y: number): MeshBlob => ({
   id,
@@ -19,6 +20,8 @@ const blob = (id: string, x: number, y: number): MeshBlob => ({
   center: { x, y },
   size: 0.2,
   intensity: 0.9,
+  speed: 0.5,
+  travel: 0.5,
 });
 
 const mesh = (...blobs: MeshBlob[]): MeshGradient => ({
@@ -26,6 +29,7 @@ const mesh = (...blobs: MeshBlob[]): MeshGradient => ({
   blobs,
   blur: GAUSSIAN_BLUR,
   grain: 0,
+  motion: STILL_MOTION,
 });
 
 describe("caída de una mancha", () => {
