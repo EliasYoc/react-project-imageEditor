@@ -265,15 +265,26 @@ test.describe("Fondo", () => {
     await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
   });
 
-  test("manchas animadas: el lienzo se mueve con el panel abierto, y «Estático» lo para", async ({
+  test("manchas animadas: el lienzo se mueve (en escritorio, con el panel abierto), y «Estático» lo para", async ({
     page,
+    isMobile,
   }) => {
     await openBlankCanvas(page);
     const doc = await documentRect(page);
-    // Arriba: en el móvil, el panel tapa la parte de abajo del documento.
     const strip = { x: doc.x, y: doc.y, width: doc.width, height: 60 };
-    await page.getByRole("button", { name: "Fondo" }).click();
     const panel = page.getByRole("dialog", { name: "Fondo" });
+    const openPanel = async () => {
+      await page.getByRole("button", { name: "Fondo" }).click();
+      await expect(panel).toBeVisible();
+    };
+    // En el móvil, la hoja del panel tapa el documento: se mira el lienzo
+    // con el panel cerrado. En escritorio va al lado y se mira con él abierto.
+    const closePanelOnMobile = async () => {
+      if (!isMobile) return;
+      await panel.getByRole("button", { name: "Cerrar" }).click();
+      await expect(panel).toBeHidden();
+    };
+    await openPanel();
     await panel.getByRole("radio", { name: "Degradado" }).click();
     await panel
       .getByRole("radiogroup", { name: "Forma" })
@@ -285,16 +296,19 @@ test.describe("Fondo", () => {
     await expect(
       panel.getByRole("slider", { name: "Velocidad" }).first()
     ).toBeVisible();
+    await closePanelOnMobile();
 
     const before = await screenPixels(page, strip);
     await expect
       .poll(async () => pixelsDiffer(before, await screenPixels(page, strip)))
       .toBe(true);
 
+    if (isMobile) await openPanel();
     await movement.getByRole("radio", { name: "Estático" }).click();
     await expect(panel.getByRole("slider", { name: "Velocidad" })).toHaveCount(
       0
     );
+    await closePanelOnMobile();
     // Lo que tarde en pintarse el cambio; después, quieto.
     await page.waitForTimeout(200);
     const still = await screenPixels(page, strip);
