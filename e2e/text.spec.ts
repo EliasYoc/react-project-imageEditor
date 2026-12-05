@@ -65,6 +65,17 @@ const darkBounds = async (page: Page, area: Rect) => {
   };
 };
 
+/**
+ * Espera a la barra del pie del modo nuevo. Es lo último que cambia al pasar
+ * de un modo a otro (llega aparte, en una transición): con ella, la app ya
+ * terminó el cambio. En la CI, un toque que llegaba 24 ms después del que
+ * cambió de modo se perdía, y el texto no se seleccionaba.
+ */
+const waitForFooterToolbar = (
+  page: Page,
+  name: "Herramientas de dibujo" | "Herramientas de texto"
+) => expect(page.getByRole("toolbar", { name })).toBeVisible();
+
 /** «Texto» del selector de modo: pulsarlo agrega un texto y abre su editor. */
 const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
 
@@ -90,6 +101,7 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   await expect(
     page.getByRole("toolbar", { name: "Acciones del elemento" })
   ).toBeHidden();
+  await waitForFooterToolbar(page, "Herramientas de dibujo");
   return where;
 };
 
@@ -102,6 +114,7 @@ const selectText = async (page: Page, point: Point, touch: boolean) => {
   await expect(
     page.getByRole("toolbar", { name: "Acciones del elemento" })
   ).toBeVisible();
+  await waitForFooterToolbar(page, "Herramientas de texto");
 };
 
 /** Ancho de las letras (lo oscuro) dentro de `area`. */
