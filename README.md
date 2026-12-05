@@ -195,7 +195,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
 - **El panel** (`features/filters`):
   - una rejilla de tarjetas, cada una con la foto filtrada en pequeño (sobre una copia de 240 px; los animados, en el segundo 2,3). Es un grupo de radio: las flechas pasan de uno a otro;
   - **Comparar**, **Pausar / Reanudar** (solo los animados), **Restablecer** y **Pantalla completa** (la del navegador, donde exista: no en el Safari del iPhone);
-  - los ajustes del filtro elegido (sliders y casillas, de la tabla `PHOTO_FILTERS`; con los de partida, cada filtro se ve como en el ejemplo) y qué hace;
+  - qué hace el filtro elegido (con los atajos, si hay teclado) y, debajo, sus ajustes (sliders y casillas, de la tabla `PHOTO_FILTERS`; con los de partida, cada filtro se ve como en el ejemplo);
   - cada filtro recuerda sus ajustes mientras el panel está abierto. La primera vez se aplica Dibujo.
 - **Cómo se pinta** (`editor/engine/filters/`): un solo programa WebGL 1 con una rama por filtro (`shader.ts`); los ajustes van en uniforms (`shaderParams.ts`). Dos contextos: uno para el lienzo y la exportación, y otro para las miniaturas, así no se turnan la textura de la foto. Si se pierde el contexto, se crea otro. Sin WebGL, la pestaña lo explica y la capa deja la foto tal cual.
   - **En el lienzo** se filtra la copia de la foto del tamaño del documento; **al exportar**, la foto original a la resolución de salida (como mucho, el lado máximo de la GPU, hasta 4096 px).

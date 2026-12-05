@@ -34,9 +34,9 @@ interface FilterEditorProps {
 
 /**
  * La pestaña Filtros del panel Fondo: la rejilla de filtros, sus botones
- * (Comparar, Pausar, Restablecer y Pantalla completa), los ajustes del
- * elegido y cómo funciona. El filtro se ve en vivo en el lienzo, y al
- * comparar, la línea va encima de la foto.
+ * (Comparar, Pausar, Restablecer y Pantalla completa), qué hace el elegido
+ * (con los atajos, si hay teclado) y sus ajustes. El filtro se ve en vivo en
+ * el lienzo, y al comparar, la línea va encima de la foto.
  */
 const FilterEditor = ({
   filter,
@@ -96,7 +96,6 @@ const FilterEditor = ({
         onTogglePause={togglePause}
         isPanelAside={isPanelAside}
       />
-      <FilterSettings filter={filter} onChange={onChange} />
       <section className={styles.about} aria-labelledby={aboutTitleId}>
         <h3 id={aboutTitleId} className={styles.title}>
           {name}
@@ -109,6 +108,7 @@ const FilterEditor = ({
           <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
         </p>
       )}
+      <FilterSettings filter={filter} onChange={onChange} />
       {isComparing && <ComparisonOverlay filterName={name} />}
     </>
   );
