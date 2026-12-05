@@ -1,12 +1,13 @@
 import { Plus, Shuffle, Trash2 } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import type { ColorPickerProps } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { Section } from "../../../../components/ui/Section";
+import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
 import { meshToCss } from "../../../../editor/engine/fill/css";
 import {
@@ -17,8 +18,14 @@ import {
   shuffleBlobs,
   updateBlob,
 } from "../../../../editor/engine/fill/mesh";
+import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
 import { rgbaToCss } from "../../../../editor/model/color";
-import type { MeshGradient, Rgba, Size } from "../../../../editor/model/types";
+import type {
+  MeshGradient,
+  MeshMotion,
+  Rgba,
+  Size,
+} from "../../../../editor/model/types";
 import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
 import { MESH_PRESETS } from "../../constants/meshPresets";
@@ -38,6 +45,13 @@ const BASE = "base";
 
 /** Las casillas de los presets son cuadradas. */
 const SQUARE: Size = { width: 1, height: 1 };
+
+type Movement = "still" | "animated";
+
+const MOVEMENTS = [
+  { value: "still", label: "Estático" },
+  { value: "animated", label: "Animado" },
+] as const;
 
 const percent = (value: number) => Math.round(value * 100);
 
@@ -74,6 +88,16 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
     mergeKey: string
   ) => onChange(updateBlob(mesh, id, patch), `${mergeKey}:${id}`);
 
+  const changeMotion = (patch: Partial<MeshMotion>, mergeKey?: string) =>
+    onChange({ ...mesh, motion: { ...mesh.motion, ...patch } }, mergeKey);
+
+  // Con un panel abierto, las animaciones se pausan; las manchas animadas
+  // no: hay que verlas moverse mientras se ajustan.
+  const { isAnimated } = mesh.motion;
+  useEffect(() => {
+    if (isAnimated) return keepAnimationsRunning();
+  }, [isAnimated]);
+
   const addSelectedCopy = () => {
     const id = createId();
     onChange(
@@ -98,13 +122,24 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
 
   return (
     <>
+      <Segmented<Movement>
+        label="Movimiento"
+        size="sm"
+        value={isAnimated ? "animated" : "still"}
+        onChange={(movement) =>
+          changeMotion({ isAnimated: movement === "animated" })
+        }
+        items={MOVEMENTS}
+      />
+
       <GradientPresets
         presets={MESH_PRESETS}
         toCss={(preset) => meshToCss(preset.mesh, SQUARE)}
         minSize={48}
         isScrollable
         onSelect={(preset) => {
-          onChange(preset.mesh);
+          // Un preset cambia las manchas, no si se mueven ni cuánto.
+          onChange({ ...preset.mesh, motion: mesh.motion });
           setSelectedId(preset.mesh.blobs[0].id);
         }}
       />
@@ -213,6 +248,38 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               )
             }
           />
+          {isAnimated && (
+            <>
+              <Slider
+                label="Velocidad"
+                min={0}
+                max={100}
+                value={percent(selectedBlob.speed)}
+                valueText={`${percent(selectedBlob.speed)} %`}
+                onChange={(value) =>
+                  changeBlob(
+                    selectedBlob.id,
+                    { speed: value / 100 },
+                    "blobSpeed"
+                  )
+                }
+              />
+              <Slider
+                label="Recorrido"
+                min={0}
+                max={100}
+                value={percent(selectedBlob.travel)}
+                valueText={`${percent(selectedBlob.travel)} %`}
+                onChange={(value) =>
+                  changeBlob(
+                    selectedBlob.id,
+                    { travel: value / 100 },
+                    "blobTravel"
+                  )
+                }
+              />
+            </>
+          )}
         </div>
       )}
 
@@ -243,6 +310,30 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           // El grano es fino: se ve en el lienzo, con el panel apartado.
           onDraggingChange={setAdjusting}
         />
+        {isAnimated && (
+          <>
+            <Slider
+              label="Velocidad"
+              min={0}
+              max={100}
+              value={percent(mesh.motion.speed)}
+              valueText={`${percent(mesh.motion.speed)} %`}
+              onChange={(value) =>
+                changeMotion({ speed: value / 100 }, "meshSpeed")
+              }
+            />
+            <Slider
+              label="Recorrido"
+              min={0}
+              max={100}
+              value={percent(mesh.motion.travel)}
+              valueText={`${percent(mesh.motion.travel)} %`}
+              onChange={(value) =>
+                changeMotion({ travel: value / 100 }, "meshTravel")
+              }
+            />
+          </>
+        )}
       </Section>
     </>
   );

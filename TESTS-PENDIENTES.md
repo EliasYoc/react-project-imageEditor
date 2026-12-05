@@ -164,6 +164,16 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   sigue moviéndose (con un contexto nuevo o con el pintor 2D).
 - **e2e:** sin WebGL (`getContext("webgl")` devuelve null), las manchas
   animadas se ven y se mueven con el pintor 2D.
+- **unit:** elegir un preset con «Animado» lo deja animado, con la velocidad
+  y el recorrido de todas que había.
+- **unit:** «Velocidad» y «Recorrido» de la mancha elegida solo cambian esa
+  mancha; arrastrar un slider es un solo paso de «Deshacer».
+- **unit:** con «Estático» no hay sliders de animación, y al volver a
+  «Animado» siguen los valores de antes.
+- **e2e:** con el panel Fondo animado, abrir el globo de color de una mancha
+  no para el lienzo; pasar a «Estático» con un video en marcha lo pausa.
+- **e2e (móvil):** con «Animado», el panel se desplaza hasta los sliders
+  nuevos y caben en el ancho.
 
 ## Barra de debajo del elemento seleccionado (Duplicar y Eliminar)
 

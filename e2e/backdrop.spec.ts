@@ -11,6 +11,8 @@ import {
   openMenuItem,
   pointIn,
   screenColor,
+  screenPixels,
+  type Pixels,
   type Rgba,
 } from "./helpers";
 
@@ -33,6 +35,16 @@ const chooseBackdrop = async (
   if (swatch) await panel.getByRole("button", { name: swatch }).click();
   await panel.getByRole("button", { name: "Cerrar" }).click();
   await expect(panel).toBeHidden();
+};
+
+/** Dos capturas de la misma zona se ven distintas. */
+const pixelsDiffer = (a: Pixels, b: Pixels) => {
+  for (let y = 0; y < a.height; y += 2) {
+    for (let x = 0; x < a.width; x += 2) {
+      if (colorDistance(a.at(x, y), b.at(x, y)) > 6) return true;
+    }
+  }
+  return false;
 };
 
 test.describe("Fondo", () => {
@@ -248,6 +260,43 @@ test.describe("Fondo", () => {
       .toBeLessThan(70);
     // Donde estaba queda el fondo oscuro de «Neón».
     await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
+  });
+
+  test("manchas animadas: el lienzo se mueve con el panel abierto, y «Estático» lo para", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    // Arriba: en el móvil, el panel tapa la parte de abajo del documento.
+    const strip = { x: doc.x, y: doc.y, width: doc.width, height: 60 };
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Neón" }).click();
+    const movement = panel.getByRole("radiogroup", { name: "Movimiento" });
+    await movement.getByRole("radio", { name: "Animado" }).click();
+    await expect(
+      panel.getByRole("slider", { name: "Velocidad" }).first()
+    ).toBeVisible();
+
+    const before = await screenPixels(page, strip);
+    await expect
+      .poll(async () => pixelsDiffer(before, await screenPixels(page, strip)))
+      .toBe(true);
+
+    await movement.getByRole("radio", { name: "Estático" }).click();
+    await expect(panel.getByRole("slider", { name: "Velocidad" })).toHaveCount(
+      0
+    );
+    // Lo que tarde en pintarse el cambio; después, quieto.
+    await page.waitForTimeout(200);
+    const still = await screenPixels(page, strip);
+    await page.waitForTimeout(500);
+    expect(pixelsDiffer(still, await screenPixels(page, strip))).toBe(false);
   });
 
   test("al arrastrar «Opacidad», solo se ve el slider hasta soltarlo", async ({
