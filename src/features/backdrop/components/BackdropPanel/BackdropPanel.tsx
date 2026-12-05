@@ -192,8 +192,11 @@ const BackdropPanel = () => {
 
   return (
     <div className={styles.panel}>
+      {/* Pequeño, como «Forma»: las cuatro pestañas de una foto no cabían en
+          el panel (362 px en «md», 270 en «sm»). */}
       <Segmented
         label="Tipo de fondo"
+        size="sm"
         value={tabOf(fill)}
         onChange={chooseTab}
         items={photo ? PHOTO_TABS : TABS}
