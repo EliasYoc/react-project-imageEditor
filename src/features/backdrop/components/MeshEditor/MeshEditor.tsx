@@ -270,6 +270,8 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                     "blobSpeed"
                   )
                 }
+                // El movimiento solo se ve en el lienzo: el panel se aparta.
+                onDraggingChange={setAdjusting}
               />
               <Slider
                 label="Recorrido"
@@ -284,6 +286,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                     "blobTravel"
                   )
                 }
+                onDraggingChange={setAdjusting}
               />
             </>
           )}
@@ -328,6 +331,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               onChange={(value) =>
                 changeMotion({ speed: value / 100 }, "meshSpeed")
               }
+              onDraggingChange={setAdjusting}
             />
             <Slider
               label="Recorrido"
@@ -338,6 +342,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               onChange={(value) =>
                 changeMotion({ travel: value / 100 }, "meshTravel")
               }
+              onDraggingChange={setAdjusting}
             />
           </>
         )}
