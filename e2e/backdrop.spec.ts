@@ -458,7 +458,7 @@ test.describe("Fondo", () => {
     await openBlankCanvas(page);
     await page.getByRole("button", { name: "Fondo" }).click();
     const panel = page.getByRole("dialog", { name: "Fondo" });
-    await panel.getByRole("radio", { name: "Color" }).click();
+    await panel.getByRole("radio", { name: "Degradado" }).click();
 
     // Fuera del panel: mientras se arrastra, el panel no está a la vista (ni
     // en el árbol de accesibilidad), pero el slider sí.

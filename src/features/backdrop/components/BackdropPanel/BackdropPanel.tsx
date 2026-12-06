@@ -97,8 +97,21 @@ const tabOf = (fill: Fill | null): Tab =>
   fill === null ? "none" : TAB_OF_FILL[fill.kind];
 
 /**
+ * Solo los degradados tienen slider de opacidad: el color ya trae su
+ * transparencia en el selector, y un filtro se aplica entero. Sin slider, la
+ * capa queda opaca (para no arrastrar una opacidad que ya no se puede ver
+ * ni cambiar).
+ */
+const HAS_OPACITY: Record<Fill["kind"], boolean> = {
+  color: false,
+  gradient: true,
+  mesh: true,
+  filter: false,
+};
+
+/**
  * Capa de color o degradado. Sin foto ni video es el fondo del lienzo; con
- * uno de ellos se pone encima como un filtro (opacidad y modo de fusión), sin
+ * uno de ellos se pone encima como un filtro (modo de fusión y, los degradados, opacidad), sin
  * reemplazarlo. Con una foto, la capa puede ser también la foto con un
  * filtro de foto (pestaña Filtros).
  *
@@ -148,7 +161,7 @@ const BackdropPanel = () => {
 
   const setColor = (color: Rgba, mergeKey?: string) => {
     setLastColor(color);
-    update({ fill: { kind: "color", color } }, mergeKey);
+    update({ fill: { kind: "color", color }, opacity: 1 }, mergeKey);
   };
 
   const setGradient = (next: Gradient, mergeKey?: string) => {
@@ -165,7 +178,7 @@ const BackdropPanel = () => {
 
   const setFilter = (next: PhotoFilter, mergeKey?: string) => {
     filterMemory.remember(next);
-    update({ fill: { kind: "filter", filter: next } }, mergeKey);
+    update({ fill: { kind: "filter", filter: next }, opacity: 1 }, mergeKey);
   };
 
   const chooseTab = (tab: Tab) => {
@@ -183,6 +196,7 @@ const BackdropPanel = () => {
   };
 
   const tab = tabOf(fill);
+  const hasOpacity = fill !== null && HAS_OPACITY[fill.kind];
   const layerTitle =
     backgroundName === "video"
       ? "Sobre el video"
@@ -370,18 +384,20 @@ const BackdropPanel = () => {
         </>
       )}
 
-      {fill && (
+      {fill && (hasOpacity || hasBackground) && (
         <Section title={layerTitle} variant="subtle" className={styles.section}>
-          <Slider
-            label="Opacidad"
-            min={5}
-            max={100}
-            value={Math.round(backdrop.opacity * 100)}
-            valueText={`${Math.round(backdrop.opacity * 100)} %`}
-            onChange={(value) => update({ opacity: value / 100 }, "opacity")}
-            // Al arrastrarla, el panel se aparta y se ve el lienzo entero.
-            onDraggingChange={setAdjusting}
-          />
+          {hasOpacity && (
+            <Slider
+              label="Opacidad"
+              min={5}
+              max={100}
+              value={Math.round(backdrop.opacity * 100)}
+              valueText={`${Math.round(backdrop.opacity * 100)} %`}
+              onChange={(value) => update({ opacity: value / 100 }, "opacity")}
+              // Al arrastrarla, el panel se aparta y se ve el lienzo entero.
+              onDraggingChange={setAdjusting}
+            />
+          )}
           {hasBackground && (
             <div className={styles.field}>
               <label htmlFor={blendId}>Modo de fusión</label>

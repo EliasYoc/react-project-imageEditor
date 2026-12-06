@@ -83,6 +83,19 @@ describe("BackdropPanel", () => {
     expect(area.closest("[data-dragging]")).toBeNull();
   });
 
+  it("solo los degradados tienen opacidad; el color deja la capa opaca", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    const opacity = screen.getByRole("slider", { name: "Opacidad" });
+    opacity.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(editorStore.getState().backdrop.opacity).toBeLessThan(1);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    expect(screen.queryByRole("slider", { name: "Opacidad" })).toBeNull();
+    expect(editorStore.getState().backdrop.opacity).toBe(1);
+  });
+
   it("un preset cambia el degradado; la forma radial no tiene ángulo", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
