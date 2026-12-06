@@ -27,6 +27,7 @@ import type {
   Rgba,
 } from "../../../../editor/model/types";
 import { FilterEditor, useFilterMemory } from "../../../filters";
+import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
@@ -109,6 +110,10 @@ const HAS_OPACITY: Record<Fill["kind"], boolean> = {
   filter: false,
 };
 
+/** Todas las capas se funden con el fondo, menos algún filtro (ver `hasBlendMode`). */
+const hasBlendModeOf = (fill: Fill | null) =>
+  fill?.kind !== "filter" || PHOTO_FILTERS[fill.filter.id].hasBlendMode;
+
 /**
  * Capa de color o degradado. Sin foto ni video es el fondo del lienzo; con
  * uno de ellos se pone encima como un filtro (modo de fusión y, los degradados, opacidad), sin
@@ -178,7 +183,14 @@ const BackdropPanel = () => {
 
   const setFilter = (next: PhotoFilter, mergeKey?: string) => {
     filterMemory.remember(next);
-    update({ fill: { kind: "filter", filter: next }, opacity: 1 }, mergeKey);
+    // Sin «Modo de fusión», en modo normal (como la opacidad sin su slider).
+    const blend = PHOTO_FILTERS[next.id].hasBlendMode
+      ? backdrop.blend
+      : "source-over";
+    update(
+      { fill: { kind: "filter", filter: next }, opacity: 1, blend },
+      mergeKey
+    );
   };
 
   const chooseTab = (tab: Tab) => {
@@ -197,6 +209,8 @@ const BackdropPanel = () => {
 
   const tab = tabOf(fill);
   const hasOpacity = fill !== null && HAS_OPACITY[fill.kind];
+  // El modo de fusión solo tiene sentido sobre una foto o un video.
+  const hasBlendMode = hasBackground && hasBlendModeOf(fill);
   const layerTitle =
     backgroundName === "video"
       ? "Sobre el video"
@@ -384,7 +398,7 @@ const BackdropPanel = () => {
         </>
       )}
 
-      {fill && (hasOpacity || hasBackground) && (
+      {fill && (hasOpacity || hasBlendMode) && (
         <Section title={layerTitle} variant="subtle" className={styles.section}>
           {hasOpacity && (
             <Slider
@@ -398,7 +412,7 @@ const BackdropPanel = () => {
               onDraggingChange={setAdjusting}
             />
           )}
-          {hasBackground && (
+          {hasBlendMode && (
             <div className={styles.field}>
               <label htmlFor={blendId}>Modo de fusión</label>
               <select

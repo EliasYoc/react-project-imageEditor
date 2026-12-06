@@ -472,6 +472,22 @@ describe("BackdropPanel: filtros", () => {
     expect(comparisonStore.getState().isComparing).toBe(false);
   });
 
+  it("«Ojo de pez» no tiene modo de fusión y vuelve al normal; «Retro» sí lo tiene", async () => {
+    openPhoto();
+    editorStore.setState((state) => ({
+      backdrop: { ...state.backdrop, blend: "multiply" },
+    }));
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Retro" }));
+    expect(screen.getByLabelText("Modo de fusión")).toBeInTheDocument();
+    expect(editorStore.getState().backdrop.blend).toBe("multiply");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Ojo de pez" }));
+    expect(screen.queryByLabelText("Modo de fusión")).toBeNull();
+    expect(editorStore.getState().backdrop.blend).toBe("source-over");
+  });
+
   it("el icono de información se abre al tocarlo y explica cómo se descarga un filtro en pausa", async () => {
     openPhoto();
     renderPanel();

@@ -32,6 +32,11 @@ interface FilterDefinition<Id extends PhotoFilterId> {
   description: string;
   /** Los ajustes al elegirlo y al restablecerlo. */
   defaults: PhotoFilterSettings[Id];
+  /**
+   * Si se puede fundir con la foto original («Modo de fusión»). En «Ojo de
+   * pez» no: la foto deformada sobre la original no da nada útil.
+   */
+  hasBlendMode: boolean;
   /** En el orden del panel: el primero es el ajuste principal. */
   controls: readonly ControlOf<PhotoFilterSettings[Id]>[];
 }
@@ -50,6 +55,7 @@ export const PHOTO_FILTERS: {
     name: "Dibujo",
     description:
       "Un operador Sobel mide cuánto cambia el brillo entre píxeles vecinos y traza esos bordes en tinta oscura. Además se simplifican los colores a pocos tonos (posterizado), como en una caricatura.",
+    hasBlendMode: true,
     defaults: { inkWidth: 0.7, colorLevels: 7, detail: 0.5 },
     controls: [
       {
@@ -71,6 +77,7 @@ export const PHOTO_FILTERS: {
     name: "Lápiz",
     description:
       "Pasa a escala de grises, convierte los bordes en trazos de grafito y sombrea con rayado: una capa diagonal en tonos medios, cruzada en sombras y una tercera en lo más oscuro, todo sobre textura de papel.",
+    hasBlendMode: true,
     defaults: { graphite: 0.6, hatchSpacing: 0.5, color: 0 },
     controls: [
       {
@@ -92,6 +99,7 @@ export const PHOTO_FILTERS: {
     name: "Retro",
     description:
       "Agrupa la imagen en bloques, reduce cada canal a unos pocos niveles y reparte el error con un tramado Bayer de 4×4. De ahí sale el patrón de puntitos de las consolas viejas.",
+    hasBlendMode: true,
     defaults: {
       pixelSize: 0.45,
       colorLevels: 6,
@@ -119,6 +127,7 @@ export const PHOTO_FILTERS: {
     name: "Tele",
     description:
       "Curva la pantalla, separa los canales rojo y azul, añade líneas de barrido, imagen fantasma, ruido que cambia en cada cuadro, una franja que rueda, temblor por línea y cortes ocasionales.",
+    hasBlendMode: true,
     defaults: { interference: 0.75, curvature: 0.75, isBlackAndWhite: false },
     controls: [
       {
@@ -135,6 +144,7 @@ export const PHOTO_FILTERS: {
     name: "Vidriera de colores",
     description:
       "Divide la imagen en celdas Voronoi, pinta cada una con el color de su centro y oscurece las juntas como si fueran de plomo. Cada vidrio tiene su propio tono y la luz titila suavemente.",
+    hasBlendMode: true,
     defaults: { glassSize: 0.45, leadWidth: 0.5, flicker: 0.5 },
     controls: [
       {
@@ -157,6 +167,7 @@ export const PHOTO_FILTERS: {
     description:
       "Una distorsión radial amplía el centro y comprime la orilla. Luego recorta en elipse, separa un poco los colores hacia el borde y oscurece las esquinas como un lente gran angular.",
     defaults: { curvature: 0.6, vignette: 0.55, aberration: 0.5 },
+    hasBlendMode: false,
     controls: [
       { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
       { kind: "slider", key: "vignette", label: "Viñeta", range: PERCENT },
@@ -172,6 +183,7 @@ export const PHOTO_FILTERS: {
     name: "Mojado",
     description:
       "Desplaza los píxeles con seis ondas senoidales cruzadas y tres anillos que nacen en puntos al azar. La pendiente de las ondas genera reflejos de luz y un tinte frío.",
+    hasBlendMode: true,
     defaults: {
       waveStrength: 0.6,
       highlights: 0.5,
