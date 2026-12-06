@@ -4,6 +4,14 @@
   justify-content: center;
 }
 
+/* Como los avisos del panel. */
+.hint {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
 /*
  * El color base y una muestra por mancha, y los botones de añadir y quitar.
  * Con 7 manchas mide 308 px: cabe en una línea en el panel de escritorio

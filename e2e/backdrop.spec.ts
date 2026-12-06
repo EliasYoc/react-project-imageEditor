@@ -300,6 +300,11 @@ test.describe("Fondo", () => {
     await expect(
       panel.getByRole("slider", { name: "Velocidad" }).first()
     ).toBeVisible();
+    await expect(
+      panel.getByText("el degradado animado solo se ve en el lienzo", {
+        exact: false,
+      })
+    ).toBeVisible();
     await closePanelOnMobile();
 
     const before = await screenPixels(page, strip);
@@ -312,6 +317,11 @@ test.describe("Fondo", () => {
     await expect(panel.getByRole("slider", { name: "Velocidad" })).toHaveCount(
       0
     );
+    await expect(
+      panel.getByText("el degradado animado solo se ve en el lienzo", {
+        exact: false,
+      })
+    ).toHaveCount(0);
     await closePanelOnMobile();
     // Lo que tarde en pintarse el cambio; después, quieto.
     await page.waitForTimeout(200);

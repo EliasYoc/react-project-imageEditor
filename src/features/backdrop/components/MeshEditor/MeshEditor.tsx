@@ -154,6 +154,13 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         />
       </div>
 
+      {isAnimated && (
+        <p className={styles.hint}>
+          La vista previa no se anima: el degradado animado solo se ve en el
+          lienzo.
+        </p>
+      )}
+
       <div className={styles.colors}>
         <ToggleGroup.Root
           type="single"
