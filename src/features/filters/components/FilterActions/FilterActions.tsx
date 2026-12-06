@@ -67,8 +67,8 @@ const FilterActions = ({
       <InfoTooltip label="Sobre Pausar">
         <Pause aria-hidden="true" />
         <span>
-          Si pausas en un punto específico, entonces cuando llegues a exportar
-          solo podrás descargar como imagen.
+          En los filtros animados, si pausas en un punto específico, entonces
+          cuando llegues a exportar solo podrás descargar como imagen.
         </span>
       </InfoTooltip>
     </div>
