@@ -11,6 +11,7 @@ import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { adjustingStore } from "../../components/ui/adjusting";
+import BackdropHelp from "./components/BackdropHelp/BackdropHelp";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
 
 // jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
@@ -68,6 +69,20 @@ describe("BackdropPanel", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Ninguno" }));
     expect(editorStore.getState().backdrop.fill).toBeNull();
     expect(editorStore.getState().past).toHaveLength(3);
+  });
+
+  it("el icono de ayuda explica que el fondo es uno solo y va sobre la imagen principal", async () => {
+    render(
+      <TooltipProvider>
+        <BackdropHelp />
+      </TooltipProvider>
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sobre el fondo" })
+    );
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip).toHaveTextContent("Solo puedes tener un fondo a la vez");
+    expect(tooltip).toHaveTextContent("No afecta a los trazos");
   });
 
   it("arrastrar en el selector de color aparta el panel hasta soltar", async () => {

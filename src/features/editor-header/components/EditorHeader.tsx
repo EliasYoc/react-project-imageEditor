@@ -24,7 +24,7 @@ import {
   HOVER_QUERY,
   useMediaQuery,
 } from "../../../hooks/useMediaQuery";
-import { BackdropPanel } from "../../backdrop";
+import { BackdropHelp, BackdropPanel } from "../../backdrop";
 import { ExportDialog } from "../../export";
 import { SHORTCUT_LABELS } from "../../shortcuts";
 import { UpdateButton } from "../../update";
@@ -186,6 +186,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         onOpenChange={setIsBackdropOpen}
         title="Fondo"
         icon={Layers}
+        headerAction={<BackdropHelp />}
       >
         <BackdropPanel />
       </Panel>
