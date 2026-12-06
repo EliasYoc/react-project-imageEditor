@@ -220,6 +220,8 @@ const BackdropPanel = () => {
             onChange={(color) => setColor(color, "color")}
             hasAlpha
             swatches={COLOR_PRESETS}
+            // Al arrastrar, el panel se aparta y se ve el lienzo entero.
+            onDraggingChange={setAdjusting}
           />
         </>
       )}

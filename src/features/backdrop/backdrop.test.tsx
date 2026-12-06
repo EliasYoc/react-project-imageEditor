@@ -10,6 +10,7 @@ import {
 import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { TooltipProvider } from "../../components/ui/Tooltip";
+import { adjustingStore } from "../../components/ui/adjusting";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
 
 // jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
@@ -67,6 +68,19 @@ describe("BackdropPanel", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Ninguno" }));
     expect(editorStore.getState().backdrop.fill).toBeNull();
     expect(editorStore.getState().past).toHaveLength(3);
+  });
+
+  it("arrastrar en el selector de color aparta el panel hasta soltar", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    const area = screen.getByRole("slider", { name: "Color" });
+    fireEvent.pointerDown(area);
+    expect(adjustingStore.getState().isAdjusting).toBe(true);
+    expect(area.closest("[data-dragging]")).not.toBeNull();
+
+    fireEvent.pointerUp(window);
+    expect(adjustingStore.getState().isAdjusting).toBe(false);
+    expect(area.closest("[data-dragging]")).toBeNull();
   });
 
   it("un preset cambia el degradado; la forma radial no tiene ángulo", async () => {
