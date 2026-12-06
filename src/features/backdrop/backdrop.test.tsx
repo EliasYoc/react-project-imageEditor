@@ -436,7 +436,7 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
     await userEvent.click(screen.getByRole("button", { name: "Sobre Pausar" }));
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "se descargan solo como imagen"
+      "solo podrás descargar como imagen"
     );
   });
 
