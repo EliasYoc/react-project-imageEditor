@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Fragment, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 import type { IconComponent } from "../Button/IconButton";
 import { useCountingOnOpenChange } from "../openOverlays";
 import styles from "./Menu.module.css";
@@ -34,12 +35,26 @@ export interface MenuProps {
 }
 
 /**
+ * Capa invisible debajo de un menú abierto. El menú no es modal, así que
+ * Radix deja pasar el toque de fuera que lo cierra: sin esta capa llegaría
+ * al lienzo y dibujaría un punto (o pulsaría otro botón). Con ella, ese toque
+ * solo cierra el menú.
+ */
+const MenuBackdrop = ({ isOpen }: { isOpen: boolean }) =>
+  isOpen
+    ? createPortal(
+        <div className={styles.backdrop} aria-hidden="true" />,
+        document.body
+      )
+    : null;
+
+/**
  * Menú desplegable accesible: se abre con clic, Enter o flecha abajo; las
  * flechas recorren las opciones, se puede escribir la inicial de una opción y
  * Escape lo cierra devolviendo el foco al botón.
  *
  * No modal: así una opción puede abrir un diálogo sin que los dos se peleen
- * por el foco y los clics de la página.
+ * por el foco y los clics de la página. Por eso lleva `MenuBackdrop`.
  */
 export function Menu({
   trigger,
@@ -49,10 +64,11 @@ export function Menu({
   align = "end",
   side = "bottom",
 }: MenuProps) {
-  const onOpenChange = useCountingOnOpenChange();
+  const [isOpen, onOpenChange] = useCountingOnOpenChange();
   return (
     <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <MenuBackdrop isOpen={isOpen} />
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className={styles.content}
@@ -137,10 +153,11 @@ export function ChoiceMenu<T extends string>({
   options,
   align = "end",
 }: ChoiceMenuProps<T>) {
-  const onOpenChange = useCountingOnOpenChange();
+  const [isOpen, onOpenChange] = useCountingOnOpenChange();
   return (
     <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <MenuBackdrop isOpen={isOpen} />
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className={styles.content}

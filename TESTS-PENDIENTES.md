@@ -826,3 +826,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con un borrador, «Borrar todo el lienzo» quita lo pintado.
 - **unit:** el resaltador rellena en su capa (multiplica con la foto).
 - **unit:** el nombre del botón cambia con la herramienta activa.
+
+## Tocar fuera de un menú ya no dibuja (`MenuBackdrop`)
+
+- **e2e:** con la figura de Formas abierta en la biblioteca, tocar el panel
+  solo cierra el menú.
+- **e2e:** con un menú abierto, tocar otro botón (p. ej. «Fondo») solo
+  cierra el menú; el segundo toque abre el panel.
+- **unit:** elegir una opción que abre un diálogo (Exportar) quita la capa.
