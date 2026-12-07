@@ -289,7 +289,8 @@ Un sticker **Lottie** se inserta igual que una imagen: «Insertar archivo» acep
 - **Actualizaciones** (`features/update`): una versión nueva se descarga en segundo plano y se aplica **sin cerrar las pestañas**. El dibujo vive en memoria y recargar lo perdería, así que:
   - si no hay nada que perder (inicio sin documento), la app se recarga sola con la versión nueva; si se está eligiendo una foto, espera a que termine;
   - si hay algo abierto, la cabecera muestra **Actualizar**; con un dibujo, pide confirmación antes de recargar;
-  - la app pregunta si hay versión nueva al abrirse, cada hora y al volver a su pestaña.
+  - la app pregunta si hay versión nueva al abrirse, cada hora y al volver a su pestaña;
+  - en el editor, **Buscar actualizaciones** (menú ⋮) pregunta en el momento y un aviso dice lo que encontró. Solo aparece con el service worker registrado (no en `npm run dev`).
 - **Hosting (Vercel, configurado en `vercel.json`):**
   - hace falta **HTTPS** (en `localhost` funciona sin él); Vercel lo da siempre;
   - `sw.js` e `index.html` **no** deben tener caché larga, porque si no las versiones nuevas tardan en llegar. Vercel ya los sirve así por defecto (`max-age=0, must-revalidate`), por eso `vercel.json` solo cambia la caché de `/assets`;

@@ -1,4 +1,10 @@
-import { act, render, screen } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { RegisterSWOptions } from "virtual:pwa-register";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,11 +13,14 @@ import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { toastStore } from "../../components/ui/Toast";
 import UpdateButton from "./components/UpdateButton";
+import { useCheckForUpdatesItem } from "./hooks/useCheckForUpdatesItem";
 import { updateStore } from "./stores/updateStore";
 import {
   CHECK_INTERVAL_MS,
   SETTLE_MS,
+  checkForUpdates,
   registerUpdates,
 } from "./utils/registerUpdates";
 
@@ -52,7 +61,8 @@ const start = async () => {
 
 beforeEach(() => {
   editorStore.setState(createInitialState());
-  updateStore.setState({ isReady: false });
+  updateStore.setState({ isReady: false, canCheck: false, isChecking: false });
+  toastStore.setState({ toasts: [] });
   sw.updateSW.mockClear();
   reload.mockClear();
   hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
@@ -188,5 +198,67 @@ describe("UpdateButton", () => {
     await user.click(button()!);
     await user.click(screen.getByRole("button", { name: "Actualizar" }));
     expect(sw.updateSW).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Buscar actualizaciones", () => {
+  /** Un registro del service worker simulado: `update()` hace lo que se le pida. */
+  const registerWorker = async () => {
+    const registration = {
+      update: vi.fn(async () => {}),
+      installing: null as object | null,
+      waiting: null as object | null,
+    };
+    await start();
+    act(() =>
+      sw.options.onRegisteredSW?.(
+        "/sw.js",
+        registration as unknown as ServiceWorkerRegistration
+      )
+    );
+    return registration;
+  };
+
+  it("pregunta en el momento y dice si hay una versión nueva", async () => {
+    const registration = await registerWorker();
+    await expect(checkForUpdates()).resolves.toBe("upToDate");
+
+    // Hay una versión nueva: `update()` termina cuando empieza a descargarse.
+    registration.update.mockImplementation(async () => {
+      registration.installing = {};
+    });
+    await expect(checkForUpdates()).resolves.toBe("downloading");
+    expect(registration.update).toHaveBeenCalledTimes(2);
+
+    // Ya descargada, "Actualizar" está a la vista: no hace falta preguntar.
+    act(() => updateStore.setState({ isReady: true }));
+    await expect(checkForUpdates()).resolves.toBe("ready");
+    expect(registration.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("sin conexión o si falla, lo dice", async () => {
+    const registration = await registerWorker();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await expect(checkForUpdates()).resolves.toBe("offline");
+    expect(registration.update).not.toHaveBeenCalled();
+    onLine.mockRestore();
+
+    registration.update.mockRejectedValue(new Error("Sin respuesta"));
+    await expect(checkForUpdates()).resolves.toBe("failed");
+    expect(updateStore.getState().isChecking).toBe(false);
+  });
+
+  it("la opción del menú solo está con service worker y avisa de lo que encontró", async () => {
+    const { result } = renderHook(() => useCheckForUpdatesItem());
+    expect(result.current).toBeNull();
+
+    await registerWorker();
+    expect(result.current?.label).toBe("Buscar actualizaciones");
+    await act(async () => result.current?.onSelect());
+    await waitFor(() =>
+      expect(toastStore.getState().toasts).toContainEqual(
+        expect.objectContaining({ title: "Ya tienes la última versión" })
+      )
+    );
   });
 });

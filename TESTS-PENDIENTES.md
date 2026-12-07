@@ -745,3 +745,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la
   pantalla completa» la quita; con un panel abierto, el panel sigue a la
   vista y el documento se vuelve a ajustar.
+
+## «Buscar actualizaciones» en el menú ⋮ (`useCheckForUpdatesItem`)
+
+- **e2e:** con una versión nueva publicada, «Buscar actualizaciones» avisa de
+  que se está descargando y al poco aparece «Actualizar» (hace falta servir
+  otro `sw.js` en la misma URL).
+- **e2e:** sin conexión, avisa «Sin conexión: no se pudo buscar una versión
+  nueva» y no se pierde el dibujo.
+- **unit:** mientras busca, la opción dice «Buscando actualizaciones…» y está
+  deshabilitada.
+- **unit:** sin service worker (en desarrollo), el menú ⋮ no tiene la opción.

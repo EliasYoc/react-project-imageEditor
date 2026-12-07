@@ -27,7 +27,7 @@ import {
 import { BackdropHelp, BackdropPanel } from "../../backdrop";
 import { ExportDialog } from "../../export";
 import { SHORTCUT_LABELS } from "../../shortcuts";
-import { UpdateButton } from "../../update";
+import { UpdateButton, useCheckForUpdatesItem } from "../../update";
 import styles from "./EditorHeader.module.css";
 
 /**
@@ -39,8 +39,8 @@ import styles from "./EditorHeader.module.css";
  * - en el centro, lo que pase el shell (el selector de modo y el menú "Más
  *   opciones" para insertar archivos);
  * - a la derecha, "Actualizar" (solo si hay una versión nueva de la app), el
- *   fondo (siempre a la vista) y el menú ⋮, con Exportar
- *   (también Ctrl/⌘ + S), volver al inicio (el documento se conserva), los
+ *   fondo (siempre a la vista) y el menú ⋮, con buscar una versión nueva de
+ *   la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al inicio (el documento se conserva), los
  *   atajos, borrar el dibujo (se puede deshacer) y borrar todo definitivamente
  *   (también el fondo de color y el historial).
  */
@@ -76,8 +76,10 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const [isBackdropOpen, setIsBackdropOpen] = useState(false);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
+  const checkForUpdatesItem = useCheckForUpdatesItem();
 
   const menuItems: MenuItem[] = [
+    ...(checkForUpdatesItem ? [checkForUpdatesItem] : []),
     {
       label: isExporting ? "Exportando…" : "Exportar",
       icon: Download,
