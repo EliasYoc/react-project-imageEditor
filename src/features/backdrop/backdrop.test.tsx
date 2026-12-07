@@ -236,6 +236,29 @@ describe("BackdropPanel", () => {
     expect(resetButton).toBeDisabled();
   });
 
+  it("Lineal, Radial y Cónico comparten la opacidad; Manchas tiene la suya", async () => {
+    render(<BackdropPanel />);
+    const setOpacity = (opacity: number) => {
+      const { backdrop, setBackdrop } = editorStore.getState();
+      act(() => setBackdrop({ ...backdrop, opacity }));
+    };
+    const opacity = () => editorStore.getState().backdrop.opacity;
+    const chooseShape = (name: string) =>
+      userEvent.click(screen.getByRole("radio", { name }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    setOpacity(0.4);
+    await chooseShape("Radial");
+    expect(opacity()).toBe(0.4);
+    await chooseShape("Manchas");
+    expect(opacity()).toBe(1);
+    setOpacity(0.7);
+    await chooseShape("Cónico");
+    expect(opacity()).toBe(0.4);
+    await chooseShape("Manchas");
+    expect(opacity()).toBe(0.7);
+  });
+
   it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));

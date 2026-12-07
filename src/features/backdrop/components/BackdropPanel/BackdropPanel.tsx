@@ -167,6 +167,12 @@ const BackdropPanel = () => {
   // Si en «Degradado» lo último elegido fueron las manchas, para volver a
   // ellas desde otra pestaña.
   const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
+  // La opacidad que se deja en cada clase de degradado: Lineal, Radial y
+  // Cónico comparten una y Manchas tiene la suya. La de la que se ve está en
+  // el fondo; aquí se guarda al dejarla, para devolvérsela al volver.
+  const [savedOpacity, setSavedOpacity] = useState<
+    Record<"gradient" | "mesh", number>
+  >({ gradient: 1, mesh: 1 });
   const filterMemory = useFilterMemory(
     fill?.kind === "filter" ? fill.filter : null
   );
@@ -217,13 +223,33 @@ const BackdropPanel = () => {
     );
   };
 
+  /** Guarda la opacidad del degradado o de las manchas que se van a dejar. */
+  const saveCurrentOpacity = () => {
+    if (fill?.kind !== "gradient" && fill?.kind !== "mesh") return;
+    const { kind } = fill;
+    setSavedOpacity((saved) => ({ ...saved, [kind]: backdrop.opacity }));
+  };
+
+  /** Pasa a un degradado de color a color (desde Manchas u otra pestaña), con su opacidad. */
+  const showGradient = (next: Gradient) => {
+    saveCurrentOpacity();
+    update({ fill: rememberGradient(next), opacity: savedOpacity.gradient });
+  };
+
+  /** Pasa a las manchas (desde otra forma u otra pestaña), con su opacidad. */
+  const showMesh = (next: MeshGradient) => {
+    saveCurrentOpacity();
+    update({ fill: rememberMesh(next), opacity: savedOpacity.mesh });
+  };
+
   const chooseTab = (tab: Tab) => {
     if (tab === tabOf(fill)) return;
+    saveCurrentOpacity();
     if (tab === "none") update({ fill: null });
     else if (tab === "color") setColor(lastColor);
     else if (tab === "filter") setFilter(filterMemory.lastFilter);
-    else if (isMeshLast) setMesh(lastMesh);
-    else setGradient(lastGradient);
+    else if (isMeshLast) showMesh(lastMesh);
+    else showGradient(lastGradient);
   };
 
   const isLayerAtStart =
@@ -260,8 +286,11 @@ const BackdropPanel = () => {
   };
 
   const chooseShape = (shape: Shape) => {
-    if (shape === "mesh") setMesh(lastMesh);
-    else setGradient({ ...gradient, type: shape });
+    if (shape === "mesh") return showMesh(lastMesh);
+    const next = { ...gradient, type: shape };
+    // Entre Lineal, Radial y Cónico la opacidad no cambia.
+    if (fill?.kind === "gradient") setGradient(next);
+    else showGradient(next);
   };
 
   const tab = tabOf(fill);
