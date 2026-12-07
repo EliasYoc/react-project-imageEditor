@@ -895,8 +895,10 @@ test.describe("Texto", () => {
     await textButton(page).click();
     await expect(textTools).toBeVisible();
     await expect.poll(transitions).toEqual([resizeFrom(drawWidth)]);
+    // Con «Rellenar», en el móvil las dos barras miden lo mismo: basta con
+    // que la de texto no sea la cápsula vacía de unos pocos píxeles.
     const textWidth = await widthOf(textTools);
-    expect(textWidth).toBeGreaterThan(drawWidth);
+    expect(textWidth).toBeGreaterThan(100);
     await page.getByRole("radio", { name: "Dibujar" }).click();
     await expect(drawTools).toBeVisible();
     await expect
