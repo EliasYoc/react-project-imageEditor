@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
+import { STILL_MOTION } from "../../editor/engine/fill/meshMotion";
+import { DEFAULT_GRADIENTS } from "../../editor/engine/fill/presets";
 import type { Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
@@ -13,6 +15,18 @@ import { TooltipProvider } from "../../components/ui/Tooltip";
 import { adjustingStore } from "../../components/ui/adjusting";
 import BackdropHelp from "./components/BackdropHelp/BackdropHelp";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
+import { DEFAULT_MESH } from "./constants/meshPresets";
+
+/** Toca «Restablecer» y responde al diálogo que pregunta si se está seguro. */
+const resetAndAnswer = async (
+  title: string,
+  answer: "Restablecer" | "Cancelar"
+) => {
+  await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+  const dialog = await screen.findByRole("alertdialog");
+  expect(within(dialog).getByText(title)).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("button", { name: answer }));
+};
 
 // jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
 vi.mock("../../editor/engine/filters/filterWebGl", () => ({
@@ -137,6 +151,29 @@ describe("BackdropPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Fuego" }));
     expect(shape()).toBe("circle");
     expect(screen.getByRole("radio", { name: "Círculo" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+  });
+
+  it("«Restablecer» pregunta antes y vuelve la forma a su primer preset", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Círculo" }));
+    const gradient = () => {
+      const { fill } = editorStore.getState().backdrop;
+      return fill?.kind === "gradient" ? fill.gradient : null;
+    };
+    const edited = gradient();
+
+    await resetAndAnswer("¿Restablecer el degradado?", "Cancelar");
+    expect(gradient()).toEqual(edited);
+
+    await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+    // El primer radial, en óvalo.
+    expect(gradient()).toEqual(DEFAULT_GRADIENTS.radial);
+    expect(screen.getByRole("radio", { name: "Óvalo" })).toHaveAttribute(
       "aria-checked",
       "true"
     );
@@ -394,6 +431,28 @@ describe("BackdropPanel: manchas", () => {
     screen.getByRole("radio", { name: "Mancha 1" }).focus();
     await userEvent.keyboard("{Control>}{ArrowLeft}{/Control}");
     expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+  });
+
+  it("«Restablecer» vuelve a las manchas de partida y, si se animaban, siguen animadas", async () => {
+    render(
+      <TooltipProvider>
+        <BackdropPanel />
+      </TooltipProvider>
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Animado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mezclar" }));
+    expect(currentMesh()).not.toEqual({
+      ...DEFAULT_MESH,
+      motion: { ...STILL_MOTION, isAnimated: true },
+    });
+
+    await resetAndAnswer("¿Restablecer las manchas?", "Restablecer");
+    expect(currentMesh()).toEqual({
+      ...DEFAULT_MESH,
+      motion: { ...STILL_MOTION, isAnimated: true },
+    });
   });
 
   it("tocar una muestra de la fila de colores abre su color en un globo", async () => {

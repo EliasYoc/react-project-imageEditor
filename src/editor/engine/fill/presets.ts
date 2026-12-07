@@ -237,3 +237,20 @@ export const COLOR_PRESETS: readonly Rgba[] = [
   rgba(0, 122, 255),
   rgba(175, 82, 222),
 ];
+
+const firstPresetOf = (type: GradientType): Gradient => {
+  const preset = GRADIENT_PRESETS.find((each) => each.gradient.type === type);
+  if (!preset) throw new Error(`No hay ningún preset de tipo ${type}`);
+  return preset.gradient;
+};
+
+/**
+ * Con lo que empieza cada forma de degradado, y a lo que vuelve
+ * «Restablecer»: su primer preset (en el radial, óvalo; en el cónico, sin
+ * repeticiones, espejo ni bordes duros).
+ */
+export const DEFAULT_GRADIENTS: Record<GradientType, Gradient> = {
+  linear: firstPresetOf("linear"),
+  radial: firstPresetOf("radial"),
+  conic: firstPresetOf("conic"),
+};

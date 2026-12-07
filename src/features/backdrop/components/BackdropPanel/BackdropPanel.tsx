@@ -9,6 +9,7 @@ import { gradientToCss } from "../../../../editor/engine/fill/css";
 import { supportsConicGradient } from "../../../../editor/engine/fill/paintFill";
 import {
   COLOR_PRESETS,
+  DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../../../editor/engine/fill/presets";
 import {
@@ -32,7 +33,8 @@ import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
-import { MESH_PRESETS } from "../../constants/meshPresets";
+import { DEFAULT_MESH } from "../../constants/meshPresets";
+import { ResetButton } from "../../../../components/ui/ResetButton";
 import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
@@ -142,10 +144,10 @@ const BackdropPanel = () => {
     fill?.kind === "color" ? fill.color : DEFAULT_COLOR
   );
   const [lastGradient, setLastGradient] = useState<Gradient>(
-    fill?.kind === "gradient" ? fill.gradient : GRADIENT_PRESETS[0].gradient
+    fill?.kind === "gradient" ? fill.gradient : DEFAULT_GRADIENTS.linear
   );
   const [lastMesh, setLastMesh] = useState<MeshGradient>(
-    fill?.kind === "mesh" ? fill.mesh : MESH_PRESETS[0].mesh
+    fill?.kind === "mesh" ? fill.mesh : DEFAULT_MESH
   );
   // Si en «Degradado» lo último elegido fueron las manchas, para volver a
   // ellas desde otra pestaña.
@@ -200,6 +202,13 @@ const BackdropPanel = () => {
     else if (tab === "filter") setFilter(filterMemory.lastFilter);
     else if (isMeshLast) setMesh(lastMesh);
     else setGradient(lastGradient);
+  };
+
+  /** Vuelve la forma elegida a como empieza (su primer preset). */
+  const resetGradient = () => {
+    const initial = DEFAULT_GRADIENTS[gradient.type];
+    setGradient(initial);
+    selectStop(initial.stops[0].id);
   };
 
   const chooseShape = (shape: Shape) => {
@@ -312,8 +321,8 @@ const BackdropPanel = () => {
             />
           </div>
 
-          {gradient.type === "radial" && (
-            <div className={styles.previewRow}>
+          <div className={styles.previewActions}>
+            {gradient.type === "radial" && (
               <Segmented
                 label="Forma del radial"
                 size="sm"
@@ -323,8 +332,12 @@ const BackdropPanel = () => {
                 }
                 items={RADIAL_SHAPES}
               />
-            </div>
-          )}
+            )}
+            <ResetButton
+              confirmTitle="¿Restablecer el degradado?"
+              onReset={resetGradient}
+            />
+          </div>
 
           <p className={classNames(styles.hint, styles.stopsHint)}>
             Toca la barra de colores para añadir una parada. Selecciona una

@@ -44,7 +44,9 @@ import type {
 } from "../../../../editor/model/types";
 import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
-import { MESH_PRESETS } from "../../constants/meshPresets";
+import { DEFAULT_MESH, MESH_PRESETS } from "../../constants/meshPresets";
+import { ResetButton } from "../../../../components/ui/ResetButton";
+import { STILL_MOTION } from "../../../../editor/engine/fill/meshMotion";
 import MeshMotionHelp from "../MeshMotionHelp/MeshMotionHelp";
 import MeshPreview from "../MeshPreview/MeshPreview";
 import styles from "./MeshEditor.module.css";
@@ -202,6 +204,16 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
     reorderBlob(source.initialIndex, source.index);
   };
 
+  /**
+   * Vuelve a las manchas de partida, con la velocidad y el recorrido de
+   * todas al 50 %. Si se animaban, se siguen animando: es una elección
+   * aparte, como al elegir un preset.
+   */
+  const resetMesh = () => {
+    onChange({ ...DEFAULT_MESH, motion: { ...STILL_MOTION, isAnimated } });
+    setSelectedId(DEFAULT_MESH.blobs[0].id);
+  };
+
   const addSelectedCopy = () => {
     const id = createId();
     onChange(
@@ -248,7 +260,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         />
       </div>
 
-      {/* El movimiento y «Mezclar», en una fila debajo de la vista previa. */}
+      {/* El movimiento, «Mezclar» y Restablecer, en una fila debajo de la vista previa. */}
       <div className={styles.motionRow}>
         <Segmented<Movement>
           label="Movimiento"
@@ -263,6 +275,10 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           icon={Shuffle}
           aria-label="Mezclar"
           onClick={() => onChange(shuffleBlobs(mesh))}
+        />
+        <ResetButton
+          confirmTitle="¿Restablecer las manchas?"
+          onReset={resetMesh}
         />
       </div>
 

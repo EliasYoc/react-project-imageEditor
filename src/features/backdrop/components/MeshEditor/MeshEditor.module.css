@@ -76,7 +76,7 @@
   border-color: var(--color-focus);
 }
 
-/* «Movimiento» y «Mezclar», juntos y centrados debajo de la vista previa. */
+/* «Movimiento», «Mezclar» y Restablecer, juntos y centrados debajo de la vista previa. */
 .motionRow {
   display: flex;
   align-items: center;

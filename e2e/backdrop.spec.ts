@@ -340,6 +340,44 @@ test.describe("Fondo", () => {
     await expect.poll(differsFromBefore).toBe(false);
   });
 
+  test("«Restablecer» pregunta y vuelve el degradado a como empieza", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const area = { ...pointIn(doc, 0.3, 0.3), width: 24, height: 24 };
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    const closePanel = async () => {
+      await panel.getByRole("button", { name: "Cerrar" }).click();
+      await expect(panel).toBeHidden();
+      if (!isMobile) await page.mouse.move(2, 2);
+    };
+    // «Degradado» empieza con el primer lineal.
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await closePanel();
+    const initial = await screenPixels(page, area);
+    const differsFromInitial = async () =>
+      pixelsDiffer(initial, await screenPixels(page, area));
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel.getByRole("button", { name: "Océano" }).click();
+    // Se ve en el lienzo (arriba a la izquierda, fuera del panel).
+    await expect.poll(differsFromInitial).toBe(true);
+    await panel.getByRole("button", { name: "Restablecer" }).click();
+    const confirm = page.getByRole("alertdialog", {
+      name: "¿Restablecer el degradado?",
+    });
+    await confirm.getByRole("button", { name: "Restablecer" }).click();
+    await expect(confirm).toBeHidden();
+    await closePanel();
+    await expect.poll(differsFromInitial).toBe(false);
+  });
+
   test("manchas animadas: el lienzo se mueve (en escritorio, con el panel abierto), y «Estático» lo para", async ({
     page,
     isMobile,

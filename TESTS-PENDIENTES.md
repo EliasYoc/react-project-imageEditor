@@ -778,3 +778,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   paso del historial ni abre su color.
 - **unit:** Escape a medio arrastre deja el orden como estaba.
 - **unit:** con una sola mancha no aparece la línea que explica el orden.
+
+## «Restablecer» en Lineal, Radial, Cónico y Manchas (`ResetButton`)
+
+- **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
+  duros; en el lineal vuelve al ángulo de «Clásico».
+- **unit:** restablecer no cambia la opacidad ni el modo de fusión de «Capa».
+- **e2e:** «Deshacer» después de restablecer devuelve los ajustes de antes.
+- **e2e (móvil):** el diálogo se ve encima de la hoja del panel y, al
+  cancelar, el foco vuelve a «Restablecer».
