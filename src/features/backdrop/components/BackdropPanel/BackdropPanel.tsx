@@ -167,12 +167,13 @@ const BackdropPanel = () => {
   // Si en «Degradado» lo último elegido fueron las manchas, para volver a
   // ellas desde otra pestaña.
   const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
-  // La opacidad que se deja en cada clase de degradado: Lineal, Radial y
-  // Cónico comparten una y Manchas tiene la suya. La de la que se ve está en
-  // el fondo; aquí se guarda al dejarla, para devolvérsela al volver.
-  const [savedOpacity, setSavedOpacity] = useState<
-    Record<"gradient" | "mesh", number>
-  >({ gradient: 1, mesh: 1 });
+  // La capa (opacidad y modo de fusión) que se deja en cada clase de
+  // degradado: Lineal, Radial y Cónico comparten una y Manchas tiene la suya.
+  // La de la que se ve está en el fondo; aquí se guarda al dejarla, para
+  // devolvérsela al volver.
+  const [savedLayer, setSavedLayer] = useState<
+    Record<"gradient" | "mesh", Pick<Backdrop, "opacity" | "blend">>
+  >({ gradient: DEFAULT_LAYER, mesh: DEFAULT_LAYER });
   const filterMemory = useFilterMemory(
     fill?.kind === "filter" ? fill.filter : null
   );
@@ -223,28 +224,29 @@ const BackdropPanel = () => {
     );
   };
 
-  /** Guarda la opacidad del degradado o de las manchas que se van a dejar. */
-  const saveCurrentOpacity = () => {
+  /** Guarda la capa del degradado o de las manchas que se van a dejar. */
+  const saveCurrentLayer = () => {
     if (fill?.kind !== "gradient" && fill?.kind !== "mesh") return;
     const { kind } = fill;
-    setSavedOpacity((saved) => ({ ...saved, [kind]: backdrop.opacity }));
+    const { opacity, blend } = backdrop;
+    setSavedLayer((saved) => ({ ...saved, [kind]: { opacity, blend } }));
   };
 
-  /** Pasa a un degradado de color a color (desde Manchas u otra pestaña), con su opacidad. */
+  /** Pasa a un degradado de color a color (desde Manchas u otra pestaña), con su capa. */
   const showGradient = (next: Gradient) => {
-    saveCurrentOpacity();
-    update({ fill: rememberGradient(next), opacity: savedOpacity.gradient });
+    saveCurrentLayer();
+    update({ fill: rememberGradient(next), ...savedLayer.gradient });
   };
 
-  /** Pasa a las manchas (desde otra forma u otra pestaña), con su opacidad. */
+  /** Pasa a las manchas (desde otra forma u otra pestaña), con su capa. */
   const showMesh = (next: MeshGradient) => {
-    saveCurrentOpacity();
-    update({ fill: rememberMesh(next), opacity: savedOpacity.mesh });
+    saveCurrentLayer();
+    update({ fill: rememberMesh(next), ...savedLayer.mesh });
   };
 
   const chooseTab = (tab: Tab) => {
     if (tab === tabOf(fill)) return;
-    saveCurrentOpacity();
+    saveCurrentLayer();
     if (tab === "none") update({ fill: null });
     else if (tab === "color") setColor(lastColor);
     else if (tab === "filter") setFilter(filterMemory.lastFilter);
@@ -288,7 +290,7 @@ const BackdropPanel = () => {
   const chooseShape = (shape: Shape) => {
     if (shape === "mesh") return showMesh(lastMesh);
     const next = { ...gradient, type: shape };
-    // Entre Lineal, Radial y Cónico la opacidad no cambia.
+    // Entre Lineal, Radial y Cónico la capa no cambia.
     if (fill?.kind === "gradient") setGradient(next);
     else showGradient(next);
   };

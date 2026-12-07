@@ -806,6 +806,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 ## Manchas con su propia opacidad
 
 - **unit:** volver a «Degradado» desde Color o Filtros recupera la opacidad
-  de la forma que se dejó (Manchas o Lineal, Radial y Cónico).
+  y el modo de fusión de la forma que se dejó (Manchas o Lineal, Radial y Cónico).
 - **e2e:** el slider de opacidad cambia al pasar de Lineal a Manchas y
   vuelve al volver.

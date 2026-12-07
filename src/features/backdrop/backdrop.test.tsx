@@ -7,7 +7,7 @@ import {
   DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../editor/engine/fill/presets";
-import type { Gradient, PhotoFilter } from "../../editor/model/types";
+import type { Backdrop, Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
@@ -236,27 +236,30 @@ describe("BackdropPanel", () => {
     expect(resetButton).toBeDisabled();
   });
 
-  it("Lineal, Radial y Cónico comparten la opacidad; Manchas tiene la suya", async () => {
+  it("Lineal, Radial y Cónico comparten la opacidad y el modo de fusión; Manchas tiene los suyos", async () => {
     render(<BackdropPanel />);
-    const setOpacity = (opacity: number) => {
+    const setLayer = (layer: Pick<Backdrop, "opacity" | "blend">) => {
       const { backdrop, setBackdrop } = editorStore.getState();
-      act(() => setBackdrop({ ...backdrop, opacity }));
+      act(() => setBackdrop({ ...backdrop, ...layer }));
     };
-    const opacity = () => editorStore.getState().backdrop.opacity;
+    const layer = () => {
+      const { opacity, blend } = editorStore.getState().backdrop;
+      return { opacity, blend };
+    };
     const chooseShape = (name: string) =>
       userEvent.click(screen.getByRole("radio", { name }));
 
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
-    setOpacity(0.4);
+    setLayer({ opacity: 0.4, blend: "multiply" });
     await chooseShape("Radial");
-    expect(opacity()).toBe(0.4);
+    expect(layer()).toEqual({ opacity: 0.4, blend: "multiply" });
     await chooseShape("Manchas");
-    expect(opacity()).toBe(1);
-    setOpacity(0.7);
+    expect(layer()).toEqual({ opacity: 1, blend: "source-over" });
+    setLayer({ opacity: 0.7, blend: "screen" });
     await chooseShape("Cónico");
-    expect(opacity()).toBe(0.4);
+    expect(layer()).toEqual({ opacity: 0.4, blend: "multiply" });
     await chooseShape("Manchas");
-    expect(opacity()).toBe(0.7);
+    expect(layer()).toEqual({ opacity: 0.7, blend: "screen" });
   });
 
   it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {
