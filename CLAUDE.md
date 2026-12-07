@@ -48,7 +48,7 @@ Si ninguna lo cubre:
 
 ## 4. Las PR son del dueño
 
-- **Antes de cambiar nada, mira en qué rama estás** (`git branch --show-current`), al empezar cada tarea y no solo la primera vez. Si es `main` o `dev`, **no avances**: no edites archivos ni hagas commits. Recuérdale al dueño que sigue en esa rama y que necesita una rama de trabajo (por ejemplo `git switch -c feat/nombre`), y espera a que la cree. Leer código y responder preguntas sí se puede.
+- **Antes de cambiar nada, mira en qué rama estás** (`git branch --show-current`), al empezar cada tarea y no solo la primera vez. Si es `main` o `dev`, **no avances**: no edites archivos ni hagas commits. Recuérdale al dueño que sigue en esa rama y que necesita una rama de trabajo. Recomiéndale hacer antes `git pull`, para que la rama salga de lo último, y propón 2 o 3 nombres para la rama según la tarea, con los prefijos del repo (`feat/`, `fix/`, `refactor/`…). Por ejemplo, `git pull` y luego `git switch -c fix/nombre`. Después espera a que la cree. Leer código y responder preguntas sí se puede.
 - **Las ramas las crea el dueño, no tú.** Cuando esté en una rama que no sea `main` ni `dev`, haz los commits en ella.
 - **Trabaja solo con commits locales.** **Nunca hagas push** ni abras, edites o fusiones PR.
 - **Al terminar,** deja el texto de la PR en `.pr/<rama>.md` (p. ej. `.pr/fix-ui-behavior.md`) para que el dueño la abra. La carpeta `.pr/` está en `.gitignore`: esos archivos nunca van en un commit ni en la raíz del proyecto.
