@@ -316,6 +316,26 @@ describe("BackdropPanel: manchas", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
   };
 
+  it("con las manchas animadas, «Todas las manchas» tiene una ayuda sobre el movimiento", async () => {
+    render(
+      <TooltipProvider>
+        <BackdropPanel />
+      </TooltipProvider>
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
+    const helpName = "Sobre el movimiento de todas las manchas";
+    expect(
+      screen.queryByRole("button", { name: helpName })
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Animado" }));
+    await userEvent.click(screen.getByRole("button", { name: helpName }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "En 50 % se mueven a su ritmo normal"
+    );
+  });
+
   it("quitar y añadir hasta 7; al volver de otra pestaña siguen las mismas", async () => {
     await chooseMesh();
     // El primer preset («Bosque») ya tiene 7.

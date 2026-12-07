@@ -29,6 +29,7 @@ import type {
 import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
 import { MESH_PRESETS } from "../../constants/meshPresets";
+import MeshMotionHelp from "../MeshMotionHelp/MeshMotionHelp";
 import MeshPreview from "../MeshPreview/MeshPreview";
 import styles from "./MeshEditor.module.css";
 
@@ -299,6 +300,8 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         title="Todas las manchas"
         variant="subtle"
         className={styles.section}
+        // La ayuda explica Velocidad y Recorrido: solo están si se anima.
+        titleAction={isAnimated ? <MeshMotionHelp /> : undefined}
       >
         <Slider
           label="Difuminado"
@@ -330,8 +333,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               max={100}
               value={percent(mesh.motion.speed)}
               valueText={`${percent(mesh.motion.speed)} %`}
-              // Espacio que no se parte: «0 %» no se corta entre dos líneas.
-              description="Lo rápido que se mueven todas las manchas. En 0&nbsp;% no se mueve ninguna."
               onChange={(value) =>
                 changeMotion({ speed: value / 100 }, "meshSpeed")
               }
@@ -343,7 +344,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               max={100}
               value={percent(mesh.motion.travel)}
               valueText={`${percent(mesh.motion.travel)} %`}
-              description="Lo lejos que se alejan todas las manchas. En 0&nbsp;% no se mueve ninguna."
               onChange={(value) =>
                 changeMotion({ travel: value / 100 }, "meshTravel")
               }
