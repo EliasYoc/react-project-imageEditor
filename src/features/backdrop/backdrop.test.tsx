@@ -572,7 +572,7 @@ describe("BackdropPanel: filtros", () => {
     expect(editorStore.getState().past).toHaveLength(2);
   });
 
-  it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida y deja de comparar", async () => {
+  it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
@@ -588,8 +588,15 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
     expect(comparisonStore.getState().isComparing).toBe(true);
+    // «Tele» tiene modo de fusión.
+    act(() =>
+      editorStore.setState((state) => ({
+        backdrop: { ...state.backdrop, blend: "screen" },
+      }))
+    );
 
     await resetAndAnswer("¿Restablecer el filtro?", "Restablecer");
+    expect(editorStore.getState().backdrop.blend).toBe("source-over");
     expect(currentFilter().settings).toMatchObject({ interference: 0.75 });
     // La pausa no se restablece.
     expect(currentFilter().pausedAt).toEqual(expect.any(Number));

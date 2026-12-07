@@ -28,7 +28,10 @@ import type {
   Rgba,
 } from "../../../../editor/model/types";
 import { FilterEditor, useFilterMemory } from "../../../filters";
-import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import {
+  PHOTO_FILTERS,
+  hasDefaultSettings,
+} from "../../../../editor/engine/filters/definitions";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
@@ -230,6 +233,18 @@ const BackdropPanel = () => {
   const resetMesh = (initial: MeshGradient) =>
     update({ fill: rememberMesh(initial), ...DEFAULT_LAYER });
 
+  const resetFilter = (initial: PhotoFilter) => {
+    // Si ya está como empieza, no se crea un paso vacío en el historial.
+    const current = fill?.kind === "filter" ? fill.filter : null;
+    const isAlreadyDefault =
+      current !== null &&
+      hasDefaultSettings(current) &&
+      backdrop.blend === DEFAULT_LAYER.blend;
+    if (isAlreadyDefault) return;
+    filterMemory.remember(initial);
+    update({ fill: { kind: "filter", filter: initial }, ...DEFAULT_LAYER });
+  };
+
   const chooseShape = (shape: Shape) => {
     if (shape === "mesh") setMesh(lastMesh);
     else setGradient({ ...gradient, type: shape });
@@ -298,6 +313,7 @@ const BackdropPanel = () => {
           photo={photo}
           filterOf={filterMemory.filterOf}
           onChange={setFilter}
+          onReset={resetFilter}
         />
       )}
 

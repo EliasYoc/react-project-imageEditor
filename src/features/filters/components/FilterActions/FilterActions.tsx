@@ -3,17 +3,15 @@ import { IconButton } from "../../../../components/ui/Button";
 import { ResetButton } from "../../../../components/ui/ResetButton";
 import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
-import {
-  createPhotoFilter,
-  hasDefaultSettings,
-} from "../../../../editor/engine/filters/definitions";
+import { createPhotoFilter } from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter } from "../../../../editor/model/types";
 import { resetComparison } from "../../../../editor/stage/comparisonStore";
 import styles from "./FilterActions.module.css";
 
 interface FilterActionsProps {
   filter: PhotoFilter;
-  onChange: (filter: PhotoFilter) => void;
+  /** Restablecer: el filtro con sus ajustes de partida (el panel restablece también la capa). */
+  onReset: (filter: PhotoFilter) => void;
   isComparing: boolean;
   onToggleComparing: () => void;
   onTogglePause: () => void;
@@ -29,11 +27,12 @@ interface FilterActionsProps {
  * - Pausar queda en el documento: se ve y se exporta ese fotograma, y es un
  *   paso del historial. Los filtros quietos no se pausan.
  * - Restablecer (tras confirmarlo en un diálogo) devuelve los ajustes de
- *   partida y deja de comparar, con la línea otra vez en el centro.
+ *   partida y el modo de fusión «Normal», y deja de comparar, con la línea
+ *   otra vez en el centro.
  */
 const FilterActions = ({
   filter,
-  onChange,
+  onReset,
   isComparing,
   onToggleComparing,
   onTogglePause,
@@ -43,9 +42,7 @@ const FilterActions = ({
 
   const reset = () => {
     resetComparison();
-    if (!hasDefaultSettings(filter)) {
-      onChange(createPhotoFilter(filter.id, filter.pausedAt));
-    }
+    onReset(createPhotoFilter(filter.id, filter.pausedAt));
   };
 
   return (
