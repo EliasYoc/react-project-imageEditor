@@ -367,6 +367,33 @@ describe("BackdropPanel: manchas", () => {
     expect(currentMesh()).toEqual(edited);
   });
 
+  it("Ctrl + flechas cambia de sitio la mancha con el foco, en un paso del historial", async () => {
+    await chooseMesh();
+    const ids = currentMesh().blobs.map(({ id }) => id);
+    const pastLength = editorStore.getState().past.length;
+    const first = screen.getByRole("radio", { name: "Mancha 1" });
+    // La descripción visible explica que se puede cambiar el orden.
+    expect(first).toHaveAccessibleDescription(
+      /^Arrastra un color para cambiar el orden/
+    );
+
+    first.focus();
+    await userEvent.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(currentMesh().blobs.map(({ id }) => id)).toEqual([
+      ids[1],
+      ids[0],
+      ...ids.slice(2),
+    ]);
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+    // El foco sigue en la misma mancha, que ahora es la segunda.
+    expect(screen.getByRole("radio", { name: "Mancha 2" })).toHaveFocus();
+
+    // Más a la izquierda de la primera no hay sitio: no cambia nada.
+    screen.getByRole("radio", { name: "Mancha 1" }).focus();
+    await userEvent.keyboard("{Control>}{ArrowLeft}{/Control}");
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+  });
+
   it("tocar una muestra de la fila de colores abre su color en un globo", async () => {
     await chooseMesh();
     expect(screen.queryByLabelText("Hex")).toBeNull();

@@ -113,8 +113,10 @@ test.describe("Stickers", () => {
       page,
       [pointIn(doc, 0.2, 0.8), pointIn(doc, 0.8, 0.8)],
       isMobile,
-      async () => {
-        colors = await stickerColorsDuring(page, center, 600);
+      {
+        beforeRelease: async () => {
+          colors = await stickerColorsDuring(page, center, 600);
+        },
       }
     );
     expect(colors).toHaveLength(1);

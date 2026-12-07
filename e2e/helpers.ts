@@ -278,19 +278,27 @@ const interpolate = (points: Point[]) =>
 /**
  * Arrastra por `points`: con el ratón en escritorio, con un dedo en el móvil
  * (eventos táctiles reales por el protocolo de DevTools: Playwright no tiene
- * gestos de arrastre táctil). Si se da `beforeRelease`, se espera a que
- * termine antes de soltar.
+ * gestos de arrastre táctil).
+ *
+ * - `holdMs`: cuánto se mantiene pulsado antes de moverse (las listas que se
+ *   ordenan arrastrando esperan a que se mantenga pulsado con el dedo, para
+ *   que el panel se pueda desplazar).
+ * - `beforeRelease`: se espera a que termine antes de soltar.
  */
 export async function drag(
   page: Page,
   points: Point[],
   touch: boolean,
-  beforeRelease?: () => Promise<void>
+  {
+    holdMs = 0,
+    beforeRelease,
+  }: { holdMs?: number; beforeRelease?: () => Promise<void> } = {}
 ) {
   const [start] = points;
   if (!touch) {
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
+    await page.waitForTimeout(holdMs);
     for (const point of interpolate(points)) {
       await page.mouse.move(point.x, point.y);
     }
@@ -304,6 +312,7 @@ export async function drag(
     touchPoints: Point[]
   ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
   await touchEvent("touchStart", [start]);
+  await page.waitForTimeout(holdMs);
   for (const point of interpolate(points)) {
     await touchEvent("touchMove", [point]);
   }

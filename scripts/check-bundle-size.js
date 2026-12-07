@@ -87,12 +87,18 @@
 //   Pausar, Restablecer y Pantalla completa (1,4) y los atajos (0,7). Quitar
 //   los comentarios del GLSL al compilar ahorraría 0,6 y pediría un plugin de
 //   Vite. El límite deja margen para lo que venga (lo eligió el dueño).
+// - 121 / 207 / Video 119 / Stickers 59: ordenar las manchas arrastrándolas
+//   con dnd kit (`@dnd-kit/react` 0.5.3, la versión nueva, que eligió el
+//   dueño; el editor mide 206,1; Inicio, 120,9). Suma 37,7 kB, casi todo la
+//   biblioteca: su DragDropManager carga siempre sus plugins por defecto
+//   (autoscroll, feedback, cursor…) y no se quitan con tree-shaking. dnd kit
+//   clásico (core + sortable) habría sumado unos 17–19 kB.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 170, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 121, Editor: 207, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

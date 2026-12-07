@@ -269,6 +269,77 @@ test.describe("Fondo", () => {
     await expectColorAt(page, pointIn(doc, 0.8, 0.7), isDark);
   });
 
+  test("manchas: arrastrar un color al principio lo pinta debajo de los demás, y «Deshacer» lo devuelve", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    const closePanel = async () => {
+      await panel.getByRole("button", { name: "Cerrar" }).click();
+      await expect(panel).toBeHidden();
+      if (!isMobile) await page.mouse.move(2, 2);
+    };
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Atardecer" }).click();
+    await expect(
+      panel.getByText(/^Arrastra un color para cambiar el orden/)
+    ).toBeVisible();
+    await closePanel();
+
+    // La última mancha de «Atardecer» es la crema de (0,35; 0,6): se pinta
+    // encima de las demás. Al pasarla al principio, a su alrededor se ven
+    // más las otras.
+    const cream = pointIn(doc, 0.35, 0.6);
+    const creamArea = {
+      x: cream.x - 12,
+      y: cream.y - 12,
+      width: 24,
+      height: 24,
+    };
+    const before = await screenPixels(page, creamArea);
+    const differsFromBefore = async () =>
+      pixelsDiffer(before, await screenPixels(page, creamArea));
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const swatches = panel.getByRole("radio", { name: /^Mancha \d$/ });
+    const swatchColors = () =>
+      swatches.evaluateAll((items) =>
+        items.map((item) =>
+          (item as HTMLElement).style.getPropertyValue("--swatch-color")
+        )
+      );
+    const colors = await swatchColors();
+    await swatches.last().scrollIntoViewIfNeeded();
+    const last = await swatches.last().boundingBox();
+    const first = await swatches.first().boundingBox();
+    if (!last || !first) throw new Error("No se ven las muestras");
+    // En el móvil hay que mantenerla pulsada antes de arrastrarla.
+    await drag(
+      page,
+      [pointIn(last, 0.5, 0.5), pointIn(first, 0.1, 0.5)],
+      isMobile,
+      { holdMs: 400 }
+    );
+    await expect
+      .poll(swatchColors)
+      .toEqual([colors[3], colors[0], colors[1], colors[2]]);
+    await closePanel();
+    await expect.poll(differsFromBefore).toBe(true);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(differsFromBefore).toBe(false);
+  });
+
   test("manchas animadas: el lienzo se mueve (en escritorio, con el panel abierto), y «Estático» lo para", async ({
     page,
     isMobile,
@@ -472,16 +543,13 @@ test.describe("Fondo", () => {
       panelElement.evaluate((element) => getComputedStyle(element).visibility);
     const start = pointIn(box, 0.5, 0.5);
 
-    await drag(
-      page,
-      [start, { x: start.x - 60, y: start.y }],
-      isMobile,
-      async () => {
+    await drag(page, [start, { x: start.x - 60, y: start.y }], isMobile, {
+      beforeRelease: async () => {
         await expect.poll(panelVisibility).toBe("hidden");
         await expect(thumb).toBeVisible();
         await expect(page.getByText("Opacidad", { exact: true })).toBeVisible();
-      }
-    );
+      },
+    });
     await expect.poll(panelVisibility).toBe("visible");
     // El arrastre cambió la opacidad aunque el panel no se viera.
     await expect(thumb).not.toHaveAttribute("aria-valuenow", "100");

@@ -1,3 +1,4 @@
+import { arrayMove } from "@dnd-kit/helpers";
 import { createId } from "../../../lib/createId";
 import type { MeshBlob, MeshGradient, Point } from "../../model/types";
 
@@ -133,6 +134,20 @@ export const removeBlob = (mesh: MeshGradient, id: string): MeshGradient =>
   mesh.blobs.length <= MIN_BLOBS
     ? mesh
     : { ...mesh, blobs: mesh.blobs.filter((blob) => blob.id !== id) };
+
+/**
+ * Cambia de sitio una mancha en la lista: la que va después se pinta encima.
+ * Un sitio fuera de la lista no cambia nada.
+ */
+export const moveBlob = (
+  mesh: MeshGradient,
+  from: number,
+  to: number
+): MeshGradient => {
+  const isInside = (index: number) => index >= 0 && index < mesh.blobs.length;
+  if (from === to || !isInside(from) || !isInside(to)) return mesh;
+  return { ...mesh, blobs: arrayMove(mesh.blobs, from, to) };
+};
 
 export const updateBlob = (
   mesh: MeshGradient,

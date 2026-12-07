@@ -767,3 +767,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** elegir varios archivos desde el selector del móvil.
 - **unit:** al insertar a la vez dos archivos con el mismo contenido, se
   ven los dos (aunque no compartan la URL).
+
+## Cambiar el orden de las manchas arrastrando (`MeshEditor`)
+
+- **e2e (móvil):** deslizar el dedo sobre la fila de colores sin mantenerlo
+  pulsado desplaza el panel y no mueve ninguna mancha.
+- **e2e:** con las manchas animadas, cambiar el orden también cambia el
+  lienzo (WebGL) y el video exportado.
+- **e2e:** arrastrar una muestra y soltarla en su mismo sitio no crea un
+  paso del historial ni abre su color.
+- **unit:** Escape a medio arrastre deja el orden como estaba.
+- **unit:** con una sola mancha no aparece la línea que explica el orden.

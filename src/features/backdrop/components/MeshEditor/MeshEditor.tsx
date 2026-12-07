@@ -1,6 +1,20 @@
+import { Accessibility } from "@dnd-kit/dom";
+import {
+  DragDropProvider,
+  PointerSensor,
+  type DragEndEvent,
+} from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { Plus, Shuffle, Trash2 } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
-import { useEffect, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type CSSProperties,
+  type ComponentProps,
+  type KeyboardEvent,
+} from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import type { ColorPickerProps } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
@@ -14,6 +28,7 @@ import {
   MAX_BLOBS,
   MIN_BLOBS,
   addBlob,
+  moveBlob,
   removeBlob,
   shuffleBlobs,
   updateBlob,
@@ -21,6 +36,7 @@ import {
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
 import { rgbaToCss } from "../../../../editor/model/color";
 import type {
+  MeshBlob,
   MeshGradient,
   MeshMotion,
   Rgba,
@@ -58,6 +74,77 @@ const percent = (value: number) => Math.round(value * 100);
 
 const swatchStyle = (color: Rgba) =>
   ({ "--swatch-color": rgbaToCss(color) }) as CSSProperties;
+
+type DragDropProviderProps = ComponentProps<typeof DragDropProvider>;
+
+/**
+ * Las muestras se arrastran con el ratón o el dedo (en el móvil, tras
+ * mantenerlas pulsadas, para que el panel se pueda desplazar). Sin el sensor
+ * de teclado de dnd kit: empieza a arrastrar con Intro y Espacio, que aquí
+ * abren el color. Con el teclado se mueven con Ctrl + flechas.
+ */
+const SENSORS: DragDropProviderProps["sensors"] = [PointerSensor];
+
+/**
+ * Sin el plugin de accesibilidad de dnd kit: cambia el rol de las muestras
+ * («draggable», en inglés) y lee avisos en inglés con el id interno de la
+ * mancha. Las muestras ya tienen su nombre y su descripción.
+ */
+const PLUGINS: DragDropProviderProps["plugins"] = (defaults) =>
+  defaults.filter((plugin) => plugin !== Accessibility);
+
+/** Los atajos que mueven la muestra con el foco: Ctrl (⌘ en Mac) + flechas. */
+const REORDER_KEYS: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1 };
+
+const reorderStepOf = (event: KeyboardEvent) =>
+  event.ctrlKey || event.metaKey ? REORDER_KEYS[event.key] : undefined;
+
+interface BlobSwatchProps {
+  blob: MeshBlob;
+  index: number;
+  /** El id de la descripción que explica cómo cambiar el orden. */
+  descriptionId: string | undefined;
+  onOpenColor: (element: HTMLElement) => void;
+  /** Mueve la mancha un sitio a la izquierda (-1) o a la derecha (1). */
+  onStep: (step: -1 | 1) => void;
+}
+
+/**
+ * La muestra de una mancha: tocarla la elige y abre su color, y arrastrarla
+ * la cambia de sitio en la lista (la de la derecha se pinta encima).
+ */
+const BlobSwatch = ({
+  blob,
+  index,
+  descriptionId,
+  onOpenColor,
+  onStep,
+}: BlobSwatchProps) => {
+  const { ref } = useSortable({ id: blob.id, index });
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = reorderStepOf(event);
+    if (!step) return;
+    // Sin que Radix mueva también el foco a la muestra de al lado.
+    event.preventDefault();
+    onStep(step);
+  };
+
+  return (
+    <ToggleGroup.Item
+      ref={ref}
+      value={blob.id}
+      aria-label={`Mancha ${index + 1}`}
+      aria-describedby={descriptionId}
+      aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
+      title={`Mancha ${index + 1}`}
+      className={styles.swatch}
+      style={swatchStyle({ ...blob.color, a: 1 })}
+      onClick={(event) => onOpenColor(event.currentTarget)}
+      onKeyDown={handleKeyDown}
+    />
+  );
+};
 
 /**
  * Editor del degradado de manchas: la vista previa para moverlas, una fila
@@ -98,6 +185,22 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
   useEffect(() => {
     if (isAnimated) return keepAnimationsRunning();
   }, [isAnimated]);
+
+  const orderHintId = useId();
+  // Con una sola mancha no hay orden que cambiar.
+  const canReorder = mesh.blobs.length > 1;
+
+  /** Cambia de sitio una mancha: es un paso del historial. */
+  const reorderBlob = (from: number, to: number) => {
+    const reordered = moveBlob(mesh, from, to);
+    if (reordered !== mesh) onChange(reordered);
+  };
+
+  const handleDragEnd = ({ operation, canceled }: DragEndEvent) => {
+    const { source } = operation;
+    if (canceled || !isSortable(source)) return;
+    reorderBlob(source.initialIndex, source.index);
+  };
 
   const addSelectedCopy = () => {
     const id = createId();
@@ -163,34 +266,40 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
       )}
 
       <div className={styles.colors}>
-        <ToggleGroup.Root
-          type="single"
-          aria-label="Colores"
-          value={selectedValue}
-          // Volver a pulsar la elegida no la deselecciona (llegaría "").
-          onValueChange={(value) => value && setSelectedId(value)}
-          className={styles.swatches}
+        <DragDropProvider
+          sensors={SENSORS}
+          plugins={PLUGINS}
+          onDragEnd={handleDragEnd}
         >
-          <ToggleGroup.Item
-            value={BASE}
-            aria-label="Color base"
-            title="Color base"
-            className={classNames(styles.swatch, styles.base)}
-            style={swatchStyle(mesh.base)}
-            onClick={(event) => openColorOf(BASE, event.currentTarget)}
-          />
-          {mesh.blobs.map((blob, index) => (
+          <ToggleGroup.Root
+            type="single"
+            aria-label="Colores"
+            value={selectedValue}
+            // Volver a pulsar la elegida no la deselecciona (llegaría "").
+            onValueChange={(value) => value && setSelectedId(value)}
+            className={styles.swatches}
+          >
+            {/* El color base no se mueve: siempre queda debajo de todo. */}
             <ToggleGroup.Item
-              key={blob.id}
-              value={blob.id}
-              aria-label={`Mancha ${index + 1}`}
-              title={`Mancha ${index + 1}`}
-              className={styles.swatch}
-              style={swatchStyle({ ...blob.color, a: 1 })}
-              onClick={(event) => openColorOf(blob.id, event.currentTarget)}
+              value={BASE}
+              aria-label="Color base"
+              title="Color base"
+              className={classNames(styles.swatch, styles.base)}
+              style={swatchStyle(mesh.base)}
+              onClick={(event) => openColorOf(BASE, event.currentTarget)}
             />
-          ))}
-        </ToggleGroup.Root>
+            {mesh.blobs.map((blob, index) => (
+              <BlobSwatch
+                key={blob.id}
+                blob={blob}
+                index={index}
+                descriptionId={canReorder ? orderHintId : undefined}
+                onOpenColor={(element) => openColorOf(blob.id, element)}
+                onStep={(step) => reorderBlob(index, index + step)}
+              />
+            ))}
+          </ToggleGroup.Root>
+        </DragDropProvider>
         <IconButton
           icon={Plus}
           size="sm"
@@ -209,6 +318,13 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           }
         />
       </div>
+
+      {canReorder && (
+        <p id={orderHintId} className={styles.hint}>
+          Arrastra un color para cambiar el orden: el de más a la derecha se
+          pinta encima de los demás.
+        </p>
+      )}
 
       <ColorPopover
         label={
