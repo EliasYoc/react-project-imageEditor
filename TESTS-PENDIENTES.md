@@ -783,6 +783,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
   duros; en el lineal vuelve al ángulo de «Clásico».
+- **unit:** con un preset lineal elegido y la forma cambiada a radial,
+  restablecer deja sus colores en radial (no vuelve a lineal).
+- **unit:** cerrar y abrir el panel no olvida el preset elegido; Deshacer
+  devuelve también el `presetId` de antes.
 - **e2e:** sobre una foto, restablecer vuelve el modo de fusión a «Normal»
   y el slider de opacidad al 100 %.
 - **e2e:** «Deshacer» después de restablecer devuelve los ajustes de antes.

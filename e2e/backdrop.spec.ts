@@ -340,7 +340,7 @@ test.describe("Fondo", () => {
     await expect.poll(differsFromBefore).toBe(false);
   });
 
-  test("«Restablecer» pregunta y vuelve el degradado a como empieza", async ({
+  test("«Restablecer» pregunta y vuelve el preset elegido a como es", async ({
     page,
     isMobile,
   }) => {
@@ -353,20 +353,24 @@ test.describe("Fondo", () => {
       await expect(panel).toBeHidden();
       if (!isMobile) await page.mouse.move(2, 2);
     };
-    // «Degradado» empieza con el primer lineal.
     await page.getByRole("button", { name: "Fondo" }).click();
     await panel
       .getByRole("radiogroup", { name: "Tipo de fondo" })
       .getByRole("radio", { name: "Degradado" })
       .click();
+    await panel.getByRole("button", { name: "Océano" }).click();
     await closePanel();
     const initial = await screenPixels(page, area);
     const differsFromInitial = async () =>
       pixelsDiffer(initial, await screenPixels(page, area));
 
+    // Se mueve la primera parada hasta la mitad: se ve en el lienzo (arriba a
+    // la izquierda, fuera del panel).
     await page.getByRole("button", { name: "Fondo" }).click();
-    await panel.getByRole("button", { name: "Océano" }).click();
-    // Se ve en el lienzo (arriba a la izquierda, fuera del panel).
+    const firstStop = panel.getByRole("slider", { name: "Parada 1" });
+    await firstStop.focus();
+    for (let step = 0; step < 5; step++)
+      await firstStop.press("Shift+ArrowRight");
     await expect.poll(differsFromInitial).toBe(true);
     await panel.getByRole("button", { name: "Restablecer" }).click();
     const confirm = page.getByRole("alertdialog", {

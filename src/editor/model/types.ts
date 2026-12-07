@@ -313,6 +313,12 @@ export interface Gradient {
   hasHardEdges?: boolean;
   /** Solo el cónico del fondo: media vuelta con los colores y la otra media al revés, sin corte. */
   isMirrored?: boolean;
+  /**
+   * Solo el fondo: el id del preset del que salió, para que «Restablecer»
+   * vuelva a él aunque se hayan cambiado sus colores (sin él, al primer preset
+   * de su forma).
+   */
+  presetId?: string;
 }
 
 /**

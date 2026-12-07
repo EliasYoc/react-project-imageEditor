@@ -245,9 +245,8 @@ const firstPresetOf = (type: GradientType): Gradient => {
 };
 
 /**
- * Con lo que empieza cada forma de degradado, y a lo que vuelve
- * «Restablecer»: su primer preset (en el radial, óvalo; en el cónico, sin
- * repeticiones, espejo ni bordes duros).
+ * Con lo que empieza cada forma de degradado (su primer preset), y a lo que
+ * vuelve «Restablecer» si no se eligió ningún preset.
  */
 export const DEFAULT_GRADIENTS: Record<GradientType, Gradient> = {
   linear: firstPresetOf("linear"),

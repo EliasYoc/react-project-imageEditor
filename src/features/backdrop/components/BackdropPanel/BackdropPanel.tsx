@@ -223,9 +223,19 @@ const BackdropPanel = () => {
     else setGradient(lastGradient);
   };
 
-  /** Vuelve la forma elegida a como empieza (su primer preset). */
+  /**
+   * Vuelve el preset elegido a como es: sus colores, paradas y ángulo, en la
+   * forma que tenga ahora. Sin preset elegido, el primero de esa forma.
+   */
   const resetGradient = () => {
-    const initial = DEFAULT_GRADIENTS[gradient.type];
+    const chosenPreset = GRADIENT_PRESETS.find(
+      (preset) => preset.id === gradient.presetId
+    );
+    const initial: Gradient = {
+      ...(chosenPreset?.gradient ?? DEFAULT_GRADIENTS[gradient.type]),
+      type: gradient.type,
+      presetId: gradient.presetId,
+    };
     update({ fill: rememberGradient(initial), ...DEFAULT_LAYER });
     selectStop(initial.stops[0].id);
   };
@@ -334,9 +344,13 @@ const BackdropPanel = () => {
             minSize={48}
             isScrollable
             groupOf={(preset) => SHAPE_LABELS[preset.gradient.type]}
-            onSelect={({ gradient: preset }) => {
+            onSelect={({ id, gradient: preset }) => {
               // Óvalo o círculo es una elección aparte: un preset no la cambia.
-              setGradient({ ...preset, radialShape: gradient.radialShape });
+              setGradient({
+                ...preset,
+                radialShape: gradient.radialShape,
+                presetId: id,
+              });
               selectStop(preset.stops[0].id);
             }}
           />

@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
 import { STILL_MOTION } from "../../editor/engine/fill/meshMotion";
-import { DEFAULT_GRADIENTS } from "../../editor/engine/fill/presets";
+import {
+  DEFAULT_GRADIENTS,
+  GRADIENT_PRESETS,
+} from "../../editor/engine/fill/presets";
 import type { Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
@@ -156,7 +159,7 @@ describe("BackdropPanel", () => {
     );
   });
 
-  it("«Restablecer» pregunta antes y vuelve la forma a su primer preset, opaca y en modo normal", async () => {
+  it("«Restablecer» pregunta antes y, sin preset elegido, vuelve la forma a su primer preset, opaca y en modo normal", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
@@ -187,6 +190,41 @@ describe("BackdropPanel", () => {
       "aria-checked",
       "true"
     );
+  });
+
+  it("«Restablecer» deja el preset elegido, pero con sus colores, paradas y ángulo de siempre", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Océano" }));
+    const { backdrop, setBackdrop } = editorStore.getState();
+    if (backdrop.fill?.kind !== "gradient") throw new Error("Sin degradado");
+    const chosen = backdrop.fill.gradient;
+    const [first, ...rest] = chosen.stops;
+    const red = { r: 255, g: 0, b: 0, a: 1 };
+    act(() =>
+      setBackdrop({
+        ...backdrop,
+        fill: {
+          kind: "gradient",
+          gradient: {
+            ...chosen,
+            angle: 45,
+            center: { x: 0.2, y: 0.8 },
+            stops: [{ ...first, color: red }, ...rest],
+          },
+        },
+        opacity: 0.6,
+      })
+    );
+
+    await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+    const oceano = GRADIENT_PRESETS.find((preset) => preset.id === "oceano");
+    const { fill, opacity } = editorStore.getState().backdrop;
+    expect(fill).toEqual({
+      kind: "gradient",
+      gradient: { ...oceano?.gradient, presetId: "oceano" },
+    });
+    expect(opacity).toBe(1);
   });
 
   it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {
