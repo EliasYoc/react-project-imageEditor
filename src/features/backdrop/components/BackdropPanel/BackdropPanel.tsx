@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
@@ -193,6 +194,7 @@ const BackdropPanel = () => {
   // Con el foco en «Modo de fusión», el panel se aparta (como al arrastrar la
   // opacidad) y se ve el lienzo entero mientras se prueban los modos.
   const [isBlendFocused, setIsBlendFocused] = useState(false);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const focusBlend = (isFocused: boolean) => {
     setIsBlendFocused(isFocused);
     setAdjusting(isFocused);
@@ -568,9 +570,13 @@ const BackdropPanel = () => {
                 value={backdrop.blend}
                 onFocus={() => focusBlend(true)}
                 onBlur={() => focusBlend(false)}
-                onChange={(event) =>
-                  update({ blend: event.target.value as BackdropBlend })
-                }
+                onChange={(event) => {
+                  update({ blend: event.target.value as BackdropBlend });
+                  // En escritorio, elegido un modo, el panel vuelve (al
+                  // perder el foco). En el móvil se queda apartado hasta
+                  // tocar fuera.
+                  if (isDesktop) event.currentTarget.blur();
+                }}
               >
                 {BLENDS.map(({ blend, label }) => (
                   <option key={blend} value={blend}>

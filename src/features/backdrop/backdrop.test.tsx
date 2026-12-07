@@ -16,6 +16,8 @@ import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { adjustingStore } from "../../components/ui/adjusting";
+import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
+import { mockMediaQueries } from "../../test/media";
 import BackdropHelp from "./components/BackdropHelp/BackdropHelp";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
 import { DEFAULT_MESH } from "./constants/meshPresets";
@@ -696,6 +698,29 @@ describe("BackdropPanel: filtros", () => {
     act(() => select.blur());
     expect(adjustingStore.getState().isAdjusting).toBe(false);
     expect(select.parentElement).not.toHaveAttribute("data-dragging");
+  });
+
+  it("en escritorio, al elegir un modo de fusión el panel vuelve; en el móvil sigue apartado", async () => {
+    openPhoto();
+    mockMediaQueries((query) => query === DESKTOP_QUERY);
+    const { unmount } = renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Modo de fusión"),
+      "Multiplicar"
+    );
+    expect(editorStore.getState().backdrop.blend).toBe("multiply");
+    expect(adjustingStore.getState().isAdjusting).toBe(false);
+    unmount();
+
+    mockMediaQueries(() => false);
+    renderPanel();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Modo de fusión"),
+      "Trama"
+    );
+    expect(editorStore.getState().backdrop.blend).toBe("screen");
+    expect(adjustingStore.getState().isAdjusting).toBe(true);
   });
 
   it("«Ojo de pez» no tiene modo de fusión y vuelve al normal; «Retro» sí lo tiene", async () => {
