@@ -312,6 +312,20 @@ const BackdropPanel = () => {
             />
           </div>
 
+          {gradient.type === "radial" && (
+            <div className={styles.previewRow}>
+              <Segmented
+                label="Forma del radial"
+                size="sm"
+                value={gradient.radialShape ?? "ellipse"}
+                onChange={(radialShape) =>
+                  setGradient({ ...gradient, radialShape })
+                }
+                items={RADIAL_SHAPES}
+              />
+            </div>
+          )}
+
           <p className={classNames(styles.hint, styles.stopsHint)}>
             Selecciona una parada para cambiar su color.
           </p>
@@ -345,19 +359,8 @@ const BackdropPanel = () => {
             />
           )}
 
-          <div className={styles.shapeControl}>
-            {gradient.type === "radial" ? (
-              <Segmented
-                label="Forma del radial"
-                size="sm"
-                isVertical
-                value={gradient.radialShape ?? "ellipse"}
-                onChange={(radialShape) =>
-                  setGradient({ ...gradient, radialShape })
-                }
-                items={RADIAL_SHAPES}
-              />
-            ) : (
+          {gradient.type !== "radial" && (
+            <div className={styles.shapeControl}>
               <AngleDial
                 value={gradient.angle}
                 label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
@@ -365,8 +368,8 @@ const BackdropPanel = () => {
                   setGradient({ ...gradient, angle }, "angle")
                 }
               />
-            )}
-          </div>
+            </div>
+          )}
 
           {gradient.type === "conic" && (
             <div className={styles.conicOptions}>

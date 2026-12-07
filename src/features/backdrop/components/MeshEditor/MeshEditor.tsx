@@ -226,16 +226,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
 
   return (
     <>
-      <Segmented<Movement>
-        label="Movimiento"
-        size="sm"
-        value={isAnimated ? "animated" : "still"}
-        onChange={(movement) =>
-          changeMotion({ isAnimated: movement === "animated" })
-        }
-        items={MOVEMENTS}
-      />
-
       <GradientPresets
         presets={MESH_PRESETS}
         toCss={(preset) => meshToCss(preset.mesh, SQUARE)}
@@ -255,6 +245,24 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
           selectedBlob={selectedBlob}
           onSelect={setSelectedId}
           onMove={(id, center) => changeBlob(id, { center }, "blobCenter")}
+        />
+      </div>
+
+      {/* El movimiento y «Mezclar», en una fila debajo de la vista previa. */}
+      <div className={styles.motionRow}>
+        <Segmented<Movement>
+          label="Movimiento"
+          size="sm"
+          value={isAnimated ? "animated" : "still"}
+          onChange={(movement) =>
+            changeMotion({ isAnimated: movement === "animated" })
+          }
+          items={MOVEMENTS}
+        />
+        <IconButton
+          icon={Shuffle}
+          aria-label="Mezclar"
+          onClick={() => onChange(shuffleBlobs(mesh))}
         />
       </div>
 
@@ -337,14 +345,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         onClose={() => setOpenColor(null)}
         {...colorPickerProps}
       />
-
-      <div className={styles.shuffleRow}>
-        <IconButton
-          icon={Shuffle}
-          aria-label="Mezclar"
-          onClick={() => onChange(shuffleBlobs(mesh))}
-        />
-      </div>
 
       {selectedBlob && (
         <div className={styles.blobEditor}>
