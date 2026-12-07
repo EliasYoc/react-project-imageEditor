@@ -827,10 +827,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** el resaltador rellena en su capa (multiplica con la foto).
 - **unit:** el nombre del botón cambia con la herramienta activa.
 
-## Tocar fuera de un menú ya no dibuja (`MenuBackdrop`)
+## Tocar fuera de un menú o un globo de color ya no dibuja (`OverlayBackdrop`)
 
 - **e2e:** con la figura de Formas abierta en la biblioteca, tocar el panel
   solo cierra el menú.
 - **e2e:** con un menú abierto, tocar otro botón (p. ej. «Fondo») solo
   cierra el menú; el segundo toque abre el panel.
 - **unit:** elegir una opción que abre un diálogo (Exportar) quita la capa.
+- **e2e (escritorio):** con el globo de una parada abierto, se puede arrastrar
+  esa parada (el hueco de la capa) y tocar el lienzo cierra el globo sin
+  dibujar.
+- **unit:** `OverlayBackdrop` recorta el hueco con el rectángulo del
+  elemento y lo vuelve a recortar al cambiar el tamaño de la ventana.

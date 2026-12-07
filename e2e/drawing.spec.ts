@@ -99,6 +99,25 @@ test.describe("Dibujo", () => {
     await expectColorAt(page, point, isWhite);
   });
 
+  test("tocar el lienzo con el color del pincel abierto solo lo cierra, sin dibujar", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    // Arriba a la izquierda: en el móvil, lejos de la hoja del color.
+    const point = pointIn(doc, 0.1, 0.1);
+
+    await page.getByRole("button", { name: "Color del pincel" }).click();
+    // En escritorio es un globo y en el móvil, una hoja: los dos, diálogos.
+    const picker = page.getByRole("dialog", { name: "Color del pincel" });
+    await expect(picker).toBeVisible();
+
+    await tapAt(page, point, isMobile);
+    await expect(picker).toBeHidden();
+    await expectColorAt(page, point, isWhite);
+  });
+
   test("el slider cambia el tamaño del pincel", async ({ page, isMobile }) => {
     await openBlankCanvas(page);
     const doc = await documentRect(page);
