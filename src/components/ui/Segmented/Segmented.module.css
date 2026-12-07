@@ -8,13 +8,15 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* Con opciones aparte: el fondo gris solo detrás de las demás (`.track`), y
-   las de aparte a su lado, como ⋮ junto a «Dibujar | Texto». */
+/* Con opciones aparte, como el centro de la cabecera: el fondo gris solo
+   detrás de las demás (`.track`), las de aparte a su lado (como ⋮ junto a
+   «Dibujar | Texto») y todo en una cápsula con el fondo de las barras. */
 .group.hasApartItems {
   align-items: center;
   gap: var(--space-2);
-  padding: 0;
-  background: none;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .item {
