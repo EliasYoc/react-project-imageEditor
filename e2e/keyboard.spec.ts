@@ -66,15 +66,18 @@ test.describe("Teclado", () => {
     const tools = page.getByRole("toolbar", { name: "Herramientas de dibujo" });
     const brush = tools.getByRole("button", { name: /^Pincel:/ });
     const eraser = tools.getByRole("button", { name: /^Borrador:/ });
+    const fill = tools.getByRole("button", { name: "Rellenar el lienzo" });
     const color = tools.getByRole("button", { name: "Color del pincel" });
 
     await brush.focus();
     await page.keyboard.press("ArrowRight");
     await expect(eraser).toBeFocused();
     await page.keyboard.press("ArrowRight");
+    await expect(fill).toBeFocused();
+    await page.keyboard.press("ArrowRight");
     await expect(color).toBeFocused();
 
-    // Tab sale de la barra: el borrador y el pincel no son paradas aparte.
+    // Tab sale de la barra: los demás botones no son paradas aparte.
     await page.keyboard.press("Tab");
     await expect(tools.locator(":focus")).toHaveCount(0);
     await page.keyboard.press("Shift+Tab");
