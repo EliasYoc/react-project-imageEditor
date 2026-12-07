@@ -57,6 +57,8 @@ interface MeshEditorProps {
   documentSize: Size;
   /** `mergeKey`: los cambios seguidos con la misma clave son un solo paso del historial. */
   onChange: (mesh: MeshGradient, mergeKey?: string) => void;
+  /** «Restablecer»: las manchas de partida (el panel restablece también la capa). */
+  onReset: (mesh: MeshGradient) => void;
 }
 
 /** Valor de la fila de colores que elige el color base (no es una mancha). */
@@ -153,7 +155,12 @@ const BlobSwatch = ({
  * con el color base y cada mancha para elegir qué se edita (tocar una abre su
  * color en un globo), los ajustes de la elegida, los de todas y los presets.
  */
-const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
+const MeshEditor = ({
+  mesh,
+  documentSize,
+  onChange,
+  onReset,
+}: MeshEditorProps) => {
   const [selectedId, setSelectedId] = useState(mesh.blobs[0].id);
   // Si la elegida ya no existe (se quitó, o se eligió un preset), la primera.
   const selectedBlob =
@@ -210,7 +217,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
    * aparte, como al elegir un preset.
    */
   const resetMesh = () => {
-    onChange({ ...DEFAULT_MESH, motion: { ...STILL_MOTION, isAnimated } });
+    onReset({ ...DEFAULT_MESH, motion: { ...STILL_MOTION, isAnimated } });
     setSelectedId(DEFAULT_MESH.blobs[0].id);
   };
 

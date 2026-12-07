@@ -783,7 +783,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
   duros; en el lineal vuelve al ángulo de «Clásico».
-- **unit:** restablecer no cambia la opacidad ni el modo de fusión de «Capa».
+- **e2e:** sobre una foto, restablecer vuelve el modo de fusión a «Normal»
+  y el slider de opacidad al 100 %.
 - **e2e:** «Deshacer» después de restablecer devuelve los ajustes de antes.
 - **e2e (móvil):** el diálogo se ve encima de la hoja del panel y, al
   cancelar, el foco vuelve a «Restablecer».

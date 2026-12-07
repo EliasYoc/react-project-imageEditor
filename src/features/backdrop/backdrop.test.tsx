@@ -156,11 +156,13 @@ describe("BackdropPanel", () => {
     );
   });
 
-  it("«Restablecer» pregunta antes y vuelve la forma a su primer preset", async () => {
+  it("«Restablecer» pregunta antes y vuelve la forma a su primer preset, opaca y en modo normal", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
     await userEvent.click(screen.getByRole("radio", { name: "Círculo" }));
+    const { backdrop, setBackdrop } = editorStore.getState();
+    act(() => setBackdrop({ ...backdrop, opacity: 0.4, blend: "multiply" }));
     const gradient = () => {
       const { fill } = editorStore.getState().backdrop;
       return fill?.kind === "gradient" ? fill.gradient : null;
@@ -169,8 +171,16 @@ describe("BackdropPanel", () => {
 
     await resetAndAnswer("¿Restablecer el degradado?", "Cancelar");
     expect(gradient()).toEqual(edited);
+    expect(editorStore.getState().backdrop.opacity).toBe(0.4);
 
+    const pastLength = editorStore.getState().past.length;
     await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+    // Todo en un solo paso del historial.
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+    expect(editorStore.getState().backdrop).toMatchObject({
+      opacity: 1,
+      blend: "source-over",
+    });
     // El primer radial, en óvalo.
     expect(gradient()).toEqual(DEFAULT_GRADIENTS.radial);
     expect(screen.getByRole("radio", { name: "Óvalo" })).toHaveAttribute(
@@ -433,7 +443,7 @@ describe("BackdropPanel: manchas", () => {
     expect(editorStore.getState().past).toHaveLength(pastLength + 1);
   });
 
-  it("«Restablecer» vuelve a las manchas de partida y, si se animaban, siguen animadas", async () => {
+  it("«Restablecer» vuelve a las manchas de partida (opacas y en modo normal) y, si se animaban, siguen animadas", async () => {
     render(
       <TooltipProvider>
         <BackdropPanel />
@@ -448,7 +458,13 @@ describe("BackdropPanel: manchas", () => {
       motion: { ...STILL_MOTION, isAnimated: true },
     });
 
+    const { backdrop, setBackdrop } = editorStore.getState();
+    act(() => setBackdrop({ ...backdrop, opacity: 0.4, blend: "screen" }));
     await resetAndAnswer("¿Restablecer las manchas?", "Restablecer");
+    expect(editorStore.getState().backdrop).toMatchObject({
+      opacity: 1,
+      blend: "source-over",
+    });
     expect(currentMesh()).toEqual({
       ...DEFAULT_MESH,
       motion: { ...STILL_MOTION, isAnimated: true },

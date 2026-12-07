@@ -73,6 +73,15 @@ const SHAPES = (["linear", "radial", "conic", "mesh"] as const).map(
   (value) => ({ value, label: SHAPE_LABELS[value] })
 );
 
+/**
+ * Cómo deja la capa «Restablecer» (junto con la forma): opaca y en modo
+ * normal, como al empezar.
+ */
+const DEFAULT_LAYER = {
+  opacity: 1,
+  blend: "source-over",
+} satisfies Partial<Backdrop>;
+
 const RADIAL_SHAPES: { value: RadialShape; label: string }[] = [
   { value: "ellipse", label: "Óvalo" },
   { value: "circle", label: "Círculo" },
@@ -171,17 +180,24 @@ const BackdropPanel = () => {
     update({ fill: { kind: "color", color }, opacity: 1 }, mergeKey);
   };
 
-  const setGradient = (next: Gradient, mergeKey?: string) => {
+  /** Lo recuerda para volver a él desde otra pestaña, y devuelve su relleno. */
+  const rememberGradient = (next: Gradient) => {
     setLastGradient(next);
     setIsMeshLast(false);
-    update({ fill: { kind: "gradient", gradient: next } }, mergeKey);
+    return { kind: "gradient", gradient: next } as const;
   };
 
-  const setMesh = (next: MeshGradient, mergeKey?: string) => {
+  const rememberMesh = (next: MeshGradient) => {
     setLastMesh(next);
     setIsMeshLast(true);
-    update({ fill: { kind: "mesh", mesh: next } }, mergeKey);
+    return { kind: "mesh", mesh: next } as const;
   };
+
+  const setGradient = (next: Gradient, mergeKey?: string) =>
+    update({ fill: rememberGradient(next) }, mergeKey);
+
+  const setMesh = (next: MeshGradient, mergeKey?: string) =>
+    update({ fill: rememberMesh(next) }, mergeKey);
 
   const setFilter = (next: PhotoFilter, mergeKey?: string) => {
     filterMemory.remember(next);
@@ -207,9 +223,12 @@ const BackdropPanel = () => {
   /** Vuelve la forma elegida a como empieza (su primer preset). */
   const resetGradient = () => {
     const initial = DEFAULT_GRADIENTS[gradient.type];
-    setGradient(initial);
+    update({ fill: rememberGradient(initial), ...DEFAULT_LAYER });
     selectStop(initial.stops[0].id);
   };
+
+  const resetMesh = (initial: MeshGradient) =>
+    update({ fill: rememberMesh(initial), ...DEFAULT_LAYER });
 
   const chooseShape = (shape: Shape) => {
     if (shape === "mesh") setMesh(lastMesh);
@@ -287,6 +306,7 @@ const BackdropPanel = () => {
           mesh={fill.mesh}
           documentSize={canvasSize}
           onChange={setMesh}
+          onReset={resetMesh}
         />
       )}
 
