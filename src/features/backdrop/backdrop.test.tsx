@@ -332,7 +332,7 @@ describe("BackdropPanel: manchas", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Animado" }));
     await userEvent.click(screen.getByRole("button", { name: helpName }));
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "En 50 % se mueven a su ritmo normal"
+      "Con 50 %, cada mancha se mueve tal como la configuraste"
     );
   });
 
