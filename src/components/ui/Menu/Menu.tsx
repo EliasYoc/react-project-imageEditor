@@ -26,6 +26,8 @@ export interface MenuProps {
   items: readonly MenuItem[];
   /** Texto informativo encima de las opciones (p. ej. el nivel de zoom). */
   label?: string;
+  /** Texto informativo debajo de las opciones (p. ej. la versión de la app). */
+  footer?: string;
   align?: "start" | "center" | "end";
   /** Hacia dónde se abre si cabe (si no, Radix lo da la vuelta). */
   side?: "top" | "bottom";
@@ -43,6 +45,7 @@ export function Menu({
   trigger,
   items,
   label,
+  footer,
   align = "end",
   side = "bottom",
 }: MenuProps) {
@@ -89,6 +92,14 @@ export function Menu({
               )}
             </Fragment>
           ))}
+          {footer && (
+            <>
+              <DropdownMenu.Separator className={styles.separator} />
+              <DropdownMenu.Label className={styles.label}>
+                {footer}
+              </DropdownMenu.Label>
+            </>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

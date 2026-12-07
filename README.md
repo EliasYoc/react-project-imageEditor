@@ -291,6 +291,7 @@ Un sticker **Lottie** se inserta igual que una imagen: «Insertar archivo» acep
   - si hay algo abierto, la cabecera muestra **Actualizar**; con un dibujo, pide confirmación antes de recargar;
   - la app pregunta si hay versión nueva al abrirse, cada hora y al volver a su pestaña;
   - en el editor, **Buscar actualizaciones** (menú ⋮) pregunta en el momento y un aviso dice lo que encontró. Solo aparece con el service worker registrado (no en `npm run dev`).
+  - al final del menú ⋮ se ve la versión que se está usando: la fecha y la hora de su build (`__BUILD_TIME__`, que pone `vite.config.js`).
 - **Hosting (Vercel, configurado en `vercel.json`):**
   - hace falta **HTTPS** (en `localhost` funciona sin él); Vercel lo da siempre;
   - `sw.js` e `index.html` **no** deben tener caché larga, porque si no las versiones nuevas tardan en llegar. Vercel ya los sirve así por defecto (`max-age=0, must-revalidate`), por eso `vercel.json` solo cambia la caché de `/assets`;

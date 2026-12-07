@@ -27,7 +27,11 @@ import {
 import { BackdropHelp, BackdropPanel } from "../../backdrop";
 import { ExportDialog } from "../../export";
 import { SHORTCUT_LABELS } from "../../shortcuts";
-import { UpdateButton, useCheckForUpdatesItem } from "../../update";
+import {
+  APP_VERSION_LABEL,
+  UpdateButton,
+  useCheckForUpdatesItem,
+} from "../../update";
 import styles from "./EditorHeader.module.css";
 
 /**
@@ -40,9 +44,10 @@ import styles from "./EditorHeader.module.css";
  *   opciones" para insertar archivos);
  * - a la derecha, "Actualizar" (solo si hay una versión nueva de la app), el
  *   fondo (siempre a la vista) y el menú ⋮, con buscar una versión nueva de
- *   la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al inicio (el documento se conserva), los
- *   atajos, borrar el dibujo (se puede deshacer) y borrar todo definitivamente
- *   (también el fondo de color y el historial).
+ *   la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al
+ *   inicio (el documento se conserva), los atajos, borrar el dibujo (se puede
+ *   deshacer) y borrar todo definitivamente (también el fondo de color y el
+ *   historial). Al final, la versión de la app (fecha y hora de su build).
  */
 const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const hasContent = useEditorStore((state) => state.log.length > 0);
@@ -179,6 +184,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
               </ToolbarButton>
             }
             items={menuItems}
+            footer={APP_VERSION_LABEL}
           />
         </Toolbar>
       </div>
