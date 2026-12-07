@@ -125,3 +125,12 @@ Estas pautas valen al escribir código nuevo y al tocar el existente. En un refa
 - **Funciones pequeñas y con una sola tarea.** Si una función hace varias cosas seguidas, sepárala en pasos con nombre. Sin código muerto, sin `console.log` de depuración y sin `any` (si hace falta uno, explica por qué en un comentario).
 - **Lo que se puede romper se prueba.** Cálculos, el store y todo lo que pueda perder datos llevan test (ver la regla 4 sobre cuántos). Lo demás se apunta en `TESTS-PENDIENTES.md`.
 - **Al terminar, di qué dudas quedan.** Si dejas una decisión a medias, una medida sin verificar o un atajo, lo cuentas en el resumen en vez de darlo por cerrado.
+
+## 10. Límite de tamaño del JavaScript
+
+El límite está en `scripts/check-bundle-size.js` y se mide con `npm run build && npm run size` (`npm run check` no lo mide).
+
+- **Si una tarea necesita más espacio, Claude puede subir el límite sin pedir permiso.** Lo sube en el commit de la tarea y apunta en el historial del script cuánto mide ahora y qué crece.
+- **Antes de subirlo, mira por qué crece.** Si es un import que mete de más (p. ej. código del editor en el bundle del inicio), se arregla el import; el límite no se sube.
+- **En el resumen, dilo:** qué límite subió, de cuánto a cuánto y por qué.
+- **Con menos de ~0,5 kB de margen,** mide el tamaño antes de cada commit, no solo al final.
