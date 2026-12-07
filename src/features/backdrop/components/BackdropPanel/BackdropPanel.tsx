@@ -70,8 +70,13 @@ const SHAPE_LABELS: Record<Shape, string> = {
   mesh: "Manchas",
 };
 
+// Manchas va aparte, a la derecha de las otras tres: no es un degradado de color a color.
 const SHAPES = (["linear", "radial", "conic", "mesh"] as const).map(
-  (value) => ({ value, label: SHAPE_LABELS[value] })
+  (value) => ({
+    value,
+    label: SHAPE_LABELS[value],
+    isApart: value === "mesh",
+  })
 );
 
 /**

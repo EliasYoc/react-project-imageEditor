@@ -1,10 +1,20 @@
-.group {
+.group,
+.track {
   display: inline-flex;
   align-self: center;
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* Con opciones aparte: el fondo gris solo detrás de las demás (`.track`), y
+   las de aparte a su lado, como ⋮ junto a «Dibujar | Texto». */
+.group.hasApartItems {
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  background: none;
 }
 
 .item {

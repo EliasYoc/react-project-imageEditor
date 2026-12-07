@@ -795,3 +795,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** «Deshacer» después de restablecer devuelve los ajustes de antes.
 - **e2e (móvil):** el diálogo se ve encima de la hoja del panel y, al
   cancelar, el foco vuelve a «Restablecer».
+
+## «Manchas» aparte del grupo Lineal | Radial | Cónico (`Segmented` con `isApart`)
+
+- **unit:** `Segmented` con una opción `isApart` la deja fuera del fondo gris
+  (`.track`) pero en el mismo `radiogroup`.
+- **e2e:** con el foco en «Cónico», la flecha derecha lleva a «Manchas» y
+  Enter la elige.

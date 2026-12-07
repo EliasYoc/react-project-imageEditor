@@ -9,6 +9,11 @@ export interface SegmentedItem<T extends string> {
   label: string;
   icon?: IconComponent;
   disabled?: boolean;
+  /**
+   * Va fuera del fondo gris, a su derecha (como ⋮ junto a «Dibujar | Texto»),
+   * pero sigue en el mismo grupo: las flechas también llegan a ella.
+   */
+  isApart?: boolean;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -51,6 +56,40 @@ export function Segmented<T extends string>({
   isVertical = false,
   className,
 }: SegmentedProps<T>) {
+  const renderItem = ({
+    value: itemValue,
+    label: itemLabel,
+    icon: Icon,
+    disabled,
+  }: SegmentedItem<T>) => {
+    const item = (
+      <ToggleGroup.Item
+        key={itemValue}
+        value={itemValue}
+        disabled={disabled}
+        aria-label={isIconOnly ? itemLabel : undefined}
+        className={styles.item}
+        onClick={onItemPress && (() => onItemPress(itemValue))}
+        onPointerDown={
+          onItemPointerDown && (() => onItemPointerDown(itemValue))
+        }
+      >
+        {Icon && <Icon aria-hidden="true" />}
+        {!isIconOnly && <span>{itemLabel}</span>}
+      </ToggleGroup.Item>
+    );
+    return isIconOnly ? (
+      <Tooltip key={itemValue} label={itemLabel}>
+        {item}
+      </Tooltip>
+    ) : (
+      item
+    );
+  };
+
+  const apartItems = items.filter((item) => item.isApart);
+  const hasApartItems = apartItems.length > 0;
+
   return (
     <ToggleGroup.Root
       type="single"
@@ -64,35 +103,19 @@ export function Segmented<T extends string>({
         styles.group,
         styles[size],
         isVertical && styles.vertical,
+        hasApartItems && styles.hasApartItems,
         className
       )}
     >
-      {items.map(
-        ({ value: itemValue, label: itemLabel, icon: Icon, disabled }) => {
-          const item = (
-            <ToggleGroup.Item
-              key={itemValue}
-              value={itemValue}
-              disabled={disabled}
-              aria-label={isIconOnly ? itemLabel : undefined}
-              className={styles.item}
-              onClick={onItemPress && (() => onItemPress(itemValue))}
-              onPointerDown={
-                onItemPointerDown && (() => onItemPointerDown(itemValue))
-              }
-            >
-              {Icon && <Icon aria-hidden="true" />}
-              {!isIconOnly && <span>{itemLabel}</span>}
-            </ToggleGroup.Item>
-          );
-          return isIconOnly ? (
-            <Tooltip key={itemValue} label={itemLabel}>
-              {item}
-            </Tooltip>
-          ) : (
-            item
-          );
-        }
+      {hasApartItems ? (
+        <>
+          <div className={styles.track}>
+            {items.filter((item) => !item.isApart).map(renderItem)}
+          </div>
+          {apartItems.map(renderItem)}
+        </>
+      ) : (
+        items.map(renderItem)
       )}
     </ToggleGroup.Root>
   );
