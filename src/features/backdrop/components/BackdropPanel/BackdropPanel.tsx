@@ -327,7 +327,8 @@ const BackdropPanel = () => {
           )}
 
           <p className={classNames(styles.hint, styles.stopsHint)}>
-            Selecciona una parada para cambiar su color.
+            Toca la barra de colores para añadir una parada. Selecciona una
+            parada para cambiar su color.
           </p>
           <GradientStopsBar
             gradient={gradient}

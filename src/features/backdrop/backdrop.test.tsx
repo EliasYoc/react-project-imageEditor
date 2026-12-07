@@ -196,7 +196,9 @@ describe("BackdropPanel", () => {
     // El selector no está en el panel: sale al tocar una parada.
     expect(screen.queryByLabelText("Hex")).toBeNull();
     expect(
-      screen.getByText("Selecciona una parada para cambiar su color.")
+      screen.getByText(
+        "Toca la barra de colores para añadir una parada. Selecciona una parada para cambiar su color."
+      )
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("slider", { name: "Parada 2" }));
