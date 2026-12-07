@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
@@ -189,6 +189,16 @@ const BackdropPanel = () => {
     stopId: string;
     element: HTMLElement;
   } | null>(null);
+
+  // Con el foco en «Modo de fusión», el panel se aparta (como al arrastrar la
+  // opacidad) y se ve el lienzo entero mientras se prueban los modos.
+  const [isBlendFocused, setIsBlendFocused] = useState(false);
+  const focusBlend = (isFocused: boolean) => {
+    setIsBlendFocused(isFocused);
+    setAdjusting(isFocused);
+  };
+  // Si el panel se cierra con el foco en el select, no llega el blur.
+  useEffect(() => () => setAdjusting(false), []);
 
   const update = (patch: Partial<Backdrop>, mergeKey?: string) =>
     setBackdrop({ ...backdrop, ...patch }, mergeKey);
@@ -546,12 +556,18 @@ const BackdropPanel = () => {
             />
           )}
           {hasBlendMode && (
-            <div className={styles.field}>
+            <div
+              className={styles.field}
+              // Lo único del panel que queda a la vista al apartarse.
+              data-dragging={isBlendFocused || undefined}
+            >
               <label htmlFor={blendId}>Modo de fusión</label>
               <select
                 id={blendId}
                 className={styles.select}
                 value={backdrop.blend}
+                onFocus={() => focusBlend(true)}
+                onBlur={() => focusBlend(false)}
                 onChange={(event) =>
                   update({ blend: event.target.value as BackdropBlend })
                 }

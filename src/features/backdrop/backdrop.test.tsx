@@ -685,6 +685,19 @@ describe("BackdropPanel: filtros", () => {
     expect(comparisonStore.getState().isComparing).toBe(false);
   });
 
+  it("con el foco en «Modo de fusión», el panel se aparta y solo queda el select", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    const select = screen.getByLabelText("Modo de fusión");
+    act(() => select.focus());
+    expect(adjustingStore.getState().isAdjusting).toBe(true);
+    expect(select.parentElement).toHaveAttribute("data-dragging");
+    act(() => select.blur());
+    expect(adjustingStore.getState().isAdjusting).toBe(false);
+    expect(select.parentElement).not.toHaveAttribute("data-dragging");
+  });
+
   it("«Ojo de pez» no tiene modo de fusión y vuelve al normal; «Retro» sí lo tiene", async () => {
     openPhoto();
     editorStore.setState((state) => ({

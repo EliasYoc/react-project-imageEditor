@@ -811,3 +811,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   vuelve al volver.
 - **unit:** Filtros recupera su propio modo de fusión al volver desde otra
   pestaña; un filtro sin «Modo de fusión» sigue en «Normal».
+
+## El panel se aparta con el foco en «Modo de fusión»
+
+- **unit:** cerrar el panel con el foco en el select deja de apartarlo.
+- **e2e (móvil):** con la hoja apartada, el select sigue a la vista y
+  elegir un modo lo aplica.
