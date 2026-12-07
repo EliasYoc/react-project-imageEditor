@@ -73,8 +73,8 @@ const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (
       <FileType title="Stickers de Telegram (.tgs)">
         Son stickers Lottie comprimidos. Para conseguirlos, en Telegram busca un
         bot que se encargue de convertir los stickers animados a .tgs (algunos
-        bots también convierten Stickers a .json). Descarga el archivo .tgs y en
-        este editor lo puedes insertar.
+        bots también convierten Stickers a .json). Descarga el archivo y en este
+        editor lo puedes insertar.
       </FileType>
     </div>
   </Dialog>
