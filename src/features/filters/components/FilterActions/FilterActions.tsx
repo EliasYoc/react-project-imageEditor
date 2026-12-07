@@ -1,5 +1,6 @@
-import { Columns2, Pause, Play, RotateCcw } from "lucide-react";
+import { Columns2, Pause, Play } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
+import { ResetButton } from "../../../../components/ui/ResetButton";
 import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
 import {
@@ -27,8 +28,8 @@ interface FilterActionsProps {
  *
  * - Pausar queda en el documento: se ve y se exporta ese fotograma, y es un
  *   paso del historial. Los filtros quietos no se pausan.
- * - Restablecer devuelve los ajustes de partida y deja de comparar, con la
- *   línea otra vez en el centro.
+ * - Restablecer (tras confirmarlo en un diálogo) devuelve los ajustes de
+ *   partida y deja de comparar, con la línea otra vez en el centro.
  */
 const FilterActions = ({
   filter,
@@ -63,7 +64,7 @@ const FilterActions = ({
         disabled={!isAnimatedFilter(filter.id)}
         onClick={onTogglePause}
       />
-      <IconButton icon={RotateCcw} aria-label="Restablecer" onClick={reset} />
+      <ResetButton confirmTitle="¿Restablecer el filtro?" onReset={reset} />
       <InfoTooltip label="Sobre Pausar">
         <Pause aria-hidden="true" />
         <span>

@@ -573,7 +573,7 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
     expect(comparisonStore.getState().isComparing).toBe(true);
 
-    await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+    await resetAndAnswer("¿Restablecer el filtro?", "Restablecer");
     expect(currentFilter().settings).toMatchObject({ interference: 0.75 });
     // La pausa no se restablece.
     expect(currentFilter().pausedAt).toEqual(expect.any(Number));
