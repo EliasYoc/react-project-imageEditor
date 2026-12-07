@@ -56,6 +56,28 @@ test.describe("Dibujo", () => {
     await expectColorAt(page, middle, isDark);
   });
 
+  test("«Rellenar» pinta todo el lienzo, también en la imagen exportada", async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+
+    await page.getByRole("button", { name: "Rellenar el lienzo" }).click();
+    await expectColorAt(page, pointIn(doc, 0.03, 0.03), isDark);
+    await expectColorAt(page, pointIn(doc, 0.97, 0.97), isDark);
+
+    const { bytes } = await exportImage(page, isMobile);
+    const exported = await readPng(page, bytes, {
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    });
+    expect(isDark(exported.at(0, 0))).toBe(true);
+  });
+
   test("el slider cambia el tamaño del pincel", async ({ page, isMobile }) => {
     await openBlankCanvas(page);
     const doc = await documentRect(page);

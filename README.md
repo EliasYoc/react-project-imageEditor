@@ -89,6 +89,8 @@ Tres de los pinceles de sellos tienen algo propio:
   - **Por qué es barato** (`blur.ts`): se desenfoca una **copia reducida** (hasta que el radio queda en 4 px) con el filtro `Blur` de Konva y se dibuja ampliada. El radio es un 2 % del lado corto, así que cuesta casi lo mismo en un lienzo pequeño que al exportar una foto de 12 MP, y se ve igual. Mientras se arrastra no se desenfoca nada: los sellos nuevos **revelan** una copia de todo lo visible que se desenfocó una vez, al empezar el trazo.
   - **Medido** en Edge, en un lienzo de 2048 × 2048: 0,4 ms por movimiento del puntero (igual que el Aerógrafo), 13 ms una vez al empezar el trazo y 17 ms una vez al soltarlo. No crea ningún canvas hasta que se usa por primera vez.
 
+El botón **Rellenar** (bote de pintura, junto al borrador) aplica la herramienta activa a **todo el lienzo** de una vez: un pincel lo cubre con su color y su opacidad, el Desenfoque lo desenfoca todo y un borrador lo borra todo. Es un trazo más (`isFill`, sin puntos): su forma es todo el canvas (`renderStroke`), así que pasa por las mismas capas, se deshace y se exporta como cualquier trazo. Lo que se pinte después queda encima, y el borrador abre huecos por los que se ve la foto.
+
 Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del pincel actual (tamaño, opacidad y estabilización; cada preset recuerda los suyos) y todos los presets con una **vista previa real**, pintada con el mismo motor que el lienzo, con el color y los ajustes actuales.
 
 ## Uso

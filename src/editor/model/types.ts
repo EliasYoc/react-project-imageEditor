@@ -107,6 +107,11 @@ export interface StrokeEntry {
   hasPressure: boolean;
   /** Figura estampada: solo en los trazos del pincel de formas. */
   shape?: StampShape;
+  /**
+   * Botón «Rellenar»: el trazo cubre todo el lienzo (no sigue `points`, que
+   * va vacío). Pinta, desenfoca o borra según el pincel, con su opacidad.
+   */
+  isFill?: boolean;
   points: StrokePoint[];
 }
 

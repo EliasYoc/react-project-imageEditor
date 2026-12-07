@@ -1,9 +1,13 @@
+import { PaintBucket } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import { ColorControl } from "../../../../components/ui/ColorControl";
 import { Panel } from "../../../../components/ui/Panel";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
-import { getBrushPreset } from "../../../../editor/engine/brushes/presets";
+import {
+  brushEffect,
+  getBrushPreset,
+} from "../../../../editor/engine/brushes/presets";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
@@ -15,8 +19,15 @@ import BrushLibrary from "../BrushLibrary/BrushLibrary";
 import { BRUSH_ICONS } from "../../constants/brushIcons";
 import styles from "./DrawingTools.module.css";
 
+/** Lo que hace «Rellenar» en todo el lienzo, según la herramienta activa. */
+const FILL_LABELS = {
+  paint: "Rellenar el lienzo",
+  blur: "Desenfocar el lienzo",
+  erase: "Borrar todo el lienzo",
+} as const;
+
 /**
- * Herramientas de dibujo: pincel, borrador y color.
+ * Herramientas de dibujo: pincel, borrador, rellenar y color.
  *
  * Como en Procreate: pulsar la herramienta que NO está activa cambia a ella
  * (al último pincel o borrador usado); pulsar la que ya está activa abre la
@@ -32,11 +43,17 @@ const DrawingTools = () => {
   const setBrushColor = useEditorStore((state) => state.setBrushColor);
   const selectDrawBrush = useEditorStore((state) => state.selectDrawBrush);
   const selectEraser = useEditorStore((state) => state.selectEraser);
+  const fillCanvas = useEditorStore((state) => state.fillCanvas);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
   const isErasing = getBrushPreset(presetId).kind === "eraser";
   const drawBrush = getBrushPreset(lastDrawId);
   const eraser = getBrushPreset(lastEraserId);
+  const fillLabel = isErasing
+    ? FILL_LABELS.erase
+    : brushEffect(presetId) === "blur"
+      ? FILL_LABELS.blur
+      : FILL_LABELS.paint;
 
   return (
     <>
@@ -64,6 +81,13 @@ const DrawingTools = () => {
           aria-pressed={isErasing}
           className={styles.tool}
           onClick={() => (isErasing ? setIsLibraryOpen(true) : selectEraser())}
+        />
+      </ToolbarButton>
+      <ToolbarButton>
+        <IconButton
+          icon={PaintBucket}
+          aria-label={fillLabel}
+          onClick={fillCanvas}
         />
       </ToolbarButton>
       {/* Sin transparencia: la del trazo es la opacidad de cada pincel. */}

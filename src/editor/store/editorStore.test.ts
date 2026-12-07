@@ -185,6 +185,25 @@ describe("historial", () => {
     expect(sizes()).toEqual([1, 2]);
   });
 
+  it("fillCanvas rellena con el pincel actual (color y opacidad) y se puede deshacer", () => {
+    const red = { r: 200, g: 10, b: 10, a: 1 };
+    state().setBrushPreset("marker");
+    state().setBrushOpacity(0.4);
+    state().setBrushColor(red);
+    state().fillCanvas();
+    expect(selectStrokes(state())).toEqual([
+      expect.objectContaining({
+        isFill: true,
+        brush: "marker",
+        opacity: 0.4,
+        color: red,
+        points: [],
+      }),
+    ]);
+    state().undo();
+    expect(selectStrokes(state())).toEqual([]);
+  });
+
   it("undo quita el último cambio y no falla con el historial vacío", () => {
     state().undo();
     state().addStroke(stroke(1));

@@ -8,6 +8,7 @@ import {
   createImageElement,
   createInitialBrushState,
   createInitialBackdrop,
+  createStroke,
   createTextElement,
 } from "../model/factories";
 import {
@@ -97,6 +98,12 @@ export interface EditorActions {
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
 
   addStroke: (stroke: StrokeEntry) => void;
+  /**
+   * Botón «Rellenar»: un trazo que cubre todo el lienzo con el pincel actual,
+   * con su color y opacidad. El desenfoque desenfoca todo y un borrador lo
+   * borra todo. Se puede deshacer.
+   */
+  fillCanvas: () => void;
   undo: () => void;
   redo: () => void;
   /** Borra todo el dibujo. Se puede deshacer. */
@@ -368,6 +375,18 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               false,
               "addStroke"
             ),
+
+          fillCanvas: () => {
+            const { brush } = get();
+            get().addStroke({
+              ...createStroke({
+                brush: brush.presetId,
+                settings: brush.settings[brush.presetId],
+                color: brush.color,
+              }),
+              isFill: true,
+            });
+          },
 
           // Deshacer y rehacer restauran la versión EXACTA del log: todos los
           // cambios de los elementos (mover, girar, estilo…) son pasos del

@@ -817,3 +817,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** cerrar el panel con el foco en el select deja de apartarlo.
 - **e2e (móvil):** con la hoja apartada, el select sigue a la vista y
   elegir un modo lo aplica.
+
+## Botón «Rellenar» en la barra de Dibujar
+
+- **e2e:** con el Desenfoque, «Desenfocar el lienzo» desenfoca la foto
+  entera (y en la imagen exportada).
+- **e2e:** después de rellenar, el borrador deja ver la foto.
+- **e2e:** con un borrador, «Borrar todo el lienzo» quita lo pintado.
+- **unit:** el resaltador rellena en su capa (multiplica con la foto).
+- **unit:** el nombre del botón cambia con la herramienta activa.
