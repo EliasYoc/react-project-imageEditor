@@ -28,10 +28,8 @@ import type {
   Rgba,
 } from "../../../../editor/model/types";
 import { FilterEditor, useFilterMemory } from "../../../filters";
-import {
-  PHOTO_FILTERS,
-  hasDefaultSettings,
-} from "../../../../editor/engine/filters/definitions";
+import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import { isSameGradient } from "../../../../editor/engine/fill/compare";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
@@ -223,34 +221,35 @@ const BackdropPanel = () => {
     else setGradient(lastGradient);
   };
 
+  const isLayerAtStart =
+    backdrop.opacity === DEFAULT_LAYER.opacity &&
+    backdrop.blend === DEFAULT_LAYER.blend;
+
   /**
-   * Vuelve el preset elegido a como es: sus colores, paradas y ángulo, en la
-   * forma que tenga ahora. Sin preset elegido, el primero de esa forma.
+   * A lo que vuelve «Restablecer»: el preset elegido como es (sus colores,
+   * paradas y ángulo), en la forma que tenga ahora. Sin preset elegido, el
+   * primero de esa forma.
    */
+  const chosenPreset = GRADIENT_PRESETS.find(
+    (preset) => preset.id === gradient.presetId
+  );
+  const gradientAtStart: Gradient = {
+    ...(chosenPreset?.gradient ?? DEFAULT_GRADIENTS[gradient.type]),
+    type: gradient.type,
+    presetId: gradient.presetId,
+  };
+  const isGradientAtStart =
+    isLayerAtStart && isSameGradient(gradient, gradientAtStart);
+
   const resetGradient = () => {
-    const chosenPreset = GRADIENT_PRESETS.find(
-      (preset) => preset.id === gradient.presetId
-    );
-    const initial: Gradient = {
-      ...(chosenPreset?.gradient ?? DEFAULT_GRADIENTS[gradient.type]),
-      type: gradient.type,
-      presetId: gradient.presetId,
-    };
-    update({ fill: rememberGradient(initial), ...DEFAULT_LAYER });
-    selectStop(initial.stops[0].id);
+    update({ fill: rememberGradient(gradientAtStart), ...DEFAULT_LAYER });
+    selectStop(gradientAtStart.stops[0].id);
   };
 
   const resetMesh = (initial: MeshGradient) =>
     update({ fill: rememberMesh(initial), ...DEFAULT_LAYER });
 
   const resetFilter = (initial: PhotoFilter) => {
-    // Si ya está como empieza, no se crea un paso vacío en el historial.
-    const current = fill?.kind === "filter" ? fill.filter : null;
-    const isAlreadyDefault =
-      current !== null &&
-      hasDefaultSettings(current) &&
-      backdrop.blend === DEFAULT_LAYER.blend;
-    if (isAlreadyDefault) return;
     filterMemory.remember(initial);
     update({ fill: { kind: "filter", filter: initial }, ...DEFAULT_LAYER });
   };
@@ -324,6 +323,7 @@ const BackdropPanel = () => {
           filterOf={filterMemory.filterOf}
           onChange={setFilter}
           onReset={resetFilter}
+          isLayerAtStart={isLayerAtStart}
         />
       )}
 
@@ -333,6 +333,7 @@ const BackdropPanel = () => {
           documentSize={canvasSize}
           onChange={setMesh}
           onReset={resetMesh}
+          isLayerAtStart={isLayerAtStart}
         />
       )}
 
@@ -386,6 +387,7 @@ const BackdropPanel = () => {
             <ResetButton
               confirmTitle="¿Restablecer el degradado?"
               onReset={resetGradient}
+              disabled={isGradientAtStart}
             />
           </div>
 

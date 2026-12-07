@@ -785,6 +785,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   duros; en el lineal vuelve al ángulo de «Clásico».
 - **unit:** con un preset lineal elegido y la forma cambiada a radial,
   restablecer deja sus colores en radial (no vuelve a lineal).
+- **unit:** «Restablecer» desactivado en Manchas recién elegidas y en un
+  filtro con sus ajustes de partida; se activa al cambiar la opacidad, el
+  modo de fusión o un ajuste, y en el cónico al cambiar Repeticiones.
 - **unit:** cerrar y abrir el panel no olvida el preset elegido; Deshacer
   devuelve también el `presetId` de antes.
 - **e2e:** sobre una foto, restablecer vuelve el modo de fusión a «Normal»

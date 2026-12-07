@@ -47,6 +47,7 @@ import { createId } from "../../../../lib/createId";
 import { DEFAULT_MESH, MESH_PRESETS } from "../../constants/meshPresets";
 import { ResetButton } from "../../../../components/ui/ResetButton";
 import { STILL_MOTION } from "../../../../editor/engine/fill/meshMotion";
+import { isDeepEqual } from "../../../../lib/isDeepEqual";
 import MeshMotionHelp from "../MeshMotionHelp/MeshMotionHelp";
 import MeshPreview from "../MeshPreview/MeshPreview";
 import styles from "./MeshEditor.module.css";
@@ -59,6 +60,8 @@ interface MeshEditorProps {
   onChange: (mesh: MeshGradient, mergeKey?: string) => void;
   /** «Restablecer»: las manchas de partida (el panel restablece también la capa). */
   onReset: (mesh: MeshGradient) => void;
+  /** La capa (opacidad y modo de fusión) está como empieza. */
+  isLayerAtStart: boolean;
 }
 
 /** Valor de la fila de colores que elige el color base (no es una mancha). */
@@ -160,6 +163,7 @@ const MeshEditor = ({
   documentSize,
   onChange,
   onReset,
+  isLayerAtStart,
 }: MeshEditorProps) => {
   const [selectedId, setSelectedId] = useState(mesh.blobs[0].id);
   // Si la elegida ya no existe (se quitó, o se eligió un preset), la primera.
@@ -216,9 +220,16 @@ const MeshEditor = ({
    * todas al 50 %. Si se animaban, se siguen animando: es una elección
    * aparte, como al elegir un preset.
    */
+  // Si se animaban, siguen animadas al restablecer.
+  const meshAtStart: MeshGradient = {
+    ...DEFAULT_MESH,
+    motion: { ...STILL_MOTION, isAnimated },
+  };
+  const isAtStart = isLayerAtStart && isDeepEqual(mesh, meshAtStart);
+
   const resetMesh = () => {
-    onReset({ ...DEFAULT_MESH, motion: { ...STILL_MOTION, isAnimated } });
-    setSelectedId(DEFAULT_MESH.blobs[0].id);
+    onReset(meshAtStart);
+    setSelectedId(meshAtStart.blobs[0].id);
   };
 
   const addSelectedCopy = () => {
@@ -286,6 +297,7 @@ const MeshEditor = ({
         <ResetButton
           confirmTitle="¿Restablecer las manchas?"
           onReset={resetMesh}
+          disabled={isAtStart}
         />
       </div>
 

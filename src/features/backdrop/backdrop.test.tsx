@@ -192,10 +192,18 @@ describe("BackdropPanel", () => {
     );
   });
 
-  it("«Restablecer» deja el preset elegido, pero con sus colores, paradas y ángulo de siempre", async () => {
+  it("«Restablecer» deja el preset elegido, pero con sus colores, paradas y ángulo de siempre; sin cambios, está desactivado", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     await userEvent.click(screen.getByRole("button", { name: "Océano" }));
+    const resetButton = screen.getByRole("button", { name: "Restablecer" });
+    expect(resetButton).toBeDisabled();
+    // «Óvalo» es como empieza: elegirlo no cuenta como un cambio.
+    await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Círculo" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Óvalo" }));
+    expect(resetButton).toBeDisabled();
+    await userEvent.click(screen.getByRole("radio", { name: "Lineal" }));
     const { backdrop, setBackdrop } = editorStore.getState();
     if (backdrop.fill?.kind !== "gradient") throw new Error("Sin degradado");
     const chosen = backdrop.fill.gradient;
@@ -225,6 +233,7 @@ describe("BackdropPanel", () => {
       gradient: { ...oceano?.gradient, presetId: "oceano" },
     });
     expect(opacity).toBe(1);
+    expect(resetButton).toBeDisabled();
   });
 
   it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {

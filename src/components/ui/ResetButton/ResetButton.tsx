@@ -8,6 +8,8 @@ export interface ResetButtonProps {
   confirmTitle: string;
   /** Vuelve a los valores de partida (solo si se confirma). */
   onReset: () => void;
+  /** Ya está como empieza: no hay nada que restablecer. */
+  disabled?: boolean;
 }
 
 /**
@@ -15,13 +17,18 @@ export interface ResetButtonProps {
  * se está seguro, porque se pierden los ajustes hechos. No es destructivo
  * (se puede deshacer), así que el botón del diálogo no va en rojo.
  */
-export const ResetButton = ({ confirmTitle, onReset }: ResetButtonProps) => {
+export const ResetButton = ({
+  confirmTitle,
+  onReset,
+  disabled = false,
+}: ResetButtonProps) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   return (
     <>
       <IconButton
         icon={RotateCcw}
         aria-label="Restablecer"
+        disabled={disabled}
         onClick={() => setIsConfirmOpen(true)}
       />
       <ConfirmDialog

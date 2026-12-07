@@ -3,7 +3,10 @@ import { IconButton } from "../../../../components/ui/Button";
 import { ResetButton } from "../../../../components/ui/ResetButton";
 import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
-import { createPhotoFilter } from "../../../../editor/engine/filters/definitions";
+import {
+  createPhotoFilter,
+  hasDefaultSettings,
+} from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter } from "../../../../editor/model/types";
 import { resetComparison } from "../../../../editor/stage/comparisonStore";
 import styles from "./FilterActions.module.css";
@@ -12,6 +15,8 @@ interface FilterActionsProps {
   filter: PhotoFilter;
   /** Restablecer: el filtro con sus ajustes de partida (el panel restablece también la capa). */
   onReset: (filter: PhotoFilter) => void;
+  /** La capa (opacidad y modo de fusión) está como empieza. */
+  isLayerAtStart: boolean;
   isComparing: boolean;
   onToggleComparing: () => void;
   onTogglePause: () => void;
@@ -33,6 +38,7 @@ interface FilterActionsProps {
 const FilterActions = ({
   filter,
   onReset,
+  isLayerAtStart,
   isComparing,
   onToggleComparing,
   onTogglePause,
@@ -61,7 +67,11 @@ const FilterActions = ({
         disabled={!isAnimatedFilter(filter.id)}
         onClick={onTogglePause}
       />
-      <ResetButton confirmTitle="¿Restablecer el filtro?" onReset={reset} />
+      <ResetButton
+        confirmTitle="¿Restablecer el filtro?"
+        onReset={reset}
+        disabled={isLayerAtStart && hasDefaultSettings(filter)}
+      />
       <InfoTooltip label="Sobre Pausar">
         <Pause aria-hidden="true" />
         <span>
