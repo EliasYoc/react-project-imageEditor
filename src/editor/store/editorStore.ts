@@ -18,10 +18,10 @@ import {
   type BrushState,
   type BrushSettings,
   type EditorElement,
-  type ImageAnimation,
   type ImageElement,
   type LogEntry,
   type Mode,
+  type NewImage,
   type Photo,
   type Point,
   type Rgba,
@@ -109,14 +109,12 @@ export interface EditorActions {
 
   /** Texto nuevo (vacío) con su esquina en `position`; lo selecciona. */
   addText: (position: Point, fontSize: number) => string;
-  /** Imagen nueva centrada en `center`; la selecciona. */
-  addImage: (image: {
-    src: string;
-    width: number;
-    height: number;
-    center: Point;
-    animation: ImageAnimation;
-  }) => string;
+  /**
+   * Imágenes nuevas, por encima de todo y en orden (la última, arriba), en un
+   * solo paso del historial: «Deshacer» las quita todas. Selecciona la
+   * última. Devuelve sus ids.
+   */
+  addImages: (images: NewImage[]) => string[];
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
    * cambios seguidos con la misma clave se juntan en un solo paso.
@@ -460,28 +458,30 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             return id;
           },
 
-          addImage: ({ src, width, height, center, animation }) => {
-            const id = createId();
+          addImages: (images) => {
+            // Sin imágenes no hay paso: un paso vacío en el historial haría
+            // que «Deshacer» no hiciera nada la primera vez.
+            if (images.length === 0) return [];
+            const ids = images.map(() => createId());
             set(
-              (state) => ({
-                ...commit(state, [
-                  ...state.log,
+              (state) => {
+                const topZIndex = getMaxZIndex(state.log);
+                const elements = images.map((image, index) =>
                   createImageElement({
-                    id,
-                    zIndex: getMaxZIndex(state.log) + 1,
-                    src,
-                    width,
-                    height,
-                    center,
-                    animation,
-                  }),
-                ]),
-                selectedElementId: id,
-              }),
+                    ...image,
+                    id: ids[index],
+                    zIndex: topZIndex + 1 + index,
+                  })
+                );
+                return {
+                  ...commit(state, [...state.log, ...elements]),
+                  selectedElementId: ids[ids.length - 1],
+                };
+              },
               false,
-              "addImage"
+              "addImages"
             );
-            return id;
+            return ids;
           },
 
           editElement: (id, patch, mergeKey) =>

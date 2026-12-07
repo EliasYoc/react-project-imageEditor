@@ -251,13 +251,15 @@ describe("exportar un video", () => {
   });
 
   it("con un GIF encima, exporta el video del documento", async () => {
-    state().addImage({
-      src: "blob:gif",
-      width: 64,
-      height: 64,
-      center: { x: 640, y: 360 },
-      animation: "frames",
-    });
+    state().addImages([
+      {
+        src: "blob:gif",
+        width: 64,
+        height: 64,
+        center: { x: 640, y: 360 },
+        animation: "frames",
+      },
+    ]);
     const user = userEvent.setup();
     await startExport(user);
     expect(exportVideo).toHaveBeenCalled();
@@ -290,13 +292,15 @@ describe("exportar un lienzo con GIFs", () => {
       mode: "text",
       canvasSize: { width: 1080, height: 1080 },
     });
-    state().addImage({
-      src: "blob:gif",
-      width: 64,
-      height: 64,
-      center: { x: 540, y: 540 },
-      animation: "frames",
-    });
+    state().addImages([
+      {
+        src: "blob:gif",
+        width: 64,
+        height: 64,
+        center: { x: 540, y: 540 },
+        animation: "frames",
+      },
+    ]);
   });
 
   it("deja elegir imagen o video; empieza en un video de 15 s sin sonido", async () => {

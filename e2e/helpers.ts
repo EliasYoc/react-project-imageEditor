@@ -31,6 +31,9 @@ export const PHOTO = {
   height: 300,
 } as const;
 
+/** GIF de prueba: 64 × 64, un fotograma rojo y otro azul de 200 ms, en bucle. */
+export const GIF_PATH = "e2e/fixtures/animado.gif";
+
 /**
  * Video de prueba: 320 × 240, 2 segundos a 30 fotogramas por segundo, con
  * H.264 y sonido AAC (un tono de 440 Hz). Como la foto, es negro a la
@@ -394,11 +397,12 @@ export async function openPhoto(page: Page) {
 }
 
 /**
- * Inserta un archivo (una imagen, un GIF o un sticker) con «Insertar archivo»,
- * del menú «Más opciones» de la cabecera, desde el modo en que esté (al
- * abrir un lienzo, Dibujar). Al insertarlo, la app pasa a modo Texto.
+ * Inserta un archivo (una imagen, un GIF o un sticker), o varios a la vez,
+ * con «Insertar archivos», del menú «Más opciones» de la cabecera, desde el
+ * modo en que esté (al abrir un lienzo, Dibujar). Al insertarlo, la app pasa
+ * a modo Texto.
  */
-export async function insertFile(page: Page, path: string) {
+export async function insertFile(page: Page, path: string | string[]) {
   const chooser = page.waitForEvent("filechooser");
   // En la cabecera, el primer «Más opciones» es el de insertar (junto al
   // selector de modo); el segundo, el del documento.
@@ -407,7 +411,7 @@ export async function insertFile(page: Page, path: string) {
     .getByRole("button", { name: "Más opciones", exact: true })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: "Insertar archivo" }).click();
+  await page.getByRole("menuitem", { name: "Insertar archivos" }).click();
   await (await chooser).setFiles(path);
   await expect(page.getByRole("radio", { name: "Texto" })).toBeChecked();
 }

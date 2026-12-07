@@ -41,7 +41,7 @@ const FileType = ({
 );
 
 /**
- * Qué se puede insertar con «Insertar archivo» y cómo conseguir GIFs y
+ * Qué se puede insertar con «Insertar archivos» y cómo conseguir GIFs y
  * stickers. Se abre desde «¿Qué puedo insertar?», en el mismo menú.
  */
 const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (

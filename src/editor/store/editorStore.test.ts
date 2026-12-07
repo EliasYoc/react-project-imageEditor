@@ -49,14 +49,15 @@ const red: Backdrop = {
 };
 
 const addText = (x = 0) => state().addText({ x, y: 0 }, 50);
-const addImage = (animation: ImageAnimation = "none") =>
-  state().addImage({
-    src: "blob:imagen",
-    width: 100,
-    height: 50,
-    center: { x: 500, y: 400 },
-    animation,
-  });
+const newImage = (animation: ImageAnimation = "none") => ({
+  src: "blob:imagen",
+  width: 100,
+  height: 50,
+  center: { x: 500, y: 400 },
+  animation,
+});
+const addImage = (animation?: ImageAnimation) =>
+  state().addImages([newImage(animation)])[0];
 
 let store: ReturnType<typeof createEditorStore>;
 const state = () => store.getState();
@@ -310,7 +311,7 @@ describe("elementos", () => {
     expect(state().selectedElementId).toBe(id);
   });
 
-  it("addImage centra la imagen en el punto pedido y queda por encima", () => {
+  it("addImages centra la imagen en el punto pedido y queda por encima", () => {
     addText();
     addImage();
     const [first, second] = selectElements(state());
@@ -326,9 +327,46 @@ describe("elementos", () => {
     });
   });
 
-  it("addImage guarda cómo se mueve la imagen (un GIF, un sticker)", () => {
+  it("addImages guarda cómo se mueve la imagen (un GIF, un sticker)", () => {
     addImage("lottie");
     expect(selectElements(state())[0]).toMatchObject({ animation: "lottie" });
+  });
+
+  it("addImages inserta varias en orden y en un solo paso; selecciona la última y deshacer las quita todas", () => {
+    const textId = addText();
+    const pastLength = state().past.length;
+    const ids = state().addImages([
+      newImage(),
+      { ...newImage("frames"), center: { x: 520, y: 420 } },
+      { ...newImage("lottie"), center: { x: 540, y: 440 } },
+    ]);
+
+    expect(state().past).toHaveLength(pastLength + 1);
+    const [text, ...images] = selectElements(state());
+    expect(images.map((image) => image.id)).toEqual(ids);
+    expect(images.map((image) => image.zIndex)).toEqual([
+      text.zIndex + 1,
+      text.zIndex + 2,
+      text.zIndex + 3,
+    ]);
+    expect(images.map(({ x, y }) => ({ x, y }))).toEqual([
+      { x: 450, y: 375 },
+      { x: 470, y: 395 },
+      { x: 490, y: 415 },
+    ]);
+    expect(state().selectedElementId).toBe(ids[2]);
+
+    state().undo();
+    expect(selectElements(state()).map((element) => element.id)).toEqual([
+      textId,
+    ]);
+  });
+
+  it("addImages sin imágenes no crea un paso del historial", () => {
+    addText();
+    const before = state();
+    expect(state().addImages([])).toEqual([]);
+    expect(state()).toBe(before);
   });
 
   it("editElement cambia solo ese elemento, sin mutar el anterior, y crea un paso", () => {

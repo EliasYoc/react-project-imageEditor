@@ -228,7 +228,9 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
 
 ## GIFs animados
 
-Un GIF se inserta como cualquier imagen (**Más opciones**, en la cabecera a la derecha del selector de modo → «Insertar archivo»; desde el modo Dibujar, la app pasa a modo Texto para poder moverlo) y **se mueve** en el lienzo, la foto o el video. También los WebP y PNG animados.
+Un GIF se inserta como cualquier imagen (**Más opciones**, en la cabecera a la derecha del selector de modo → «Insertar archivos»; desde el modo Dibujar, la app pasa a modo Texto para poder moverlo) y **se mueve** en el lienzo, la foto o el video. También los WebP y PNG animados.
+
+**Varios a la vez:** el selector deja elegir varios archivos (imágenes, GIFs y stickers mezclados). Se insertan en el orden del selector, en cascada: el primero en el centro de la vista y cada siguiente 24 px de la pantalla más abajo y a la derecha, como al duplicar (`cascadeOffset`, en `editor/stage/viewStore.ts`). Van en un solo paso del historial (`addImages`), así que un «Deshacer» los quita todos, y queda seleccionado el último. Si alguno no se puede abrir, se avisa (cada aviso distinto, una vez) y los demás se insertan igual.
 
 - **Decodificar** (`editor/elements/animatedImage.ts`): con `ImageDecoder` (WebCodecs, del propio navegador; Edge, Chrome y Firefox 133 o posterior). Un canvas solo sabe pintar el primer fotograma de un GIF, así que cada fotograma se decodifica, se pinta en un canvas propio de la imagen, y ese canvas es el que pinta Konva.
 - **Memoria:** nunca se abren todos los fotogramas a la vez (un GIF de 480 × 270 con 50 fotogramas serían unos 26 MB). Se guarda el archivo comprimido y un solo canvas; cada fotograma se decodifica al necesitarlo y se suelta enseguida. Dos elementos con el mismo GIF comparten ambos.
@@ -244,9 +246,9 @@ Un GIF se inserta como cualquier imagen (**Más opciones**, en la cabecera a la 
 
 ## Stickers animados (Lottie)
 
-Un sticker **Lottie** se inserta igual que una imagen: «Insertar archivo» acepta también `.json` y `.tgs` (el formato de Telegram: el mismo JSON comprimido con gzip). Se mueve, se transforma y sigue al video como un GIF, y **también en Safari** (no usa `ImageDecoder`).
+Un sticker **Lottie** se inserta igual que una imagen: «Insertar archivos» acepta también `.json` y `.tgs` (el formato de Telegram: el mismo JSON comprimido con gzip). Se mueve, se transforma y sigue al video como un GIF, y **también en Safari** (no usa `ImageDecoder`).
 
-**«¿Qué puedo insertar?»**, encima de «Insertar archivo» en el mismo menú (separada por una línea, `hasSeparatorAfter` en `Menu`), abre una ayuda (`features/images/components/InsertHelpDialog/InsertHelpDialog.tsx`; el menú es `InsertMenu`). Explica cada tipo de archivo (imágenes, GIFs, stickers Lottie y de Telegram) y cómo conseguirlos: guardar un GIF desde el navegador, LottieFiles y los emojis animados de Google para `.json`, y los bots de Telegram que convierten stickers a `.tgs`.
+**«¿Qué puedo insertar?»**, encima de «Insertar archivos» en el mismo menú (separada por una línea, `hasSeparatorAfter` en `Menu`), abre una ayuda (`features/images/components/InsertHelpDialog/InsertHelpDialog.tsx`; el menú es `InsertMenu`). Explica cada tipo de archivo (imágenes, GIFs, stickers Lottie y de Telegram) y cómo conseguirlos: guardar un GIF desde el navegador, LottieFiles y los emojis animados de Google para `.json`, y los bots de Telegram que convierten stickers a `.tgs`.
 
 - **Biblioteca:** [lottie-web](https://github.com/airbnb/lottie-web) 5.13.0 (MIT), en su versión **`lottie_light_canvas`** (54,5 kB con gzip). Se descarga solo con el primer sticker (`editor/elements/lottieSticker.ts`, cargado bajo demanda).
 - **Seguridad:**

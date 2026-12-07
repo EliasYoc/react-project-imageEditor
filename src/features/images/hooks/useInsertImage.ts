@@ -4,12 +4,15 @@ import { IMAGE_OPEN_ERROR_MESSAGE } from "../../../lib/messages";
 import { useFilePicker } from "../../../hooks/useFilePicker";
 import { isAnimatedImage } from "../../../editor/elements/animatedImage";
 import { loadImage } from "../../../editor/elements/imageCache";
-import type { ImageAnimation, Size } from "../../../editor/model/types";
-import { documentPointAtViewCenter } from "../../../editor/stage/viewStore";
+import type { ImageAnimation, Point, Size } from "../../../editor/model/types";
+import {
+  cascadeOffset,
+  documentPointAtViewCenter,
+} from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { INSERTABLE_FILE_TYPES } from "../constants/insertableFiles";
 import { isStickerFile } from "../utils/isStickerFile";
-import { objectUrlFor } from "../utils/objectUrlFor";
+import { objectUrlFor, type ObjectUrl } from "../utils/objectUrlFor";
 
 /** Como mucho la mitad del documento, para que la imagen entre entera. */
 const MAX_DOCUMENT_FRACTION = 0.5;
@@ -19,6 +22,17 @@ type ReadFile =
   | { isValid: true; size: Size; animation: ImageAnimation }
   /** `message` es el aviso para el usuario. */
   | { isValid: false; message: string };
+
+/** Un archivo abierto que se puede insertar: su URL y lo que se sabe de él. */
+type ReadyFile = {
+  isValid: true;
+  url: ObjectUrl;
+  size: Size;
+  animation: ImageAnimation;
+};
+
+/** Un archivo abierto: listo para insertarlo, o por qué no se puede. */
+type OpenedFile = ReadyFile | { isValid: false; message: string };
 
 /**
  * Una imagen: su tamaño sale de abrirla. Si es un GIF (o WebP/PNG animado)
@@ -52,65 +66,103 @@ const readSticker = async (file: File): Promise<ReadFile> => {
   };
 };
 
+/** Abre un archivo con su URL. Si no se puede insertar, suelta la URL. */
+const openFile = async (file: File): Promise<OpenedFile> => {
+  let url: ObjectUrl | null = null;
+  try {
+    url = await objectUrlFor(file);
+    const read = isStickerFile(file)
+      ? await readSticker(file)
+      : await readImage(file, url.src);
+    if (!read.isValid) {
+      url.release();
+      return read;
+    }
+    return { ...read, url };
+  } catch (error) {
+    url?.release();
+    console.error(error);
+    return { isValid: false, message: IMAGE_OPEN_ERROR_MESSAGE };
+  }
+};
+
+/** Su tamaño inicial en el documento: el natural, si cabe. */
+const fitInDocument = ({ width, height }: Size, canvasSize: Size): Size => {
+  const fit = Math.min(
+    1,
+    (canvasSize.width * MAX_DOCUMENT_FRACTION) / width,
+    (canvasSize.height * MAX_DOCUMENT_FRACTION) / height
+  );
+  return { width: width * fit, height: height * fit };
+};
+
+/**
+ * El centro del archivo número `index` (desde 0) de los insertados a la vez:
+ * el primero en `start` y cada siguiente, un poco más abajo y a la derecha.
+ */
+const cascadeCenter = (start: Point, offset: Point, index: number): Point => ({
+  x: start.x + offset.x * index,
+  y: start.y + offset.y * index,
+});
+
+/**
+ * Inserta los archivos elegidos, en su orden, en cascada desde el centro de
+ * la vista. Los que no se pueden insertar se avisan y los demás se insertan
+ * igual.
+ */
+const insertFiles = async (files: File[]) => {
+  // Se abren todos a la vez: con varios, se espera solo al más lento.
+  const opened = await Promise.all(files.map(openFile));
+  const ready: ReadyFile[] = [];
+  // Cada aviso, una sola vez: diez archivos que no se abren por lo mismo no
+  // son diez avisos iguales.
+  const messages = new Set<string>();
+  for (const file of opened) {
+    if (file.isValid) ready.push(file);
+    else messages.add(file.message);
+  }
+  for (const message of messages) toast.error(message);
+  if (ready.length === 0) return;
+
+  const { canvasSize, addImages, setMode } = editorStore.getState();
+  const start = documentPointAtViewCenter();
+  const offset = cascadeOffset();
+  addImages(
+    ready.map((file, index) => ({
+      src: file.url.src,
+      ...fitInDocument(file.size, canvasSize),
+      center: cascadeCenter(start, offset, index),
+      animation: file.animation,
+    }))
+  );
+  // Los elementos solo se mueven en modo Texto: si se insertó desde
+  // Dibujar, se pasa a él para poder colocarlos.
+  setMode("text");
+  for (const { url } of ready) url.keep();
+};
+
 interface InsertImage {
   /** Abre el selector de archivos (llamar desde un clic o una opción de menú). */
-  pickImage: () => void;
+  pickFiles: () => void;
   /** El `<input type="file">` oculto: hay que dibujarlo siempre, fuera de menús. */
   fileInput: ReactElement;
 }
 
 /**
- * Inserta una imagen, un GIF o un sticker Lottie como elemento (encima del
- * dibujo) en el centro de la vista, seleccionado y en modo Texto.
+ * Inserta imágenes, GIFs y stickers Lottie como elementos (encima del
+ * dibujo): uno o varios a la vez, en cascada desde el centro de la vista, en
+ * un solo paso del historial y en modo Texto, con el último seleccionado.
  *
  * Devuelve la función que abre el selector y el input oculto, para que el botón
  * o la opción de menú que la use la ponga donde quiera. El input va aparte
  * porque un menú desmonta sus opciones al cerrarse y el selector necesita que
- * el input siga montado cuando el usuario elige el archivo.
+ * el input siga montado cuando el usuario elige los archivos.
  */
 export const useInsertImage = (): InsertImage => {
-  const insertFile = async (file: File) => {
-    let url: Awaited<ReturnType<typeof objectUrlFor>> | null = null;
-    try {
-      url = await objectUrlFor(file);
-      const { src } = url;
-      const read = isStickerFile(file)
-        ? await readSticker(file)
-        : await readImage(file, src);
-      if (!read.isValid) {
-        url.release();
-        toast.error(read.message);
-        return;
-      }
-      // El tamaño natural decide su tamaño inicial en el documento.
-      const { width, height } = read.size;
-      const { canvasSize, addImage, setMode } = editorStore.getState();
-      const fit = Math.min(
-        1,
-        (canvasSize.width * MAX_DOCUMENT_FRACTION) / width,
-        (canvasSize.height * MAX_DOCUMENT_FRACTION) / height
-      );
-      addImage({
-        src,
-        width: width * fit,
-        height: height * fit,
-        center: documentPointAtViewCenter(),
-        animation: read.animation,
-      });
-      // Los elementos solo se mueven en modo Texto: si se insertó desde
-      // Dibujar, se pasa a él para poder colocarlo.
-      setMode("text");
-      url.keep();
-    } catch (error) {
-      url?.release();
-      console.error(error);
-      toast.error(IMAGE_OPEN_ERROR_MESSAGE);
-    }
-  };
-
   const { openPicker, fileInput } = useFilePicker({
     accept: INSERTABLE_FILE_TYPES,
-    onFile: insertFile,
+    multiple: true,
+    onFiles: insertFiles,
   });
-  return { pickImage: openPicker, fileInput };
+  return { pickFiles: openPicker, fileInput };
 };

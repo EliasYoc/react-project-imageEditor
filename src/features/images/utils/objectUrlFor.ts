@@ -17,16 +17,22 @@ const fingerprint = async (file: Blob) => {
   ).join("");
 };
 
+/** La URL blob: de un archivo que se va a insertar. */
+export interface ObjectUrl {
+  src: string;
+  /** La guarda para la próxima vez (al insertarlo bien). */
+  keep: () => void;
+  /** La suelta si al final no se insertó (solo si era nueva). */
+  release: () => void;
+}
+
 /**
  * La URL blob: con la que se inserta un archivo. Si ese mismo contenido ya
  * se insertó (aunque se vuelva a elegir en el selector), es la misma URL:
  * así los elementos con el mismo GIF o sticker comparten su animación, y 30
  * copias se pintan una sola vez por fotograma.
- *
- * `keep` la guarda para la próxima vez (al insertarlo bien); `release` la
- * suelta si al final no se insertó (solo si era nueva).
  */
-export const objectUrlFor = async (file: File) => {
+export const objectUrlFor = async (file: File): Promise<ObjectUrl> => {
   const key = await fingerprint(file);
   const shared = key === null ? undefined : urlsByContent.get(key);
   if (shared) return { src: shared, keep: () => {}, release: () => {} };

@@ -211,6 +211,15 @@ export interface ImageElement extends BaseElement {
  */
 export type ImageAnimation = "none" | "frames" | "lottie";
 
+/** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
+export interface NewImage {
+  src: string;
+  width: number;
+  height: number;
+  center: Point;
+  animation: ImageAnimation;
+}
+
 export type EditorElement = TextElement | ImageElement;
 
 /** Contenido del documento, en orden: trazos y elementos (texto, imágenes). */

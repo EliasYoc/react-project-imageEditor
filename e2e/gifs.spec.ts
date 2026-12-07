@@ -1,5 +1,6 @@
 import { test } from "@playwright/test";
 import {
+  GIF_PATH,
   expectBothColorsAt,
   expectCanvasExportsAnimation,
   fakeShareSheet,
@@ -7,9 +8,6 @@ import {
   insertFile,
   openBlankCanvas,
 } from "./helpers";
-
-/** GIF de prueba: 64 × 64, un fotograma rojo y otro azul de 200 ms, en bucle. */
-const GIF_PATH = "e2e/fixtures/animado.gif";
 
 test.describe("GIFs", () => {
   test("un GIF insertado se mueve en el lienzo", async ({ page }) => {

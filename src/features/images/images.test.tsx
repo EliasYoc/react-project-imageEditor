@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import InsertMenu from "./components/InsertMenu/InsertMenu";
 
 describe("InsertMenu", () => {
-  it("«Insertar archivo» está en el menú «Más opciones» y abre el selector de archivos", async () => {
+  it("«Insertar archivos» está en el menú «Más opciones» y abre el selector de archivos", async () => {
     const user = userEvent.setup();
     const { container } = render(<InsertMenu />);
     expect(
-      screen.queryByRole("button", { name: "Insertar archivo" })
+      screen.queryByRole("button", { name: "Insertar archivos" })
     ).toBeNull();
 
     const input = container.querySelector<HTMLInputElement>(
@@ -19,19 +19,19 @@ describe("InsertMenu", () => {
     screen.getByRole("button", { name: "Más opciones" }).focus();
     await user.keyboard("{Enter}");
     await user.click(
-      screen.getByRole("menuitem", { name: "Insertar archivo" })
+      screen.getByRole("menuitem", { name: "Insertar archivos" })
     );
     expect(openPicker).toHaveBeenCalledOnce();
   });
 
-  it("«¿Qué puedo insertar?», encima de «Insertar archivo», explica los tipos de archivo", async () => {
+  it("«¿Qué puedo insertar?», encima de «Insertar archivos», explica los tipos de archivo", async () => {
     const user = userEvent.setup();
     render(<InsertMenu />);
     await user.click(screen.getByRole("button", { name: "Más opciones" }));
     const items = screen
       .getAllByRole("menuitem")
       .map((item) => item.textContent);
-    expect(items).toEqual(["¿Qué puedo insertar?", "Insertar archivo"]);
+    expect(items).toEqual(["¿Qué puedo insertar?", "Insertar archivos"]);
     expect(screen.getByRole("separator")).toBeInTheDocument();
 
     await user.click(

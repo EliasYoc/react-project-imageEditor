@@ -371,7 +371,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 - **e2e (móvil):** la ayuda se abre desde el menú, se lee entera (con scroll
   si no cabe) y se cierra con un toque fuera; el foco vuelve al menú.
 - **unitario:** con el teclado, el separador no recibe foco (las flechas
-  pasan de «¿Qué puedo insertar?» a «Insertar archivo»).
+  pasan de «¿Qué puedo insertar?» a «Insertar archivos»).
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
@@ -756,3 +756,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** mientras busca, la opción dice «Buscando actualizaciones…» y está
   deshabilitada.
 - **unit:** sin service worker (en desarrollo), el menú ⋮ no tiene la opción.
+
+## «Insertar archivos»: varios a la vez (`useInsertImage`)
+
+- **e2e:** con un archivo que no se puede abrir entre otros dos, se insertan
+  los otros dos (en cascada, sin hueco) y sale un solo aviso.
+- **unit:** varios archivos que fallan por lo mismo dan un solo aviso; si
+  fallan todos, no se inserta nada y la app sigue en Dibujar.
+- **e2e:** con zoom, la cascada sigue siendo de 24 px en la pantalla.
+- **e2e (móvil):** elegir varios archivos desde el selector del móvil.
+- **unit:** al insertar a la vez dos archivos con el mismo contenido, se
+  ven los dos (aunque no compartan la URL).

@@ -11,8 +11,8 @@ import type {
   BrushSettings,
   BrushState,
   Backdrop,
-  ImageAnimation,
   ImageElement,
+  NewImage,
   Point,
   Rgba,
   Size,
@@ -150,15 +150,7 @@ export const createImageElement = ({
   height,
   center,
   animation,
-}: {
-  id: string;
-  zIndex: number;
-  src: string;
-  width: number;
-  height: number;
-  center: Point;
-  animation: ImageAnimation;
-}): ImageElement => ({
+}: NewImage & { id: string; zIndex: number }): ImageElement => ({
   whatTask: "image",
   id,
   zIndex,

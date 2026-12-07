@@ -35,6 +35,31 @@ describe("useFilePicker", () => {
     expect(input.hidden).toBe(true);
   });
 
+  it("con `multiple`, entrega todos los archivos elegidos, en orden", async () => {
+    const onFiles = vi.fn();
+    const MultipleHarness = () => {
+      const { fileInput } = useFilePicker({
+        accept: "image/*",
+        multiple: true,
+        onFiles,
+      });
+      return fileInput;
+    };
+    const user = userEvent.setup();
+    const { container } = render(<MultipleHarness />);
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const files = [
+      new File(["a"], "a.png", { type: "image/png" }),
+      new File(["b"], "b.gif", { type: "image/gif" }),
+    ];
+
+    expect(input.multiple).toBe(true);
+    await user.upload(input, files);
+    expect(onFiles).toHaveBeenCalledWith(files);
+    expect(input.value).toBe("");
+  });
+
   it("el botón abre el selector del input oculto", async () => {
     const user = userEvent.setup();
     const { container } = render(<Harness onFile={vi.fn()} />);

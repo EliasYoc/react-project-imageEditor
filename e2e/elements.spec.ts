@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 import {
+  GIF_PATH,
   PHOTO,
   documentRect,
   drag,
+  expectBothColorsAt,
   expectColorAt,
   exportImage,
   fakeShareSheet,
@@ -49,6 +51,27 @@ test.describe("Elementos", () => {
     await tapAt(page, center, isMobile);
     await expect(text).toBeChecked();
     await expect(actions).toBeVisible();
+  });
+
+  test("«Insertar archivos» inserta varios a la vez en cascada, y un «Deshacer» los quita todos", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await insertFile(page, [PHOTO.path, GIF_PATH]);
+
+    // La foto, en el centro de la vista (negra a la izquierda). El GIF va
+    // encima, 24 px más abajo y a la derecha: su centro. Sin la cascada, en
+    // ese punto se vería la mitad blanca de la foto (el GIF mide 64 px del
+    // documento, menos de 48 en la pantalla).
+    const center = await fittedCenter(page);
+    const onPhoto = { x: center.x - 20, y: center.y };
+    const onGif = { x: center.x + 24, y: center.y + 24 };
+    await expectColorAt(page, onPhoto, isDark);
+    await expectBothColorsAt(page, onGif);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expectColorAt(page, onPhoto, isWhite);
+    await expectColorAt(page, onGif, isWhite);
   });
 
   test("en Texto, quitar la selección pasa a Dibujar, y ese toque no dibuja", async ({
