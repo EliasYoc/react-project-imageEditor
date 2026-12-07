@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { classNames } from "../../../lib/classNames";
 import { SliderBar } from "../SliderBar";
 import styles from "./Slider.module.css";
@@ -22,6 +22,8 @@ export interface SliderProps {
    * "16 px"). Útil cuando `value` es una posición y no el valor real.
    */
   valueText?: string;
+  /** Una línea debajo de la barra que explica qué hace el control. */
+  description?: string;
   className?: string;
 }
 
@@ -39,9 +41,11 @@ export function Slider({
   onChange,
   onDraggingChange,
   valueText,
+  description,
   className,
 }: SliderProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const descriptionId = useId();
 
   const changeDragging = (nextIsDragging: boolean) => {
     setIsDragging(nextIsDragging);
@@ -63,10 +67,16 @@ export function Slider({
         max={max}
         step={step}
         valueText={valueText}
+        describedBy={description ? descriptionId : undefined}
         onChange={onChange}
         // Solo si a alguien le importa: si no, sin pintar de más al arrastrar.
         onDraggingChange={onDraggingChange && changeDragging}
       />
+      {description && (
+        <p id={descriptionId} className={styles.description}>
+          {description}
+        </p>
+      )}
     </div>
   );
 }

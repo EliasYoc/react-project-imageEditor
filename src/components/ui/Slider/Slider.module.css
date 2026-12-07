@@ -22,3 +22,14 @@
   width: 100%;
   touch-action: pan-y;
 }
+
+/*
+ * La explicación del control: debajo de la barra, en toda la fila. El margen
+ * de abajo la separa del control siguiente, para que no parezca suya.
+ */
+.description {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}

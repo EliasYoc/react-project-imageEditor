@@ -263,6 +263,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                 max={100}
                 value={percent(selectedBlob.speed)}
                 valueText={`${percent(selectedBlob.speed)} %`}
+                description="Lo rápido que esta mancha se mueve alrededor de su sitio."
                 onChange={(value) =>
                   changeBlob(
                     selectedBlob.id,
@@ -279,6 +280,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                 max={100}
                 value={percent(selectedBlob.travel)}
                 valueText={`${percent(selectedBlob.travel)} %`}
+                description="Lo lejos que esta mancha se aleja de su sitio."
                 onChange={(value) =>
                   changeBlob(
                     selectedBlob.id,
@@ -328,6 +330,8 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               max={100}
               value={percent(mesh.motion.speed)}
               valueText={`${percent(mesh.motion.speed)} %`}
+              // Espacio que no se parte: «0 %» no se corta entre dos líneas.
+              description="Lo rápido que se mueven todas las manchas. En 0&nbsp;% no se mueve ninguna."
               onChange={(value) =>
                 changeMotion({ speed: value / 100 }, "meshSpeed")
               }
@@ -339,6 +343,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               max={100}
               value={percent(mesh.motion.travel)}
               valueText={`${percent(mesh.motion.travel)} %`}
+              description="Lo lejos que se alejan todas las manchas. En 0&nbsp;% no se mueve ninguna."
               onChange={(value) =>
                 changeMotion({ travel: value / 100 }, "meshTravel")
               }

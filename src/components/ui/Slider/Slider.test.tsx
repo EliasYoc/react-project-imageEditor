@@ -21,6 +21,22 @@ describe("Slider", () => {
     expect(screen.getByText("50 %")).toBeInTheDocument();
   });
 
+  it("muestra la descripción y el lector de pantalla la lee con el slider", () => {
+    render(
+      <Slider
+        label="Velocidad"
+        value={50}
+        min={0}
+        max={100}
+        description="Lo rápido que se mueve."
+        onChange={() => {}}
+      />
+    );
+    expect(
+      screen.getByRole("slider", { name: "Velocidad" })
+    ).toHaveAccessibleDescription("Lo rápido que se mueve.");
+  });
+
   it("avisa del valor nuevo como número", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
