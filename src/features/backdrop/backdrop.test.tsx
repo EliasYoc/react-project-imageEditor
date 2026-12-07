@@ -236,7 +236,7 @@ describe("BackdropPanel", () => {
     expect(resetButton).toBeDisabled();
   });
 
-  it("Lineal, Radial y Cónico comparten la opacidad y el modo de fusión; Manchas tiene los suyos", async () => {
+  it("Lineal, Radial y Cónico comparten la opacidad y el modo de fusión; Manchas y Color tienen los suyos", async () => {
     render(<BackdropPanel />);
     const setLayer = (layer: Pick<Backdrop, "opacity" | "blend">) => {
       const { backdrop, setBackdrop } = editorStore.getState();
@@ -260,6 +260,15 @@ describe("BackdropPanel", () => {
     expect(layer()).toEqual({ opacity: 0.4, blend: "multiply" });
     await chooseShape("Manchas");
     expect(layer()).toEqual({ opacity: 0.7, blend: "screen" });
+
+    // Color, siempre opaco, con su propio modo de fusión.
+    await chooseShape("Color");
+    expect(layer()).toEqual({ opacity: 1, blend: "source-over" });
+    setLayer({ opacity: 1, blend: "overlay" });
+    await chooseShape("Degradado");
+    expect(layer()).toEqual({ opacity: 0.7, blend: "screen" });
+    await chooseShape("Color");
+    expect(layer()).toEqual({ opacity: 1, blend: "overlay" });
   });
 
   it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {
@@ -682,10 +691,16 @@ describe("BackdropPanel: filtros", () => {
       backdrop: { ...state.backdrop, blend: "multiply" },
     }));
     renderPanel();
+    // Filtros tiene su propio modo de fusión: no hereda el de otra pestaña.
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    expect(editorStore.getState().backdrop.blend).toBe("source-over");
     await userEvent.click(screen.getByRole("radio", { name: "Retro" }));
     expect(screen.getByLabelText("Modo de fusión")).toBeInTheDocument();
-    expect(editorStore.getState().backdrop.blend).toBe("multiply");
+    act(() =>
+      editorStore.setState((state) => ({
+        backdrop: { ...state.backdrop, blend: "multiply" },
+      }))
+    );
 
     await userEvent.click(screen.getByRole("radio", { name: "Ojo de pez" }));
     expect(screen.queryByLabelText("Modo de fusión")).toBeNull();

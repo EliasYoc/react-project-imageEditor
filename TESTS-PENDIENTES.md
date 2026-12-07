@@ -809,3 +809,5 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y el modo de fusión de la forma que se dejó (Manchas o Lineal, Radial y Cónico).
 - **e2e:** el slider de opacidad cambia al pasar de Lineal a Manchas y
   vuelve al volver.
+- **unit:** Filtros recupera su propio modo de fusión al volver desde otra
+  pestaña; un filtro sin «Modo de fusión» sigue en «Normal».

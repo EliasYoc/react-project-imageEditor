@@ -167,13 +167,18 @@ const BackdropPanel = () => {
   // Si en «Degradado» lo último elegido fueron las manchas, para volver a
   // ellas desde otra pestaña.
   const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
-  // La capa (opacidad y modo de fusión) que se deja en cada clase de
-  // degradado: Lineal, Radial y Cónico comparten una y Manchas tiene la suya.
-  // La de la que se ve está en el fondo; aquí se guarda al dejarla, para
+  // La capa (opacidad y modo de fusión) que se deja en cada relleno: Color,
+  // Filtros y Manchas tienen la suya, y Lineal, Radial y Cónico comparten
+  // una. La del que se ve está en el fondo; aquí se guarda al dejarlo, para
   // devolvérsela al volver.
   const [savedLayer, setSavedLayer] = useState<
-    Record<"gradient" | "mesh", Pick<Backdrop, "opacity" | "blend">>
-  >({ gradient: DEFAULT_LAYER, mesh: DEFAULT_LAYER });
+    Record<Fill["kind"], Pick<Backdrop, "opacity" | "blend">>
+  >({
+    color: DEFAULT_LAYER,
+    gradient: DEFAULT_LAYER,
+    mesh: DEFAULT_LAYER,
+    filter: DEFAULT_LAYER,
+  });
   const filterMemory = useFilterMemory(
     fill?.kind === "filter" ? fill.filter : null
   );
@@ -212,24 +217,47 @@ const BackdropPanel = () => {
   const setMesh = (next: MeshGradient, mergeKey?: string) =>
     update({ fill: rememberMesh(next) }, mergeKey);
 
+  /** Con un filtro, la capa queda opaca y, si no tiene «Modo de fusión», en modo normal. */
+  const filterLayer = (filter: PhotoFilter, blend: BackdropBlend) => ({
+    opacity: 1,
+    blend: PHOTO_FILTERS[filter.id].hasBlendMode ? blend : "source-over",
+  });
+
   const setFilter = (next: PhotoFilter, mergeKey?: string) => {
     filterMemory.remember(next);
-    // Sin «Modo de fusión», en modo normal (como la opacidad sin su slider).
-    const blend = PHOTO_FILTERS[next.id].hasBlendMode
-      ? backdrop.blend
-      : "source-over";
     update(
-      { fill: { kind: "filter", filter: next }, opacity: 1, blend },
+      {
+        fill: { kind: "filter", filter: next },
+        ...filterLayer(next, backdrop.blend),
+      },
       mergeKey
     );
   };
 
-  /** Guarda la capa del degradado o de las manchas que se van a dejar. */
+  /** Guarda la capa del relleno que se va a dejar. */
   const saveCurrentLayer = () => {
-    if (fill?.kind !== "gradient" && fill?.kind !== "mesh") return;
+    if (!fill) return;
     const { kind } = fill;
     const { opacity, blend } = backdrop;
     setSavedLayer((saved) => ({ ...saved, [kind]: { opacity, blend } }));
+  };
+
+  /** Pasa a Color desde otra pestaña, con su modo de fusión. */
+  const showColor = () =>
+    update({
+      fill: { kind: "color", color: lastColor },
+      opacity: 1,
+      blend: savedLayer.color.blend,
+    });
+
+  /** Pasa a Filtros desde otra pestaña, con su modo de fusión. */
+  const showFilter = () => {
+    const next = filterMemory.lastFilter;
+    filterMemory.remember(next);
+    update({
+      fill: { kind: "filter", filter: next },
+      ...filterLayer(next, savedLayer.filter.blend),
+    });
   };
 
   /** Pasa a un degradado de color a color (desde Manchas u otra pestaña), con su capa. */
@@ -248,8 +276,8 @@ const BackdropPanel = () => {
     if (tab === tabOf(fill)) return;
     saveCurrentLayer();
     if (tab === "none") update({ fill: null });
-    else if (tab === "color") setColor(lastColor);
-    else if (tab === "filter") setFilter(filterMemory.lastFilter);
+    else if (tab === "color") showColor();
+    else if (tab === "filter") showFilter();
     else if (isMeshLast) showMesh(lastMesh);
     else showGradient(lastGradient);
   };
