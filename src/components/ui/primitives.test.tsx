@@ -330,37 +330,32 @@ describe("CardSection con icono", () => {
 });
 
 describe("ColorField", () => {
-  it("muestra su selector solo cuando está abierto y avisa del estado", async () => {
+  it("abre su selector en un globo; tocar el botón otra vez lo cierra, y Escape también", async () => {
     const user = userEvent.setup();
-    const onToggle = vi.fn();
-    const color = { r: 255, g: 0, b: 0, a: 1 };
-    const { rerender } = render(
+    render(
       <ColorField
         label="Color"
-        color={color}
-        isOpen={false}
-        onToggle={onToggle}
+        color={{ r: 255, g: 0, b: 0, a: 1 }}
         onChange={() => {}}
       />
     );
     const button = screen.getByRole("button", { name: "Color" });
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
 
     await user.click(button);
-    expect(onToggle).toHaveBeenCalledOnce();
-
-    rerender(
-      <ColorField
-        label="Color"
-        color={color}
-        isOpen
-        onToggle={onToggle}
-        onChange={() => {}}
-      />
-    );
+    const popover = screen.getByRole("dialog", { name: "Color" });
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
+    expect(within(popover).getAllByRole("slider").length).toBeGreaterThan(0);
+
+    await user.click(button);
+    expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(button);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
+    expect(button).toHaveFocus();
   });
 });
 

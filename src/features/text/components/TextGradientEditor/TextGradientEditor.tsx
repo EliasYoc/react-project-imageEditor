@@ -21,8 +21,6 @@ interface TextGradientEditorProps {
   gradient: Gradient;
   /** `mergeKey`: arrastrar una parada o el dial es un solo paso del historial. */
   onChange: (gradient: Gradient, mergeKey?: string) => void;
-  isColorOpen: boolean;
-  onToggleColor: () => void;
 }
 
 /**
@@ -34,8 +32,6 @@ interface TextGradientEditorProps {
 const TextGradientEditor = ({
   gradient,
   onChange,
-  isColorOpen,
-  onToggleColor,
 }: TextGradientEditorProps) => {
   const { selectedStop, selectStop } = useSelectedStop(gradient);
 
@@ -79,8 +75,6 @@ const TextGradientEditor = ({
         <ColorField
           label="Color de la parada"
           color={selectedStop.color}
-          isOpen={isColorOpen}
-          onToggle={onToggleColor}
           onChange={(color) =>
             onChange(
               setStopColor(gradient, selectedStop.id, color),

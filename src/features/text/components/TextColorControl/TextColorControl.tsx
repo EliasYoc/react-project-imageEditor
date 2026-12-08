@@ -24,7 +24,6 @@ const LABEL = "Color del texto";
 const TextColorControl = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
   const [isOpen, setIsOpen] = useState(false);
-  const [isStopColorOpen, setIsStopColorOpen] = useState(false);
   const { gradient } = text;
 
   return (
@@ -53,8 +52,6 @@ const TextColorControl = ({ text }: { text: TextElement }) => {
                 mergeKey && `${mergeKey}:${text.id}`
               )
             }
-            isColorOpen={isStopColorOpen}
-            onToggleColor={() => setIsStopColorOpen(!isStopColorOpen)}
           />
         </div>
       ) : (

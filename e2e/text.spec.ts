@@ -701,6 +701,52 @@ test.describe("Texto", () => {
     await expect(gradientShapes).toBeHidden();
   });
 
+  test("en «Fuente y estilo», el color del contorno se abre en un globo junto a su botón", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(where), isMobile);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("checkbox", { name: "Contorno" }).check();
+
+    const button = panel.getByRole("button", { name: "Color del contorno" });
+    await button.scrollIntoViewIfNeeded();
+    await button.click();
+    const popover = page.getByRole("dialog", { name: "Color del contorno" });
+    await expect(popover).toBeVisible();
+    const buttonBox = await button.boundingBox();
+    const popoverBox = await popover.boundingBox();
+    if (!buttonBox || !popoverBox)
+      throw new Error("No se ve el botón o el globo");
+    // Debajo del botón, o encima si no cabe; nunca tapándolo.
+    expect(
+      popoverBox.y >= buttonBox.y + buttonBox.height ||
+        popoverBox.y + popoverBox.height <= buttonBox.y
+    ).toBe(true);
+
+    // Tocar el área de color cambia el contorno (también dentro de la hoja
+    // del móvil, que es modal).
+    const hex = popover.getByLabel("Hex");
+    const before = await hex.inputValue();
+    const area = await popover
+      .locator(".react-colorful__saturation")
+      .boundingBox();
+    if (!area) throw new Error("No se ve el área de color");
+    await page.mouse.click(
+      area.x + area.width * 0.8,
+      area.y + area.height * 0.8
+    );
+    await expect(hex).not.toHaveValue(before);
+
+    // Escape cierra el globo, no el panel.
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await expect(panel).toBeVisible();
+  });
+
   test("la vista previa del panel muestra el texto y su estilo, y el fondo se oscurece", async ({
     page,
     isMobile,

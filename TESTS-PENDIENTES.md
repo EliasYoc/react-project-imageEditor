@@ -904,3 +904,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   transición desde el lienzo.
 - **e2e:** al cambiar la fuente mientras se escribe, el dibujo pasa a la nueva
   al cargarse.
+
+## Los colores de «Fuente y estilo» se abren en un globo (`ColorField`)
+
+- **e2e:** el color de la parada desde el botón de color de la barra (un
+  globo dentro de otro): tocar fuera cierra solo el de dentro (comprobado a
+  mano en Chrome).
+- **e2e:** el color de la sombra y el de la caja cambian el texto en el
+  lienzo.
