@@ -912,3 +912,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   mano en Chrome).
 - **e2e:** el color de la sombra y el de la caja cambian el texto en el
   lienzo.
+
+## Elegir 30 o 60 fps al exportar un video
+
+- **e2e:** un video de 60 fps (hace falta un video de prueba nuevo) muestra
+  «30 fps | 60 fps» y, a 30, el MP4 sale con la mitad de fotogramas
+  (comprobado a mano en Chrome con un video hecho con mediabunny: 180 → 90).
+- **unit:** al cerrar el diálogo y volver a abrirlo vuelve a venir marcada la
+  opción alta (comprobado a mano en Chrome).
+- **unit:** los fps se leen una sola vez por video: al volver a abrir el
+  diálogo no se vuelven a leer; con otro video, sí.
+- **unit:** con un original de 40 fps, las opciones son «30 fps | 40 fps»
+  (la regla ya la prueba `videoFrameRates.test.ts`; falta en el diálogo).

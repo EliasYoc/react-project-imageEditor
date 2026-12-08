@@ -24,11 +24,50 @@ import type { DrawBackground } from "./documentCompositor";
  * `index.ts` ni lo importes de forma estática.
  */
 
+/** Solo los formatos de los videos habituales: MP4, MOV, WebM y MKV. */
+const VIDEO_FORMATS = [MP4, QTFF, WEBM, MATROSKA];
+
+/**
+ * Cuántos fotogramas del principio se miran para saber los fps (los mismos
+ * que mira mediabunny al convertir): con eso basta, y recorrer todos
+ * tardaría en un video largo.
+ */
+const FRAME_RATE_SAMPLE_SIZE = 256;
+
+/**
+ * Los fotogramas por segundo del video, de media, o null si no tiene imagen.
+ * Solo lee los datos de los primeros fotogramas, sin decodificarlos.
+ */
+export const readFrameRate = async (file: File): Promise<number | null> => {
+  const input = new Input({
+    source: new BlobSource(file),
+    formats: VIDEO_FORMATS,
+  });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) return null;
+    const { averagePacketRate } = await track.computePacketStats(
+      FRAME_RATE_SAMPLE_SIZE
+    );
+    // Con un solo fotograma, la media sale infinita.
+    return Number.isFinite(averagePacketRate) && averagePacketRate > 0
+      ? averagePacketRate
+      : null;
+  } finally {
+    input.dispose();
+  }
+};
+
 export interface EncodeVideoOptions {
   /** El video original: se lee por partes, sin cargarlo entero en memoria. */
   file: File;
   /** Tamaño del video de salida (lados pares: lo exige H.264). */
   size: Size;
+  /**
+   * Fotogramas por segundo del video de salida, o null para dejar los del
+   * original tal cual (también si su ritmo es variable).
+   */
+  frameRate: number | null;
   /**
    * Compone un fotograma: `drawBackground` pinta el fotograma original y el
    * resultado lleva encima el resto del documento, con los GIFs en el
@@ -58,8 +97,12 @@ export type EncodeVideoResult =
  * mediabunny lee el archivo, decodifica y codifica con WebCodecs (el
  * codificador del propio navegador, normalmente por hardware) y escribe el
  * MP4. Va tan rápido como el equipo pueda, no a la velocidad del video, y
- * pasa por TODOS los fotogramas, con sus tiempos originales.
+ * pasa por TODOS los fotogramas, con sus tiempos originales (salvo con
+ * `frameRate`, ver abajo).
  *
+ * - **Fotogramas por segundo:** con `frameRate`, mediabunny deja un fotograma
+ *   por cada hueco de ese ritmo antes de componerlo: a menos fps, menos
+ *   fotogramas que componer.
  * - **Sonido:** se copia tal cual cuando el MP4 admite su códec (AAC, el de
  *   casi todos los teléfonos); si no, se vuelve a codificar.
  * - **Giro:** los videos de teléfono suelen guardarse tumbados, con una nota
@@ -73,14 +116,14 @@ export type EncodeVideoResult =
 export const encodeVideo = async ({
   file,
   size,
+  frameRate,
   renderFrame,
   onProgress,
   signal,
 }: EncodeVideoOptions): Promise<EncodeVideoResult> => {
   const input = new Input({
     source: new BlobSource(file),
-    // Solo los formatos de los videos habituales: MP4, MOV, WebM y MKV.
-    formats: [MP4, QTFF, WEBM, MATROSKA],
+    formats: VIDEO_FORMATS,
   });
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat(), target });
@@ -94,6 +137,7 @@ export const encodeVideo = async ({
       allowTransformationMetadata: false,
       processedWidth: size.width,
       processedHeight: size.height,
+      frameRate: frameRate ?? undefined,
       process: (sample) =>
         renderFrame(
           (ctx, { width, height }) => sample.draw(ctx, 0, 0, width, height),

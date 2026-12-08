@@ -19,6 +19,8 @@ import {
 } from "../../../../editor/store/selectors";
 import { fitVideoSize } from "../../../../lib/videoSize";
 import { ANIMATION_VIDEO_SECONDS } from "../../constants/animationVideo";
+import { HIGH_FRAME_RATE } from "../../constants/frameRates";
+import { describeVideoFile } from "../../utils/videoDescription";
 import { exportImage } from "../../utils/exportImage";
 import styles from "./ExportDialog.module.css";
 import { defaultExportName, exportExtension } from "../../utils/exportName";
@@ -103,6 +105,8 @@ const EXPORT_KINDS: readonly SegmentedItem<ExportKind>[] = [
 
 /** Al abrir el diálogo: si algo se mueve, lo normal es querer verlo moverse. */
 const DEFAULT_KIND: ExportKind = "video";
+/** Y con los fps más fluidos. */
+const DEFAULT_FRAME_RATE = HIGH_FRAME_RATE;
 
 /**
  * Exportar un lienzo o una foto con GIFs, stickers o manchas animadas: como
@@ -112,6 +116,7 @@ const DEFAULT_KIND: ExportKind = "video";
  */
 const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const [kind, setKind] = useState<ExportKind>(DEFAULT_KIND);
+  const [frameRate, setFrameRate] = useState(DEFAULT_FRAME_RATE);
   const [isWorking, setIsWorking] = useState(false);
   const imageDescription = useImageDescription();
   const canvasSize = useEditorStore((state) => state.canvasSize);
@@ -120,8 +125,9 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const changeOpen = (next: boolean) => {
     if (next) return onOpenChange(true);
     if (isWorking) return;
-    // La próxima vez vuelve a empezar en la opción de siempre.
+    // La próxima vez vuelve a empezar en las opciones de siempre.
     setKind(DEFAULT_KIND);
+    setFrameRate(DEFAULT_FRAME_RATE);
     onOpenChange(false);
   };
   const close = () => changeOpen(false);
@@ -136,7 +142,7 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
       icon={Download}
       description={
         isVideo
-          ? `Se guarda en MP4 a ${videoSize.width} × ${videoSize.height} px, ${ANIMATION_VIDEO_SECONDS} segundos, sin sonido.`
+          ? `${describeVideoFile(videoSize, frameRate)}, ${ANIMATION_VIDEO_SECONDS} segundos, sin sonido.`
           : imageDescription
       }
     >
@@ -150,7 +156,12 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
       )}
       {isVideo ? (
         <Suspense fallback={null}>
-          <AnimationExportBody onDone={close} onWorkingChange={setIsWorking} />
+          <AnimationExportBody
+            frameRate={frameRate}
+            onFrameRateChange={setFrameRate}
+            onDone={close}
+            onWorkingChange={setIsWorking}
+          />
         </Suspense>
       ) : (
         <ExportForm onDone={close} />

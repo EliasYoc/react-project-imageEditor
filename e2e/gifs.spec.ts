@@ -70,4 +70,16 @@ test.describe("GIFs", () => {
 
     await expectCanvasExportsAnimation(page, isMobile);
   });
+
+  test("también se exporta a 30 fps, si se elige", async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    await insertFile(page, GIF_PATH);
+
+    await expectCanvasExportsAnimation(page, isMobile, { frameRate: 30 });
+  });
 });

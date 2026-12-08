@@ -2,10 +2,7 @@ import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideo } from "../../../editor/store/selectors";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
-import {
-  ANIMATION_FRAME_RATE,
-  ANIMATION_VIDEO_SECONDS,
-} from "../constants/animationVideo";
+import { ANIMATION_VIDEO_SECONDS } from "../constants/animationVideo";
 import {
   createDocumentCompositor,
   drawStillBackground,
@@ -18,6 +15,28 @@ export interface ExportVideoOptions {
   /** Al abortarla, la exportación se cancela. */
   signal: AbortSignal;
 }
+
+interface ExportOpenVideoOptions extends ExportVideoOptions {
+  /**
+   * Fotogramas por segundo del MP4, o null para dejar los del original tal
+   * cual (ver `videoOutputFrameRate`).
+   */
+  frameRate: number | null;
+}
+
+interface ExportAnimationOptions extends ExportVideoOptions {
+  /** Fotogramas por segundo del MP4. */
+  frameRate: number;
+}
+
+/**
+ * Los fotogramas por segundo de un video (de media), o null si no se pueden
+ * leer. Los lee mediabunny, que se descarga aquí si aún no estaba.
+ */
+export const readVideoFrameRate = async (file: File) => {
+  const { readFrameRate } = await import("./encodeVideo");
+  return readFrameRate(file);
+};
 
 /**
  * Mantiene la pantalla encendida mientras dura `task`: si el teléfono se
@@ -48,7 +67,8 @@ const withScreenAwake = async <T>(task: () => Promise<T>) => {
 export const exportVideo = async ({
   onProgress,
   signal,
-}: ExportVideoOptions): Promise<EncodeVideoResult> => {
+  frameRate,
+}: ExportOpenVideoOptions): Promise<EncodeVideoResult> => {
   const state = editorStore.getState();
   const video = selectVideo(state);
   if (!video) throw new Error("No hay un video abierto");
@@ -66,6 +86,7 @@ export const exportVideo = async ({
       encodeVideo({
         file: video.file,
         size,
+        frameRate,
         renderFrame: compositor.render,
         onProgress,
         signal,
@@ -84,7 +105,8 @@ export const exportVideo = async ({
 export const exportAnimation = async ({
   onProgress,
   signal,
-}: ExportVideoOptions): Promise<EncodeVideoResult> => {
+  frameRate,
+}: ExportAnimationOptions): Promise<EncodeVideoResult> => {
   const state = editorStore.getState();
   const size = fitVideoSize(state.canvasSize);
   // El fondo no cambia: se escala una vez al tamaño del video (reducir una
@@ -101,7 +123,7 @@ export const exportAnimation = async ({
       encodeFrames({
         size,
         duration: ANIMATION_VIDEO_SECONDS,
-        frameRate: ANIMATION_FRAME_RATE,
+        frameRate,
         renderFrame: (seconds) =>
           compositor.render(drawStillBackground(background), seconds),
         onProgress,

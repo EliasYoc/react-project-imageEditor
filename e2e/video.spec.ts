@@ -296,9 +296,11 @@ test.describe("Exportar el video", () => {
 
     await openMenuItem(page, "Exportar");
     const dialog = page.getByRole("dialog", { name: "Exportar video" });
+    // El video de prueba va a 30 fps: no hay nada que elegir.
     await expect(dialog).toContainText(
-      "Se guarda en MP4 a 320 × 240 px, con su sonido."
+      "Se guarda en MP4 a 320 × 240 px y 30 fps, con su sonido."
     );
+    await expect(dialog.getByRole("radio")).toHaveCount(0);
     await expect(
       dialog.getByRole("textbox", { name: "Nombre del archivo" })
     ).toHaveValue("video-editado");

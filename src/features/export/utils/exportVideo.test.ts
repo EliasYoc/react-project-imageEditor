@@ -55,16 +55,17 @@ afterEach(() => {
 });
 
 describe("exportVideo", () => {
-  it("codifica el archivo original al tamaño del documento, componiendo cada fotograma", async () => {
+  it("codifica el archivo original al tamaño del documento y a los fps pedidos, componiendo cada fotograma", async () => {
     const video = openVideo();
     const onProgress = vi.fn();
     const { signal } = new AbortController();
 
-    expect(await exportVideo({ onProgress, signal })).toBe(done);
+    expect(await exportVideo({ onProgress, signal, frameRate: 30 })).toBe(done);
     expect(vi.mocked(createDocumentCompositor).mock.calls[0][1]).toEqual(SIZE);
     expect(encodeVideo).toHaveBeenCalledWith({
       file: video.file,
       size: SIZE,
+      frameRate: 30,
       renderFrame: render,
       onProgress,
       signal,
@@ -77,6 +78,7 @@ describe("exportVideo", () => {
     await exportVideo({
       onProgress: vi.fn(),
       signal: new AbortController().signal,
+      frameRate: null,
     });
     expect(video.element.paused).toBe(true);
   });
@@ -98,6 +100,7 @@ describe("exportVideo", () => {
     await exportVideo({
       onProgress: vi.fn(),
       signal: new AbortController().signal,
+      frameRate: null,
     });
     expect(release).toHaveBeenCalledTimes(1);
   });
@@ -111,6 +114,7 @@ describe("exportVideo", () => {
     const result = await exportVideo({
       onProgress: vi.fn(),
       signal: new AbortController().signal,
+      frameRate: null,
     });
     expect(result).toBe(done);
   });
@@ -124,7 +128,11 @@ describe("exportVideo", () => {
     });
     vi.mocked(encodeVideo).mockRejectedValue(new Error("sin memoria"));
     await expect(
-      exportVideo({ onProgress: vi.fn(), signal: new AbortController().signal })
+      exportVideo({
+        onProgress: vi.fn(),
+        signal: new AbortController().signal,
+        frameRate: null,
+      })
     ).rejects.toThrow("sin memoria");
     expect(release).toHaveBeenCalledTimes(1);
     // También se suelta lo que el compositor guarda (la escena de los GIFs).
@@ -133,7 +141,11 @@ describe("exportVideo", () => {
 
   it("sin un video abierto, falla", async () => {
     await expect(
-      exportVideo({ onProgress: vi.fn(), signal: new AbortController().signal })
+      exportVideo({
+        onProgress: vi.fn(),
+        signal: new AbortController().signal,
+        frameRate: null,
+      })
     ).rejects.toThrow("No hay un video abierto");
     expect(encodeVideo).not.toHaveBeenCalled();
   });

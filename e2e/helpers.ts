@@ -604,14 +604,22 @@ export async function exportImage(
 
 /**
  * Exporta el video con el diálogo y devuelve el archivo, como `exportImage`.
- * En el móvil, si la exportación tardó más de lo que dura el último toque, el
- * diálogo pide otro ("Compartir o guardar") antes de abrir la hoja.
+ * Con `frameRate`, antes elige esos fps. En el móvil, si la exportación tardó
+ * más de lo que dura el último toque, el diálogo pide otro ("Compartir o
+ * guardar") antes de abrir la hoja.
  */
-export async function exportVideo(page: Page, isMobile: boolean) {
+export async function exportVideo(
+  page: Page,
+  isMobile: boolean,
+  { frameRate }: { frameRate?: number } = {}
+) {
   await openMenuItem(page, "Exportar");
   // «Exportar video» con un video abierto; solo «Exportar» en un lienzo con
   // GIFs o stickers, que deja elegir entre imagen y video.
   const dialog = page.getByRole("dialog", { name: /^Exportar( video)?$/ });
+  if (frameRate !== undefined) {
+    await dialog.getByRole("radio", { name: `${frameRate} fps` }).click();
+  }
   const submit = dialog.getByRole("button", { name: "Exportar" });
   if (!isMobile) {
     const download = page.waitForEvent("download");
@@ -799,21 +807,25 @@ const testAnimationColorAt = (seconds: number) =>
 /**
  * Exporta como video un lienzo de 1080 × 1080 con un archivo animado de prueba
  * (el GIF o el sticker) en el centro, y comprueba el MP4: 15 s, sin sonido y,
- * en cada fotograma de los dos primeros segundos, el color que toca.
+ * en cada fotograma de los dos primeros segundos, su momento (uno cada
+ * 1/`frameRate` s) y el color que toca. Por defecto, a los 60 fps que vienen
+ * marcados; con otro `frameRate`, antes lo elige.
  */
 export async function expectCanvasExportsAnimation(
   page: Page,
-  isMobile: boolean
+  isMobile: boolean,
+  { frameRate = 60 }: { frameRate?: number } = {}
 ) {
   await openMenuItem(page, "Exportar");
   const dialog = page.getByRole("dialog", { name: "Exportar", exact: true });
   await expect(dialog).toContainText(
-    "Se guarda en MP4 a 1080 × 1080 px, 15 segundos, sin sonido."
+    "Se guarda en MP4 a 1080 × 1080 px y 60 fps, 15 segundos, sin sonido."
   );
   await expect(dialog.getByRole("radio", { name: "Video" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: "60 fps" })).toBeChecked();
   await page.keyboard.press("Escape");
 
-  const { name, bytes } = await exportVideo(page, isMobile);
+  const { name, bytes } = await exportVideo(page, isMobile, { frameRate });
   expect(name).toMatch(/^dibujo-\d{4}-\d{2}-\d{2}\.mp4$/);
   const exported = await readVideo(page, bytes, { times: [], points: [] });
   expect(exported.width).toBe(1080);
@@ -827,12 +839,14 @@ export async function expectCanvasExportsAnimation(
     page,
     bytes,
     { x: 540, y: 540 },
-    {
-      frameRate: 60,
-      untilSeconds: 2,
-    }
+    { frameRate, untilSeconds: 2 }
   );
-  expect(frames).toHaveLength(120);
+  expect(frames).toHaveLength(2 * frameRate);
+  // Uno cada 1/frameRate s: a otro ritmo, los saltos caerían en otros momentos.
+  const offBeat = frames.filter(
+    ({ time }, index) => Math.abs(time - index / frameRate) > 0.002
+  );
+  expect(offBeat).toEqual([]);
   const wrong = frames.filter(({ time, color }) =>
     testAnimationColorAt(time) === "rojo" ? !isRed(color) : !isBlue(color)
   );
