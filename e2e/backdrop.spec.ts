@@ -340,6 +340,55 @@ test.describe("Fondo", () => {
     await expect.poll(differsFromBefore).toBe(false);
   });
 
+  test("manchas: el color que se arrastra solo se mueve en horizontal", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "El arrastre con el dedo pide mantener pulsado");
+    await openBlankCanvas(page);
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Degradado" })
+      .click();
+    await panel
+      .getByRole("radiogroup", { name: "Forma" })
+      .getByRole("radio", { name: "Manchas" })
+      .click();
+    await panel.getByRole("button", { name: "Atardecer" }).click();
+
+    const swatch = panel.getByRole("radio", { name: /^Mancha \d$/ }).last();
+    await swatch.scrollIntoViewIfNeeded();
+    // El panel cambia de alto al elegir Manchas: se espera a que la muestra
+    // se quede quieta.
+    const boxOf = async () => {
+      const box = await swatch.boundingBox();
+      if (!box) throw new Error("No se ve la muestra");
+      return box;
+    };
+    let start = await boxOf();
+    await expect
+      .poll(async () => {
+        const previous = start;
+        start = await boxOf();
+        return start.y === previous.y;
+      })
+      .toBe(true);
+
+    await page.mouse.move(
+      start.x + start.width / 2,
+      start.y + start.height / 2
+    );
+    await page.mouse.down();
+    // Hacia la izquierda y bien abajo: solo sigue lo horizontal.
+    await page.mouse.move(start.x - 20, start.y + 80, { steps: 10 });
+    const moved = await boxOf();
+    await page.mouse.up();
+    expect(moved.x).toBeLessThan(start.x);
+    expect(Math.abs(moved.y - start.y)).toBeLessThan(1);
+  });
+
   test("«Restablecer» pregunta y vuelve el preset elegido a como es", async ({
     page,
     isMobile,

@@ -105,12 +105,15 @@
 //   ya no usa el documento ni su historial (el editor mide 208,0; +0,4): el
 //   registro de sus URL, la vigilancia del historial y cerrar los GIFs y
 //   stickers. No hay imports nuevos: las cachés ya estaban en el editor.
+// - 122 / 210 / Video 119 / Stickers 59: las muestras de «Manchas» solo se
+//   arrastran en horizontal (el editor mide 209,1; +0,6): el modificador
+//   `RestrictToElement` de `@dnd-kit/dom/modifiers`, que ya era dependencia.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 209, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 210, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

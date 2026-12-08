@@ -883,3 +883,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** la barra se vuelve a centrar cuando cambia de ancho
   (`SelectionOverlay`, ResizeObserver; comprobado a mano en escritorio y
   móvil).
+
+## Las muestras de «Manchas» solo se arrastran en horizontal
+
+- **e2e (móvil):** tras mantener pulsada una muestra, arrastrarla hacia abajo
+  no la mueve en vertical.
+- **e2e:** llevar la muestra más allá del primer o del último color la deja
+  en el extremo de la fila, sin salirse.
+- **e2e:** con el panel desplazable, arrastrar una muestra hasta su borde no
+  lo desplaza.

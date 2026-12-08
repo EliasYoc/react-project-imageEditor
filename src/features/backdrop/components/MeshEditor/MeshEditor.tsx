@@ -1,4 +1,5 @@
-import { Accessibility } from "@dnd-kit/dom";
+import { Accessibility, AutoScroller } from "@dnd-kit/dom";
+import { RestrictToElement } from "@dnd-kit/dom/modifiers";
 import {
   DragDropProvider,
   PointerSensor,
@@ -93,12 +94,29 @@ type DragDropProviderProps = ComponentProps<typeof DragDropProvider>;
 const SENSORS: DragDropProviderProps["sensors"] = [PointerSensor];
 
 /**
- * Sin el plugin de accesibilidad de dnd kit: cambia el rol de las muestras
- * («draggable», en inglés) y lee avisos en inglés con el id interno de la
- * mancha. Las muestras ya tienen su nombre y su descripción.
+ * Sin dos plugins de dnd kit:
+ * - El de accesibilidad: cambia el rol de las muestras («draggable», en
+ *   inglés) y lee avisos en inglés con el id interno de la mancha. Las
+ *   muestras ya tienen su nombre y su descripción.
+ * - El que desplaza el panel al llevar el puntero a su borde: la fila es
+ *   horizontal y cabe entera, y al desplazarse el panel la muestra se iba
+ *   arriba o abajo con él.
  */
 const PLUGINS: DragDropProviderProps["plugins"] = (defaults) =>
-  defaults.filter((plugin) => plugin !== Accessibility);
+  defaults.filter(
+    (plugin) => plugin !== Accessibility && plugin !== AutoScroller
+  );
+
+/**
+ * La muestra que se arrastra no sale de su fila. La fila mide lo mismo de
+ * alto que una muestra, así que solo se mueve en horizontal. La fila es el
+ * padre de la muestra (dnd kit no la saca de ahí al arrastrarla).
+ */
+const MODIFIERS: DragDropProviderProps["modifiers"] = [
+  RestrictToElement.configure({
+    element: (operation) => operation.source?.element?.parentElement ?? null,
+  }),
+];
 
 /** Los atajos que mueven la muestra con el foco: Ctrl (⌘ en Mac) + flechas. */
 const REORDER_KEYS: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1 };
@@ -312,6 +330,7 @@ const MeshEditor = ({
         <DragDropProvider
           sensors={SENSORS}
           plugins={PLUGINS}
+          modifiers={MODIFIERS}
           onDragEnd={handleDragEnd}
         >
           <ToggleGroup.Root
