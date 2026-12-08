@@ -100,8 +100,9 @@ describe("BackdropPanel", () => {
       screen.getByRole("button", { name: "Sobre el fondo" })
     );
     const tooltip = screen.getByRole("tooltip");
-    expect(tooltip).toHaveTextContent("Solo puedes tener un fondo a la vez");
+    expect(tooltip).toHaveTextContent("Solo puedes usar un fondo:");
     expect(tooltip).toHaveTextContent("No afecta a los trazos");
+    expect(tooltip).toHaveTextContent("puedes usar filtros solo si");
   });
 
   it("arrastrar en el selector de color aparta el panel hasta soltar", async () => {
