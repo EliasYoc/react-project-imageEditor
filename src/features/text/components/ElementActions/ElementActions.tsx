@@ -1,7 +1,7 @@
 import {
-  BringToFront,
   CopyPlus,
-  SendToBack,
+  LayersArrowDown,
+  LayersArrowUp,
   Trash2,
   TrianglesCenterlineDashedVertical,
 } from "lucide-react";
@@ -70,7 +70,7 @@ const ElementActions = () => {
         <ToolbarButton>
           <IconButton
             ref={bringToFrontRef}
-            icon={BringToFront}
+            icon={LayersArrowUp}
             aria-label="Traer al frente"
             onClick={(event) =>
               restack(event, bringSelectedElementToFront, sendToBackRef)
@@ -82,7 +82,7 @@ const ElementActions = () => {
         <ToolbarButton>
           <IconButton
             ref={sendToBackRef}
-            icon={SendToBack}
+            icon={LayersArrowDown}
             aria-label="Enviar atrás"
             onClick={(event) =>
               restack(event, sendSelectedElementToBack, bringToFrontRef)
