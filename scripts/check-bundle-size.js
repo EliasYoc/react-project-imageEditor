@@ -101,12 +101,16 @@
 // - 122 / 208 / Video 119 / Stickers 59: bloquear el zoom de pellizco de la
 //   página (blockPinchZoom, en main.tsx). Inicio mide 121,0 (+0,1): tiene que
 //   cargarse al empezar porque protege toda la app, incluida la de inicio.
+// - 122 / 209 / Video 119 / Stickers 59: soltar los archivos insertados que
+//   ya no usa el documento ni su historial (el editor mide 208,0; +0,4): el
+//   registro de sus URL, la vigilancia del historial y cerrar los GIFs y
+//   stickers. No hay imports nuevos: las cachés ya estaban en el editor.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 208, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 209, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

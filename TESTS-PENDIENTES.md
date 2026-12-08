@@ -848,3 +848,16 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   se amplía.
 - **unit:** con Ctrl pulsado antes de que la ventana tenga el foco, la
   primera pulsación de otra tecla con Ctrl vuelve a dejar Ctrl + rueda.
+
+## Soltar los archivos insertados que ya no se usan (`watchUnusedFiles`)
+
+- **unit:** un archivo se suelta cuando su paso sale del historial
+  (`MAX_HISTORY` cambios después de quitarlo).
+- **unit:** `releaseImageAnimation` cierra una animación que aún se estaba
+  abriendo, al terminar de abrirse.
+- **unit:** un GIF o un sticker cerrado ya no pinta ni avisa (`showFrameAt`
+  después de `close`).
+- **e2e:** «Borrar todo definitivamente» con un sticker: se suelta su URL y
+  el mismo sticker se vuelve a insertar y se mueve (comprobado a mano).
+- **e2e:** abrir otra foto desde el inicio suelta los archivos del documento
+  anterior.
