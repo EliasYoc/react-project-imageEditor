@@ -8,6 +8,7 @@ import {
 } from "../model/types";
 import { splitStrokeLayers } from "../engine/brushes/layers";
 import { isFillAnimated } from "../engine/fill/isFillAnimated";
+import { isAtStackEdge, type StackEdge } from "../model/stacking";
 import type { EditorStore } from "./editorStore";
 
 /**
@@ -68,6 +69,22 @@ export const selectSelectedElement = (
   selectElements(state).find(
     (element) => element.id === state.selectedElementId
   ) ?? null;
+
+/** El elemento seleccionado ya está delante (o detrás) de todos los demás. */
+const isSelectedAtStackEdge = (state: EditorStore, edge: StackEdge) => {
+  const selected = selectSelectedElement(state);
+  return (
+    selected !== null && isAtStackEdge(selectElements(state), selected, edge)
+  );
+};
+
+/** El elemento seleccionado ya está delante de todos: «Traer al frente» no haría nada. */
+export const selectIsSelectedAtFront = (state: EditorStore) =>
+  isSelectedAtStackEdge(state, "front");
+
+/** El elemento seleccionado ya está detrás de todos: «Enviar atrás» no haría nada. */
+export const selectIsSelectedAtBack = (state: EditorStore) =>
+  isSelectedAtStackEdge(state, "back");
 
 /** El texto que se está escribiendo, o null si no se edita ninguno. */
 export const selectEditingText = (state: EditorStore) => {

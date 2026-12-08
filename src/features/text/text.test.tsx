@@ -8,7 +8,12 @@ import {
   editorStore,
 } from "../../editor/store/editorStore";
 import { setTextBoxMeasurer } from "../../editor/stage/editTextStyle";
-import { selectSelectedText } from "../../editor/store/selectors";
+import {
+  selectIsSelectedAtBack,
+  selectIsSelectedAtFront,
+  selectSelectedText,
+} from "../../editor/store/selectors";
+import ElementActions from "./components/ElementActions/ElementActions";
 import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
@@ -384,5 +389,33 @@ describe("TextToolbar", () => {
       name: "Fuente y estilo",
     });
     expect(within(panel).getByRole("region", { name: "Estilo" })).toBeVisible();
+  });
+});
+
+describe("ElementActions", () => {
+  const button = (name: string) => screen.queryByRole("button", { name });
+
+  it("«Traer al frente» y «Enviar atrás» solo salen si hacen algo; con el teclado, el foco pasa al contrario", async () => {
+    const user = userEvent.setup();
+    render(<ElementActions />);
+    // Un solo elemento: ya está delante y detrás.
+    expect(button("Traer al frente")).toBeNull();
+    expect(button("Enviar atrás")).toBeNull();
+
+    // Uno nuevo, encima y seleccionado: solo se puede enviar atrás.
+    act(() => {
+      editorStore.getState().addText({ x: 10, y: 10 }, 100);
+    });
+    expect(button("Traer al frente")).toBeNull();
+    button("Enviar atrás")?.focus();
+    await user.keyboard("{Enter}");
+
+    expect(selectIsSelectedAtBack(editorStore.getState())).toBe(true);
+    expect(button("Enviar atrás")).toBeNull();
+    expect(button("Traer al frente")).toHaveFocus();
+
+    await user.click(button("Traer al frente") as HTMLElement);
+    expect(selectIsSelectedAtFront(editorStore.getState())).toBe(true);
+    expect(button("Traer al frente")).toBeNull();
   });
 });

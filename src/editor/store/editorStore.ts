@@ -32,6 +32,11 @@ import {
   type StrokeEntry,
   type TextElement,
 } from "../model/types";
+import {
+  isAtStackEdge,
+  zIndexAtStackEdge,
+  type StackEdge,
+} from "../model/stacking";
 import { watchVideo } from "./videoLifecycle";
 
 /** Lo que guarda cada paso del historial: el log y la capa de color. */
@@ -148,8 +153,21 @@ export interface EditorActions {
    * estilo mientras se escribía.
    */
   discardNewText: (id: string) => void;
-  /** Selecciona un elemento y lo trae al frente (null deselecciona). */
+  /**
+   * Selecciona un elemento (null deselecciona). No cambia el orden: para eso
+   * están `bringElementToFront` y `sendElementToBack`.
+   */
   selectElement: (id: string | null) => void;
+  /**
+   * Pone el elemento delante de todos los demás, en un paso del historial. Si
+   * ya lo está, no hace nada.
+   */
+  bringElementToFront: (id: string) => void;
+  /**
+   * Pone el elemento detrás de todos los demás (pero encima del dibujo), en
+   * un paso del historial. Si ya lo está, no hace nada.
+   */
+  sendElementToBack: (id: string) => void;
   startTextEditing: (id: string) => void;
   stopTextEditing: () => void;
 
@@ -246,6 +264,23 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
+
+/**
+ * Lleva un elemento delante (o detrás) de todos los demás: un paso del
+ * historial, o nada si ya está ahí o no existe.
+ */
+const moveToStackEdge = (
+  state: Pick<EditorState, "log" | "backdrop" | "past">,
+  id: string,
+  edge: StackEdge
+) => {
+  const elements = state.log.filter(isEditorElement);
+  const element = elements.find((candidate) => candidate.id === id);
+  if (!element || isAtStackEdge(elements, element, edge)) return {};
+  const others = elements.filter((other) => other.id !== id);
+  const zIndex = zIndexAtStackEdge(others, edge);
+  return commit(state, patchElement(state.log, id, { zIndex }));
+};
 
 const EMPTY_PHOTO: Photo = {
   source: null,
@@ -612,39 +647,29 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
           stopTextEditing: () =>
             set({ editingTextId: null }, false, "stopTextEditing"),
 
-          selectElement: (id) => {
-            if (id === null || id === get().selectedElementId) {
-              set(
-                ({ mode }) => ({
-                  mode: modeForSelection(mode, id),
-                  selectedElementId: id,
-                }),
-                false,
-                "selectElement"
-              );
-              return;
-            }
+          selectElement: (id) =>
             set(
-              ({ log }) => {
-                const others = log.filter(
-                  (entry) => !(isEditorElement(entry) && entry.id === id)
-                );
-                const zIndex = getMaxZIndex(others) + 1;
-                return {
-                  selectedElementId: id,
-                  log: log.map((entry) =>
-                    isEditorElement(entry) &&
-                    entry.id === id &&
-                    entry.zIndex < zIndex
-                      ? { ...entry, zIndex }
-                      : entry
-                  ),
-                };
-              },
+              ({ mode }) => ({
+                mode: modeForSelection(mode, id),
+                selectedElementId: id,
+              }),
               false,
               "selectElement"
-            );
-          },
+            ),
+
+          bringElementToFront: (id) =>
+            set(
+              (state) => moveToStackEdge(state, id, "front"),
+              false,
+              "bringElementToFront"
+            ),
+
+          sendElementToBack: (id) =>
+            set(
+              (state) => moveToStackEdge(state, id, "back"),
+              false,
+              "sendElementToBack"
+            ),
 
           setBrushPreset: (presetId) =>
             set(

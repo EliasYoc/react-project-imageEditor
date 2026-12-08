@@ -30,3 +30,15 @@ export const removeSelectedElement = () => {
     removeElement(selectedElementId);
   }
 };
+
+/** Pone el elemento seleccionado delante de todos los demás. */
+export const bringSelectedElementToFront = () => {
+  const { selectedElementId, bringElementToFront } = editorStore.getState();
+  if (selectedElementId) bringElementToFront(selectedElementId);
+};
+
+/** Pone el elemento seleccionado detrás de todos los demás. */
+export const sendSelectedElementToBack = () => {
+  const { selectedElementId, sendElementToBack } = editorStore.getState();
+  if (selectedElementId) sendElementToBack(selectedElementId);
+};

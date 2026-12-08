@@ -872,3 +872,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   pasos, también mientras se escribe el texto.
 - **unit:** `endMerge` sin un paso abierto no avisa a los suscriptores del
   store.
+
+## «Traer al frente» y «Enviar atrás» en la barra del elemento
+
+- **e2e:** la imagen exportada respeta el orden cambiado.
+- **e2e (escritorio):** con el teclado, Enter en «Enviar atrás» deja el foco
+  en «Traer al frente».
+- **e2e:** seleccionar un elemento de detrás (tocando lo que se ve de él) no
+  lo trae al frente.
+- **unit:** la barra se vuelve a centrar cuando cambia de ancho
+  (`SelectionOverlay`, ResizeObserver; comprobado a mano en escritorio y
+  móvil).

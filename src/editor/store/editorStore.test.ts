@@ -19,6 +19,8 @@ import {
   selectCurrentBrush,
   selectHasDocumentContent,
   selectElements,
+  selectIsSelectedAtBack,
+  selectIsSelectedAtFront,
   selectSelectedElement,
   selectSelectedText,
   selectStrokeLayers,
@@ -517,26 +519,58 @@ describe("elementos", () => {
     });
   });
 
-  it("selectElement trae el elemento al frente y null deselecciona", () => {
+  it("selectElement no cambia el orden y null deselecciona", () => {
     const a = addText();
     addText();
+    const logBefore = state().log;
     state().selectElement(a);
 
-    const [textA, textB] = selectElements(state());
     expect(state().selectedElementId).toBe(a);
-    expect(textA.zIndex).toBeGreaterThan(textB.zIndex);
+    expect(state().log).toBe(logBefore);
 
     state().selectElement(null);
     expect(selectSelectedElement(state())).toBeNull();
   });
 
-  it("seleccionar el elemento que ya está al frente no cambia su zIndex", () => {
-    addText();
+  it("sendElementToBack lo pone detrás de todos en un paso; Deshacer lo devuelve", () => {
+    const a = addText();
     const b = addText();
-    const zBefore = selectElements(state())[1].zIndex;
-    state().selectElement(null);
-    state().selectElement(b);
-    expect(selectElements(state())[1].zIndex).toBe(zBefore);
+    const c = addText();
+    const order = () =>
+      [...selectElements(state())]
+        .sort((first, second) => first.zIndex - second.zIndex)
+        .map((element) => element.id);
+
+    state().sendElementToBack(c);
+    expect(order()).toEqual([c, a, b]);
+    state().undo();
+    expect(order()).toEqual([a, b, c]);
+
+    state().bringElementToFront(a);
+    expect(order()).toEqual([b, c, a]);
+  });
+
+  it("enviar atrás el que ya está detrás (o traer al frente el de delante) no crea un paso", () => {
+    const a = addText();
+    const b = addText();
+    const steps = state().past.length;
+
+    state().sendElementToBack(a);
+    state().bringElementToFront(b);
+    expect(state().past).toHaveLength(steps);
+  });
+
+  it("selectIsSelectedAtFront y selectIsSelectedAtBack dicen si ya está en un extremo", () => {
+    const a = addText();
+    state().selectElement(a);
+    // Solo: está delante y detrás a la vez.
+    expect(selectIsSelectedAtFront(state())).toBe(true);
+    expect(selectIsSelectedAtBack(state())).toBe(true);
+
+    addText();
+    state().selectElement(a);
+    expect(selectIsSelectedAtFront(state())).toBe(false);
+    expect(selectIsSelectedAtBack(state())).toBe(true);
   });
 });
 
