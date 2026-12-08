@@ -839,3 +839,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   dibujar.
 - **unit:** `OverlayBackdrop` recorta el hueco con el rectángulo del
   elemento y lo vuelve a recortar al cambiar el tamaño de la ventana.
+
+## Bloquear el zoom de pellizco de la página (`blockPinchZoom`)
+
+- **manual (Safari de Mac y iPhone):** pellizcar la interfaz no amplía la
+  página (`gesturestart`/`gesturechange`); Playwright no lo simula con Edge.
+- **e2e (móvil):** pellizcar sobre el lienzo sigue acercándolo y la página no
+  se amplía.
+- **unit:** con Ctrl pulsado antes de que la ventana tenga el foco, la
+  primera pulsación de otra tecla con Ctrl vuelve a dejar Ctrl + rueda.

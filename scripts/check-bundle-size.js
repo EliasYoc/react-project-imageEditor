@@ -98,12 +98,15 @@
 //   «Restablecer» con su diálogo, que se desactiva sin cambios (isDeepEqual e
 //   isSameGradient), «Manchas» aparte en el selector de forma y la opacidad
 //   propia de Manchas.
+// - 122 / 208 / Video 119 / Stickers 59: bloquear el zoom de pellizco de la
+//   página (blockPinchZoom, en main.tsx). Inicio mide 121,0 (+0,1): tiene que
+//   cargarse al empezar porque protege toda la app, incluida la de inicio.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 208, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 208, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
