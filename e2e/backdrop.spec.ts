@@ -597,6 +597,37 @@ test.describe("Fondo", () => {
     await expect(thumb).not.toHaveAttribute("aria-valuenow", "100");
   });
 
+  test("dos arrastres seguidos de «Opacidad» son dos pasos: «Deshacer» quita solo el último", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel.getByRole("radio", { name: "Degradado" }).click();
+    const thumb = page.getByRole("slider", { name: "Opacidad" });
+    const dragThumbLeft = async () => {
+      await thumb.scrollIntoViewIfNeeded();
+      const box = await thumb.boundingBox();
+      if (!box) throw new Error("No se ve el slider de la opacidad");
+      const start = pointIn(box, 0.5, 0.5);
+      await drag(page, [start, { x: start.x - 40, y: start.y }], isMobile);
+    };
+    const opacity = () => thumb.getAttribute("aria-valuenow");
+
+    await dragThumbLeft();
+    const afterFirstDrag = await opacity();
+    expect(afterFirstDrag).not.toBe("100");
+    await dragThumbLeft();
+    expect(await opacity()).not.toBe(afterFirstDrag);
+
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await expect(thumb).toHaveAttribute("aria-valuenow", afterFirstDrag ?? "");
+  });
+
   test("«Borrar todo definitivamente» quita el dibujo y el color, y no se puede deshacer", async ({
     page,
     isMobile,

@@ -7,6 +7,7 @@ import EditorStage from "../editor/stage/EditorStage";
 import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
+import { endMergeOnRelease } from "../editor/store/endMergeOnRelease";
 import { selectVideo } from "../editor/store/selectors";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
@@ -65,6 +66,10 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   // Los archivos insertados que ya no usa el documento ni su historial se
   // sueltan: su URL y la imagen o la animación que se abrió de ellos.
   useEffect(() => watchUnusedFiles(editorStore), []);
+
+  // Un arrastre (o un rato con el foco en un control) es un solo paso del
+  // historial; el siguiente, otro.
+  useEffect(() => endMergeOnRelease(editorStore), []);
 
   useEffect(
     function keepDocumentClearOfHeader() {

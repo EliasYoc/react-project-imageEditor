@@ -861,3 +861,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   el mismo sticker se vuelve a insertar y se mueve (comprobado a mano).
 - **e2e:** abrir otra foto desde el inicio suelta los archivos del documento
   anterior.
+
+## Un gesto, un paso del historial (`endMergeOnRelease`)
+
+- **e2e:** las flechas pulsadas con el foco en «Opacidad» son un solo paso;
+  al salir el foco (Tab), el siguiente cambio es otro paso.
+- **e2e:** dos arrastres seguidos en el selector de color del Fondo son dos
+  pasos.
+- **e2e:** dos arrastres seguidos del slider de tamaño de un texto son dos
+  pasos, también mientras se escribe el texto.
+- **unit:** `endMerge` sin un paso abierto no avisa a los suscriptores del
+  store.

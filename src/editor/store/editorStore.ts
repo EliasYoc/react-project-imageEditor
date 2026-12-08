@@ -66,7 +66,7 @@ export interface EditorState {
   /**
    * Clave del último cambio de un elemento. Un cambio con la misma clave
    * (p. ej. arrastrar el slider de tamaño) se junta con el anterior en un
-   * solo paso del historial.
+   * solo paso del historial, hasta que termina el gesto (`endMerge`).
    */
   lastMergeKey: string | null;
   brush: BrushState;
@@ -93,9 +93,15 @@ export interface EditorActions {
   /**
    * Cambia la capa de color o degradado (un paso del historial). Con
    * `mergeKey`, los cambios seguidos con la misma clave (arrastrar una parada,
-   * el dial…) se juntan en un solo paso.
+   * el dial…) se juntan en un solo paso mientras dura el gesto.
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
+  /**
+   * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
+   * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
+   * (ver `endMergeOnRelease`).
+   */
+  endMerge: () => void;
 
   addStroke: (stroke: StrokeEntry) => void;
   /**
@@ -124,7 +130,8 @@ export interface EditorActions {
   addImages: (images: NewImage[]) => string[];
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
-   * cambios seguidos con la misma clave se juntan en un solo paso.
+   * cambios seguidos con la misma clave se juntan en un solo paso mientras
+   * dura el gesto.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -368,6 +375,13 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               false,
               "setBackdrop"
             ),
+
+          endMerge: () => {
+            // Se llama en cada pointerup: sin paso abierto, sin avisar a nadie.
+            if (get().lastMergeKey !== null) {
+              set({ lastMergeKey: null }, false, "endMerge");
+            }
+          },
 
           addStroke: (stroke) =>
             set(
