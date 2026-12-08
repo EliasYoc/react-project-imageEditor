@@ -125,8 +125,8 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       <main ref={stageRef} className={styles.stage}>
         <div className={styles.canvas} hidden={!isOpen}>
           <EditorStage
-            // Es una barra más: con las barras ocultas, no se ve.
-            selectionBar={isOpen && !areBarsHidden && <ElementActions />}
+            // Va con el elemento, no con las barras: si se ocultan, sigue.
+            selectionBar={isOpen && <ElementActions />}
           />
         </div>
         {isOpen && (

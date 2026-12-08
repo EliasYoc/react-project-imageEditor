@@ -1027,6 +1027,25 @@ test.describe("Texto", () => {
     expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
   });
 
+  test("la barra del elemento seleccionado sigue a la vista con las barras ocultas", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(where), isMobile);
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    await expect(actions).toBeVisible();
+
+    await page.getByRole("button", { name: "Ocultar las barras" }).click();
+    await expect(
+      page.getByRole("toolbar", { name: "Herramientas de texto" })
+    ).toBeHidden();
+    await expect(actions).toBeVisible();
+  });
+
   test("Ctrl+D duplica el texto seleccionado", async ({ page, isMobile }) => {
     test.skip(isMobile, "Solo con teclado físico");
     const doc = await documentRect(page);
