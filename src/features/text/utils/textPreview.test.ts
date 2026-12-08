@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultTextStyle } from "../../../editor/model/factories";
-import type { TextStyle } from "../../../editor/model/types";
 import { PREVIEW_FONT_SIZE, PREVIEW_PADDING } from "../constants/textPreview";
-import { previewLayout, previewText, textBleed } from "./textPreview";
-
-const style = (extra: Partial<TextStyle> = {}) => ({
-  ...createDefaultTextStyle(),
-  fontSize: 100,
-  ...extra,
-});
+import { previewLayout, previewText } from "./textPreview";
 
 describe("previewText", () => {
   it("deja igual un texto corto", () => {
@@ -22,29 +14,6 @@ describe("previewText", () => {
   it("corta una línea larga", () => {
     const shown = previewText("x".repeat(60));
     expect(shown).toBe("x".repeat(40) + "…");
-  });
-});
-
-describe("textBleed", () => {
-  it("es 0 sin contorno ni sombra", () => {
-    expect(textBleed(style())).toBe(0);
-  });
-
-  it("toma el mayor entre el contorno y la sombra (desplazamiento + desenfoque)", () => {
-    const base = style();
-    expect(
-      textBleed({
-        ...base,
-        stroke: { ...base.stroke, isEnabled: true, width: 0.1 },
-        shadow: { ...base.shadow, isEnabled: true, blur: 0.2, offset: 0.1 },
-      })
-    ).toBeCloseTo(30);
-    expect(
-      textBleed({
-        ...base,
-        stroke: { ...base.stroke, isEnabled: true, width: 0.25 },
-      })
-    ).toBeCloseTo(25);
   });
 });
 

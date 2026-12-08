@@ -1,11 +1,39 @@
-/* Textarea para escribir un texto (TextEditor). */
+/* El editor de un texto (TextEditor): se coloca y se anima entero, con el
+   dibujo del texto debajo y el textarea encima. Mide lo mismo que el textarea. */
 .editor {
   position: absolute;
+}
+
+/* Donde va el dibujo del texto (useTextEditorPaint): la caja del textarea. El
+   dibujo sobresale por los lados (contorno, sombra) y se ve entero. */
+.paintArea {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Con el texto desplazándose dentro del editor, lo que sale de la caja no se
+   ve, como el texto del textarea. */
+.paintArea[data-scrolls] {
+  overflow: hidden;
+}
+
+/* La esquina la pone TextEditor: el margen del dibujo, hacia fuera. */
+.paint {
+  position: absolute;
+}
+
+/* Las letras son transparentes: se ven las del dibujo, debajo. El textarea
+   pone el cursor, la selección y el borde. */
+.text {
+  position: relative;
+  display: block;
   box-sizing: border-box;
   margin: 0;
   border: none;
   outline: 1px dashed rgb(68, 171, 255);
   background: transparent;
+  color: transparent;
   resize: none;
   overflow: hidden;
   /* Si el texto no cabe a lo alto, se desplaza dentro del editor, sin barra:
@@ -20,18 +48,18 @@
 
 /* Con ancho fijado (asas laterales) las líneas se reparten siempre, y una
    palabra más larga que la línea se parte por letras, como en el lienzo. */
-.editor[wrap="soft"] {
+.text[wrap="soft"] {
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
 /* Safari antes de la 18.2 no entiende scrollbar-width. */
-.editor::-webkit-scrollbar {
+.text::-webkit-scrollbar {
   display: none;
 }
 
 /* Capa que tapa el lienzo mientras se escribe un texto (el color lo pone
-   TextEditor). Queda por debajo del textarea y de las barras. */
+   TextEditor). Queda por debajo del editor y de las barras. */
 .backdrop {
   position: absolute;
   inset: 0;
@@ -58,6 +86,6 @@
 }
 
 /* Sin el borde del editor: lo que vuelve a su sitio es el texto. */
-.editor[data-closing] {
+.editor[data-closing] .text {
   outline-color: transparent;
 }

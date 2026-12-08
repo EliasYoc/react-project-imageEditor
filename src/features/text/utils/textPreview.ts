@@ -1,4 +1,4 @@
-import type { Size, TextStyle } from "../../../editor/model/types";
+import type { Size } from "../../../editor/model/types";
 import {
   PREVIEW_FONT_SIZE,
   PREVIEW_MAX_LINES,
@@ -24,21 +24,6 @@ export const previewText = (text: string): string => {
   if (lines.length > PREVIEW_MAX_LINES) shown[shown.length - 1] += ELLIPSIS;
   return shown.join("\n");
 };
-
-/**
- * Margen que necesitan el contorno y la sombra, que se pintan fuera de la
- * caja del texto (en píxeles del documento).
- */
-export const textBleed = ({
-  fontSize,
-  stroke,
-  shadow,
-}: Pick<TextStyle, "fontSize" | "stroke" | "shadow">): number =>
-  fontSize *
-  Math.max(
-    stroke.isEnabled ? stroke.width : 0,
-    shadow.isEnabled ? shadow.offset + shadow.blur : 0
-  );
 
 export interface PreviewLayout {
   /** Cuántos píxeles de pantalla ocupa un píxel del documento. */

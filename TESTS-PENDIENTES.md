@@ -892,3 +892,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   en el extremo de la fila, sin salirse.
 - **e2e:** con el panel desplazable, arrastrar una muestra hasta su borde no
   lo desplaza.
+
+## El editor de texto dibuja el texto con Konva (`useTextEditorPaint`)
+
+- **e2e:** con un texto que no cabe a lo alto, al desplazarse dentro del
+  editor el dibujo se desplaza con él (comprobado a mano en Chrome).
+- **e2e:** las letras del dibujo caen bajo las del `textarea` (comprobado a
+  mano en Chrome pintando de rojo las del `textarea`).
+- **e2e:** un texto vacío dibuja su caja del tamaño del editor.
+- **e2e:** el dibujo se ve nítido con un texto agrandado o encogido, y en la
+  transición desde el lienzo.
+- **e2e:** al cambiar la fuente mientras se escribe, el dibujo pasa a la nueva
+  al cargarse.

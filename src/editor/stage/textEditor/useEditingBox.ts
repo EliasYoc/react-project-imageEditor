@@ -16,7 +16,7 @@ import { useViewStore } from "../viewStore";
  * `contentSize` es el tamaño del textarea sin escalar (`useFitTextarea`).
  */
 export const useEditingBox = (
-  textareaRef: RefObject<HTMLTextAreaElement | null>,
+  editorRef: RefObject<HTMLElement | null>,
   element: TextElement,
   contentSize: Size
 ) => {
@@ -33,10 +33,10 @@ export const useEditingBox = (
 
   useLayoutEffect(
     function measureStageTop() {
-      const stage = textareaRef.current?.offsetParent;
+      const stage = editorRef.current?.offsetParent;
       if (stage) setStageTop(stage.getBoundingClientRect().top);
     },
-    [textareaRef]
+    [editorRef]
   );
 
   return textEditingBox(

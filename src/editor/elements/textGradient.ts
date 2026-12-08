@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Text as KonvaText } from "konva/lib/shapes/Text";
 import { gradientToCss } from "../engine/fill/css";
 import {
@@ -7,7 +6,7 @@ import {
 } from "../engine/fill/geometry";
 import { sortStops } from "../engine/fill/stops";
 import { rgbaToCss } from "../model/color";
-import type { Gradient, Point, Size, TextStyle } from "../model/types";
+import type { Gradient, Point, Size } from "../model/types";
 
 /** Caja donde se reparte el degradado: la del texto, sin el margen interior. */
 export interface TextBox extends Point, Size {}
@@ -82,32 +81,11 @@ export const applyTextFill = (text: KonvaText, gradient: Gradient | null) => {
   );
 };
 
-/** El mismo degradado en CSS, para el editor de texto y las vistas previas. */
+/**
+ * El mismo degradado en CSS, para los controles de color del texto (el botón
+ * de color y el editor del degradado).
+ */
 export const textGradientCss = (gradient: Gradient) =>
   isLinear(gradient)
     ? gradientToCss(gradient)
     : gradientToCss({ ...gradient, type: "radial" }, "circle");
-
-/**
- * Relleno del textarea mientras se escribe: el degradado recortado a las
- * letras (`background-clip: text`) y, debajo, la caja de fondo si la hay.
- */
-export const textEditorPaint = ({
-  color,
-  gradient,
-  background,
-}: Pick<TextStyle, "color" | "gradient" | "background">): CSSProperties => {
-  const box = background.isEnabled ? rgbaToCss(background.color) : null;
-  if (!gradient) {
-    return { color: rgbaToCss(color), ...(box && { background: box }) };
-  }
-  const layers = [textGradientCss(gradient)];
-  if (box) layers.push(`linear-gradient(${box}, ${box})`);
-  return {
-    color: "transparent",
-    backgroundImage: layers.join(", "),
-    backgroundOrigin: box ? "content-box, border-box" : "content-box",
-    backgroundClip: box ? "text, border-box" : "text",
-    WebkitBackgroundClip: box ? "text, border-box" : "text",
-  };
-};
