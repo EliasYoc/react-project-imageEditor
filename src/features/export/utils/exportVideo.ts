@@ -8,7 +8,8 @@ import {
   drawStillBackground,
 } from "./documentCompositor";
 import type { EncodeVideoResult } from "./encodeVideo";
-import { withExportFile } from "./videoExportFile";
+import { estimateVideoBytes } from "./estimateVideoBytes";
+import { withExportFile, type ExportVideoResult } from "./videoExportFile";
 
 export interface ExportVideoOptions {
   /** Avance de 0 a 1. */
@@ -63,7 +64,8 @@ const withScreenAwake = async <T>(task: () => Promise<T>) => {
  * del video. El tamaño es el del documento, que se fijó al abrir el video.
  *
  * El MP4 se escribe en un archivo del disco si el navegador deja, y si no, en
- * memoria (`withExportFile`).
+ * memoria (`withExportFile`). Si no cabe en el disco, no se empieza
+ * (`status: "noSpace"`).
  *
  * El codificador (`encodeVideo`, con mediabunny) se descarga aquí, la primera
  * vez que se exporta un video.
@@ -72,7 +74,7 @@ export const exportVideo = async ({
   onProgress,
   signal,
   frameRate,
-}: ExportOpenVideoOptions): Promise<EncodeVideoResult> => {
+}: ExportOpenVideoOptions): Promise<ExportVideoResult> => {
   const state = editorStore.getState();
   const video = selectVideo(state);
   if (!video) throw new Error("No hay un video abierto");
@@ -87,7 +89,7 @@ export const exportVideo = async ({
   ]);
   try {
     return await withScreenAwake(() =>
-      withExportFile((destination) =>
+      withExportFile(estimateVideoBytes(size, video.duration), (destination) =>
         encodeVideo({
           file: video.file,
           size,

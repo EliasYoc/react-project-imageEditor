@@ -43,3 +43,14 @@ let scratchSupport: Promise<boolean> | null = null;
  */
 export const canUseScratchFiles = () =>
   (scratchSupport ??= checkScratchSupport());
+
+/**
+ * Borra los archivos de trabajo que dejaron visitas anteriores, como el
+ * último video exportado: no deben ocupar el disco para siempre. El código
+ * que los borra solo se descarga si el navegador tiene la carpeta.
+ */
+export const removeLeftoverScratchFiles = async () => {
+  if (!(await canUseScratchFiles())) return;
+  const { removeUnusedScratchFiles } = await import("./scratchFiles");
+  await removeUnusedScratchFiles();
+};

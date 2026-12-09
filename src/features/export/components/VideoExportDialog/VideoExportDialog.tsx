@@ -18,12 +18,12 @@ import {
   VIDEO_MIME_TYPE,
   defaultExportName,
 } from "../../utils/exportName";
-import type { EncodeVideoResult } from "../../utils/encodeVideo";
 import {
   exportAnimation,
   exportVideo,
   type ExportVideoOptions,
 } from "../../utils/exportVideo";
+import type { ExportVideoResult } from "../../utils/videoExportFile";
 import { describeVideoFile } from "../../utils/videoDescription";
 import {
   videoFrameRates,
@@ -165,7 +165,7 @@ export const AnimationExportBody = ({
 
 interface VideoExportBodyProps extends ExportBodyProps, FrameRatePickerProps {
   /** Exporta el video y dice cómo terminó. */
-  runExport: (options: ExportVideoOptions) => Promise<EncodeVideoResult>;
+  runExport: (options: ExportVideoOptions) => Promise<ExportVideoResult>;
   /** El nombre que se propone (y el que se usa si se deja vacío). */
   suggestedName: string;
 }
