@@ -18,6 +18,7 @@ import { openImageFile } from "../utils/openImageFile";
 import { openVideoFile, VideoOpenError } from "../utils/openVideoFile";
 import { useImageDropAndPaste } from "../hooks/useImageDrop";
 import { useMaxVideoMinutes } from "../hooks/useMaxVideoMinutes";
+import { MAX_VIDEO_MINUTES } from "../constants/videoLimits";
 
 /** La forma del lienzo dibujada en un cuadro de SHAPE_BOX px. */
 const SHAPE_BOX = 36;
@@ -44,6 +45,7 @@ const HomeScreen = () => {
   const canHover = useMediaQuery(HOVER_QUERY);
   const maxVideoMinutes = useMaxVideoMinutes();
   const videoHintId = useId();
+  const videoLimitsId = useId();
   // Lo que se hará al confirmar "Descartar y abrir".
   const [pending, setPending] = useState<(() => void) | null>(null);
 
@@ -131,17 +133,27 @@ const HomeScreen = () => {
             className={styles.action}
             onClick={() => runOrConfirm(videoPicker.openPicker)}
             aria-describedby={
-              maxVideoMinutes === null ? undefined : videoHintId
+              maxVideoMinutes === null
+                ? undefined
+                : `${videoHintId} ${videoLimitsId}`
             }
           >
             <Video aria-hidden="true" />
             Agregar video
           </Button>
-          {/* Depende del equipo y del navegador (ver `MAX_VIDEO_MINUTES`). */}
+          {/* El límite de este equipo y, debajo, el de cada tipo de equipo
+              (ver `MAX_VIDEO_MINUTES`). */}
           {maxVideoMinutes !== null && (
-            <p id={videoHintId} className={styles.hint}>
-              Videos de hasta {maxVideoMinutes} minutos
-            </p>
+            <>
+              <p id={videoHintId} className={styles.hint}>
+                En este equipo, videos de hasta {maxVideoMinutes} minutos.
+              </p>
+              <p id={videoLimitsId} className={styles.hint}>
+                En ordenador se permiten hasta {MAX_VIDEO_MINUTES.onDiskDesktop}{" "}
+                minutos y en móvil hasta {MAX_VIDEO_MINUTES.onDiskTouch}.
+                Algunos navegadores solo permiten {MAX_VIDEO_MINUTES.inMemory}.
+              </p>
+            </>
           )}
         </div>
 

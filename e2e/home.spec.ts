@@ -78,7 +78,9 @@ test.describe("Inicio", () => {
     await expect(
       page.getByRole("button", { name: "Agregar video" })
     ).toHaveAccessibleDescription(
-      `Videos de hasta ${isMobile ? 10 : 20} minutos`
+      new RegExp(
+        `^En este equipo, videos de hasta ${isMobile ? 10 : 20} minutos\\.`
+      )
     );
   });
 
@@ -92,7 +94,9 @@ test.describe("Inicio", () => {
     await page.goto("/");
     await expect(
       page.getByRole("button", { name: "Agregar video" })
-    ).toHaveAccessibleDescription("Videos de hasta 2 minutos");
+    ).toHaveAccessibleDescription(
+      /^En este equipo, videos de hasta 2 minutos\./
+    );
   });
 
   test("abre una foto con el botón", async ({ page }) => {
