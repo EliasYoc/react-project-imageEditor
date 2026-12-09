@@ -2,6 +2,7 @@ import { Popover, Slot } from "radix-ui";
 import type { ReactElement, ReactNode } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { useCountOpenOverlay } from "../openOverlays";
+import { OverlayBackdrop } from "../OverlayBackdrop";
 import { Panel } from "../Panel";
 import styles from "./ResponsivePopover.module.css";
 
@@ -22,6 +23,9 @@ export interface ResponsivePopoverProps {
  * Un botón que abre su contenido: en escritorio, un globo encima del botón
  * (Popover de Radix); en el móvil, una hoja inferior (`Panel`), con más
  * espacio para el dedo.
+ *
+ * El globo no es modal: lleva `OverlayBackdrop` para que el toque que lo
+ * cierra no dibuje en el lienzo. La hoja ya tapa el lienzo.
  */
 export function ResponsivePopover({
   label,
@@ -38,6 +42,7 @@ export function ResponsivePopover({
     return (
       <Popover.Root open={open} onOpenChange={onOpenChange}>
         <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+        <OverlayBackdrop isOpen={open} />
         <Popover.Portal>
           <Popover.Content
             className={styles.popover}

@@ -1,5 +1,6 @@
-import { Columns2, Pause, Play, RotateCcw } from "lucide-react";
+import { Columns2, Pause, Play } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
+import { ResetButton } from "../../../../components/ui/ResetButton";
 import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
 import {
@@ -12,7 +13,10 @@ import styles from "./FilterActions.module.css";
 
 interface FilterActionsProps {
   filter: PhotoFilter;
-  onChange: (filter: PhotoFilter) => void;
+  /** Restablecer: el filtro con sus ajustes de partida (el panel restablece también la capa). */
+  onReset: (filter: PhotoFilter) => void;
+  /** La capa (opacidad y modo de fusión) está como empieza. */
+  isLayerAtStart: boolean;
   isComparing: boolean;
   onToggleComparing: () => void;
   onTogglePause: () => void;
@@ -27,12 +31,14 @@ interface FilterActionsProps {
  *
  * - Pausar queda en el documento: se ve y se exporta ese fotograma, y es un
  *   paso del historial. Los filtros quietos no se pausan.
- * - Restablecer devuelve los ajustes de partida y deja de comparar, con la
- *   línea otra vez en el centro.
+ * - Restablecer (tras confirmarlo en un diálogo) devuelve los ajustes de
+ *   partida y el modo de fusión «Normal», y deja de comparar, con la línea
+ *   otra vez en el centro.
  */
 const FilterActions = ({
   filter,
-  onChange,
+  onReset,
+  isLayerAtStart,
   isComparing,
   onToggleComparing,
   onTogglePause,
@@ -42,9 +48,7 @@ const FilterActions = ({
 
   const reset = () => {
     resetComparison();
-    if (!hasDefaultSettings(filter)) {
-      onChange(createPhotoFilter(filter.id, filter.pausedAt));
-    }
+    onReset(createPhotoFilter(filter.id, filter.pausedAt));
   };
 
   return (
@@ -63,12 +67,16 @@ const FilterActions = ({
         disabled={!isAnimatedFilter(filter.id)}
         onClick={onTogglePause}
       />
-      <IconButton icon={RotateCcw} aria-label="Restablecer" onClick={reset} />
+      <ResetButton
+        confirmTitle="¿Restablecer el filtro?"
+        onReset={reset}
+        disabled={isLayerAtStart && hasDefaultSettings(filter)}
+      />
       <InfoTooltip label="Sobre Pausar">
         <Pause aria-hidden="true" />
         <span>
-          En los filtros animados, al pausar, se descargan solo como imagen, en
-          el punto pausado.
+          En los filtros animados, si pausas en un punto específico, entonces
+          cuando llegues a exportar solo podrás descargar como imagen.
         </span>
       </InfoTooltip>
     </div>

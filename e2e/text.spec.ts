@@ -22,11 +22,16 @@ const isLight = ({ r, g, b }: Rgba) => r > 200 && g > 200 && b > 200;
 
 /**
  * Espera a que el editor llegue a su sitio: al volver a editar un texto, sale
- * de donde está el texto en el lienzo con una transición.
+ * de donde está el texto en el lienzo con una transición. Se anima entero (el
+ * padre del textarea, con el dibujo del texto), no el textarea.
  */
 const waitForEditorAtRest = (editor: Locator) =>
   expect
-    .poll(() => editor.evaluate((element) => element.getAnimations().length))
+    .poll(() =>
+      editor.evaluate(
+        (element) => element.parentElement?.getAnimations().length
+      )
+    )
     .toBe(0);
 
 const centerOf = ({ x, y, width, height }: Rect): Point => ({
@@ -696,6 +701,52 @@ test.describe("Texto", () => {
     await expect(gradientShapes).toBeHidden();
   });
 
+  test("en «Fuente y estilo», el color del contorno se abre en un globo junto a su botón", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(where), isMobile);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("checkbox", { name: "Contorno" }).check();
+
+    const button = panel.getByRole("button", { name: "Color del contorno" });
+    await button.scrollIntoViewIfNeeded();
+    await button.click();
+    const popover = page.getByRole("dialog", { name: "Color del contorno" });
+    await expect(popover).toBeVisible();
+    const buttonBox = await button.boundingBox();
+    const popoverBox = await popover.boundingBox();
+    if (!buttonBox || !popoverBox)
+      throw new Error("No se ve el botón o el globo");
+    // Debajo del botón, o encima si no cabe; nunca tapándolo.
+    expect(
+      popoverBox.y >= buttonBox.y + buttonBox.height ||
+        popoverBox.y + popoverBox.height <= buttonBox.y
+    ).toBe(true);
+
+    // Tocar el área de color cambia el contorno (también dentro de la hoja
+    // del móvil, que es modal).
+    const hex = popover.getByLabel("Hex");
+    const before = await hex.inputValue();
+    const area = await popover
+      .locator(".react-colorful__saturation")
+      .boundingBox();
+    if (!area) throw new Error("No se ve el área de color");
+    await page.mouse.click(
+      area.x + area.width * 0.8,
+      area.y + area.height * 0.8
+    );
+    await expect(hex).not.toHaveValue(before);
+
+    // Escape cierra el globo, no el panel.
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await expect(panel).toBeVisible();
+  });
+
   test("la vista previa del panel muestra el texto y su estilo, y el fondo se oscurece", async ({
     page,
     isMobile,
@@ -895,8 +946,10 @@ test.describe("Texto", () => {
     await textButton(page).click();
     await expect(textTools).toBeVisible();
     await expect.poll(transitions).toEqual([resizeFrom(drawWidth)]);
+    // Con «Rellenar», en el móvil las dos barras miden lo mismo: basta con
+    // que la de texto no sea la cápsula vacía de unos pocos píxeles.
     const textWidth = await widthOf(textTools);
-    expect(textWidth).toBeGreaterThan(drawWidth);
+    expect(textWidth).toBeGreaterThan(100);
     await page.getByRole("radio", { name: "Dibujar" }).click();
     await expect(drawTools).toBeVisible();
     await expect
@@ -1025,6 +1078,25 @@ test.describe("Texto", () => {
     expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
   });
 
+  test("la barra del elemento seleccionado sigue a la vista con las barras ocultas", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(where), isMobile);
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    await expect(actions).toBeVisible();
+
+    await page.getByRole("button", { name: "Ocultar las barras" }).click();
+    await expect(
+      page.getByRole("toolbar", { name: "Herramientas de texto" })
+    ).toBeHidden();
+    await expect(actions).toBeVisible();
+  });
+
   test("Ctrl+D duplica el texto seleccionado", async ({ page, isMobile }) => {
     test.skip(isMobile, "Solo con teclado físico");
     const doc = await documentRect(page);
@@ -1141,6 +1213,55 @@ test("mientras se escribe, una capa tapa el lienzo, y al terminar se quita", asy
     .toBeLessThan(5);
 });
 
+test("mientras se escribe, el editor dibuja el texto como el lienzo: con degradado, también el contorno", async ({
+  page,
+}) => {
+  await openBlankCanvas(page);
+  await textButton(page).click();
+  const editor = page.getByRole("textbox", { name: "Texto" });
+  await expect(editor).toBeFocused();
+  await page.keyboard.type("Hola");
+
+  // Sin caja (su blanco se confundiría con el del contorno), con degradado y
+  // con el contorno, que es blanco.
+  await page.getByRole("button", { name: /^Fuente:/ }).click();
+  const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+  await panel.getByRole("checkbox", { name: "Caja de fondo" }).uncheck();
+  await panel.getByRole("checkbox", { name: "Degradado" }).check();
+  await panel.getByRole("checkbox", { name: "Contorno" }).check();
+  await panel.getByRole("button", { name: "Cerrar" }).click();
+  await expect(panel).toBeHidden();
+  await expect(editor).toBeFocused();
+
+  // El dibujo debajo del textarea (el textarea tiene las letras
+  // transparentes): las letras de colores y, alrededor, el contorno blanco.
+  const paintedPixels = () =>
+    editor.evaluate((textarea) => {
+      const canvas = textarea.parentElement?.querySelector("canvas");
+      const context = canvas?.getContext("2d");
+      if (!canvas || !context) return { colorful: 0, white: 0 };
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let colorful = 0;
+      let white = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b, alpha] = [
+          data[i],
+          data[i + 1],
+          data[i + 2],
+          data[i + 3],
+        ];
+        if (alpha < 200) continue;
+        if (Math.max(r, g, b) - Math.min(r, g, b) > 60) colorful++;
+        else if (Math.min(r, g, b) > 230) white++;
+      }
+      return { colorful, white };
+    });
+  await expect
+    .poll(async () => (await paintedPixels()).colorful)
+    .toBeGreaterThan(50);
+  expect((await paintedPixels()).white).toBeGreaterThan(50);
+});
+
 test("«Texto» del selector de modo agrega un texto; mientras se escribe, solo termina la edición", async ({
   page,
 }) => {
@@ -1239,8 +1360,11 @@ test.describe("Transición del editor de texto", () => {
     isMobile,
   }) => {
     const editor = page.getByRole("textbox", { name: "Texto" });
+    // Se anima el editor entero: el padre del textarea.
     const animations = () =>
-      editor.evaluate((element) => element.getAnimations().length);
+      editor.evaluate(
+        (element) => element.parentElement?.getAnimations().length
+      );
     const editorCenterX = async () => {
       const box = (await editor.boundingBox()) as Rect;
       return box.x + box.width / 2;
@@ -1283,7 +1407,8 @@ test.describe("Transición del editor de texto", () => {
     // En el móvil dura el doble: allí la misma transición se ve muy rápida.
     expect(
       await editor.evaluate(
-        (element) => element.getAnimations()[0].effect?.getTiming().duration
+        (element) =>
+          element.parentElement?.getAnimations()[0].effect?.getTiming().duration
       )
     ).toBe(isMobile ? 440 : 220);
     const stage = await stageRect(page);

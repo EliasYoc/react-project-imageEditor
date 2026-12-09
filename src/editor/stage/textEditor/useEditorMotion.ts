@@ -22,7 +22,8 @@ interface EditorPlacement {
 }
 
 interface MotionOptions {
-  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  /** El editor entero (el textarea con el dibujo del texto debajo). */
+  editorRef: RefObject<HTMLElement | null>;
   backdropRef: RefObject<HTMLDivElement | null>;
   placement: EditorPlacement;
   /** Ancho del editor sin escalar (`useFitTextarea`); 0 hasta que se mide. */
@@ -57,13 +58,15 @@ const travel = (
  * Transición entre el texto del lienzo y el editor: al volver a editar un
  * texto, el editor sale de donde está el texto (con su tamaño y su giro) y
  * llega a su sitio; al terminar, hace el camino contrario mientras la capa
- * se desvanece. Se anima el propio textarea (Web Animations API): se ve
- * nítido todo el camino y se puede escribir desde el primer momento.
+ * se desvanece. Se anima el editor entero, el textarea con su dibujo (Web
+ * Animations API): se puede escribir desde el primer momento, y el dibujo se
+ * ve nítido todo el camino (`useTextEditorPaint` lo dibuja al mayor de los
+ * dos tamaños).
  *
  * Devuelve `leaveTo`, para salir hacia la pose del texto ya guardado.
  */
 export const useEditorMotion = ({
-  textareaRef,
+  editorRef,
   backdropRef,
   placement,
   contentWidth,
@@ -74,20 +77,20 @@ export const useEditorMotion = ({
 
   useLayoutEffect(
     function enterFromCanvas() {
-      const textarea = textareaRef.current;
+      const editor = editorRef.current;
       // Una sola vez, en cuanto el editor tiene medidas: antes de pintarse,
       // así que no se ve en su sitio ni un instante.
-      if (hasEnteredRef.current || contentWidth === 0 || !textarea) return;
+      if (hasEnteredRef.current || contentWidth === 0 || !editor) return;
       hasEnteredRef.current = true;
-      if (!enterFrom || !canAnimate(textarea)) return;
+      if (!enterFrom || !canAnimate(editor)) return;
       animationsRef.current.push(
-        textarea.animate(
+        editor.animate(
           travel(enterFrom, editorPose(placement, contentWidth), placement),
           { duration: motionDuration(), easing: MOTION_EASING }
         )
       );
     },
-    [textareaRef, contentWidth, enterFrom, placement]
+    [editorRef, contentWidth, enterFrom, placement]
   );
 
   useEffect(function cancelOnUnmount() {
@@ -102,8 +105,8 @@ export const useEditorMotion = ({
    * llegar, llama a `onArrive`. Sin transición, la llama enseguida.
    */
   const leaveTo = (to: ScreenPose, onArrive: () => void) => {
-    const textarea = textareaRef.current;
-    if (!textarea || !canAnimate(textarea)) {
+    const editor = editorRef.current;
+    if (!editor || !canAnimate(editor)) {
       onArrive();
       return;
     }
@@ -115,7 +118,7 @@ export const useEditorMotion = ({
       easing: MOTION_EASING,
       fill: "forwards",
     } as const;
-    const leaving = textarea.animate(
+    const leaving = editor.animate(
       travel(editorPose(placement, contentWidth), to, placement),
       timing
     );

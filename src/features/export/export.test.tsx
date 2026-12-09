@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,11 +13,16 @@ import type { EncodeVideoResult } from "./utils/encodeVideo";
 import { defaultExportName } from "./utils/exportName";
 import type { ExportVideoOptions } from "./utils/exportVideo";
 
-const { exportVideo, exportAnimation } = vi.hoisted(() => ({
+const { exportVideo, exportAnimation, readVideoFrameRate } = vi.hoisted(() => ({
   exportVideo: vi.fn(),
   exportAnimation: vi.fn(),
+  readVideoFrameRate: vi.fn(),
 }));
-vi.mock("./utils/exportVideo", () => ({ exportVideo, exportAnimation }));
+vi.mock("./utils/exportVideo", () => ({
+  exportVideo,
+  exportAnimation,
+  readVideoFrameRate,
+}));
 
 const save = vi.hoisted(() => ({ saveImage: vi.fn(), sharesFile: vi.fn() }));
 vi.mock("../../lib/saveImage", () => save);
@@ -91,6 +96,9 @@ beforeEach(() => {
     exportFn.mockReset();
     exportFn.mockImplementation(startRunning);
   }
+  // Como el video de prueba de los e2e.
+  readVideoFrameRate.mockReset();
+  readVideoFrameRate.mockResolvedValue(30);
   save.saveImage.mockReset();
   save.saveImage.mockResolvedValue("downloaded");
   save.sharesFile.mockReset();
@@ -117,12 +125,16 @@ describe("nombre sugerido de un video", () => {
 });
 
 describe("exportar un video", () => {
-  it("el diálogo dice que sale un MP4, de qué tamaño, y sugiere el nombre", async () => {
+  it("el diálogo dice que sale un MP4, de qué tamaño y a cuántos fps, y sugiere el nombre", async () => {
     renderDialog();
     const dialog = await videoDialog();
-    expect(dialog).toHaveAccessibleDescription(
-      "Se guarda en MP4 a 1280 × 720 px, con su sonido."
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription(
+        "Se guarda en MP4 a 1280 × 720 px y 30 fps, con su sonido."
+      )
     );
+    // A 30 fps no hay nada que elegir.
+    expect(within(dialog).queryByRole("radio")).toBeNull();
     expect(
       within(dialog).getByRole("textbox", { name: "Nombre del archivo" })
     ).toHaveValue("fiesta-editado");
@@ -130,6 +142,61 @@ describe("exportar un video", () => {
     expect(
       screen.queryByRole("dialog", { name: "Exportar imagen" })
     ).toBeNull();
+  });
+
+  it("con más de 30 fps deja elegir; viene marcada la opción del original, que deja sus fotogramas tal cual", async () => {
+    readVideoFrameRate.mockResolvedValue(59.94);
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await videoDialog();
+    expect(
+      await within(dialog).findByRole("radio", { name: "60 fps" })
+    ).toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: "30 fps" })).toBeVisible();
+    expect(dialog).toHaveAccessibleDescription(
+      "Se guarda en MP4 a 1280 × 720 px y 60 fps, con su sonido."
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Exportar" }));
+    expect(exportVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ frameRate: null })
+    );
+  });
+
+  it("elegir 30 fps exporta a 30", async () => {
+    readVideoFrameRate.mockResolvedValue(59.94);
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await videoDialog();
+    await user.click(
+      await within(dialog).findByRole("radio", { name: "30 fps" })
+    );
+    expect(dialog).toHaveAccessibleDescription(
+      "Se guarda en MP4 a 1280 × 720 px y 30 fps, con su sonido."
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Exportar" }));
+    expect(exportVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ frameRate: 30 })
+    );
+  });
+
+  it("si no se pueden leer los fps, exporta como siempre, sin nada que elegir", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    readVideoFrameRate.mockRejectedValue(new Error("formato raro"));
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await videoDialog();
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    expect(dialog).toHaveAccessibleDescription(
+      "Se guarda en MP4 a 1280 × 720 px, con su sonido."
+    );
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+
+    await user.click(within(dialog).getByRole("button", { name: "Exportar" }));
+    expect(exportVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ frameRate: null })
+    );
   });
 
   it("muestra el avance y, al terminar, descarga el video y avisa", async () => {
@@ -251,13 +318,15 @@ describe("exportar un video", () => {
   });
 
   it("con un GIF encima, exporta el video del documento", async () => {
-    state().addImage({
-      src: "blob:gif",
-      width: 64,
-      height: 64,
-      center: { x: 640, y: 360 },
-      animation: "frames",
-    });
+    state().addImages([
+      {
+        src: "blob:gif",
+        width: 64,
+        height: 64,
+        center: { x: 640, y: 360 },
+        animation: "frames",
+      },
+    ]);
     const user = userEvent.setup();
     await startExport(user);
     expect(exportVideo).toHaveBeenCalled();
@@ -290,24 +359,27 @@ describe("exportar un lienzo con GIFs", () => {
       mode: "text",
       canvasSize: { width: 1080, height: 1080 },
     });
-    state().addImage({
-      src: "blob:gif",
-      width: 64,
-      height: 64,
-      center: { x: 540, y: 540 },
-      animation: "frames",
-    });
+    state().addImages([
+      {
+        src: "blob:gif",
+        width: 64,
+        height: 64,
+        center: { x: 540, y: 540 },
+        animation: "frames",
+      },
+    ]);
   });
 
-  it("deja elegir imagen o video; empieza en un video de 15 s sin sonido", async () => {
+  it("deja elegir imagen o video; empieza en un video de 15 s a 60 fps, sin sonido", async () => {
     const user = userEvent.setup();
     renderDialog();
     const dialog = await animatedDialog();
     expect(dialog).toHaveAccessibleDescription(
-      "Se guarda en MP4 a 1080 × 1080 px, 15 segundos, sin sonido."
+      "Se guarda en MP4 a 1080 × 1080 px y 60 fps, 15 segundos, sin sonido."
     );
     expect(within(dialog).getByRole("radio", { name: "Video" })).toBeChecked();
     expect(await within(dialog).findByText(".mp4")).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: "60 fps" })).toBeChecked();
 
     await user.click(within(dialog).getByRole("radio", { name: "Imagen" }));
     expect(dialog).toHaveAccessibleName("Exportar");
@@ -331,6 +403,38 @@ describe("exportar un lienzo con GIFs", () => {
     expect(save.saveImage).toHaveBeenCalledWith(
       mp4,
       expect.stringMatching(/^dibujo-\d{4}-\d{2}-\d{2}\.mp4$/)
+    );
+  });
+
+  it("en el móvil, con el video listo para compartir, ya no deja cambiar a imagen", async () => {
+    save.sharesFile.mockReturnValue(true);
+    save.saveImage.mockResolvedValue("shared");
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await animatedDialog();
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Exportar" })
+    );
+    await act(async () => running?.finish(done));
+
+    expect(within(dialog).getByText("El video está listo.")).toBeVisible();
+    // Cambiar a imagen perdería el video ya exportado.
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+  });
+
+  it("como video, a 30 fps si se elige", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await animatedDialog();
+    await user.click(
+      await within(dialog).findByRole("radio", { name: "30 fps" })
+    );
+    expect(dialog).toHaveAccessibleDescription(
+      "Se guarda en MP4 a 1080 × 1080 px y 30 fps, 15 segundos, sin sonido."
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Exportar" }));
+    expect(exportAnimation).toHaveBeenCalledWith(
+      expect.objectContaining({ frameRate: 30 })
     );
   });
 });

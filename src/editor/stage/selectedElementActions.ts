@@ -1,13 +1,7 @@
 import { getActivity } from "../hooks/useActivity";
 import { editorStore } from "../store/editorStore";
 import { selectSelectedElement } from "../store/selectors";
-import { viewStore } from "./viewStore";
-
-/**
- * Cuánto se mueve la copia respecto al original (hacia abajo y a la derecha),
- * en píxeles de la pantalla: se ve igual con cualquier zoom.
- */
-const DUPLICATE_OFFSET_PX = 24;
+import { cascadeOffset } from "./viewStore";
 
 // Duplicar y eliminar no actúan mientras se escribe un texto: el foco puede
 // estar en un control suyo (el slider de tamaño, la barra), y Supr borraría
@@ -17,8 +11,7 @@ const DUPLICATE_OFFSET_PX = 24;
 export const duplicateSelectedElement = () => {
   const { selectedElementId, duplicateElement } = editorStore.getState();
   if (!selectedElementId || getActivity().isWriting) return;
-  const offset = DUPLICATE_OFFSET_PX / viewStore.getState().view.scale;
-  duplicateElement(selectedElementId, { x: offset, y: offset });
+  duplicateElement(selectedElementId, cascadeOffset());
 };
 
 /** Voltea en horizontal (en espejo) el elemento seleccionado, o lo devuelve. */
@@ -36,4 +29,16 @@ export const removeSelectedElement = () => {
   if (selectedElementId && !getActivity().isWriting) {
     removeElement(selectedElementId);
   }
+};
+
+/** Pone el elemento seleccionado delante de todos los demás. */
+export const bringSelectedElementToFront = () => {
+  const { selectedElementId, bringElementToFront } = editorStore.getState();
+  if (selectedElementId) bringElementToFront(selectedElementId);
+};
+
+/** Pone el elemento seleccionado detrás de todos los demás. */
+export const sendSelectedElementToBack = () => {
+  const { selectedElementId, sendElementToBack } = editorStore.getState();
+  if (selectedElementId) sendElementToBack(selectedElementId);
 };

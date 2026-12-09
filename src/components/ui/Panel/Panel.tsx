@@ -21,6 +21,8 @@ export interface PanelProps {
    */
   icon?: IconComponent;
   description?: string;
+  /** En la cabecera, entre el título y ✕ (p. ej. un icono de ayuda). */
+  headerAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -49,6 +51,7 @@ export function Panel({
   title,
   icon: Icon,
   description,
+  headerAction,
   children,
 }: PanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -133,6 +136,7 @@ export function Panel({
               {Icon && <Icon aria-hidden="true" />}
               {title}
             </Dialog.Title>
+            {headerAction}
             <Dialog.Close asChild>
               <IconButton icon={X} aria-label="Cerrar" shortcut="Esc" />
             </Dialog.Close>

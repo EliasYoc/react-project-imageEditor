@@ -8,6 +8,7 @@ import {
   addBlob,
   blobProfile,
   blobWeight,
+  moveBlob,
   profileExponent,
   removeBlob,
   shuffleBlobs,
@@ -105,6 +106,16 @@ describe("operaciones con las manchas", () => {
     // La esquina opuesta a la única mancha.
     expect(added.center.x).toBeCloseTo(0.9);
     expect(added.center.y).toBeCloseTo(0.9);
+  });
+
+  it("mover cambia el orden de las manchas; a un sitio fuera de la lista no cambia nada", () => {
+    const start = mesh(blob("a", 0, 0), blob("b", 0, 0), blob("c", 0, 0));
+    const ids = (moved: MeshGradient) => moved.blobs.map(({ id }) => id);
+    expect(ids(moveBlob(start, 2, 0))).toEqual(["c", "a", "b"]);
+    expect(ids(moveBlob(start, 0, 1))).toEqual(["b", "a", "c"]);
+    expect(moveBlob(start, 0, -1)).toBe(start);
+    expect(moveBlob(start, 2, 3)).toBe(start);
+    expect(moveBlob(start, 1, 1)).toBe(start);
   });
 
   it("mezclar cambia solo los centros, dentro del documento", () => {

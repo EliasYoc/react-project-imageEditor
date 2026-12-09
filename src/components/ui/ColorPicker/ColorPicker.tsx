@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { HexColorInput, RgbColorPicker, RgbaColorPicker } from "react-colorful";
 import { hexToRgb, rgbaToCss, rgbaToHex } from "../../../editor/model/color";
 import type { Rgba } from "../../../editor/model/types";
@@ -10,6 +11,12 @@ export interface ColorPickerProps {
   hasAlpha?: boolean;
   /** Muestras rápidas debajo del selector. */
   swatches?: readonly Rgba[];
+  /**
+   * Al empezar y al terminar de arrastrar en el área de color o en sus
+   * barras. Mientras dura, el área lleva `data-dragging`: un `Panel`
+   * apartado (`setAdjusting`) la deja a la vista.
+   */
+  onDraggingChange?: (isDragging: boolean) => void;
 }
 
 /** Selector de color: área de tono, código hex y muestras rápidas. */
@@ -18,7 +25,26 @@ export function ColorPicker({
   onChange,
   hasAlpha = false,
   swatches = [],
+  onDraggingChange,
 }: ColorPickerProps) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  // react-colorful no avisa de cuándo se suelta: se escucha en la ventana,
+  // porque el dedo puede soltarse fuera del área. Al desmontarse a mitad de
+  // un arrastre (p. ej. al deshacer), también se avisa del final.
+  useEffect(() => {
+    if (!isDragging || !onDraggingChange) return;
+    const stopDragging = () => setIsDragging(false);
+    window.addEventListener("pointerup", stopDragging);
+    window.addEventListener("pointercancel", stopDragging);
+    onDraggingChange(true);
+    return () => {
+      window.removeEventListener("pointerup", stopDragging);
+      window.removeEventListener("pointercancel", stopDragging);
+      onDraggingChange(false);
+    };
+  }, [isDragging, onDraggingChange]);
+
   // RgbColorPicker compara, campo a campo, el color que recibe con el último
   // que emitió, que no lleva `a`. Si lo recibe con `a`, lo toma por un color
   // nuevo y se reajusta. Al arrastrar con la página ocupada, eso rebotaba
@@ -28,14 +54,20 @@ export function ColorPicker({
 
   return (
     <div className={styles.picker}>
-      {hasAlpha ? (
-        <RgbaColorPicker color={color} onChange={onChange} />
-      ) : (
-        <RgbColorPicker
-          color={rgb}
-          onChange={(nextRgb) => onChange({ ...nextRgb, a: 1 })}
-        />
-      )}
+      <div
+        data-dragging={isDragging || undefined}
+        // Solo si a alguien le importa: si no, sin pintar de más al arrastrar.
+        onPointerDown={onDraggingChange && (() => setIsDragging(true))}
+      >
+        {hasAlpha ? (
+          <RgbaColorPicker color={color} onChange={onChange} />
+        ) : (
+          <RgbColorPicker
+            color={rgb}
+            onChange={(nextRgb) => onChange({ ...nextRgb, a: 1 })}
+          />
+        )}
+      </div>
       <label className={styles.hexField}>
         <span>Hex</span>
         <HexColorInput

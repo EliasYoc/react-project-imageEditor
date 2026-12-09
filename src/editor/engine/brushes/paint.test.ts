@@ -90,6 +90,8 @@ const createContext = (name: string, width = 100, height = 100) => {
     getTransform: () => ({ a: 1, b: 0 }),
     setTransform: (...args: unknown[]) => ctx.record("setTransform", args),
     clearRect: (...args: unknown[]) => ctx.record("clearRect", args),
+    fillRect: (...args: unknown[]) =>
+      ctx.record("fillRect", [ctx.fillStyle, ...args]),
     beginPath: () => {},
     moveTo: () => {},
     quadraticCurveTo: () => {},
@@ -501,5 +503,54 @@ describe("createLiveRenderer", () => {
     renderer.update(s.points, s.points);
     expect(live.calls).toEqual([]);
     expect(fakes.canvases).toEqual([]);
+  });
+});
+
+describe("relleno (botón «Rellenar»)", () => {
+  const fill = (brush: BrushStroke["brush"], opacity: number): BrushStroke => ({
+    ...stroke(brush, opacity),
+    isFill: true,
+    points: [],
+  });
+  const fillRects = (ctx: ReturnType<typeof createContext>) =>
+    ctx.calls.filter((call) => call.op === "fillRect");
+
+  it("cubre todo el canvas con el color del trazo, sin la escala del documento", () => {
+    const target = createContext("target", 300, 200);
+    paintStroke(asCtx(target), fill("pen", 1), createScratch().scratch);
+
+    expect(target.calls.map((c) => c.op)).toEqual(["setTransform", "fillRect"]);
+    expect(target.calls[0].args).toEqual([1, 0, 0, 1, 0, 0]);
+    expect(target.calls[1].args).toEqual(["rgb(10, 20, 30)", 0, 0, 300, 200]);
+  });
+
+  it("con opacidad, se compone una vez con la del pincel", () => {
+    const target = createContext("target", 300, 200);
+    const { buffer, scratch } = createScratch();
+    paintStroke(asCtx(target), fill("marker", 0.4), scratch);
+
+    expect(fillRects(buffer)).toHaveLength(1);
+    expect(draws(target)).toEqual([
+      expect.objectContaining({ alpha: 0.4, args: [scratch, 0, 0] }),
+    ]);
+  });
+
+  it("con el desenfoque, desenfoca la capa entera y llena la máscara del fondo", () => {
+    const target = createContext("target");
+    const { buffer, scratch } = createScratch();
+    paintStroke(asCtx(target), fill("blur", 1), scratch);
+    // La máscara (el búfer) es todo el lienzo.
+    expect(fillRects(buffer)).toHaveLength(1);
+    expect(draws(target)).toHaveLength(2);
+
+    const mask = createContext("mask", 300, 200);
+    paintBlurMask(asCtx(mask), fill("blur", 1), createScratch().scratch);
+    expect(fillRects(mask)[0].args).toEqual([
+      "rgb(10, 20, 30)",
+      0,
+      0,
+      300,
+      200,
+    ]);
   });
 });

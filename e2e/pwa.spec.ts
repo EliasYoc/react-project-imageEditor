@@ -5,6 +5,7 @@ import {
   expectColorAt,
   expectDocumentVisible,
   isDark,
+  openMenuItem,
   pointIn,
 } from "./helpers";
 
@@ -100,6 +101,21 @@ test.describe("PWA", () => {
     expect(await controllerUrl(page)).toContain("version=2");
     await expect(
       page.getByRole("heading", { name: "Editor de imágenes" })
+    ).toBeVisible();
+  });
+
+  test("«Buscar actualizaciones» pregunta en el momento y dice lo que encontró", async ({
+    page,
+  }) => {
+    await installApp(page);
+    await page
+      .getByRole("button", { name: /^Publicación de Instagram,/ })
+      .click();
+    await expectDocumentVisible(page);
+
+    await openMenuItem(page, "Buscar actualizaciones");
+    await expect(
+      page.getByText("Ya tienes la última versión", { exact: true })
     ).toBeVisible();
   });
 

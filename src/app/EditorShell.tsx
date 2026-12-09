@@ -6,12 +6,13 @@ import { pauseAnimationsForOverlays } from "../editor/stage/animationClock";
 import EditorStage from "../editor/stage/EditorStage";
 import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
-import { useEditorStore } from "../editor/store/editorStore";
+import { editorStore, useEditorStore } from "../editor/store/editorStore";
+import { endMergeOnRelease } from "../editor/store/endMergeOnRelease";
 import { selectVideo } from "../editor/store/selectors";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
-import { InsertMenu } from "../features/images";
+import { InsertMenu, watchUnusedFiles } from "../features/images";
 import { ElementActions } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
@@ -61,6 +62,14 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
   // un menú o un globo abierto, se pausan (y el video con ellos).
   useEffect(() => whileAnyOverlayOpen(pauseAnimationsForOverlays), []);
+
+  // Los archivos insertados que ya no usa el documento ni su historial se
+  // sueltan: su URL y la imagen o la animación que se abrió de ellos.
+  useEffect(() => watchUnusedFiles(editorStore), []);
+
+  // Un arrastre (o un rato con el foco en un control) es un solo paso del
+  // historial; el siguiente, otro.
+  useEffect(() => endMergeOnRelease(editorStore), []);
 
   useEffect(
     function keepDocumentClearOfHeader() {
@@ -116,8 +125,8 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       <main ref={stageRef} className={styles.stage}>
         <div className={styles.canvas} hidden={!isOpen}>
           <EditorStage
-            // Es una barra más: con las barras ocultas, no se ve.
-            selectionBar={isOpen && !areBarsHidden && <ElementActions />}
+            // Va con el elemento, no con las barras: si se ocultan, sigue.
+            selectionBar={isOpen && <ElementActions />}
           />
         </div>
         {isOpen && (

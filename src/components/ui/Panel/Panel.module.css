@@ -59,7 +59,7 @@
 /*
  * Al arrastrar un ajuste que se ve en el lienzo (opacidad, grano), el panel
  * desaparece y solo queda el slider que se arrastra (`data-dragging`, lo
- * pone `Slider`). Con `visibility` y no con `opacity`: un hijo de algo
+ * ponen `Slider` y `ColorPicker`). Con `visibility` y no con `opacity`: un hijo de algo
  * invisible puede volver a verse; uno de algo transparente, no.
  */
 .overlay {

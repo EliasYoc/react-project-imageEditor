@@ -33,6 +33,13 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 Cada una necesita un plan propio, aprobado antes de empezar:
 
 - capas.
+- **Guardar el documento en el navegador (IndexedDB)** (idea del 08/12/2026): que recargar, cerrar la pestaña o salir no pierda el dibujo, también en el móvil. Se descartó a cambio un aviso al recargar (`beforeunload`): el navegador solo muestra su propio diálogo, no se puede personalizar y en el móvil casi no sale.
+  - **Qué se guarda:** el log (trazos como puntos y pincel, textos y elementos), el fondo, el tamaño del lienzo y los archivos (foto, imágenes, GIFs y stickers) como Blobs. Sin el historial de deshacer.
+  - **Cuándo:** un momento después de cada cambio (p. ej. 1 s sin tocar nada) y al salir de la pestaña.
+  - **Al volver:** en el inicio, una opción «Seguir con el dibujo anterior» con miniatura, en vez de restaurar solo. Es un cambio visible: antes, boceto para el dueño.
+  - **A decidir:** el video (puede pesar cientos de MB: guardarlo solo si cabe, con `navigator.storage.estimate()`, y avisar si no) y pedir `navigator.storage.persist()` (Safari borra los datos de un sitio tras 7 días sin usarlo).
+  - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
+  - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
 
 ### Ideas para el video
 

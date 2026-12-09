@@ -371,7 +371,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 - **e2e (móvil):** la ayuda se abre desde el menú, se lee entera (con scroll
   si no cabe) y se cierra con un toque fuera; el foco vuelve al menú.
 - **unitario:** con el teclado, el separador no recibe foco (las flechas
-  pasan de «¿Qué puedo insertar?» a «Insertar archivo»).
+  pasan de «¿Qué puedo insertar?» a «Insertar archivos»).
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
@@ -745,3 +745,182 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la
   pantalla completa» la quita; con un panel abierto, el panel sigue a la
   vista y el documento se vuelve a ajustar.
+
+## «Buscar actualizaciones» en el menú ⋮ (`useCheckForUpdatesItem`)
+
+- **e2e:** con una versión nueva publicada, «Buscar actualizaciones» avisa de
+  que se está descargando y al poco aparece «Actualizar» (hace falta servir
+  otro `sw.js` en la misma URL).
+- **e2e:** sin conexión, avisa «Sin conexión: no se pudo buscar una versión
+  nueva» y no se pierde el dibujo.
+- **unit:** mientras busca, la opción dice «Buscando actualizaciones…» y está
+  deshabilitada.
+- **unit:** sin service worker (en desarrollo), el menú ⋮ no tiene la opción.
+
+## «Insertar archivos»: varios a la vez (`useInsertImage`)
+
+- **e2e:** con un archivo que no se puede abrir entre otros dos, se insertan
+  los otros dos (en cascada, sin hueco) y sale un solo aviso.
+- **unit:** varios archivos que fallan por lo mismo dan un solo aviso; si
+  fallan todos, no se inserta nada y la app sigue en Dibujar.
+- **e2e:** con zoom, la cascada sigue siendo de 24 px en la pantalla.
+- **e2e (móvil):** elegir varios archivos desde el selector del móvil.
+- **unit:** al insertar a la vez dos archivos con el mismo contenido, se
+  ven los dos (aunque no compartan la URL).
+
+## Cambiar el orden de las manchas arrastrando (`MeshEditor`)
+
+- **e2e (móvil):** deslizar el dedo sobre la fila de colores sin mantenerlo
+  pulsado desplaza el panel y no mueve ninguna mancha.
+- **e2e:** con las manchas animadas, cambiar el orden también cambia el
+  lienzo (WebGL) y el video exportado.
+- **e2e:** arrastrar una muestra y soltarla en su mismo sitio no crea un
+  paso del historial ni abre su color.
+- **unit:** Escape a medio arrastre deja el orden como estaba.
+- **unit:** con una sola mancha no aparece la línea que explica el orden.
+
+## «Restablecer» en Lineal, Radial, Cónico y Manchas (`ResetButton`)
+
+- **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
+  duros; en el lineal vuelve al ángulo de «Clásico».
+- **unit:** con un preset lineal elegido y la forma cambiada a radial,
+  restablecer deja sus colores en radial (no vuelve a lineal).
+- **unit:** «Restablecer» desactivado en Manchas recién elegidas y en un
+  filtro con sus ajustes de partida; se activa al cambiar la opacidad, el
+  modo de fusión o un ajuste, y en el cónico al cambiar Repeticiones.
+- **unit:** cerrar y abrir el panel no olvida el preset elegido; Deshacer
+  devuelve también el `presetId` de antes.
+- **e2e:** sobre una foto, restablecer vuelve el modo de fusión a «Normal»
+  y el slider de opacidad al 100 %.
+- **e2e:** «Deshacer» después de restablecer devuelve los ajustes de antes.
+- **e2e (móvil):** el diálogo se ve encima de la hoja del panel y, al
+  cancelar, el foco vuelve a «Restablecer».
+
+## «Manchas» aparte del grupo Lineal | Radial | Cónico (`Segmented` con `isApart`)
+
+- **unit:** `Segmented` con una opción `isApart` la deja fuera del fondo gris
+  (`.track`) pero en el mismo `radiogroup`.
+- **e2e:** con el foco en «Cónico», la flecha derecha lleva a «Manchas» y
+  Enter la elige.
+
+## Manchas con su propia opacidad
+
+- **unit:** volver a «Degradado» desde Color o Filtros recupera la opacidad
+  y el modo de fusión de la forma que se dejó (Manchas o Lineal, Radial y Cónico).
+- **e2e:** el slider de opacidad cambia al pasar de Lineal a Manchas y
+  vuelve al volver.
+- **unit:** Filtros recupera su propio modo de fusión al volver desde otra
+  pestaña; un filtro sin «Modo de fusión» sigue en «Normal».
+
+## El panel se aparta con el foco en «Modo de fusión»
+
+- **unit:** cerrar el panel con el foco en el select deja de apartarlo.
+- **e2e (móvil):** con la hoja apartada, el select sigue a la vista y
+  elegir un modo lo aplica.
+
+## Botón «Rellenar» en la barra de Dibujar
+
+- **e2e:** con el Desenfoque, «Desenfocar el lienzo» desenfoca la foto
+  entera (y en la imagen exportada).
+- **e2e:** después de rellenar, el borrador deja ver la foto.
+- **e2e:** con un borrador, «Borrar todo el lienzo» quita lo pintado.
+- **unit:** el resaltador rellena en su capa (multiplica con la foto).
+- **unit:** el nombre del botón cambia con la herramienta activa.
+
+## Tocar fuera de un menú o un globo de color ya no dibuja (`OverlayBackdrop`)
+
+- **e2e:** con la figura de Formas abierta en la biblioteca, tocar el panel
+  solo cierra el menú.
+- **e2e:** con un menú abierto, tocar otro botón (p. ej. «Fondo») solo
+  cierra el menú; el segundo toque abre el panel.
+- **unit:** elegir una opción que abre un diálogo (Exportar) quita la capa.
+- **e2e (escritorio):** con el globo de una parada abierto, se puede arrastrar
+  esa parada (el hueco de la capa) y tocar el lienzo cierra el globo sin
+  dibujar.
+- **unit:** `OverlayBackdrop` recorta el hueco con el rectángulo del
+  elemento y lo vuelve a recortar al cambiar el tamaño de la ventana.
+
+## Bloquear el zoom de pellizco de la página (`blockPinchZoom`)
+
+- **manual (Safari de Mac y iPhone):** pellizcar la interfaz no amplía la
+  página (`gesturestart`/`gesturechange`); Playwright no lo simula con Edge.
+- **e2e (móvil):** pellizcar sobre el lienzo sigue acercándolo y la página no
+  se amplía.
+- **unit:** con Ctrl pulsado antes de que la ventana tenga el foco, la
+  primera pulsación de otra tecla con Ctrl vuelve a dejar Ctrl + rueda.
+
+## Soltar los archivos insertados que ya no se usan (`watchUnusedFiles`)
+
+- **unit:** un archivo se suelta cuando su paso sale del historial
+  (`MAX_HISTORY` cambios después de quitarlo).
+- **unit:** `releaseImageAnimation` cierra una animación que aún se estaba
+  abriendo, al terminar de abrirse.
+- **unit:** un GIF o un sticker cerrado ya no pinta ni avisa (`showFrameAt`
+  después de `close`).
+- **e2e:** «Borrar todo definitivamente» con un sticker: se suelta su URL y
+  el mismo sticker se vuelve a insertar y se mueve (comprobado a mano).
+- **e2e:** abrir otra foto desde el inicio suelta los archivos del documento
+  anterior.
+
+## Un gesto, un paso del historial (`endMergeOnRelease`)
+
+- **e2e:** las flechas pulsadas con el foco en «Opacidad» son un solo paso;
+  al salir el foco (Tab), el siguiente cambio es otro paso.
+- **e2e:** dos arrastres seguidos en el selector de color del Fondo son dos
+  pasos.
+- **e2e:** dos arrastres seguidos del slider de tamaño de un texto son dos
+  pasos, también mientras se escribe el texto.
+- **unit:** `endMerge` sin un paso abierto no avisa a los suscriptores del
+  store.
+
+## «Traer al frente» y «Enviar atrás» en la barra del elemento
+
+- **e2e:** la imagen exportada respeta el orden cambiado.
+- **e2e (escritorio):** con el teclado, Enter en «Enviar atrás» deja el foco
+  en «Traer al frente».
+- **e2e:** seleccionar un elemento de detrás (tocando lo que se ve de él) no
+  lo trae al frente.
+- **unit:** la barra se vuelve a centrar cuando cambia de ancho
+  (`SelectionOverlay`, ResizeObserver; comprobado a mano en escritorio y
+  móvil).
+
+## Las muestras de «Manchas» solo se arrastran en horizontal
+
+- **e2e (móvil):** tras mantener pulsada una muestra, arrastrarla hacia abajo
+  no la mueve en vertical.
+- **e2e:** llevar la muestra más allá del primer o del último color la deja
+  en el extremo de la fila, sin salirse.
+- **e2e:** con el panel desplazable, arrastrar una muestra hasta su borde no
+  lo desplaza.
+
+## El editor de texto dibuja el texto con Konva (`useTextEditorPaint`)
+
+- **e2e:** con un texto que no cabe a lo alto, al desplazarse dentro del
+  editor el dibujo se desplaza con él (comprobado a mano en Chrome).
+- **e2e:** las letras del dibujo caen bajo las del `textarea` (comprobado a
+  mano en Chrome pintando de rojo las del `textarea`).
+- **e2e:** un texto vacío dibuja su caja del tamaño del editor.
+- **e2e:** el dibujo se ve nítido con un texto agrandado o encogido, y en la
+  transición desde el lienzo.
+- **e2e:** al cambiar la fuente mientras se escribe, el dibujo pasa a la nueva
+  al cargarse.
+
+## Los colores de «Fuente y estilo» se abren en un globo (`ColorField`)
+
+- **e2e:** el color de la parada desde el botón de color de la barra (un
+  globo dentro de otro): tocar fuera cierra solo el de dentro (comprobado a
+  mano en Chrome).
+- **e2e:** el color de la sombra y el de la caja cambian el texto en el
+  lienzo.
+
+## Elegir 30 o 60 fps al exportar un video
+
+- **e2e:** un video de 60 fps (hace falta un video de prueba nuevo) muestra
+  «30 fps | 60 fps» y, a 30, el MP4 sale con la mitad de fotogramas
+  (comprobado a mano en Chrome con un video hecho con mediabunny: 180 → 90).
+- **unit:** al cerrar el diálogo y volver a abrirlo vuelve a venir marcada la
+  opción alta (comprobado a mano en Chrome).
+- **unit:** los fps se leen una sola vez por video: al volver a abrir el
+  diálogo no se vuelven a leer; con otro video, sí.
+- **unit:** con un original de 40 fps, las opciones son «30 fps | 40 fps»
+  (la regla ya la prueba `videoFrameRates.test.ts`; falta en el diálogo).

@@ -2,7 +2,12 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
-import type { Gradient, PhotoFilter } from "../../editor/model/types";
+import { STILL_MOTION } from "../../editor/engine/fill/meshMotion";
+import {
+  DEFAULT_GRADIENTS,
+  GRADIENT_PRESETS,
+} from "../../editor/engine/fill/presets";
+import type { Backdrop, Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
@@ -10,7 +15,23 @@ import {
 import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { TooltipProvider } from "../../components/ui/Tooltip";
+import { adjustingStore } from "../../components/ui/adjusting";
+import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
+import { mockMediaQueries } from "../../test/media";
+import BackdropHelp from "./components/BackdropHelp/BackdropHelp";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
+import { DEFAULT_MESH } from "./constants/meshPresets";
+
+/** Toca «Restablecer» y responde al diálogo que pregunta si se está seguro. */
+const resetAndAnswer = async (
+  title: string,
+  answer: "Restablecer" | "Cancelar"
+) => {
+  await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+  const dialog = await screen.findByRole("alertdialog");
+  expect(within(dialog).getByText(title)).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("button", { name: answer }));
+};
 
 // jsdom no tiene WebGL ni contexto 2D: los filtros «se pintan» sin pintar.
 vi.mock("../../editor/engine/filters/filterWebGl", () => ({
@@ -69,6 +90,47 @@ describe("BackdropPanel", () => {
     expect(editorStore.getState().past).toHaveLength(3);
   });
 
+  it("el icono de ayuda explica que el fondo es uno solo y va sobre la imagen principal", async () => {
+    render(
+      <TooltipProvider>
+        <BackdropHelp />
+      </TooltipProvider>
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sobre el fondo" })
+    );
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip).toHaveTextContent("Solo puedes usar un fondo:");
+    expect(tooltip).toHaveTextContent("No afecta a los trazos");
+    expect(tooltip).toHaveTextContent("puedes usar filtros solo si");
+  });
+
+  it("arrastrar en el selector de color aparta el panel hasta soltar", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    const area = screen.getByRole("slider", { name: "Color" });
+    fireEvent.pointerDown(area);
+    expect(adjustingStore.getState().isAdjusting).toBe(true);
+    expect(area.closest("[data-dragging]")).not.toBeNull();
+
+    fireEvent.pointerUp(window);
+    expect(adjustingStore.getState().isAdjusting).toBe(false);
+    expect(area.closest("[data-dragging]")).toBeNull();
+  });
+
+  it("solo los degradados tienen opacidad; el color deja la capa opaca", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    const opacity = screen.getByRole("slider", { name: "Opacidad" });
+    opacity.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(editorStore.getState().backdrop.opacity).toBeLessThan(1);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    expect(screen.queryByRole("slider", { name: "Opacidad" })).toBeNull();
+    expect(editorStore.getState().backdrop.opacity).toBe(1);
+  });
+
   it("un preset cambia el degradado; la forma radial no tiene ángulo", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
@@ -98,6 +160,118 @@ describe("BackdropPanel", () => {
       "aria-checked",
       "true"
     );
+  });
+
+  it("«Restablecer» pregunta antes y, sin preset elegido, vuelve la forma a su primer preset, opaca y en modo normal", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Círculo" }));
+    const { backdrop, setBackdrop } = editorStore.getState();
+    act(() => setBackdrop({ ...backdrop, opacity: 0.4, blend: "multiply" }));
+    const gradient = () => {
+      const { fill } = editorStore.getState().backdrop;
+      return fill?.kind === "gradient" ? fill.gradient : null;
+    };
+    const edited = gradient();
+
+    await resetAndAnswer("¿Restablecer el degradado?", "Cancelar");
+    expect(gradient()).toEqual(edited);
+    expect(editorStore.getState().backdrop.opacity).toBe(0.4);
+
+    const pastLength = editorStore.getState().past.length;
+    await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+    // Todo en un solo paso del historial.
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+    expect(editorStore.getState().backdrop).toMatchObject({
+      opacity: 1,
+      blend: "source-over",
+    });
+    // El primer radial, en óvalo.
+    expect(gradient()).toEqual(DEFAULT_GRADIENTS.radial);
+    expect(screen.getByRole("radio", { name: "Óvalo" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+  });
+
+  it("«Restablecer» deja el preset elegido, pero con sus colores, paradas y ángulo de siempre; sin cambios, está desactivado", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Océano" }));
+    const resetButton = screen.getByRole("button", { name: "Restablecer" });
+    expect(resetButton).toBeDisabled();
+    // «Óvalo» es como empieza: elegirlo no cuenta como un cambio.
+    await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Círculo" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Óvalo" }));
+    expect(resetButton).toBeDisabled();
+    await userEvent.click(screen.getByRole("radio", { name: "Lineal" }));
+    const { backdrop, setBackdrop } = editorStore.getState();
+    if (backdrop.fill?.kind !== "gradient") throw new Error("Sin degradado");
+    const chosen = backdrop.fill.gradient;
+    const [first, ...rest] = chosen.stops;
+    const red = { r: 255, g: 0, b: 0, a: 1 };
+    act(() =>
+      setBackdrop({
+        ...backdrop,
+        fill: {
+          kind: "gradient",
+          gradient: {
+            ...chosen,
+            angle: 45,
+            center: { x: 0.2, y: 0.8 },
+            stops: [{ ...first, color: red }, ...rest],
+          },
+        },
+        opacity: 0.6,
+      })
+    );
+
+    await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+    const oceano = GRADIENT_PRESETS.find((preset) => preset.id === "oceano");
+    const { fill, opacity } = editorStore.getState().backdrop;
+    expect(fill).toEqual({
+      kind: "gradient",
+      gradient: { ...oceano?.gradient, presetId: "oceano" },
+    });
+    expect(opacity).toBe(1);
+    expect(resetButton).toBeDisabled();
+  });
+
+  it("Lineal, Radial y Cónico comparten la opacidad y el modo de fusión; Manchas y Color tienen los suyos", async () => {
+    render(<BackdropPanel />);
+    const setLayer = (layer: Pick<Backdrop, "opacity" | "blend">) => {
+      const { backdrop, setBackdrop } = editorStore.getState();
+      act(() => setBackdrop({ ...backdrop, ...layer }));
+    };
+    const layer = () => {
+      const { opacity, blend } = editorStore.getState().backdrop;
+      return { opacity, blend };
+    };
+    const chooseShape = (name: string) =>
+      userEvent.click(screen.getByRole("radio", { name }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    setLayer({ opacity: 0.4, blend: "multiply" });
+    await chooseShape("Radial");
+    expect(layer()).toEqual({ opacity: 0.4, blend: "multiply" });
+    await chooseShape("Manchas");
+    expect(layer()).toEqual({ opacity: 1, blend: "source-over" });
+    setLayer({ opacity: 0.7, blend: "screen" });
+    await chooseShape("Cónico");
+    expect(layer()).toEqual({ opacity: 0.4, blend: "multiply" });
+    await chooseShape("Manchas");
+    expect(layer()).toEqual({ opacity: 0.7, blend: "screen" });
+
+    // Color, siempre opaco, con su propio modo de fusión.
+    await chooseShape("Color");
+    expect(layer()).toEqual({ opacity: 1, blend: "source-over" });
+    setLayer({ opacity: 1, blend: "overlay" });
+    await chooseShape("Degradado");
+    expect(layer()).toEqual({ opacity: 0.7, blend: "screen" });
+    await chooseShape("Color");
+    expect(layer()).toEqual({ opacity: 1, blend: "overlay" });
   });
 
   it("«Repeticiones» solo con el cónico, y cambia el degradado", async () => {
@@ -154,7 +328,9 @@ describe("BackdropPanel", () => {
     // El selector no está en el panel: sale al tocar una parada.
     expect(screen.queryByLabelText("Hex")).toBeNull();
     expect(
-      screen.getByText("Selecciona una parada para cambiar su color.")
+      screen.getByText(
+        "Toca la barra de colores para añadir una parada. Selecciona una parada para cambiar su color."
+      )
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("slider", { name: "Parada 2" }));
@@ -274,6 +450,26 @@ describe("BackdropPanel: manchas", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
   };
 
+  it("con las manchas animadas, «Todas las manchas» tiene una ayuda sobre el movimiento", async () => {
+    render(
+      <TooltipProvider>
+        <BackdropPanel />
+      </TooltipProvider>
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
+    const helpName = "Sobre el movimiento de todas las manchas";
+    expect(
+      screen.queryByRole("button", { name: helpName })
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Animado" }));
+    await userEvent.click(screen.getByRole("button", { name: helpName }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "Con 50 %, cada mancha se mueve tal como la configuraste"
+    );
+  });
+
   it("quitar y añadir hasta 7; al volver de otra pestaña siguen las mismas", async () => {
     await chooseMesh();
     // El primer preset («Bosque») ya tiene 7.
@@ -303,6 +499,61 @@ describe("BackdropPanel: manchas", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Color" }));
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     expect(currentMesh()).toEqual(edited);
+  });
+
+  it("Ctrl + flechas cambia de sitio la mancha con el foco, en un paso del historial", async () => {
+    await chooseMesh();
+    const ids = currentMesh().blobs.map(({ id }) => id);
+    const pastLength = editorStore.getState().past.length;
+    const first = screen.getByRole("radio", { name: "Mancha 1" });
+    // La descripción visible explica que se puede cambiar el orden.
+    expect(first).toHaveAccessibleDescription(
+      /^Arrastra un color para cambiar el orden/
+    );
+
+    first.focus();
+    await userEvent.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(currentMesh().blobs.map(({ id }) => id)).toEqual([
+      ids[1],
+      ids[0],
+      ...ids.slice(2),
+    ]);
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+    // El foco sigue en la misma mancha, que ahora es la segunda.
+    expect(screen.getByRole("radio", { name: "Mancha 2" })).toHaveFocus();
+
+    // Más a la izquierda de la primera no hay sitio: no cambia nada.
+    screen.getByRole("radio", { name: "Mancha 1" }).focus();
+    await userEvent.keyboard("{Control>}{ArrowLeft}{/Control}");
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+  });
+
+  it("«Restablecer» vuelve a las manchas de partida (opacas y en modo normal) y, si se animaban, siguen animadas", async () => {
+    render(
+      <TooltipProvider>
+        <BackdropPanel />
+      </TooltipProvider>
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Manchas" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Animado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mezclar" }));
+    expect(currentMesh()).not.toEqual({
+      ...DEFAULT_MESH,
+      motion: { ...STILL_MOTION, isAnimated: true },
+    });
+
+    const { backdrop, setBackdrop } = editorStore.getState();
+    act(() => setBackdrop({ ...backdrop, opacity: 0.4, blend: "screen" }));
+    await resetAndAnswer("¿Restablecer las manchas?", "Restablecer");
+    expect(editorStore.getState().backdrop).toMatchObject({
+      opacity: 1,
+      blend: "source-over",
+    });
+    expect(currentMesh()).toEqual({
+      ...DEFAULT_MESH,
+      motion: { ...STILL_MOTION, isAnimated: true },
+    });
   });
 
   it("tocar una muestra de la fila de colores abre su color en un globo", async () => {
@@ -406,7 +657,7 @@ describe("BackdropPanel: filtros", () => {
     expect(editorStore.getState().past).toHaveLength(2);
   });
 
-  it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida y deja de comparar", async () => {
+  it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
@@ -422,12 +673,77 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
     expect(comparisonStore.getState().isComparing).toBe(true);
+    // «Tele» tiene modo de fusión.
+    act(() =>
+      editorStore.setState((state) => ({
+        backdrop: { ...state.backdrop, blend: "screen" },
+      }))
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+    await resetAndAnswer("¿Restablecer el filtro?", "Restablecer");
+    expect(editorStore.getState().backdrop.blend).toBe("source-over");
     expect(currentFilter().settings).toMatchObject({ interference: 0.75 });
     // La pausa no se restablece.
     expect(currentFilter().pausedAt).toEqual(expect.any(Number));
     expect(comparisonStore.getState().isComparing).toBe(false);
+  });
+
+  it("con el foco en «Modo de fusión», el panel se aparta y solo queda el select", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    const select = screen.getByLabelText("Modo de fusión");
+    act(() => select.focus());
+    expect(adjustingStore.getState().isAdjusting).toBe(true);
+    expect(select.parentElement).toHaveAttribute("data-dragging");
+    act(() => select.blur());
+    expect(adjustingStore.getState().isAdjusting).toBe(false);
+    expect(select.parentElement).not.toHaveAttribute("data-dragging");
+  });
+
+  it("en escritorio, al elegir un modo de fusión el panel vuelve; en el móvil sigue apartado", async () => {
+    openPhoto();
+    mockMediaQueries((query) => query === DESKTOP_QUERY);
+    const { unmount } = renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Color" }));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Modo de fusión"),
+      "Multiplicar"
+    );
+    expect(editorStore.getState().backdrop.blend).toBe("multiply");
+    expect(adjustingStore.getState().isAdjusting).toBe(false);
+    unmount();
+
+    mockMediaQueries(() => false);
+    renderPanel();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Modo de fusión"),
+      "Trama"
+    );
+    expect(editorStore.getState().backdrop.blend).toBe("screen");
+    expect(adjustingStore.getState().isAdjusting).toBe(true);
+  });
+
+  it("«Ojo de pez» no tiene modo de fusión y vuelve al normal; «Retro» sí lo tiene", async () => {
+    openPhoto();
+    editorStore.setState((state) => ({
+      backdrop: { ...state.backdrop, blend: "multiply" },
+    }));
+    renderPanel();
+    // Filtros tiene su propio modo de fusión: no hereda el de otra pestaña.
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    expect(editorStore.getState().backdrop.blend).toBe("source-over");
+    await userEvent.click(screen.getByRole("radio", { name: "Retro" }));
+    expect(screen.getByLabelText("Modo de fusión")).toBeInTheDocument();
+    act(() =>
+      editorStore.setState((state) => ({
+        backdrop: { ...state.backdrop, blend: "multiply" },
+      }))
+    );
+
+    await userEvent.click(screen.getByRole("radio", { name: "Ojo de pez" }));
+    expect(screen.queryByLabelText("Modo de fusión")).toBeNull();
+    expect(editorStore.getState().backdrop.blend).toBe("source-over");
   });
 
   it("el icono de información se abre al tocarlo y explica cómo se descarga un filtro en pausa", async () => {
@@ -436,7 +752,7 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
     await userEvent.click(screen.getByRole("button", { name: "Sobre Pausar" }));
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "se descargan solo como imagen"
+      "solo podrás descargar como imagen"
     );
   });
 

@@ -18,12 +18,20 @@
   justify-content: center;
 }
 
+/* Debajo de la vista previa: «Óvalo | Círculo» (en el radial) y Restablecer. */
+.previewActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
 /* Pegada a la barra de paradas, que ya deja su margen encima. */
 .stopsHint {
   margin-bottom: calc(-1 * var(--space-2));
 }
 
-/* El dial del ángulo, o «Óvalo | Círculo», solo en su fila. */
+/* El dial del ángulo, solo en su fila. */
 .shapeControl {
   display: flex;
   justify-content: center;

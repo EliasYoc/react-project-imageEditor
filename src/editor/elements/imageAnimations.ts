@@ -41,3 +41,19 @@ export const loadImageAnimation = (
 
 /** La animación si ya está abierta (sin esperar). */
 export const getLoadedImageAnimation = (src: string) => ready.get(src) ?? null;
+
+/**
+ * Suelta la animación de `src` cuando ya no la usa ningún elemento: se cierra
+ * y, si vuelve a hacer falta, se abre de nuevo.
+ */
+export const releaseImageAnimation = (src: string) => {
+  const opened = loading.get(src);
+  loading.delete(src);
+  ready.delete(src);
+  // Si aún se estaba abriendo, se cierra al terminar. Si falló, no hay nada
+  // que cerrar (el error ya se mostró a quien la pidió).
+  opened?.then(
+    (animation) => animation.close(),
+    () => {}
+  );
+};

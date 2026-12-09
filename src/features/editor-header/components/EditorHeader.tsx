@@ -24,10 +24,14 @@ import {
   HOVER_QUERY,
   useMediaQuery,
 } from "../../../hooks/useMediaQuery";
-import { BackdropPanel } from "../../backdrop";
+import { BackdropHelp, BackdropPanel } from "../../backdrop";
 import { ExportDialog } from "../../export";
 import { SHORTCUT_LABELS } from "../../shortcuts";
-import { UpdateButton } from "../../update";
+import {
+  APP_VERSION_LABEL,
+  UpdateButton,
+  useCheckForUpdatesItem,
+} from "../../update";
 import styles from "./EditorHeader.module.css";
 
 /**
@@ -39,10 +43,11 @@ import styles from "./EditorHeader.module.css";
  * - en el centro, lo que pase el shell (el selector de modo y el menú "Más
  *   opciones" para insertar archivos);
  * - a la derecha, "Actualizar" (solo si hay una versión nueva de la app), el
- *   fondo (siempre a la vista) y el menú ⋮, con Exportar
- *   (también Ctrl/⌘ + S), volver al inicio (el documento se conserva), los
- *   atajos, borrar el dibujo (se puede deshacer) y borrar todo definitivamente
- *   (también el fondo de color y el historial).
+ *   fondo (siempre a la vista) y el menú ⋮, con buscar una versión nueva de
+ *   la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al
+ *   inicio (el documento se conserva), los atajos, borrar el dibujo (se puede
+ *   deshacer) y borrar todo definitivamente (también el fondo de color y el
+ *   historial). Al final, la versión de la app (fecha y hora de su build).
  */
 const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const hasContent = useEditorStore((state) => state.log.length > 0);
@@ -76,8 +81,10 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const [isBackdropOpen, setIsBackdropOpen] = useState(false);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
+  const checkForUpdatesItem = useCheckForUpdatesItem();
 
   const menuItems: MenuItem[] = [
+    ...(checkForUpdatesItem ? [checkForUpdatesItem] : []),
     {
       label: isExporting ? "Exportando…" : "Exportar",
       icon: Download,
@@ -177,6 +184,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
               </ToolbarButton>
             }
             items={menuItems}
+            footer={APP_VERSION_LABEL}
           />
         </Toolbar>
       </div>
@@ -186,6 +194,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         onOpenChange={setIsBackdropOpen}
         title="Fondo"
         icon={Layers}
+        headerAction={<BackdropHelp />}
       >
         <BackdropPanel />
       </Panel>

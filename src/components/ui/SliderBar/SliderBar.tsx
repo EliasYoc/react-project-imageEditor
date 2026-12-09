@@ -20,6 +20,8 @@ export interface SliderBarProps {
   onDraggingChange?: (isDragging: boolean) => void;
   /** Valor para el lector de pantalla (p. ej. "50 %" o "0:12 de 1:30"). */
   valueText?: string;
+  /** `id` del texto que explica el control, para el lector de pantalla. */
+  describedBy?: string;
   /**
    * Dónde va la barra y su `touch-action`: cada sitio pone los suyos. La
    * barra solo se ocupa de su aspecto (pista de 6 px y pulgar blanco).
@@ -43,6 +45,7 @@ export function SliderBar({
   onCommit,
   onDraggingChange,
   valueText,
+  describedBy,
   className,
 }: SliderBarProps) {
   const isDraggingRef = useRef(false);
@@ -89,6 +92,7 @@ export function SliderBar({
         className={styles.thumb}
         aria-label={label}
         aria-valuetext={valueText}
+        aria-describedby={describedBy}
       />
     </Slider.Root>
   );

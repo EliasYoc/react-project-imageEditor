@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_INSETS } from "../../editor/engine/viewport";
 import { BRUSH_SIZE_RANGE } from "../../editor/model/factories";
 import TextEditorOverlay from "../../editor/stage/textEditor/TextEditorOverlay";
@@ -19,6 +19,12 @@ import {
   previewStrokeSize,
 } from "./utils/previewStroke";
 import { SLIDER_STEPS, sizeToSlider, sliderToSize } from "./utils/sizeScale";
+
+// Konva no puede crear un lienzo en jsdom: el editor de texto se prueba sin el
+// dibujo del texto (lo que dibuja se comprueba en el e2e).
+vi.mock("../../editor/stage/textEditor/useTextEditorPaint", () => ({
+  useTextEditorPaint: () => 0,
+}));
 
 describe("escala del slider de tamaño", () => {
   it("los extremos del slider son el tamaño mínimo y el máximo", () => {

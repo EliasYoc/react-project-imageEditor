@@ -4,6 +4,14 @@
   justify-content: center;
 }
 
+/* Como los avisos del panel. */
+.hint {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
 /*
  * El color base y una muestra por mancha, y los botones de añadir y quitar.
  * Con 7 manchas mide 308 px: cabe en una línea en el panel de escritorio
@@ -68,10 +76,12 @@
   border-color: var(--color-focus);
 }
 
-/* «Mezclar», solo en su fila, como el dial del ángulo en los degradados. */
-.shuffleRow {
+/* «Movimiento», «Mezclar» y Restablecer, juntos y centrados debajo de la vista previa. */
+.motionRow {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: var(--space-2);
 }
 
 .blobEditor {

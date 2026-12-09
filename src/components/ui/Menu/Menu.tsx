@@ -3,6 +3,7 @@ import { DropdownMenu } from "radix-ui";
 import { Fragment, type ReactElement } from "react";
 import type { IconComponent } from "../Button/IconButton";
 import { useCountingOnOpenChange } from "../openOverlays";
+import { OverlayBackdrop } from "../OverlayBackdrop";
 import styles from "./Menu.module.css";
 
 export interface MenuItem {
@@ -26,6 +27,8 @@ export interface MenuProps {
   items: readonly MenuItem[];
   /** Texto informativo encima de las opciones (p. ej. el nivel de zoom). */
   label?: string;
+  /** Texto informativo debajo de las opciones (p. ej. la versión de la app). */
+  footer?: string;
   align?: "start" | "center" | "end";
   /** Hacia dónde se abre si cabe (si no, Radix lo da la vuelta). */
   side?: "top" | "bottom";
@@ -37,19 +40,21 @@ export interface MenuProps {
  * Escape lo cierra devolviendo el foco al botón.
  *
  * No modal: así una opción puede abrir un diálogo sin que los dos se peleen
- * por el foco y los clics de la página.
+ * por el foco y los clics de la página. Por eso lleva `OverlayBackdrop`.
  */
 export function Menu({
   trigger,
   items,
   label,
+  footer,
   align = "end",
   side = "bottom",
 }: MenuProps) {
-  const onOpenChange = useCountingOnOpenChange();
+  const [isOpen, onOpenChange] = useCountingOnOpenChange();
   return (
     <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <OverlayBackdrop isOpen={isOpen} />
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className={styles.content}
@@ -89,6 +94,14 @@ export function Menu({
               )}
             </Fragment>
           ))}
+          {footer && (
+            <>
+              <DropdownMenu.Separator className={styles.separator} />
+              <DropdownMenu.Label className={styles.label}>
+                {footer}
+              </DropdownMenu.Label>
+            </>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -126,10 +139,11 @@ export function ChoiceMenu<T extends string>({
   options,
   align = "end",
 }: ChoiceMenuProps<T>) {
-  const onOpenChange = useCountingOnOpenChange();
+  const [isOpen, onOpenChange] = useCountingOnOpenChange();
   return (
     <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <OverlayBackdrop isOpen={isOpen} />
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className={styles.content}

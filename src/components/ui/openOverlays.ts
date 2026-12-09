@@ -25,12 +25,13 @@ export const useCountOpenOverlay = (isOpen: boolean) => {
 
 /**
  * Para una capa que se abre y se cierra sola (un menú de Radix sin `open`):
- * devuelve el `onOpenChange` que hay que darle para que se cuente.
+ * devuelve si está abierta y el `onOpenChange` que hay que darle para que se
+ * cuente.
  */
 export const useCountingOnOpenChange = () => {
   const [isOpen, setIsOpen] = useState(false);
   useCountOpenOverlay(isOpen);
-  return setIsOpen;
+  return [isOpen, setIsOpen] as const;
 };
 
 /**

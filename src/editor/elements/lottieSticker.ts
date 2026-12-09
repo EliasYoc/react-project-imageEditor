@@ -192,8 +192,11 @@ export const openLottieSticker = async (
   let wantedStep: number | null = null;
   /** El que está pintado en el canvas. */
   let shownStep: number | null = null;
+  let isClosed = false;
 
   const draw = (step: number) => {
+    // Un cambio de tamaño puede terminar después de cerrarlo.
+    if (isClosed) return;
     shownStep = step;
     player.drawAt(step / SCREEN_FRAME_RATE);
     for (const listener of listeners) listener();
@@ -205,7 +208,7 @@ export const openLottieSticker = async (
 
   const updateResolution = () => {
     // Sin pedidos (todos los elementos se quitaron) se queda como está.
-    if (requested.size === 0) return;
+    if (isClosed || requested.size === 0) return;
     const wanted = Math.max(...requested.values());
     if (wanted === side) return;
     side = wanted;
@@ -224,7 +227,7 @@ export const openLottieSticker = async (
     canvas: player.canvas,
     showFrameAt: (seconds) => {
       const step = wholeStepsIn(seconds, SCREEN_FRAME_RATE);
-      if (step === wantedStep) return;
+      if (isClosed || step === wantedStep) return;
       wantedStep = step;
       requestPaint(paintWanted);
     },
@@ -240,6 +243,16 @@ export const openLottieSticker = async (
         requested.delete(key);
         updateResolution();
       };
+    },
+    close: () => {
+      isClosed = true;
+      waitingToPaint.delete(paintWanted);
+      listeners.clear();
+      requested.clear();
+      // lottie-web guarda cada animación en una lista suya: sin destroy(),
+      // nunca se liberaría.
+      player.destroy();
+      dataBySrc.delete(src);
     },
   };
 };

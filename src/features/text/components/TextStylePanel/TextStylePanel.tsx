@@ -14,8 +14,6 @@ import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 
-type ColorTarget = "gradient" | "stroke" | "shadow" | "background";
-
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
@@ -27,7 +25,6 @@ const percent = (value: number) => `${Math.round(value)} %`;
  */
 const TextStylePanel = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
-  const [openColor, setOpenColor] = useState<ColorTarget | null>(null);
   // El degradado que había al desactivarlo: al volver a activarlo no se pierde.
   // Se guarda al desactivarlo, no en cada cambio, porque también se edita
   // desde el botón de color de la barra (`TextColorControl`).
@@ -46,8 +43,6 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       { background },
       mergeKey && `${mergeKey}:${text.id}`
     );
-  const toggleColor = (target: ColorTarget) =>
-    setOpenColor(openColor === target ? null : target);
   const toggleGradient = (isEnabled: boolean) => {
     if (text.gradient) setLastGradient(text.gradient);
     edit({ gradient: isEnabled ? lastGradient : null });
@@ -76,8 +71,6 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
           <TextGradientEditor
             gradient={text.gradient}
             onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
-            isColorOpen={openColor === "gradient"}
-            onToggleColor={() => toggleColor("gradient")}
           />
         )}
       </ToggleSection>
@@ -90,8 +83,6 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         <ColorField
           label="Color del contorno"
           color={stroke.color}
-          isOpen={openColor === "stroke"}
-          onToggle={() => toggleColor("stroke")}
           onChange={(color) =>
             edit({ stroke: { ...stroke, color } }, "strokeColor")
           }
@@ -116,8 +107,6 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         <ColorField
           label="Color de la sombra"
           color={shadow.color}
-          isOpen={openColor === "shadow"}
-          onToggle={() => toggleColor("shadow")}
           onChange={(color) =>
             edit({ shadow: { ...shadow, color } }, "shadowColor")
           }
@@ -152,8 +141,6 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         <ColorField
           label="Color de la caja"
           color={background.color}
-          isOpen={openColor === "background"}
-          onToggle={() => toggleColor("background")}
           onChange={(color) =>
             edit({ background: { ...background, color } }, "backgroundColor")
           }

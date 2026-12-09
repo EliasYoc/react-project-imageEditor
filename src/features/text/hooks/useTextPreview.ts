@@ -1,6 +1,7 @@
 import { Layer } from "konva/lib/Layer";
 import { Stage } from "konva/lib/Stage";
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { textBleed } from "../../../editor/elements/textBleed";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import type { TextElement } from "../../../editor/model/types";
 import {
@@ -9,7 +10,7 @@ import {
 } from "../../../editor/stage/elementHooks";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { PREVIEW_HEIGHT, PREVIEW_PADDING } from "../constants/textPreview";
-import { previewLayout, previewText, textBleed } from "../utils/textPreview";
+import { previewLayout, previewText } from "../utils/textPreview";
 
 /**
  * Pinta `text` en un Stage de Konva propio dentro de `hostRef`, ajustado a su

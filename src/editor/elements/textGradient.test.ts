@@ -5,7 +5,6 @@ import type { Gradient, Rgba } from "../model/types";
 import {
   SOLID_TEXT_FILL,
   applyTextFill,
-  textEditorPaint,
   textFillAttrs,
   textGradientAttrs,
   textGradientCss,
@@ -124,39 +123,5 @@ describe("degradado del texto en CSS", () => {
   it("radial (y cónico): un círculo, como en el lienzo", () => {
     const css = textGradientCss(gradient({ type: "conic" }));
     expect(css).toMatch(/^radial-gradient\(circle farthest-corner at 50% 50%/);
-  });
-
-  const style = {
-    color: RED,
-    background: { isEnabled: false, color: BLUE, padding: 0.2, radius: 0.2 },
-  };
-
-  it("sin degradado, el textarea usa el color (y la caja si la hay)", () => {
-    expect(textEditorPaint({ ...style, gradient: null })).toEqual({
-      color: "rgba(255, 0, 0, 1)",
-    });
-    expect(
-      textEditorPaint({
-        ...style,
-        gradient: null,
-        background: { ...style.background, isEnabled: true },
-      })
-    ).toEqual({
-      color: "rgba(255, 0, 0, 1)",
-      background: "rgba(0, 0, 255, 1)",
-    });
-  });
-
-  it("con degradado, se recorta a las letras y la caja va debajo", () => {
-    const paint = textEditorPaint({
-      ...style,
-      gradient: gradient(),
-      background: { ...style.background, isEnabled: true },
-    });
-    expect(paint.color).toBe("transparent");
-    expect(paint.backgroundImage).toBe(
-      `${textGradientCss(gradient())}, linear-gradient(rgba(0, 0, 255, 1), rgba(0, 0, 255, 1))`
-    );
-    expect(paint.backgroundClip).toBe("text, border-box");
   });
 });

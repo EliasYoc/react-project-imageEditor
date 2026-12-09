@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
@@ -9,6 +10,7 @@ import { gradientToCss } from "../../../../editor/engine/fill/css";
 import { supportsConicGradient } from "../../../../editor/engine/fill/paintFill";
 import {
   COLOR_PRESETS,
+  DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../../../editor/engine/fill/presets";
 import {
@@ -27,11 +29,14 @@ import type {
   Rgba,
 } from "../../../../editor/model/types";
 import { FilterEditor, useFilterMemory } from "../../../filters";
+import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import { isSameGradient } from "../../../../editor/engine/fill/compare";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
-import { MESH_PRESETS } from "../../constants/meshPresets";
+import { DEFAULT_MESH } from "../../constants/meshPresets";
+import { ResetButton } from "../../../../components/ui/ResetButton";
 import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
@@ -66,9 +71,23 @@ const SHAPE_LABELS: Record<Shape, string> = {
   mesh: "Manchas",
 };
 
+// Manchas va aparte, a la derecha de las otras tres: no es un degradado de color a color.
 const SHAPES = (["linear", "radial", "conic", "mesh"] as const).map(
-  (value) => ({ value, label: SHAPE_LABELS[value] })
+  (value) => ({
+    value,
+    label: SHAPE_LABELS[value],
+    isApart: value === "mesh",
+  })
 );
+
+/**
+ * Cómo deja la capa «Restablecer» (junto con la forma): opaca y en modo
+ * normal, como al empezar.
+ */
+const DEFAULT_LAYER = {
+  opacity: 1,
+  blend: "source-over",
+} satisfies Partial<Backdrop>;
 
 const RADIAL_SHAPES: { value: RadialShape; label: string }[] = [
   { value: "ellipse", label: "Óvalo" },
@@ -97,8 +116,25 @@ const tabOf = (fill: Fill | null): Tab =>
   fill === null ? "none" : TAB_OF_FILL[fill.kind];
 
 /**
+ * Solo los degradados tienen slider de opacidad: el color ya trae su
+ * transparencia en el selector, y un filtro se aplica entero. Sin slider, la
+ * capa queda opaca (para no arrastrar una opacidad que ya no se puede ver
+ * ni cambiar).
+ */
+const HAS_OPACITY: Record<Fill["kind"], boolean> = {
+  color: false,
+  gradient: true,
+  mesh: true,
+  filter: false,
+};
+
+/** Todas las capas se funden con el fondo, menos algún filtro (ver `hasBlendMode`). */
+const hasBlendModeOf = (fill: Fill | null) =>
+  fill?.kind !== "filter" || PHOTO_FILTERS[fill.filter.id].hasBlendMode;
+
+/**
  * Capa de color o degradado. Sin foto ni video es el fondo del lienzo; con
- * uno de ellos se pone encima como un filtro (opacidad y modo de fusión), sin
+ * uno de ellos se pone encima como un filtro (modo de fusión y, los degradados, opacidad), sin
  * reemplazarlo. Con una foto, la capa puede ser también la foto con un
  * filtro de foto (pestaña Filtros).
  *
@@ -124,14 +160,26 @@ const BackdropPanel = () => {
     fill?.kind === "color" ? fill.color : DEFAULT_COLOR
   );
   const [lastGradient, setLastGradient] = useState<Gradient>(
-    fill?.kind === "gradient" ? fill.gradient : GRADIENT_PRESETS[0].gradient
+    fill?.kind === "gradient" ? fill.gradient : DEFAULT_GRADIENTS.linear
   );
   const [lastMesh, setLastMesh] = useState<MeshGradient>(
-    fill?.kind === "mesh" ? fill.mesh : MESH_PRESETS[0].mesh
+    fill?.kind === "mesh" ? fill.mesh : DEFAULT_MESH
   );
   // Si en «Degradado» lo último elegido fueron las manchas, para volver a
   // ellas desde otra pestaña.
   const [isMeshLast, setIsMeshLast] = useState(fill?.kind === "mesh");
+  // La capa (opacidad y modo de fusión) que se deja en cada relleno: Color,
+  // Filtros y Manchas tienen la suya, y Lineal, Radial y Cónico comparten
+  // una. La del que se ve está en el fondo; aquí se guarda al dejarlo, para
+  // devolvérsela al volver.
+  const [savedLayer, setSavedLayer] = useState<
+    Record<Fill["kind"], Pick<Backdrop, "opacity" | "blend">>
+  >({
+    color: DEFAULT_LAYER,
+    gradient: DEFAULT_LAYER,
+    mesh: DEFAULT_LAYER,
+    filter: DEFAULT_LAYER,
+  });
   const filterMemory = useFilterMemory(
     fill?.kind === "filter" ? fill.filter : null
   );
@@ -143,46 +191,154 @@ const BackdropPanel = () => {
     element: HTMLElement;
   } | null>(null);
 
+  // Con el foco en «Modo de fusión», el panel se aparta (como al arrastrar la
+  // opacidad) y se ve el lienzo entero mientras se prueban los modos.
+  const [isBlendFocused, setIsBlendFocused] = useState(false);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const focusBlend = (isFocused: boolean) => {
+    setIsBlendFocused(isFocused);
+    setAdjusting(isFocused);
+  };
+  // Si el panel se cierra con el foco en el select, no llega el blur.
+  useEffect(() => () => setAdjusting(false), []);
+
   const update = (patch: Partial<Backdrop>, mergeKey?: string) =>
     setBackdrop({ ...backdrop, ...patch }, mergeKey);
 
   const setColor = (color: Rgba, mergeKey?: string) => {
     setLastColor(color);
-    update({ fill: { kind: "color", color } }, mergeKey);
+    update({ fill: { kind: "color", color }, opacity: 1 }, mergeKey);
   };
 
-  const setGradient = (next: Gradient, mergeKey?: string) => {
+  /** Lo recuerda para volver a él desde otra pestaña, y devuelve su relleno. */
+  const rememberGradient = (next: Gradient) => {
     setLastGradient(next);
     setIsMeshLast(false);
-    update({ fill: { kind: "gradient", gradient: next } }, mergeKey);
+    return { kind: "gradient", gradient: next } as const;
   };
 
-  const setMesh = (next: MeshGradient, mergeKey?: string) => {
+  const rememberMesh = (next: MeshGradient) => {
     setLastMesh(next);
     setIsMeshLast(true);
-    update({ fill: { kind: "mesh", mesh: next } }, mergeKey);
+    return { kind: "mesh", mesh: next } as const;
   };
+
+  const setGradient = (next: Gradient, mergeKey?: string) =>
+    update({ fill: rememberGradient(next) }, mergeKey);
+
+  const setMesh = (next: MeshGradient, mergeKey?: string) =>
+    update({ fill: rememberMesh(next) }, mergeKey);
+
+  /** Con un filtro, la capa queda opaca y, si no tiene «Modo de fusión», en modo normal. */
+  const filterLayer = (filter: PhotoFilter, blend: BackdropBlend) => ({
+    opacity: 1,
+    blend: PHOTO_FILTERS[filter.id].hasBlendMode ? blend : "source-over",
+  });
 
   const setFilter = (next: PhotoFilter, mergeKey?: string) => {
     filterMemory.remember(next);
-    update({ fill: { kind: "filter", filter: next } }, mergeKey);
+    update(
+      {
+        fill: { kind: "filter", filter: next },
+        ...filterLayer(next, backdrop.blend),
+      },
+      mergeKey
+    );
+  };
+
+  /** Guarda la capa del relleno que se va a dejar. */
+  const saveCurrentLayer = () => {
+    if (!fill) return;
+    const { kind } = fill;
+    const { opacity, blend } = backdrop;
+    setSavedLayer((saved) => ({ ...saved, [kind]: { opacity, blend } }));
+  };
+
+  /** Pasa a Color desde otra pestaña, con su modo de fusión. */
+  const showColor = () =>
+    update({
+      fill: { kind: "color", color: lastColor },
+      opacity: 1,
+      blend: savedLayer.color.blend,
+    });
+
+  /** Pasa a Filtros desde otra pestaña, con su modo de fusión. */
+  const showFilter = () => {
+    const next = filterMemory.lastFilter;
+    filterMemory.remember(next);
+    update({
+      fill: { kind: "filter", filter: next },
+      ...filterLayer(next, savedLayer.filter.blend),
+    });
+  };
+
+  /** Pasa a un degradado de color a color (desde Manchas u otra pestaña), con su capa. */
+  const showGradient = (next: Gradient) => {
+    saveCurrentLayer();
+    update({ fill: rememberGradient(next), ...savedLayer.gradient });
+  };
+
+  /** Pasa a las manchas (desde otra forma u otra pestaña), con su capa. */
+  const showMesh = (next: MeshGradient) => {
+    saveCurrentLayer();
+    update({ fill: rememberMesh(next), ...savedLayer.mesh });
   };
 
   const chooseTab = (tab: Tab) => {
     if (tab === tabOf(fill)) return;
+    saveCurrentLayer();
     if (tab === "none") update({ fill: null });
-    else if (tab === "color") setColor(lastColor);
-    else if (tab === "filter") setFilter(filterMemory.lastFilter);
-    else if (isMeshLast) setMesh(lastMesh);
-    else setGradient(lastGradient);
+    else if (tab === "color") showColor();
+    else if (tab === "filter") showFilter();
+    else if (isMeshLast) showMesh(lastMesh);
+    else showGradient(lastGradient);
+  };
+
+  const isLayerAtStart =
+    backdrop.opacity === DEFAULT_LAYER.opacity &&
+    backdrop.blend === DEFAULT_LAYER.blend;
+
+  /**
+   * A lo que vuelve «Restablecer»: el preset elegido como es (sus colores,
+   * paradas y ángulo), en la forma que tenga ahora. Sin preset elegido, el
+   * primero de esa forma.
+   */
+  const chosenPreset = GRADIENT_PRESETS.find(
+    (preset) => preset.id === gradient.presetId
+  );
+  const gradientAtStart: Gradient = {
+    ...(chosenPreset?.gradient ?? DEFAULT_GRADIENTS[gradient.type]),
+    type: gradient.type,
+    presetId: gradient.presetId,
+  };
+  const isGradientAtStart =
+    isLayerAtStart && isSameGradient(gradient, gradientAtStart);
+
+  const resetGradient = () => {
+    update({ fill: rememberGradient(gradientAtStart), ...DEFAULT_LAYER });
+    selectStop(gradientAtStart.stops[0].id);
+  };
+
+  const resetMesh = (initial: MeshGradient) =>
+    update({ fill: rememberMesh(initial), ...DEFAULT_LAYER });
+
+  const resetFilter = (initial: PhotoFilter) => {
+    filterMemory.remember(initial);
+    update({ fill: { kind: "filter", filter: initial }, ...DEFAULT_LAYER });
   };
 
   const chooseShape = (shape: Shape) => {
-    if (shape === "mesh") setMesh(lastMesh);
-    else setGradient({ ...gradient, type: shape });
+    if (shape === "mesh") return showMesh(lastMesh);
+    const next = { ...gradient, type: shape };
+    // Entre Lineal, Radial y Cónico la capa no cambia.
+    if (fill?.kind === "gradient") setGradient(next);
+    else showGradient(next);
   };
 
   const tab = tabOf(fill);
+  const hasOpacity = fill !== null && HAS_OPACITY[fill.kind];
+  // El modo de fusión solo tiene sentido sobre una foto o un video.
+  const hasBlendMode = hasBackground && hasBlendModeOf(fill);
   const layerTitle =
     backgroundName === "video"
       ? "Sobre el video"
@@ -220,6 +376,8 @@ const BackdropPanel = () => {
             onChange={(color) => setColor(color, "color")}
             hasAlpha
             swatches={COLOR_PRESETS}
+            // Al arrastrar, el panel se aparta y se ve el lienzo entero.
+            onDraggingChange={setAdjusting}
           />
         </>
       )}
@@ -240,6 +398,8 @@ const BackdropPanel = () => {
           photo={photo}
           filterOf={filterMemory.filterOf}
           onChange={setFilter}
+          onReset={resetFilter}
+          isLayerAtStart={isLayerAtStart}
         />
       )}
 
@@ -248,6 +408,8 @@ const BackdropPanel = () => {
           mesh={fill.mesh}
           documentSize={canvasSize}
           onChange={setMesh}
+          onReset={resetMesh}
+          isLayerAtStart={isLayerAtStart}
         />
       )}
 
@@ -259,9 +421,13 @@ const BackdropPanel = () => {
             minSize={48}
             isScrollable
             groupOf={(preset) => SHAPE_LABELS[preset.gradient.type]}
-            onSelect={({ gradient: preset }) => {
+            onSelect={({ id, gradient: preset }) => {
               // Óvalo o círculo es una elección aparte: un preset no la cambia.
-              setGradient({ ...preset, radialShape: gradient.radialShape });
+              setGradient({
+                ...preset,
+                radialShape: gradient.radialShape,
+                presetId: id,
+              });
               selectStop(preset.stops[0].id);
             }}
           />
@@ -282,8 +448,28 @@ const BackdropPanel = () => {
             />
           </div>
 
+          <div className={styles.previewActions}>
+            {gradient.type === "radial" && (
+              <Segmented
+                label="Forma del radial"
+                size="sm"
+                value={gradient.radialShape ?? "ellipse"}
+                onChange={(radialShape) =>
+                  setGradient({ ...gradient, radialShape })
+                }
+                items={RADIAL_SHAPES}
+              />
+            )}
+            <ResetButton
+              confirmTitle="¿Restablecer el degradado?"
+              onReset={resetGradient}
+              disabled={isGradientAtStart}
+            />
+          </div>
+
           <p className={classNames(styles.hint, styles.stopsHint)}>
-            Selecciona una parada para cambiar su color.
+            Toca la barra de colores para añadir una parada. Selecciona una
+            parada para cambiar su color.
           </p>
           <GradientStopsBar
             gradient={gradient}
@@ -315,19 +501,8 @@ const BackdropPanel = () => {
             />
           )}
 
-          <div className={styles.shapeControl}>
-            {gradient.type === "radial" ? (
-              <Segmented
-                label="Forma del radial"
-                size="sm"
-                isVertical
-                value={gradient.radialShape ?? "ellipse"}
-                onChange={(radialShape) =>
-                  setGradient({ ...gradient, radialShape })
-                }
-                items={RADIAL_SHAPES}
-              />
-            ) : (
+          {gradient.type !== "radial" && (
+            <div className={styles.shapeControl}>
               <AngleDial
                 value={gradient.angle}
                 label={gradient.type === "conic" ? "Inicio" : "Ángulo"}
@@ -335,8 +510,8 @@ const BackdropPanel = () => {
                   setGradient({ ...gradient, angle }, "angle")
                 }
               />
-            )}
-          </div>
+            </div>
+          )}
 
           {gradient.type === "conic" && (
             <div className={styles.conicOptions}>
@@ -368,28 +543,40 @@ const BackdropPanel = () => {
         </>
       )}
 
-      {fill && (
+      {fill && (hasOpacity || hasBlendMode) && (
         <Section title={layerTitle} variant="subtle" className={styles.section}>
-          <Slider
-            label="Opacidad"
-            min={5}
-            max={100}
-            value={Math.round(backdrop.opacity * 100)}
-            valueText={`${Math.round(backdrop.opacity * 100)} %`}
-            onChange={(value) => update({ opacity: value / 100 }, "opacity")}
-            // Al arrastrarla, el panel se aparta y se ve el lienzo entero.
-            onDraggingChange={setAdjusting}
-          />
-          {hasBackground && (
-            <div className={styles.field}>
+          {hasOpacity && (
+            <Slider
+              label="Opacidad"
+              min={5}
+              max={100}
+              value={Math.round(backdrop.opacity * 100)}
+              valueText={`${Math.round(backdrop.opacity * 100)} %`}
+              onChange={(value) => update({ opacity: value / 100 }, "opacity")}
+              // Al arrastrarla, el panel se aparta y se ve el lienzo entero.
+              onDraggingChange={setAdjusting}
+            />
+          )}
+          {hasBlendMode && (
+            <div
+              className={styles.field}
+              // Lo único del panel que queda a la vista al apartarse.
+              data-dragging={isBlendFocused || undefined}
+            >
               <label htmlFor={blendId}>Modo de fusión</label>
               <select
                 id={blendId}
                 className={styles.select}
                 value={backdrop.blend}
-                onChange={(event) =>
-                  update({ blend: event.target.value as BackdropBlend })
-                }
+                onFocus={() => focusBlend(true)}
+                onBlur={() => focusBlend(false)}
+                onChange={(event) => {
+                  update({ blend: event.target.value as BackdropBlend });
+                  // En escritorio, elegido un modo, el panel vuelve (al
+                  // perder el foco). En el móvil se queda apartado hasta
+                  // tocar fuera.
+                  if (isDesktop) event.currentTarget.blur();
+                }}
               >
                 {BLENDS.map(({ blend, label }) => (
                   <option key={blend} value={blend}>

@@ -1,0 +1,6 @@
+/* Debajo del menú o el globo abierto, encima de todo lo demás. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-popover) - 1);
+}

@@ -87,12 +87,33 @@
 //   Pausar, Restablecer y Pantalla completa (1,4) y los atajos (0,7). Quitar
 //   los comentarios del GLSL al compilar ahorraría 0,6 y pediría un plugin de
 //   Vite. El límite deja margen para lo que venga (lo eligió el dueño).
+// - 121 / 207 / Video 119 / Stickers 59: ordenar las manchas arrastrándolas
+//   con dnd kit (`@dnd-kit/react` 0.5.3, la versión nueva, que eligió el
+//   dueño; el editor mide 206,1; Inicio, 120,9). Suma 37,7 kB, casi todo la
+//   biblioteca: su DragDropManager carga siempre sus plugins por defecto
+//   (autoscroll, feedback, cursor…) y no se quitan con tree-shaking. dnd kit
+//   clásico (core + sortable) habría sumado unos 17–19 kB.
+// - 121 / 208 / Video 119 / Stickers 59: los arreglos del panel Fondo en
+//   fix/edition-issues (el editor mide 207,0). Suman 0,9 kB desde dnd kit:
+//   «Restablecer» con su diálogo, que se desactiva sin cambios (isDeepEqual e
+//   isSameGradient), «Manchas» aparte en el selector de forma y la opacidad
+//   propia de Manchas.
+// - 122 / 208 / Video 119 / Stickers 59: bloquear el zoom de pellizco de la
+//   página (blockPinchZoom, en main.tsx). Inicio mide 121,0 (+0,1): tiene que
+//   cargarse al empezar porque protege toda la app, incluida la de inicio.
+// - 122 / 209 / Video 119 / Stickers 59: soltar los archivos insertados que
+//   ya no usa el documento ni su historial (el editor mide 208,0; +0,4): el
+//   registro de sus URL, la vigilancia del historial y cerrar los GIFs y
+//   stickers. No hay imports nuevos: las cachés ya estaban en el editor.
+// - 122 / 210 / Video 119 / Stickers 59: las muestras de «Manchas» solo se
+//   arrastran en horizontal (el editor mide 209,1; +0,6): el modificador
+//   `RestrictToElement` de `@dnd-kit/dom/modifiers`, que ya era dependencia.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 121, Editor: 170, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 210, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

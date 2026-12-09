@@ -1,6 +1,21 @@
+import { Accessibility, AutoScroller } from "@dnd-kit/dom";
+import { RestrictToElement } from "@dnd-kit/dom/modifiers";
+import {
+  DragDropProvider,
+  PointerSensor,
+  type DragEndEvent,
+} from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { Plus, Shuffle, Trash2 } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
-import { useEffect, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type CSSProperties,
+  type ComponentProps,
+  type KeyboardEvent,
+} from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import type { ColorPickerProps } from "../../../../components/ui/ColorPicker";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
@@ -14,6 +29,7 @@ import {
   MAX_BLOBS,
   MIN_BLOBS,
   addBlob,
+  moveBlob,
   removeBlob,
   shuffleBlobs,
   updateBlob,
@@ -21,6 +37,7 @@ import {
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
 import { rgbaToCss } from "../../../../editor/model/color";
 import type {
+  MeshBlob,
   MeshGradient,
   MeshMotion,
   Rgba,
@@ -28,7 +45,11 @@ import type {
 } from "../../../../editor/model/types";
 import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
-import { MESH_PRESETS } from "../../constants/meshPresets";
+import { DEFAULT_MESH, MESH_PRESETS } from "../../constants/meshPresets";
+import { ResetButton } from "../../../../components/ui/ResetButton";
+import { STILL_MOTION } from "../../../../editor/engine/fill/meshMotion";
+import { isDeepEqual } from "../../../../lib/isDeepEqual";
+import MeshMotionHelp from "../MeshMotionHelp/MeshMotionHelp";
 import MeshPreview from "../MeshPreview/MeshPreview";
 import styles from "./MeshEditor.module.css";
 
@@ -38,6 +59,10 @@ interface MeshEditorProps {
   documentSize: Size;
   /** `mergeKey`: los cambios seguidos con la misma clave son un solo paso del historial. */
   onChange: (mesh: MeshGradient, mergeKey?: string) => void;
+  /** «Restablecer»: las manchas de partida (el panel restablece también la capa). */
+  onReset: (mesh: MeshGradient) => void;
+  /** La capa (opacidad y modo de fusión) está como empieza. */
+  isLayerAtStart: boolean;
 }
 
 /** Valor de la fila de colores que elige el color base (no es una mancha). */
@@ -58,12 +83,106 @@ const percent = (value: number) => Math.round(value * 100);
 const swatchStyle = (color: Rgba) =>
   ({ "--swatch-color": rgbaToCss(color) }) as CSSProperties;
 
+type DragDropProviderProps = ComponentProps<typeof DragDropProvider>;
+
+/**
+ * Las muestras se arrastran con el ratón o el dedo (en el móvil, tras
+ * mantenerlas pulsadas, para que el panel se pueda desplazar). Sin el sensor
+ * de teclado de dnd kit: empieza a arrastrar con Intro y Espacio, que aquí
+ * abren el color. Con el teclado se mueven con Ctrl + flechas.
+ */
+const SENSORS: DragDropProviderProps["sensors"] = [PointerSensor];
+
+/**
+ * Sin dos plugins de dnd kit:
+ * - El de accesibilidad: cambia el rol de las muestras («draggable», en
+ *   inglés) y lee avisos en inglés con el id interno de la mancha. Las
+ *   muestras ya tienen su nombre y su descripción.
+ * - El que desplaza el panel al llevar el puntero a su borde: la fila es
+ *   horizontal y cabe entera, y al desplazarse el panel la muestra se iba
+ *   arriba o abajo con él.
+ */
+const PLUGINS: DragDropProviderProps["plugins"] = (defaults) =>
+  defaults.filter(
+    (plugin) => plugin !== Accessibility && plugin !== AutoScroller
+  );
+
+/**
+ * La muestra que se arrastra no sale de su fila. La fila mide lo mismo de
+ * alto que una muestra, así que solo se mueve en horizontal. La fila es el
+ * padre de la muestra (dnd kit no la saca de ahí al arrastrarla).
+ */
+const MODIFIERS: DragDropProviderProps["modifiers"] = [
+  RestrictToElement.configure({
+    element: (operation) => operation.source?.element?.parentElement ?? null,
+  }),
+];
+
+/** Los atajos que mueven la muestra con el foco: Ctrl (⌘ en Mac) + flechas. */
+const REORDER_KEYS: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1 };
+
+const reorderStepOf = (event: KeyboardEvent) =>
+  event.ctrlKey || event.metaKey ? REORDER_KEYS[event.key] : undefined;
+
+interface BlobSwatchProps {
+  blob: MeshBlob;
+  index: number;
+  /** El id de la descripción que explica cómo cambiar el orden. */
+  descriptionId: string | undefined;
+  onOpenColor: (element: HTMLElement) => void;
+  /** Mueve la mancha un sitio a la izquierda (-1) o a la derecha (1). */
+  onStep: (step: -1 | 1) => void;
+}
+
+/**
+ * La muestra de una mancha: tocarla la elige y abre su color, y arrastrarla
+ * la cambia de sitio en la lista (la de la derecha se pinta encima).
+ */
+const BlobSwatch = ({
+  blob,
+  index,
+  descriptionId,
+  onOpenColor,
+  onStep,
+}: BlobSwatchProps) => {
+  const { ref } = useSortable({ id: blob.id, index });
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = reorderStepOf(event);
+    if (!step) return;
+    // Sin que Radix mueva también el foco a la muestra de al lado.
+    event.preventDefault();
+    onStep(step);
+  };
+
+  return (
+    <ToggleGroup.Item
+      ref={ref}
+      value={blob.id}
+      aria-label={`Mancha ${index + 1}`}
+      aria-describedby={descriptionId}
+      aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
+      title={`Mancha ${index + 1}`}
+      className={styles.swatch}
+      style={swatchStyle({ ...blob.color, a: 1 })}
+      onClick={(event) => onOpenColor(event.currentTarget)}
+      onKeyDown={handleKeyDown}
+    />
+  );
+};
+
 /**
  * Editor del degradado de manchas: la vista previa para moverlas, una fila
  * con el color base y cada mancha para elegir qué se edita (tocar una abre su
  * color en un globo), los ajustes de la elegida, los de todas y los presets.
  */
-const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
+const MeshEditor = ({
+  mesh,
+  documentSize,
+  onChange,
+  onReset,
+  isLayerAtStart,
+}: MeshEditorProps) => {
   const [selectedId, setSelectedId] = useState(mesh.blobs[0].id);
   // Si la elegida ya no existe (se quitó, o se eligió un preset), la primera.
   const selectedBlob =
@@ -98,6 +217,39 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
     if (isAnimated) return keepAnimationsRunning();
   }, [isAnimated]);
 
+  const orderHintId = useId();
+  // Con una sola mancha no hay orden que cambiar.
+  const canReorder = mesh.blobs.length > 1;
+
+  /** Cambia de sitio una mancha: es un paso del historial. */
+  const reorderBlob = (from: number, to: number) => {
+    const reordered = moveBlob(mesh, from, to);
+    if (reordered !== mesh) onChange(reordered);
+  };
+
+  const handleDragEnd = ({ operation, canceled }: DragEndEvent) => {
+    const { source } = operation;
+    if (canceled || !isSortable(source)) return;
+    reorderBlob(source.initialIndex, source.index);
+  };
+
+  /**
+   * Vuelve a las manchas de partida, con la velocidad y el recorrido de
+   * todas al 50 %. Si se animaban, se siguen animando: es una elección
+   * aparte, como al elegir un preset.
+   */
+  // Si se animaban, siguen animadas al restablecer.
+  const meshAtStart: MeshGradient = {
+    ...DEFAULT_MESH,
+    motion: { ...STILL_MOTION, isAnimated },
+  };
+  const isAtStart = isLayerAtStart && isDeepEqual(mesh, meshAtStart);
+
+  const resetMesh = () => {
+    onReset(meshAtStart);
+    setSelectedId(meshAtStart.blobs[0].id);
+  };
+
   const addSelectedCopy = () => {
     const id = createId();
     onChange(
@@ -122,16 +274,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
 
   return (
     <>
-      <Segmented<Movement>
-        label="Movimiento"
-        size="sm"
-        value={isAnimated ? "animated" : "still"}
-        onChange={(movement) =>
-          changeMotion({ isAnimated: movement === "animated" })
-        }
-        items={MOVEMENTS}
-      />
-
       <GradientPresets
         presets={MESH_PRESETS}
         toCss={(preset) => meshToCss(preset.mesh, SQUARE)}
@@ -154,35 +296,72 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         />
       </div>
 
+      {/* El movimiento, «Mezclar» y Restablecer, en una fila debajo de la vista previa. */}
+      <div className={styles.motionRow}>
+        <Segmented<Movement>
+          label="Movimiento"
+          size="sm"
+          value={isAnimated ? "animated" : "still"}
+          onChange={(movement) =>
+            changeMotion({ isAnimated: movement === "animated" })
+          }
+          items={MOVEMENTS}
+        />
+        <IconButton
+          icon={Shuffle}
+          aria-label="Mezclar"
+          onClick={() => onChange(shuffleBlobs(mesh))}
+        />
+        <ResetButton
+          confirmTitle="¿Restablecer las manchas?"
+          onReset={resetMesh}
+          disabled={isAtStart}
+        />
+      </div>
+
+      {isAnimated && (
+        <p className={styles.hint}>
+          La vista previa no se anima: el degradado animado solo se ve en el
+          lienzo.
+        </p>
+      )}
+
       <div className={styles.colors}>
-        <ToggleGroup.Root
-          type="single"
-          aria-label="Colores"
-          value={selectedValue}
-          // Volver a pulsar la elegida no la deselecciona (llegaría "").
-          onValueChange={(value) => value && setSelectedId(value)}
-          className={styles.swatches}
+        <DragDropProvider
+          sensors={SENSORS}
+          plugins={PLUGINS}
+          modifiers={MODIFIERS}
+          onDragEnd={handleDragEnd}
         >
-          <ToggleGroup.Item
-            value={BASE}
-            aria-label="Color base"
-            title="Color base"
-            className={classNames(styles.swatch, styles.base)}
-            style={swatchStyle(mesh.base)}
-            onClick={(event) => openColorOf(BASE, event.currentTarget)}
-          />
-          {mesh.blobs.map((blob, index) => (
+          <ToggleGroup.Root
+            type="single"
+            aria-label="Colores"
+            value={selectedValue}
+            // Volver a pulsar la elegida no la deselecciona (llegaría "").
+            onValueChange={(value) => value && setSelectedId(value)}
+            className={styles.swatches}
+          >
+            {/* El color base no se mueve: siempre queda debajo de todo. */}
             <ToggleGroup.Item
-              key={blob.id}
-              value={blob.id}
-              aria-label={`Mancha ${index + 1}`}
-              title={`Mancha ${index + 1}`}
-              className={styles.swatch}
-              style={swatchStyle({ ...blob.color, a: 1 })}
-              onClick={(event) => openColorOf(blob.id, event.currentTarget)}
+              value={BASE}
+              aria-label="Color base"
+              title="Color base"
+              className={classNames(styles.swatch, styles.base)}
+              style={swatchStyle(mesh.base)}
+              onClick={(event) => openColorOf(BASE, event.currentTarget)}
             />
-          ))}
-        </ToggleGroup.Root>
+            {mesh.blobs.map((blob, index) => (
+              <BlobSwatch
+                key={blob.id}
+                blob={blob}
+                index={index}
+                descriptionId={canReorder ? orderHintId : undefined}
+                onOpenColor={(element) => openColorOf(blob.id, element)}
+                onStep={(step) => reorderBlob(index, index + step)}
+              />
+            ))}
+          </ToggleGroup.Root>
+        </DragDropProvider>
         <IconButton
           icon={Plus}
           size="sm"
@@ -202,6 +381,13 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         />
       </div>
 
+      {canReorder && (
+        <p id={orderHintId} className={styles.hint}>
+          Arrastra un color para cambiar el orden: el de más a la derecha se
+          pinta encima de los demás.
+        </p>
+      )}
+
       <ColorPopover
         label={
           selectedBlob
@@ -213,14 +399,6 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         onClose={() => setOpenColor(null)}
         {...colorPickerProps}
       />
-
-      <div className={styles.shuffleRow}>
-        <IconButton
-          icon={Shuffle}
-          aria-label="Mezclar"
-          onClick={() => onChange(shuffleBlobs(mesh))}
-        />
-      </div>
 
       {selectedBlob && (
         <div className={styles.blobEditor}>
@@ -256,6 +434,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                 max={100}
                 value={percent(selectedBlob.speed)}
                 valueText={`${percent(selectedBlob.speed)} %`}
+                description="Lo rápido que esta mancha se mueve alrededor de su sitio."
                 onChange={(value) =>
                   changeBlob(
                     selectedBlob.id,
@@ -263,6 +442,8 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                     "blobSpeed"
                   )
                 }
+                // El movimiento solo se ve en el lienzo: el panel se aparta.
+                onDraggingChange={setAdjusting}
               />
               <Slider
                 label="Recorrido"
@@ -270,6 +451,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                 max={100}
                 value={percent(selectedBlob.travel)}
                 valueText={`${percent(selectedBlob.travel)} %`}
+                description="Lo lejos que esta mancha se aleja de su sitio."
                 onChange={(value) =>
                   changeBlob(
                     selectedBlob.id,
@@ -277,6 +459,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
                     "blobTravel"
                   )
                 }
+                onDraggingChange={setAdjusting}
               />
             </>
           )}
@@ -287,6 +470,8 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
         title="Todas las manchas"
         variant="subtle"
         className={styles.section}
+        // La ayuda explica Velocidad y Recorrido: solo están si se anima.
+        titleAction={isAnimated ? <MeshMotionHelp /> : undefined}
       >
         <Slider
           label="Difuminado"
@@ -321,6 +506,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               onChange={(value) =>
                 changeMotion({ speed: value / 100 }, "meshSpeed")
               }
+              onDraggingChange={setAdjusting}
             />
             <Slider
               label="Recorrido"
@@ -331,6 +517,7 @@ const MeshEditor = ({ mesh, documentSize, onChange }: MeshEditorProps) => {
               onChange={(value) =>
                 changeMotion({ travel: value / 100 }, "meshTravel")
               }
+              onDraggingChange={setAdjusting}
             />
           </>
         )}

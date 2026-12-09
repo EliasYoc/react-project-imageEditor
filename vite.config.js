@@ -9,6 +9,11 @@ const REEXPORT_INDEX = /\/src\/(features|components\/ui)\/[^/]+\/index\.ts$/;
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    // La versión de la app que se ve en el menú ⋮ del editor: la fecha y la
+    // hora del build (src/vite-env.d.ts).
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     // PWA: se puede instalar y funciona sin conexión.

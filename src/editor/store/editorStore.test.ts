@@ -19,6 +19,8 @@ import {
   selectCurrentBrush,
   selectHasDocumentContent,
   selectElements,
+  selectIsSelectedAtBack,
+  selectIsSelectedAtFront,
   selectSelectedElement,
   selectSelectedText,
   selectStrokeLayers,
@@ -49,14 +51,15 @@ const red: Backdrop = {
 };
 
 const addText = (x = 0) => state().addText({ x, y: 0 }, 50);
-const addImage = (animation: ImageAnimation = "none") =>
-  state().addImage({
-    src: "blob:imagen",
-    width: 100,
-    height: 50,
-    center: { x: 500, y: 400 },
-    animation,
-  });
+const newImage = (animation: ImageAnimation = "none") => ({
+  src: "blob:imagen",
+  width: 100,
+  height: 50,
+  center: { x: 500, y: 400 },
+  animation,
+});
+const addImage = (animation?: ImageAnimation) =>
+  state().addImages([newImage(animation)])[0];
 
 let store: ReturnType<typeof createEditorStore>;
 const state = () => store.getState();
@@ -182,6 +185,25 @@ describe("historial", () => {
     state().addStroke(stroke(1));
     state().addStroke(stroke(2));
     expect(sizes()).toEqual([1, 2]);
+  });
+
+  it("fillCanvas rellena con el pincel actual (color y opacidad) y se puede deshacer", () => {
+    const red = { r: 200, g: 10, b: 10, a: 1 };
+    state().setBrushPreset("marker");
+    state().setBrushOpacity(0.4);
+    state().setBrushColor(red);
+    state().fillCanvas();
+    expect(selectStrokes(state())).toEqual([
+      expect.objectContaining({
+        isFill: true,
+        brush: "marker",
+        opacity: 0.4,
+        color: red,
+        points: [],
+      }),
+    ]);
+    state().undo();
+    expect(selectStrokes(state())).toEqual([]);
   });
 
   it("undo quita el último cambio y no falla con el historial vacío", () => {
@@ -310,7 +332,7 @@ describe("elementos", () => {
     expect(state().selectedElementId).toBe(id);
   });
 
-  it("addImage centra la imagen en el punto pedido y queda por encima", () => {
+  it("addImages centra la imagen en el punto pedido y queda por encima", () => {
     addText();
     addImage();
     const [first, second] = selectElements(state());
@@ -326,9 +348,46 @@ describe("elementos", () => {
     });
   });
 
-  it("addImage guarda cómo se mueve la imagen (un GIF, un sticker)", () => {
+  it("addImages guarda cómo se mueve la imagen (un GIF, un sticker)", () => {
     addImage("lottie");
     expect(selectElements(state())[0]).toMatchObject({ animation: "lottie" });
+  });
+
+  it("addImages inserta varias en orden y en un solo paso; selecciona la última y deshacer las quita todas", () => {
+    const textId = addText();
+    const pastLength = state().past.length;
+    const ids = state().addImages([
+      newImage(),
+      { ...newImage("frames"), center: { x: 520, y: 420 } },
+      { ...newImage("lottie"), center: { x: 540, y: 440 } },
+    ]);
+
+    expect(state().past).toHaveLength(pastLength + 1);
+    const [text, ...images] = selectElements(state());
+    expect(images.map((image) => image.id)).toEqual(ids);
+    expect(images.map((image) => image.zIndex)).toEqual([
+      text.zIndex + 1,
+      text.zIndex + 2,
+      text.zIndex + 3,
+    ]);
+    expect(images.map(({ x, y }) => ({ x, y }))).toEqual([
+      { x: 450, y: 375 },
+      { x: 470, y: 395 },
+      { x: 490, y: 415 },
+    ]);
+    expect(state().selectedElementId).toBe(ids[2]);
+
+    state().undo();
+    expect(selectElements(state()).map((element) => element.id)).toEqual([
+      textId,
+    ]);
+  });
+
+  it("addImages sin imágenes no crea un paso del historial", () => {
+    addText();
+    const before = state();
+    expect(state().addImages([])).toEqual([]);
+    expect(state()).toBe(before);
   });
 
   it("editElement cambia solo ese elemento, sin mutar el anterior, y crea un paso", () => {
@@ -460,26 +519,58 @@ describe("elementos", () => {
     });
   });
 
-  it("selectElement trae el elemento al frente y null deselecciona", () => {
+  it("selectElement no cambia el orden y null deselecciona", () => {
     const a = addText();
     addText();
+    const logBefore = state().log;
     state().selectElement(a);
 
-    const [textA, textB] = selectElements(state());
     expect(state().selectedElementId).toBe(a);
-    expect(textA.zIndex).toBeGreaterThan(textB.zIndex);
+    expect(state().log).toBe(logBefore);
 
     state().selectElement(null);
     expect(selectSelectedElement(state())).toBeNull();
   });
 
-  it("seleccionar el elemento que ya está al frente no cambia su zIndex", () => {
-    addText();
+  it("sendElementToBack lo pone detrás de todos en un paso; Deshacer lo devuelve", () => {
+    const a = addText();
     const b = addText();
-    const zBefore = selectElements(state())[1].zIndex;
-    state().selectElement(null);
-    state().selectElement(b);
-    expect(selectElements(state())[1].zIndex).toBe(zBefore);
+    const c = addText();
+    const order = () =>
+      [...selectElements(state())]
+        .sort((first, second) => first.zIndex - second.zIndex)
+        .map((element) => element.id);
+
+    state().sendElementToBack(c);
+    expect(order()).toEqual([c, a, b]);
+    state().undo();
+    expect(order()).toEqual([a, b, c]);
+
+    state().bringElementToFront(a);
+    expect(order()).toEqual([b, c, a]);
+  });
+
+  it("enviar atrás el que ya está detrás (o traer al frente el de delante) no crea un paso", () => {
+    const a = addText();
+    const b = addText();
+    const steps = state().past.length;
+
+    state().sendElementToBack(a);
+    state().bringElementToFront(b);
+    expect(state().past).toHaveLength(steps);
+  });
+
+  it("selectIsSelectedAtFront y selectIsSelectedAtBack dicen si ya está en un extremo", () => {
+    const a = addText();
+    state().selectElement(a);
+    // Solo: está delante y detrás a la vez.
+    expect(selectIsSelectedAtFront(state())).toBe(true);
+    expect(selectIsSelectedAtBack(state())).toBe(true);
+
+    addText();
+    state().selectElement(a);
+    expect(selectIsSelectedAtFront(state())).toBe(false);
+    expect(selectIsSelectedAtBack(state())).toBe(true);
   });
 });
 

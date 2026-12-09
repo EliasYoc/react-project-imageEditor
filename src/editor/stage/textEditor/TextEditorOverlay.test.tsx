@@ -11,6 +11,10 @@ import { useTextDraft } from "./textDraftStore";
 import TextEditorOverlay from "./TextEditorOverlay";
 import { viewStore } from "../viewStore";
 
+// Konva no puede crear un lienzo en jsdom: el editor se prueba sin el dibujo
+// del texto (lo que dibuja se comprueba en el e2e).
+vi.mock("./useTextEditorPaint", () => ({ useTextEditorPaint: () => 0 }));
+
 const element = (id: string) =>
   selectElements(editorStore.getState()).find(
     (candidate) => candidate.id === id

@@ -30,6 +30,10 @@ interface FilterEditorProps {
   filterOf: (id: PhotoFilterId) => PhotoFilter;
   /** `mergeKey`: los cambios seguidos con la misma clave son un solo paso del historial. */
   onChange: (filter: PhotoFilter, mergeKey?: string) => void;
+  /** Restablecer: el filtro con sus ajustes de partida. */
+  onReset: (filter: PhotoFilter) => void;
+  /** La capa (opacidad y modo de fusión) está como empieza. */
+  isLayerAtStart: boolean;
 }
 
 /**
@@ -43,6 +47,8 @@ const FilterEditor = ({
   photo,
   filterOf,
   onChange,
+  onReset,
+  isLayerAtStart,
 }: FilterEditorProps) => {
   // Crea el contexto WebGL una vez, al abrir la pestaña.
   const [canPaint] = useState(canPaintFilters);
@@ -90,7 +96,8 @@ const FilterEditor = ({
       />
       <FilterActions
         filter={filter}
-        onChange={onChange}
+        onReset={onReset}
+        isLayerAtStart={isLayerAtStart}
         isComparing={isComparing}
         onToggleComparing={toggleComparing}
         onTogglePause={togglePause}

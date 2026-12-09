@@ -23,15 +23,35 @@ export const strokeEffect = (
 ): BrushEffect | null => brushEffect(stroke.brush);
 
 /**
+ * La forma de un relleno: todo el canvas. Sin la transformación del
+ * contexto, que en la exportación escala el documento a la salida.
+ */
+const renderFill = (ctx: CanvasRenderingContext2D, stroke: BrushStroke) => {
+  const { r, g, b } = stroke.color;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+};
+
+/**
  * Dibuja la FORMA del trazo con opacidad completa y el modo de fusión que
  * tenga el contexto: el resultado es el "búfer" del trazo. La opacidad del
  * trazo y su modo de fusión se aplican al componerlo (`paintStroke`).
+ *
+ * Un relleno tiene de forma todo el lienzo: así pinta, borra o (como máscara
+ * del desenfoque) desenfoca todo, por el mismo camino que un trazo.
  */
 export const renderStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   { last = true }: { last?: boolean } = {}
 ) => {
+  if (stroke.isFill) {
+    renderFill(ctx, stroke);
+    return;
+  }
   const preset = getBrushPreset(stroke.brush);
   if (preset.engine === "ink") {
     renderInk(ctx, stroke, preset, last);

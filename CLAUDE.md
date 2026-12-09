@@ -48,7 +48,7 @@ Si ninguna lo cubre:
 
 ## 4. Las PR son del dueño
 
-- **Antes de cambiar nada, mira en qué rama estás** (`git branch --show-current`), al empezar cada tarea y no solo la primera vez. Si es `main` o `dev`, **no avances**: no edites archivos ni hagas commits. Recuérdale al dueño que sigue en esa rama y que necesita una rama de trabajo (por ejemplo `git switch -c feat/nombre`), y espera a que la cree. Leer código y responder preguntas sí se puede.
+- **Antes de cambiar nada, mira en qué rama estás** (`git branch --show-current`), al empezar cada tarea y no solo la primera vez. Si es `main` o `dev`, **no avances**: no edites archivos ni hagas commits. Recuérdale al dueño que sigue en esa rama y que necesita una rama de trabajo. Recomiéndale hacer antes `git pull`, para que la rama salga de lo último, y propón 2 o 3 nombres para la rama según la tarea, con los prefijos del repo (`feat/`, `fix/`, `refactor/`…). Por ejemplo, `git pull` y luego `git switch -c fix/nombre`. Después espera a que la cree. Leer código y responder preguntas sí se puede.
 - **Las ramas las crea el dueño, no tú.** Cuando esté en una rama que no sea `main` ni `dev`, haz los commits en ella.
 - **Trabaja solo con commits locales.** **Nunca hagas push** ni abras, edites o fusiones PR.
 - **Al terminar,** deja el texto de la PR en `.pr/<rama>.md` (p. ej. `.pr/fix-ui-behavior.md`) para que el dueño la abra. La carpeta `.pr/` está en `.gitignore`: esos archivos nunca van en un commit ni en la raíz del proyecto.
@@ -125,3 +125,12 @@ Estas pautas valen al escribir código nuevo y al tocar el existente. En un refa
 - **Funciones pequeñas y con una sola tarea.** Si una función hace varias cosas seguidas, sepárala en pasos con nombre. Sin código muerto, sin `console.log` de depuración y sin `any` (si hace falta uno, explica por qué en un comentario).
 - **Lo que se puede romper se prueba.** Cálculos, el store y todo lo que pueda perder datos llevan test (ver la regla 4 sobre cuántos). Lo demás se apunta en `TESTS-PENDIENTES.md`.
 - **Al terminar, di qué dudas quedan.** Si dejas una decisión a medias, una medida sin verificar o un atajo, lo cuentas en el resumen en vez de darlo por cerrado.
+
+## 10. Límite de tamaño del JavaScript
+
+El límite está en `scripts/check-bundle-size.js` y se mide con `npm run build && npm run size` (`npm run check` no lo mide).
+
+- **Si una tarea necesita más espacio, Claude puede subir el límite sin pedir permiso.** Lo sube en el commit de la tarea y apunta en el historial del script cuánto mide ahora y qué crece.
+- **Antes de subirlo, mira por qué crece.** Si es un import que mete de más (p. ej. código del editor en el bundle del inicio), se arregla el import; el límite no se sube.
+- **En el resumen, dilo:** qué límite subió, de cuánto a cuánto y por qué.
+- **Con menos de ~0,5 kB de margen,** mide el tamaño antes de cada commit, no solo al final.

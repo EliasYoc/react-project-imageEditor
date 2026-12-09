@@ -31,6 +31,9 @@ export const PHOTO = {
   height: 300,
 } as const;
 
+/** GIF de prueba: 64 × 64, un fotograma rojo y otro azul de 200 ms, en bucle. */
+export const GIF_PATH = "e2e/fixtures/animado.gif";
+
 /**
  * Video de prueba: 320 × 240, 2 segundos a 30 fotogramas por segundo, con
  * H.264 y sonido AAC (un tono de 440 Hz). Como la foto, es negro a la
@@ -275,19 +278,27 @@ const interpolate = (points: Point[]) =>
 /**
  * Arrastra por `points`: con el ratón en escritorio, con un dedo en el móvil
  * (eventos táctiles reales por el protocolo de DevTools: Playwright no tiene
- * gestos de arrastre táctil). Si se da `beforeRelease`, se espera a que
- * termine antes de soltar.
+ * gestos de arrastre táctil).
+ *
+ * - `holdMs`: cuánto se mantiene pulsado antes de moverse (las listas que se
+ *   ordenan arrastrando esperan a que se mantenga pulsado con el dedo, para
+ *   que el panel se pueda desplazar).
+ * - `beforeRelease`: se espera a que termine antes de soltar.
  */
 export async function drag(
   page: Page,
   points: Point[],
   touch: boolean,
-  beforeRelease?: () => Promise<void>
+  {
+    holdMs = 0,
+    beforeRelease,
+  }: { holdMs?: number; beforeRelease?: () => Promise<void> } = {}
 ) {
   const [start] = points;
   if (!touch) {
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
+    await page.waitForTimeout(holdMs);
     for (const point of interpolate(points)) {
       await page.mouse.move(point.x, point.y);
     }
@@ -301,6 +312,7 @@ export async function drag(
     touchPoints: Point[]
   ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
   await touchEvent("touchStart", [start]);
+  await page.waitForTimeout(holdMs);
   for (const point of interpolate(points)) {
     await touchEvent("touchMove", [point]);
   }
@@ -394,11 +406,12 @@ export async function openPhoto(page: Page) {
 }
 
 /**
- * Inserta un archivo (una imagen, un GIF o un sticker) con «Insertar archivo»,
- * del menú «Más opciones» de la cabecera, desde el modo en que esté (al
- * abrir un lienzo, Dibujar). Al insertarlo, la app pasa a modo Texto.
+ * Inserta un archivo (una imagen, un GIF o un sticker), o varios a la vez,
+ * con «Insertar archivos», del menú «Más opciones» de la cabecera, desde el
+ * modo en que esté (al abrir un lienzo, Dibujar). Al insertarlo, la app pasa
+ * a modo Texto.
  */
-export async function insertFile(page: Page, path: string) {
+export async function insertFile(page: Page, path: string | string[]) {
   const chooser = page.waitForEvent("filechooser");
   // En la cabecera, el primer «Más opciones» es el de insertar (junto al
   // selector de modo); el segundo, el del documento.
@@ -407,7 +420,7 @@ export async function insertFile(page: Page, path: string) {
     .getByRole("button", { name: "Más opciones", exact: true })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: "Insertar archivo" }).click();
+  await page.getByRole("menuitem", { name: "Insertar archivos" }).click();
   await (await chooser).setFiles(path);
   await expect(page.getByRole("radio", { name: "Texto" })).toBeChecked();
 }
@@ -591,14 +604,22 @@ export async function exportImage(
 
 /**
  * Exporta el video con el diálogo y devuelve el archivo, como `exportImage`.
- * En el móvil, si la exportación tardó más de lo que dura el último toque, el
- * diálogo pide otro ("Compartir o guardar") antes de abrir la hoja.
+ * Con `frameRate`, antes elige esos fps. En el móvil, si la exportación tardó
+ * más de lo que dura el último toque, el diálogo pide otro ("Compartir o
+ * guardar") antes de abrir la hoja.
  */
-export async function exportVideo(page: Page, isMobile: boolean) {
+export async function exportVideo(
+  page: Page,
+  isMobile: boolean,
+  { frameRate }: { frameRate?: number } = {}
+) {
   await openMenuItem(page, "Exportar");
   // «Exportar video» con un video abierto; solo «Exportar» en un lienzo con
   // GIFs o stickers, que deja elegir entre imagen y video.
   const dialog = page.getByRole("dialog", { name: /^Exportar( video)?$/ });
+  if (frameRate !== undefined) {
+    await dialog.getByRole("radio", { name: `${frameRate} fps` }).click();
+  }
   const submit = dialog.getByRole("button", { name: "Exportar" });
   if (!isMobile) {
     const download = page.waitForEvent("download");
@@ -786,21 +807,25 @@ const testAnimationColorAt = (seconds: number) =>
 /**
  * Exporta como video un lienzo de 1080 × 1080 con un archivo animado de prueba
  * (el GIF o el sticker) en el centro, y comprueba el MP4: 15 s, sin sonido y,
- * en cada fotograma de los dos primeros segundos, el color que toca.
+ * en cada fotograma de los dos primeros segundos, su momento (uno cada
+ * 1/`frameRate` s) y el color que toca. Por defecto, a los 60 fps que vienen
+ * marcados; con otro `frameRate`, antes lo elige.
  */
 export async function expectCanvasExportsAnimation(
   page: Page,
-  isMobile: boolean
+  isMobile: boolean,
+  { frameRate = 60 }: { frameRate?: number } = {}
 ) {
   await openMenuItem(page, "Exportar");
   const dialog = page.getByRole("dialog", { name: "Exportar", exact: true });
   await expect(dialog).toContainText(
-    "Se guarda en MP4 a 1080 × 1080 px, 15 segundos, sin sonido."
+    "Se guarda en MP4 a 1080 × 1080 px y 60 fps, 15 segundos, sin sonido."
   );
   await expect(dialog.getByRole("radio", { name: "Video" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: "60 fps" })).toBeChecked();
   await page.keyboard.press("Escape");
 
-  const { name, bytes } = await exportVideo(page, isMobile);
+  const { name, bytes } = await exportVideo(page, isMobile, { frameRate });
   expect(name).toMatch(/^dibujo-\d{4}-\d{2}-\d{2}\.mp4$/);
   const exported = await readVideo(page, bytes, { times: [], points: [] });
   expect(exported.width).toBe(1080);
@@ -814,12 +839,14 @@ export async function expectCanvasExportsAnimation(
     page,
     bytes,
     { x: 540, y: 540 },
-    {
-      frameRate: 60,
-      untilSeconds: 2,
-    }
+    { frameRate, untilSeconds: 2 }
   );
-  expect(frames).toHaveLength(120);
+  expect(frames).toHaveLength(2 * frameRate);
+  // Uno cada 1/frameRate s: a otro ritmo, los saltos caerían en otros momentos.
+  const offBeat = frames.filter(
+    ({ time }, index) => Math.abs(time - index / frameRate) > 0.002
+  );
+  expect(offBeat).toEqual([]);
   const wrong = frames.filter(({ time, color }) =>
     testAnimationColorAt(time) === "rojo" ? !isRed(color) : !isBlue(color)
   );

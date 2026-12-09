@@ -15,8 +15,6 @@ import {
   type EditingBox,
 } from "../../elements/textEditorBox";
 import { elementPose } from "../../elements/textEditorMotion";
-import { textEditorEffects } from "../../elements/textEditorEffects";
-import { textEditorPaint } from "../../elements/textGradient";
 import type { TextElement } from "../../model/types";
 import { editorStore, useEditorStore } from "../../store/editorStore";
 import { selectEditingText } from "../../store/selectors";
@@ -30,10 +28,17 @@ import { clearTextDraft, setTextDraft, useTextDraft } from "./textDraftStore";
 import { useEditingBox } from "./useEditingBox";
 import { useEditorMotion } from "./useEditorMotion";
 import { useFitTextarea } from "./useFitTextarea";
+import { useTextEditorPaint } from "./useTextEditorPaint";
 
 /**
- * Textarea para escribir un texto, con la misma fuente, color, contorno,
- * sombra y forma que el nodo de Konva. Mientras se edita, el nodo se oculta y el textarea no se
+ * Textarea para escribir un texto. Lo que se ve es un dibujo de Konva debajo
+ * (`useTextEditorPaint`), con los mismos nodos que el lienzo: la fuente, el
+ * color o el degradado, el contorno, la sombra y la caja salen igual que al
+ * terminar. El textarea, con las letras transparentes, pone el cursor y la
+ * selección; tiene la misma fuente y las mismas medidas, así que el cursor
+ * cae sobre las letras del dibujo.
+ *
+ * Mientras se edita, el nodo se oculta y el editor no se
  * pone encima: sale horizontal, centrado y un poco arriba, y al tamaño de un
  * texto nuevo (`useEditingBox`), para leerlo aunque el texto esté girado,
  * lejos, o sea muy grande o muy pequeño; si se cambia su tamaño mientras se
@@ -72,6 +77,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     (state) => state.selectedElementId === element.id
   );
   const padding = textPadding(element);
+  // El editor (lo que se coloca y se anima) lleva dentro el dibujo y el textarea.
+  const editorRef = useRef<HTMLDivElement>(null);
+  const paintRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const isFinishedRef = useRef(false);
@@ -92,11 +100,18 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     padding,
     maxWidth,
   });
-  const liveBox = useEditingBox(textareaRef, element, contentSize);
+  const liveBox = useEditingBox(editorRef, element, contentSize);
   const box = closingBox ?? liveBox;
   const { scale, maxHeight, ...position } = box;
+  const paintMargin = useTextEditorPaint(paintRef, textareaRef, {
+    element,
+    text: draft,
+    contentSize,
+    screenScale: Math.max(scale, element.scale * view.scale),
+    maxWidth,
+  });
   const { leaveTo } = useEditorMotion({
-    textareaRef,
+    editorRef,
     backdropRef,
     placement: box,
     contentWidth: contentSize.width,
@@ -274,44 +289,58 @@ const TextEditor = ({ element }: { element: TextElement }) => {
         style={{ backgroundColor: editingBackdropColor(element) }}
         onMouseDown={onBackdropMouseDown}
       />
-      <textarea
-        ref={textareaRef}
+      <div
+        ref={editorRef}
         className={styles.editor}
         data-closing={isClosing || undefined}
-        aria-label="Texto"
-        // No controlado: lo escrito lo guarda el navegador y se copia al
-        // borrador (`copyTypingToDraft`). Controlado, React lo devolvería al
-        // último valor que pintó si no le ha llegado una tecla.
-        defaultValue={element.text}
-        readOnly={isClosing}
-        wrap={element.width === null ? "off" : "soft"}
-        spellCheck={false}
-        style={{
-          ...position,
-          maxHeight,
-          // Solo si no cabe: el resto se desplaza dentro del editor.
-          overflowY: maxHeight === undefined ? undefined : "auto",
-          width: element.width ?? undefined,
-          padding,
-          font,
-          textAlign: element.align,
-          // Color o degradado, y la caja de fondo, también mientras se escribe.
-          ...textEditorPaint(element),
-          // El contorno y la sombra, como en el lienzo.
-          ...textEditorEffects(element),
-          ...(element.background.isEnabled && {
-            borderRadius: element.fontSize * element.background.radius,
-          }),
-          // Se quita el escalado del borde: siempre 1 px en pantalla.
-          outlineWidth: `${1 / scale}px`,
-        }}
-        // Sin un elemento que reciba el foco (se toca algo que no lo admite,
-        // o se cambia de ventana), termina; si lo hay, decide `onFocusIn`.
-        onBlur={(event) => {
-          if (event.relatedTarget === null) finish(true);
-        }}
-        onKeyDown={onKeyDown}
-      />
+        style={position}
+      >
+        <div
+          className={styles.paintArea}
+          // Si el texto se desplaza dentro del editor, lo que queda fuera no se ve.
+          data-scrolls={maxHeight !== undefined || undefined}
+          aria-hidden
+        >
+          <div
+            ref={paintRef}
+            className={styles.paint}
+            style={{ left: -paintMargin, top: -paintMargin }}
+          />
+        </div>
+        <textarea
+          ref={textareaRef}
+          className={styles.text}
+          aria-label="Texto"
+          // No controlado: lo escrito lo guarda el navegador y se copia al
+          // borrador (`copyTypingToDraft`). Controlado, React lo devolvería al
+          // último valor que pintó si no le ha llegado una tecla.
+          defaultValue={element.text}
+          readOnly={isClosing}
+          wrap={element.width === null ? "off" : "soft"}
+          spellCheck={false}
+          style={{
+            maxHeight,
+            // Solo si no cabe: el resto se desplaza dentro del editor.
+            overflowY: maxHeight === undefined ? undefined : "auto",
+            width: element.width ?? undefined,
+            padding,
+            font,
+            textAlign: element.align,
+            // El borde sigue las esquinas de la caja de fondo.
+            ...(element.background.isEnabled && {
+              borderRadius: element.fontSize * element.background.radius,
+            }),
+            // Se quita el escalado del borde: siempre 1 px en pantalla.
+            outlineWidth: `${1 / scale}px`,
+          }}
+          // Sin un elemento que reciba el foco (se toca algo que no lo admite,
+          // o se cambia de ventana), termina; si lo hay, decide `onFocusIn`.
+          onBlur={(event) => {
+            if (event.relatedTarget === null) finish(true);
+          }}
+          onKeyDown={onKeyDown}
+        />
+      </div>
     </>
   );
 };

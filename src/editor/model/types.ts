@@ -107,6 +107,11 @@ export interface StrokeEntry {
   hasPressure: boolean;
   /** Figura estampada: solo en los trazos del pincel de formas. */
   shape?: StampShape;
+  /**
+   * Botón «Rellenar»: el trazo cubre todo el lienzo (no sigue `points`, que
+   * va vacío). Pinta, desenfoca o borra según el pincel, con su opacidad.
+   */
+  isFill?: boolean;
   points: StrokePoint[];
 }
 
@@ -211,6 +216,15 @@ export interface ImageElement extends BaseElement {
  */
 export type ImageAnimation = "none" | "frames" | "lottie";
 
+/** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
+export interface NewImage {
+  src: string;
+  width: number;
+  height: number;
+  center: Point;
+  animation: ImageAnimation;
+}
+
 export type EditorElement = TextElement | ImageElement;
 
 /** Contenido del documento, en orden: trazos y elementos (texto, imágenes). */
@@ -304,6 +318,12 @@ export interface Gradient {
   hasHardEdges?: boolean;
   /** Solo el cónico del fondo: media vuelta con los colores y la otra media al revés, sin corte. */
   isMirrored?: boolean;
+  /**
+   * Solo el fondo: el id del preset del que salió, para que «Restablecer»
+   * vuelva a él aunque se hayan cambiado sus colores (sin él, al primer preset
+   * de su forma).
+   */
+  presetId?: string;
 }
 
 /**

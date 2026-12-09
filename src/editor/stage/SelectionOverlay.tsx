@@ -96,9 +96,14 @@ const SelectionOverlay = ({
     });
 
     frameLayer.on("draw.selectionOverlay", update);
+    // La barra cambia de ancho cuando sale o se va un botón (p. ej. «Enviar
+    // atrás»): se vuelve a centrar aunque el marco no se haya movido.
+    const resizeObserver = new ResizeObserver(update);
+    resizeObserver.observe(overlay);
     update();
     return () => {
       frameLayer.off("draw.selectionOverlay");
+      resizeObserver.disconnect();
       stopWatchingPresses();
     };
   }, [transformerRef, stageAreaRef]);

@@ -8,6 +8,7 @@ import {
   createImageElement,
   createInitialBrushState,
   createInitialBackdrop,
+  createStroke,
   createTextElement,
 } from "../model/factories";
 import {
@@ -18,10 +19,10 @@ import {
   type BrushState,
   type BrushSettings,
   type EditorElement,
-  type ImageAnimation,
   type ImageElement,
   type LogEntry,
   type Mode,
+  type NewImage,
   type Photo,
   type Point,
   type Rgba,
@@ -31,6 +32,11 @@ import {
   type StrokeEntry,
   type TextElement,
 } from "../model/types";
+import {
+  isAtStackEdge,
+  zIndexAtStackEdge,
+  type StackEdge,
+} from "../model/stacking";
 import { watchVideo } from "./videoLifecycle";
 
 /** Lo que guarda cada paso del historial: el log y la capa de color. */
@@ -65,7 +71,7 @@ export interface EditorState {
   /**
    * Clave del último cambio de un elemento. Un cambio con la misma clave
    * (p. ej. arrastrar el slider de tamaño) se junta con el anterior en un
-   * solo paso del historial.
+   * solo paso del historial, hasta que termina el gesto (`endMerge`).
    */
   lastMergeKey: string | null;
   brush: BrushState;
@@ -92,11 +98,23 @@ export interface EditorActions {
   /**
    * Cambia la capa de color o degradado (un paso del historial). Con
    * `mergeKey`, los cambios seguidos con la misma clave (arrastrar una parada,
-   * el dial…) se juntan en un solo paso.
+   * el dial…) se juntan en un solo paso mientras dura el gesto.
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
+  /**
+   * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
+   * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
+   * (ver `endMergeOnRelease`).
+   */
+  endMerge: () => void;
 
   addStroke: (stroke: StrokeEntry) => void;
+  /**
+   * Botón «Rellenar»: un trazo que cubre todo el lienzo con el pincel actual,
+   * con su color y opacidad. El desenfoque desenfoca todo y un borrador lo
+   * borra todo. Se puede deshacer.
+   */
+  fillCanvas: () => void;
   undo: () => void;
   redo: () => void;
   /** Borra todo el dibujo. Se puede deshacer. */
@@ -109,17 +127,16 @@ export interface EditorActions {
 
   /** Texto nuevo (vacío) con su esquina en `position`; lo selecciona. */
   addText: (position: Point, fontSize: number) => string;
-  /** Imagen nueva centrada en `center`; la selecciona. */
-  addImage: (image: {
-    src: string;
-    width: number;
-    height: number;
-    center: Point;
-    animation: ImageAnimation;
-  }) => string;
+  /**
+   * Imágenes nuevas, por encima de todo y en orden (la última, arriba), en un
+   * solo paso del historial: «Deshacer» las quita todas. Selecciona la
+   * última. Devuelve sus ids.
+   */
+  addImages: (images: NewImage[]) => string[];
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
-   * cambios seguidos con la misma clave se juntan en un solo paso.
+   * cambios seguidos con la misma clave se juntan en un solo paso mientras
+   * dura el gesto.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -136,8 +153,21 @@ export interface EditorActions {
    * estilo mientras se escribía.
    */
   discardNewText: (id: string) => void;
-  /** Selecciona un elemento y lo trae al frente (null deselecciona). */
+  /**
+   * Selecciona un elemento (null deselecciona). No cambia el orden: para eso
+   * están `bringElementToFront` y `sendElementToBack`.
+   */
   selectElement: (id: string | null) => void;
+  /**
+   * Pone el elemento delante de todos los demás, en un paso del historial. Si
+   * ya lo está, no hace nada.
+   */
+  bringElementToFront: (id: string) => void;
+  /**
+   * Pone el elemento detrás de todos los demás (pero encima del dibujo), en
+   * un paso del historial. Si ya lo está, no hace nada.
+   */
+  sendElementToBack: (id: string) => void;
   startTextEditing: (id: string) => void;
   stopTextEditing: () => void;
 
@@ -234,6 +264,23 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
+
+/**
+ * Lleva un elemento delante (o detrás) de todos los demás: un paso del
+ * historial, o nada si ya está ahí o no existe.
+ */
+const moveToStackEdge = (
+  state: Pick<EditorState, "log" | "backdrop" | "past">,
+  id: string,
+  edge: StackEdge
+) => {
+  const elements = state.log.filter(isEditorElement);
+  const element = elements.find((candidate) => candidate.id === id);
+  if (!element || isAtStackEdge(elements, element, edge)) return {};
+  const others = elements.filter((other) => other.id !== id);
+  const zIndex = zIndexAtStackEdge(others, edge);
+  return commit(state, patchElement(state.log, id, { zIndex }));
+};
 
 const EMPTY_PHOTO: Photo = {
   source: null,
@@ -364,12 +411,31 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "setBackdrop"
             ),
 
+          endMerge: () => {
+            // Se llama en cada pointerup: sin paso abierto, sin avisar a nadie.
+            if (get().lastMergeKey !== null) {
+              set({ lastMergeKey: null }, false, "endMerge");
+            }
+          },
+
           addStroke: (stroke) =>
             set(
               (state) => commit(state, [...state.log, stroke]),
               false,
               "addStroke"
             ),
+
+          fillCanvas: () => {
+            const { brush } = get();
+            get().addStroke({
+              ...createStroke({
+                brush: brush.presetId,
+                settings: brush.settings[brush.presetId],
+                color: brush.color,
+              }),
+              isFill: true,
+            });
+          },
 
           // Deshacer y rehacer restauran la versión EXACTA del log: todos los
           // cambios de los elementos (mover, girar, estilo…) son pasos del
@@ -460,28 +526,30 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             return id;
           },
 
-          addImage: ({ src, width, height, center, animation }) => {
-            const id = createId();
+          addImages: (images) => {
+            // Sin imágenes no hay paso: un paso vacío en el historial haría
+            // que «Deshacer» no hiciera nada la primera vez.
+            if (images.length === 0) return [];
+            const ids = images.map(() => createId());
             set(
-              (state) => ({
-                ...commit(state, [
-                  ...state.log,
+              (state) => {
+                const topZIndex = getMaxZIndex(state.log);
+                const elements = images.map((image, index) =>
                   createImageElement({
-                    id,
-                    zIndex: getMaxZIndex(state.log) + 1,
-                    src,
-                    width,
-                    height,
-                    center,
-                    animation,
-                  }),
-                ]),
-                selectedElementId: id,
-              }),
+                    ...image,
+                    id: ids[index],
+                    zIndex: topZIndex + 1 + index,
+                  })
+                );
+                return {
+                  ...commit(state, [...state.log, ...elements]),
+                  selectedElementId: ids[ids.length - 1],
+                };
+              },
               false,
-              "addImage"
+              "addImages"
             );
-            return id;
+            return ids;
           },
 
           editElement: (id, patch, mergeKey) =>
@@ -579,39 +647,29 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
           stopTextEditing: () =>
             set({ editingTextId: null }, false, "stopTextEditing"),
 
-          selectElement: (id) => {
-            if (id === null || id === get().selectedElementId) {
-              set(
-                ({ mode }) => ({
-                  mode: modeForSelection(mode, id),
-                  selectedElementId: id,
-                }),
-                false,
-                "selectElement"
-              );
-              return;
-            }
+          selectElement: (id) =>
             set(
-              ({ log }) => {
-                const others = log.filter(
-                  (entry) => !(isEditorElement(entry) && entry.id === id)
-                );
-                const zIndex = getMaxZIndex(others) + 1;
-                return {
-                  selectedElementId: id,
-                  log: log.map((entry) =>
-                    isEditorElement(entry) &&
-                    entry.id === id &&
-                    entry.zIndex < zIndex
-                      ? { ...entry, zIndex }
-                      : entry
-                  ),
-                };
-              },
+              ({ mode }) => ({
+                mode: modeForSelection(mode, id),
+                selectedElementId: id,
+              }),
               false,
               "selectElement"
-            );
-          },
+            ),
+
+          bringElementToFront: (id) =>
+            set(
+              (state) => moveToStackEdge(state, id, "front"),
+              false,
+              "bringElementToFront"
+            ),
+
+          sendElementToBack: (id) =>
+            set(
+              (state) => moveToStackEdge(state, id, "back"),
+              false,
+              "sendElementToBack"
+            ),
 
           setBrushPreset: (presetId) =>
             set(
