@@ -1,15 +1,11 @@
 import type { Photo, Size, VideoSource } from "../../../editor/model/types";
 import { releaseVideo } from "../../../editor/store/videoLifecycle";
 import { fitVideoSize } from "../../../lib/videoSize";
+import { readMaxVideoMinutes } from "./maxVideoMinutes";
 import { baseName } from "./openImageFile";
 
-/**
- * Duración máxima. El video exportado se arma entero en memoria (unos 47 MB
- * por minuto en Full HD): con más, un teléfono se queda sin memoria.
- */
-export const MAX_VIDEO_SECONDS = 120;
 /** Margen: un video "de 2 minutos" suele durar unas décimas más. */
-const DURATION_MARGIN = 1;
+const DURATION_MARGIN_SECONDS = 1;
 
 /** Cuánto se espera a los datos del video antes de darlo por ilegible. */
 const METADATA_TIMEOUT = 15_000;
@@ -19,20 +15,18 @@ const FIRST_FRAME_TIMEOUT = 4_000;
 /** `readyState` a partir del cual hay un fotograma que pintar. */
 const HAVE_CURRENT_DATA = 2;
 
+/** Los avisos para el usuario. */
 const MESSAGES = {
   unreadable: "No se pudo abrir el video",
-  tooLong: `El video dura más de ${MAX_VIDEO_SECONDS / 60} minutos`,
+  tooLong: (maxMinutes: number) => `El video dura más de ${maxMinutes} minutos`,
   unsupported: "Este navegador no puede exportar video",
-} as const;
+};
 
 /** No se pudo abrir el video; `message` es el aviso para el usuario. */
 export class VideoOpenError extends Error {
-  reason: keyof typeof MESSAGES;
-
-  constructor(reason: keyof typeof MESSAGES) {
-    super(MESSAGES[reason]);
+  constructor(message: string) {
+    super(message);
     this.name = "VideoOpenError";
-    this.reason = reason;
   }
 }
 
@@ -54,7 +48,7 @@ const waitForEvent = (video: HTMLVideoElement, type: string, timeout: number) =>
     };
     const onEvent = () => finish(() => resolve(true));
     const onError = () =>
-      finish(() => reject(new VideoOpenError("unreadable")));
+      finish(() => reject(new VideoOpenError(MESSAGES.unreadable)));
     const timer = setTimeout(() => finish(() => resolve(false)), timeout);
     video.addEventListener(type, onEvent);
     video.addEventListener("error", onError);
@@ -72,7 +66,7 @@ const ensureFirstFrame = async (video: HTMLVideoElement) => {
   video.currentTime = 0;
   if (hasFrame()) return;
   if (!(await waitForEvent(video, "loadeddata", FIRST_FRAME_TIMEOUT))) {
-    throw new VideoOpenError("unreadable");
+    throw new VideoOpenError(MESSAGES.unreadable);
   }
 };
 
@@ -84,14 +78,15 @@ const ensureFirstFrame = async (video: HTMLVideoElement) => {
  * mide lo que el video, hasta Full HD: ese es también el tamaño al exportar.
  *
  * Falla con un `VideoOpenError` (con el aviso para el usuario) si el navegador
- * no puede abrirlo o exportarlo, o si es demasiado largo.
+ * no puede abrirlo o exportarlo, o si dura más de lo que admite este equipo
+ * (`readMaxVideoMinutes`).
  */
 export const openVideoFile = async (
   file: File
 ): Promise<Photo & { size: Size }> => {
   // Sin WebCodecs no se podría exportar: mejor avisar ahora que tras editar.
   if (typeof VideoEncoder === "undefined") {
-    throw new VideoOpenError("unsupported");
+    throw new VideoOpenError(MESSAGES.unsupported);
   }
 
   const element = document.createElement("video");
@@ -107,7 +102,7 @@ export const openVideoFile = async (
       element.readyState < 1 &&
       !(await waitForEvent(element, "loadedmetadata", METADATA_TIMEOUT))
     ) {
-      throw new VideoOpenError("unreadable");
+      throw new VideoOpenError(MESSAGES.unreadable);
     }
 
     // Un archivo con sonido que sí se entiende y una imagen que no, se abre
@@ -115,10 +110,11 @@ export const openVideoFile = async (
     const { videoWidth, videoHeight, duration } = element;
     const hasDuration = Number.isFinite(duration) && duration > 0;
     if (!videoWidth || !videoHeight || !hasDuration) {
-      throw new VideoOpenError("unreadable");
+      throw new VideoOpenError(MESSAGES.unreadable);
     }
-    if (duration > MAX_VIDEO_SECONDS + DURATION_MARGIN) {
-      throw new VideoOpenError("tooLong");
+    const maxMinutes = await readMaxVideoMinutes();
+    if (duration > maxMinutes * 60 + DURATION_MARGIN_SECONDS) {
+      throw new VideoOpenError(MESSAGES.tooLong(maxMinutes));
     }
 
     await ensureFirstFrame(element);
@@ -137,6 +133,6 @@ export const openVideoFile = async (
     releaseVideo(video);
     throw error instanceof VideoOpenError
       ? error
-      : new VideoOpenError("unreadable");
+      : new VideoOpenError(MESSAGES.unreadable);
   }
 };

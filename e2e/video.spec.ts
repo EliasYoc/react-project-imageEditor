@@ -17,6 +17,7 @@ import {
   openVideo,
   pointIn,
   readVideo,
+  scratchFileNames,
   videoRect,
   type Rgba,
 } from "./helpers";
@@ -323,6 +324,11 @@ test.describe("Exportar el video", () => {
     expect(exported.height).toBe(VIDEO.height);
     expect(exported.duration).toBeCloseTo(VIDEO.duration, 1);
     expect(exported.soundSeconds).toBeGreaterThan(VIDEO.duration - 0.2);
+    // Se escribió en el disco, no en memoria: el archivo sigue ahí hasta la
+    // próxima exportación (la descarga aún podría estar leyéndolo).
+    expect(await scratchFileNames(page)).toEqual([
+      expect.stringMatching(/\.mp4$/),
+    ]);
 
     const [early, late] = exported.colors;
     // El trazo está en los dos momentos; el video sigue moviéndose debajo.
@@ -332,6 +338,10 @@ test.describe("Exportar el video", () => {
     expect(isBlue(late[1])).toBe(true);
     expect(isDark(early[2])).toBe(true);
     expect(isWhite(early[3])).toBe(true);
+
+    // Al volver a abrir la app, ya nadie lo usa: se borra del disco.
+    await page.reload();
+    await expect.poll(() => scratchFileNames(page)).toEqual([]);
   });
 
   test("en el móvil, si exportar tardó, el video se comparte con un toque más", async ({

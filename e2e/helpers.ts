@@ -645,6 +645,22 @@ export async function exportVideo(
   return { name, bytes: base64ToBytes(base64) };
 }
 
+/**
+ * Los archivos de la carpeta de trabajo de la app en el disco del navegador
+ * (OPFS, ver src/lib/scratchDirectory.ts): ahí se escribe un video al
+ * exportarlo.
+ */
+export const scratchFileNames = (page: Page) =>
+  page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const directory = await root.getDirectoryHandle("archivos-de-trabajo", {
+      create: true,
+    });
+    const names: string[] = [];
+    for await (const name of directory.keys()) names.push(name);
+    return names;
+  });
+
 /** Lo que se lee de un video exportado (ver `readVideo`). */
 export interface VideoContents {
   width: number;

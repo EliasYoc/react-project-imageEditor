@@ -12,6 +12,7 @@ import ExportDialog from "./components/ExportDialog/ExportDialog";
 import type { EncodeVideoResult } from "./utils/encodeVideo";
 import { defaultExportName } from "./utils/exportName";
 import type { ExportVideoOptions } from "./utils/exportVideo";
+import type { ExportVideoResult } from "./utils/videoExportFile";
 
 const { exportVideo, exportAnimation, readVideoFrameRate } = vi.hoisted(() => ({
   exportVideo: vi.fn(),
@@ -37,7 +38,7 @@ const done: EncodeVideoResult = {
 
 /** La exportación en curso: su avance, su señal y cómo terminarla. */
 interface RunningExport extends ExportVideoOptions {
-  finish: (result: EncodeVideoResult) => void;
+  finish: (result: ExportVideoResult) => void;
   fail: (error: Error) => void;
 }
 let running: RunningExport | null = null;
@@ -89,7 +90,7 @@ beforeEach(() => {
   running = null;
   // Las dos exportaciones de video quedan en curso hasta que el test diga.
   const startRunning = (options: ExportVideoOptions) =>
-    new Promise<EncodeVideoResult>((finish, fail) => {
+    new Promise<ExportVideoResult>((finish, fail) => {
       running = { ...options, finish, fail };
     });
   for (const exportFn of [exportVideo, exportAnimation]) {
@@ -256,6 +257,17 @@ describe("exportar un video", () => {
     await act(async () => running.finish({ status: "unsupported" }));
     expect(
       await screen.findByText("Este navegador no puede exportar este video")
+    ).toBeInTheDocument();
+    expect(isOpen.current).toBe(false);
+    expect(save.saveImage).not.toHaveBeenCalled();
+  });
+
+  it("avisa si el video no cabe en el disco", async () => {
+    const user = userEvent.setup();
+    const { isOpen, running } = await startExport(user);
+    await act(async () => running.finish({ status: "noSpace" }));
+    expect(
+      await screen.findByText("No hay espacio libre para exportar este video")
     ).toBeInTheDocument();
     expect(isOpen.current).toBe(false);
     expect(save.saveImage).not.toHaveBeenCalled();

@@ -924,3 +924,20 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   diálogo no se vuelven a leer; con otro video, sí.
 - **unit:** con un original de 40 fps, las opciones son «30 fps | 40 fps»
   (la regla ya la prueba `videoFrameRates.test.ts`; falta en el diálogo).
+
+## Videos largos: el video exportado se escribe en el disco
+
+- **e2e:** con dos pestañas, exportar en una no borra el archivo de la otra
+  mientras la otra espera en «El video está listo» (Web Locks).
+- **e2e:** cancelar a media exportación deja la carpeta de trabajo vacía.
+- **e2e:** un video de más de 2 minutos se rechaza si el navegador no deja
+  escribir en el disco (hace falta un video de prueba largo, creado en la
+  página con mediabunny).
+- **unit:** `scratchFiles` con un OPFS de mentira: `removeUnusedScratchFiles`
+  no borra un archivo con candado (ni su `.crswap`), y `remove` suelta el
+  candado aunque borrar falle.
+- **unit:** `hasFreeSpace` sin `quota` o `usage` supone que cabe.
+- **unit:** `useMaxVideoMinutes` cambia de 20 a 10 minutos si cambia
+  `(pointer: coarse)`.
+- **A mano, en un móvil:** exportar un video de 5 a 10 minutos y compartirlo
+  a la galería (Android con Chrome y, si se puede, iPhone con Safari).

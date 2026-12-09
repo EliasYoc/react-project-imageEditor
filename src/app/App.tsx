@@ -7,6 +7,7 @@ import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { selectIsEditorOpen } from "../editor/store/selectors";
 import { HomeScreen, usePreventFileDropNavigation } from "../features/home";
 import { useKeyboardShortcuts } from "../features/shortcuts";
+import { removeLeftoverScratchFiles } from "../lib/scratchDirectory";
 import styles from "./App.module.css";
 
 /**
@@ -64,6 +65,15 @@ function App() {
   );
   useKeyboardShortcuts();
   usePreventFileDropNavigation();
+
+  useEffect(function removeLeftoverFiles() {
+    // Sin prisa: cuando el navegador esté libre.
+    return whenIdle(() => {
+      removeLeftoverScratchFiles().catch((error: unknown) =>
+        console.error(error)
+      );
+    });
+  }, []);
 
   useEffect(function preloadEditor() {
     let isCancelled = false;

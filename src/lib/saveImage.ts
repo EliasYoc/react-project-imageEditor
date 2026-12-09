@@ -1,10 +1,7 @@
 import { downloadBlob } from "./helper";
+import { isTouchDevice } from "./isTouchDevice";
 
 export type SaveResult = "shared" | "downloaded" | "cancelled";
-
-const isTouchDevice = () =>
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(pointer: coarse)").matches;
 
 const toFile = (blob: Blob, fileName: string) =>
   new File([blob], fileName, { type: blob.type });

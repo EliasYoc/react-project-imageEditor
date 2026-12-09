@@ -69,6 +69,8 @@ describe("exportVideo", () => {
       renderFrame: render,
       onProgress,
       signal,
+      // jsdom no tiene OPFS: el MP4 se arma en memoria.
+      destination: null,
     });
   });
 

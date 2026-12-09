@@ -12,9 +12,11 @@ import {
   Output,
   QTFF,
   QUALITY_HIGH,
+  StreamTarget,
   WEBM,
 } from "mediabunny";
 import type { Size } from "../../../editor/model/types";
+import type { ScratchFile } from "../../../lib/scratchFiles";
 import type { DrawBackground } from "./documentCompositor";
 
 /*
@@ -81,6 +83,11 @@ export interface EncodeVideoOptions {
   onProgress: (progress: number) => void;
   /** Al abortarla, la exportación se cancela. */
   signal: AbortSignal;
+  /**
+   * Dónde se escribe el MP4: un archivo del disco (ver `videoExportFile.ts`)
+   * o, con null, la memoria.
+   */
+  destination: ScratchFile | null;
 }
 
 export type EncodeVideoResult =
@@ -89,6 +96,40 @@ export type EncodeVideoResult =
   | { status: "canceled" }
   /** El navegador no puede decodificar este video o codificar el MP4. */
   | { status: "unsupported" };
+
+const MP4_TYPE = "video/mp4";
+
+/**
+ * Dónde escribe mediabunny el MP4 y cómo se lee al terminar.
+ *
+ * - **En un archivo del disco:** sin Fast Start (los datos del video van al
+ *   final del archivo). Con Fast Start en un archivo habría que reservar
+ *   sitio al principio calculando cuántos fotogramas tendrá, y en un video de
+ *   ritmo variable el cálculo puede quedarse corto y hacer fallar la
+ *   exportación justo al final. Los reproductores lo abren igual.
+ * - **En memoria:** con Fast Start, que ahí no cuesta nada.
+ */
+const createOutput = (destination: ScratchFile | null) => {
+  if (destination) {
+    return {
+      output: new Output({
+        format: new Mp4OutputFormat({ fastStart: false }),
+        // Trozos de 16 MB: menos escrituras en el disco.
+        target: new StreamTarget(destination.writable, { chunked: true }),
+      }),
+      readFile: destination.read,
+    };
+  }
+  const target = new BufferTarget();
+  return {
+    output: new Output({ format: new Mp4OutputFormat(), target }),
+    readFile: async () => {
+      if (!target.buffer)
+        throw new Error("La exportación no dejó ningún archivo");
+      return new Blob([target.buffer], { type: MP4_TYPE });
+    },
+  };
+};
 
 /**
  * Vuelve a codificar el video en MP4, pasando cada fotograma por
@@ -110,8 +151,9 @@ export type EncodeVideoResult =
  *   esa nota (`allowTransformationMetadata: false`).
  * - **Formato:** H.264 si el navegador puede codificarlo; si no, otro códec
  *   que quepa en un MP4 (lo elige mediabunny).
- * - **Memoria:** el MP4 se arma entero en memoria (`BufferTarget`); por eso
- *   hay un límite de duración al abrir el video.
+ * - **Memoria:** el MP4 se escribe en `destination`, un archivo del disco,
+ *   si el navegador deja. Si no, se arma entero en memoria, y por eso allí la
+ *   duración máxima al abrir un video es más corta.
  */
 export const encodeVideo = async ({
   file,
@@ -120,13 +162,13 @@ export const encodeVideo = async ({
   renderFrame,
   onProgress,
   signal,
+  destination,
 }: EncodeVideoOptions): Promise<EncodeVideoResult> => {
   const input = new Input({
     source: new BlobSource(file),
     formats: VIDEO_FORMATS,
   });
-  const target = new BufferTarget();
-  const output = new Output({ format: new Mp4OutputFormat(), target });
+  const { output, readFile } = createOutput(destination);
 
   const conversion = await Conversion.init({
     input,
@@ -160,16 +202,18 @@ export const encodeVideo = async ({
   try {
     await conversion.execute();
   } catch (error) {
+    // mediabunny cierra el archivo al cancelar, pero sin esperar: se espera
+    // aquí, para que quien lo borre después lo encuentre ya cerrado.
+    await output.cancel().catch(() => {});
     if (error instanceof ConversionCanceledError) return { status: "canceled" };
     throw error;
   } finally {
     signal.removeEventListener("abort", cancel);
   }
 
-  if (!target.buffer) throw new Error("La exportación no dejó ningún archivo");
   return {
     status: "done",
-    blob: new Blob([target.buffer], { type: "video/mp4" }),
+    blob: await readFile(),
     hasLostSound: discarded.some((track) => track.isAudioTrack()),
   };
 };
@@ -215,8 +259,8 @@ export const encodeFrames = async ({
   );
   if (!codec) return { status: "unsupported" };
 
-  const target = new BufferTarget();
-  const output = new Output({ format, target });
+  // Son pocos segundos: caben en memoria.
+  const { output, readFile } = createOutput(null);
   const frameCount = Math.round(duration * frameRate);
   // `CanvasSource` necesita el canvas al crearse: llega con el primer fotograma.
   let source: CanvasSource | null = null;
@@ -243,10 +287,5 @@ export const encodeFrames = async ({
     throw error;
   }
 
-  if (!target.buffer) throw new Error("La exportación no dejó ningún archivo");
-  return {
-    status: "done",
-    blob: new Blob([target.buffer], { type: "video/mp4" }),
-    hasLostSound: false,
-  };
+  return { status: "done", blob: await readFile(), hasLostSound: false };
 };

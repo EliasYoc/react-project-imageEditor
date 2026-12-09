@@ -206,9 +206,22 @@ describe("pantalla de inicio", () => {
     expect(state().status).toBe("idle");
   });
 
+  it("debajo de Agregar video dice cuánto puede durar el video", async () => {
+    render(<HomeScreen />);
+    // jsdom no deja escribir en el disco: el video exportado iría en memoria.
+    await screen.findByText("En este equipo, videos de hasta 2 minutos.");
+    expect(
+      screen.getByRole("button", { name: "Agregar video" })
+    ).toHaveAccessibleDescription(
+      "En este equipo, videos de hasta 2 minutos. En ordenador se permiten hasta 20 minutos y en móvil hasta 10. Algunos navegadores solo permiten 2."
+    );
+  });
+
   it("si el video no se puede abrir, avisa del motivo y se queda en el inicio", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    openVideoFile.mockRejectedValueOnce(new VideoOpenError("tooLong"));
+    openVideoFile.mockRejectedValueOnce(
+      new VideoOpenError("El video dura más de 2 minutos")
+    );
     render(
       <>
         <HomeScreen />
