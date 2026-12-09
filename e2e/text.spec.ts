@@ -1262,6 +1262,38 @@ test("mientras se escribe, el editor dibuja el texto como el lienzo: con degrada
   expect((await paintedPixels()).white).toBeGreaterThan(50);
 });
 
+test("mientras se escribe, la caja de fondo sigue cada línea: la corta no lleva la caja de la larga", async ({
+  page,
+}) => {
+  // Con la caja de fondo por defecto (blanca), la capa es oscura y la caja
+  // se ve encima.
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  await textButton(page).click();
+  const editor = page.getByRole("textbox", { name: "Texto" });
+  await expect(editor).toBeFocused();
+  await page.keyboard.type("Hola mundo");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Hi");
+  const box = (await editor.boundingBox()) as Rect;
+
+  // Junto al borde izquierdo, dentro del margen (antes de la primera letra):
+  // en la línea larga hay caja; en la corta, centrada, solo la capa.
+  const besideEdge = (heightRatio: number) => ({
+    x: box.x + box.width * 0.04,
+    y: box.y + box.height * heightRatio,
+  });
+  const backdrop = await screenColor(page, pointIn(doc, 0.3, 0.7));
+  await expect
+    .poll(async () =>
+      colorChange(await screenColor(page, besideEdge(0.25)), backdrop)
+    )
+    .toBeGreaterThan(40);
+  expect(
+    colorChange(await screenColor(page, besideEdge(0.75)), backdrop)
+  ).toBeLessThan(10);
+});
+
 test("«Texto» del selector de modo agrega un texto; mientras se escribe, solo termina la edición", async ({
   page,
 }) => {

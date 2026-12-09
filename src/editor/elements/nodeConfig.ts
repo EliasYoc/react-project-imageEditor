@@ -1,5 +1,6 @@
 import type { Context } from "konva/lib/Context";
 import type { Shape } from "konva/lib/Shape";
+import { drawTextLineBackground } from "../../features/text-line-background";
 import { rgbaToCss } from "../model/color";
 import type { TextStyle } from "../model/types";
 import { getFont } from "./fonts";
@@ -50,24 +51,43 @@ interface SelfDrawingShape extends Shape {
   _sceneFunc(context: Context): void;
 }
 
+/** Un dibujo de Konva (`sceneFunc`). */
+type SceneFunc = (context: Context, shape: Shape) => void;
+
 /**
- * Pinta la forma en espejo, de izquierda a derecha, dentro de su misma caja.
+ * El mismo dibujo, en espejo, de izquierda a derecha, dentro de su misma caja.
  *
  * Se voltea lo que se pinta y no el nodo: con una escala negativa, el marco
  * de selección de Konva convierte el espejo en un giro de 180° al usar las
  * asas. Así el nodo, su marco, el imán y el pellizco no cambian.
  */
-const drawMirrored = (context: Context, shape: Shape) => {
-  context.translate(shape.width(), 0);
-  context.scale(-1, 1);
-  // Con `sceneFunc`, Konva no llama al dibujo propio de la forma: se llama
-  // aquí, ya en espejo.
-  (shape as SelfDrawingShape)._sceneFunc(context);
-};
+const mirrored =
+  (draw: SceneFunc): SceneFunc =>
+  (context, shape) => {
+    context.translate(shape.width(), 0);
+    context.scale(-1, 1);
+    draw(context, shape);
+  };
+
+// Con `sceneFunc`, Konva no llama al dibujo propio de la forma: se llama
+// aquí, ya en espejo.
+const drawMirrored = mirrored((context, shape) =>
+  (shape as SelfDrawingShape)._sceneFunc(context)
+);
+
+const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 
 /** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
 const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
   isFlipped ? drawMirrored : undefined;
+
+/**
+ * El dibujo de la caja de fondo de un texto: un fondo por línea. Si el texto
+ * está volteado, también en espejo: con las líneas alineadas a un lado, la
+ * figura no es simétrica.
+ */
+const backgroundSceneFuncFor = ({ isFlipped }: ElementDrawing) =>
+  isFlipped ? drawMirroredLineBackground : drawTextLineBackground;
 
 /** Margen interior del texto (con caja de fondo, el de la caja). */
 export const textPadding = ({
@@ -80,7 +100,7 @@ export const textPadding = ({
 
 /**
  * Configuración de Konva para un texto: un Label (grupo) con un Tag (la caja
- * de fondo) y el Text.
+ * de fondo, que sigue las líneas: `drawTextLineBackground`) y el Text.
  *
  * La usan tanto los componentes del lienzo como la exportación, así que lo
  * que se ve y lo que se exporta no pueden diferir.
@@ -93,6 +113,7 @@ export const textNodeConfig = (element: TextNodeInput) => {
       listening: false,
       fill: background.isEnabled ? rgbaToCss(background.color) : undefined,
       cornerRadius: fontSize * background.radius,
+      sceneFunc: backgroundSceneFuncFor(element),
     },
     text: {
       text: element.text,
@@ -119,7 +140,6 @@ export const textNodeConfig = (element: TextNodeInput) => {
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
-      // La caja de fondo es simétrica: basta con voltear las letras.
       sceneFunc: sceneFuncFor(element),
     },
   };

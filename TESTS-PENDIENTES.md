@@ -941,3 +941,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   `(pointer: coarse)`.
 - **A mano, en un móvil:** exportar un video de 5 a 10 minutos y compartirlo
   a la galería (Android con Chrome y, si se puede, iPhone con Safari).
+
+## Caja de fondo por líneas
+
+- **e2e:** en el lienzo (con una caja de color oscuro sobre blanco), la caja
+  de un texto de varias líneas sigue cada línea, también alineado a la
+  izquierda y a la derecha.
+- **e2e:** un texto volteado, alineado a la izquierda, lleva los escalones de
+  la caja a la izquierda; y la imagen exportada, igual.
+- **e2e:** con una línea vacía en medio, la caja no se corta (hay caja a la
+  altura de la línea vacía, en el centro).
+- **e2e:** con una caja semitransparente, donde se juntan dos líneas no se ve
+  más oscuro.
+- **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
+  no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
