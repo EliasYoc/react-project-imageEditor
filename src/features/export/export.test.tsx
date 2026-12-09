@@ -406,6 +406,22 @@ describe("exportar un lienzo con GIFs", () => {
     );
   });
 
+  it("en el móvil, con el video listo para compartir, ya no deja cambiar a imagen", async () => {
+    save.sharesFile.mockReturnValue(true);
+    save.saveImage.mockResolvedValue("shared");
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await animatedDialog();
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Exportar" })
+    );
+    await act(async () => running?.finish(done));
+
+    expect(within(dialog).getByText("El video está listo.")).toBeVisible();
+    // Cambiar a imagen perdería el video ya exportado.
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+  });
+
   it("como video, a 30 fps si se elige", async () => {
     const user = userEvent.setup();
     renderDialog();

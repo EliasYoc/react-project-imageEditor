@@ -171,7 +171,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - **Sonido:** se copia tal cual cuando el MP4 admite su códec (AAC, el de casi todos los teléfonos); si no se pudiera conservar, el video sale sin sonido y se avisa.
   - **Giro:** los videos de teléfono suelen guardarse tumbados, con una nota de "girar 90°". Se ven y se exportan derechos, y el MP4 no lleva esa nota.
   - **El diálogo** se queda abierto con el avance y un botón para **cancelar**; mientras tanto no se cierra con Escape ni tocando fuera, la pantalla no se apaga (`navigator.wakeLock`) y los atajos de teclado no actúan.
-  - **En el móvil** se abre la hoja de "Compartir", que exige un toque reciente. Si la exportación tardó más, el diálogo muestra "El video está listo" y un botón **Compartir o guardar**.
+  - **En el móvil** se abre la hoja de "Compartir", que exige un toque reciente. Si la exportación tardó más, el diálogo muestra "El video está listo" y un botón **Compartir o guardar**. Si era un lienzo con GIFs, ahí ya no aparece «Imagen | Video»: cambiar a imagen perdería el video exportado.
   - **Medido** en Edge (escritorio), un Full HD de 10 s: 2,7 s en exportarse; con un trazo de desenfoque, 3,7 s. Reproducir con desenfoque no produce tareas largas (más de 50 ms).
   - **Peso:** mediabunny va en su propio archivo de JavaScript (~111 kB con gzip), que solo se descarga al abrir el diálogo de exportar un video (para leer sus fps) o al exportar. El diálogo de exportar un video (~2 kB) también va aparte.
 
