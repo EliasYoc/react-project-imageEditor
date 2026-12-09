@@ -937,7 +937,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   no borra un archivo con candado (ni su `.crswap`), y `remove` suelta el
   candado aunque borrar falle.
 - **unit:** `hasFreeSpace` sin `quota` o `usage` supone que cabe.
-- **unit:** `useMaxVideoMinutes` cambia de 30 a 10 minutos si cambia
+- **unit:** `useMaxVideoMinutes` cambia de 20 a 10 minutos si cambia
   `(pointer: coarse)`.
 - **A mano, en un móvil:** exportar un video de 5 a 10 minutos y compartirlo
   a la galería (Android con Chrome y, si se puede, iPhone con Safari).

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { maxVideoMinutes } from "./maxVideoMinutes";
 
 describe("cuántos minutos puede durar un video", () => {
-  it("30 en un ordenador y 10 en un móvil, si se puede escribir en el disco", () => {
-    expect(maxVideoMinutes({ canWriteToDisk: true, isTouch: false })).toBe(30);
+  it("20 en un ordenador y 10 en un móvil, si se puede escribir en el disco", () => {
+    expect(maxVideoMinutes({ canWriteToDisk: true, isTouch: false })).toBe(20);
     expect(maxVideoMinutes({ canWriteToDisk: true, isTouch: true })).toBe(10);
   });
 

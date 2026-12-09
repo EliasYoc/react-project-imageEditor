@@ -13,5 +13,5 @@
 export const MAX_VIDEO_MINUTES = {
   inMemory: 2,
   onDiskTouch: 10,
-  onDiskDesktop: 30,
+  onDiskDesktop: 20,
 } as const;

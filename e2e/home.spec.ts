@@ -70,7 +70,7 @@ test.describe("Inicio", () => {
     ).toContainText("Se guarda a 1920 × 1080 px.");
   });
 
-  test("dice cuánto puede durar un video: 30 minutos en el ordenador y 10 en el móvil", async ({
+  test("dice cuánto puede durar un video: 20 minutos en el ordenador y 10 en el móvil", async ({
     page,
     isMobile,
   }) => {
@@ -78,7 +78,7 @@ test.describe("Inicio", () => {
     await expect(
       page.getByRole("button", { name: "Agregar video" })
     ).toHaveAccessibleDescription(
-      `Videos de hasta ${isMobile ? 10 : 30} minutos`
+      `Videos de hasta ${isMobile ? 10 : 20} minutos`
     );
   });
 

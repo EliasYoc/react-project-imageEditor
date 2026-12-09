@@ -145,14 +145,14 @@ describe("abrir un video", () => {
     await expect(openVideoFile(file)).resolves.toBeDefined();
   });
 
-  it("si el video exportado se escribe en el disco, admite 30 minutos en un ordenador y 10 en un móvil", async () => {
+  it("si el video exportado se escribe en el disco, admite 20 minutos en un ordenador y 10 en un móvil", async () => {
     setDevice({ disk: true, touch: false });
-    nextVideo({ duration: 29 * 60 });
+    nextVideo({ duration: 19 * 60 });
     await expect(openVideoFile(file)).resolves.toBeDefined();
     vi.restoreAllMocks();
-    nextVideo({ duration: 30 * 60 + 2 });
+    nextVideo({ duration: 20 * 60 + 2 });
     await expect(openVideoFile(file)).rejects.toThrow(
-      "El video dura más de 30 minutos"
+      "El video dura más de 20 minutos"
     );
 
     vi.restoreAllMocks();
