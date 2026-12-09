@@ -110,7 +110,7 @@
 //   `RestrictToElement` de `@dnd-kit/dom/modifiers`, que ya era dependencia.
 // - 122 / 211 / Video 119 / Stickers 59: la caja de fondo de un texto sigue
 //   cada línea, como en Instagram (el editor mide 210,9; +1,0): la geometría
-//   del contorno y su dibujo (features/text-line-background). No hay imports
+//   del contorno y su dibujo (lib/textLineBackground). No hay imports
 //   nuevos: Konva y su Label ya estaban en el editor.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";

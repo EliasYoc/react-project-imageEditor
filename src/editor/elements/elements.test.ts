@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawTextLineBackground } from "../../features/text-line-background";
+import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { ensureFont, isFontReady, resetFontLoader } from "./fontLoader";
 import { FONTS, SYSTEM_FONT_FAMILY, getFont } from "./fonts";
 import { createDefaultTextStyle } from "../model/factories";

@@ -1,6 +1,6 @@
 import type { Context } from "konva/lib/Context";
 import type { Shape } from "konva/lib/Shape";
-import { drawTextLineBackground } from "../../features/text-line-background";
+import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
 import type { TextStyle } from "../model/types";
 import { getFont } from "./fonts";
