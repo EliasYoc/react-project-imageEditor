@@ -152,7 +152,9 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
 
 - **Abrirlo** (`features/home/utils/openVideoFile.ts`): el archivo se lee con un `<video>` que no está en la página, desde una URL de objeto. Así no se carga entero en memoria. Queda en pausa en su primer fotograma.
 - **Límites**, comprobados al abrir (con un aviso que dice el motivo):
-  - hasta **2 minutos**: el video exportado se arma en memoria, unos 47 MB por minuto en Full HD;
+  - una **duración máxima** que depende del equipo (`features/home/constants/videoLimits.ts`), y que la pantalla de inicio dice debajo de «Agregar video» («Videos de hasta 30 minutos»):
+    - **30 minutos** en un ordenador y **10** en un móvil o una tableta (`(pointer: coarse)`), si el navegador deja escribir el video exportado en el disco (ver «Dónde se escribe», más abajo). En el móvil, exportar tarda más o menos lo que dura el video, calienta el teléfono y gasta batería, y si la pantalla se bloquea la exportación se para;
+    - **2 minutos** si no deja: el video exportado se arma entero en memoria, unos 47 MB por minuto en Full HD, y con más un teléfono se queda sin memoria;
   - el documento mide lo que el video, hasta **1920 px** de lado mayor (Full HD) y con los lados pares, que es lo que admite el códec H.264. Ese es también el tamaño al exportar;
   - el navegador tiene que tener **WebCodecs** (Edge, Chrome, Safari 16.4 o posterior y Firefox de escritorio): sin él no se podría exportar, y es mejor saberlo antes de editar.
 - **En el store** va en `photo.video` (el elemento, el archivo, su URL y la duración), fuera del historial como la foto. Al empezar otro documento se suelta: deja de reproducirse y se libera la URL (`editor/store/videoLifecycle.ts`). Al volver al inicio se pausa.

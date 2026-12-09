@@ -70,6 +70,31 @@ test.describe("Inicio", () => {
     ).toContainText("Se guarda a 1920 × 1080 px.");
   });
 
+  test("dice cuánto puede durar un video: 30 minutos en el ordenador y 10 en el móvil", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Agregar video" })
+    ).toHaveAccessibleDescription(
+      `Videos de hasta ${isMobile ? 10 : 30} minutos`
+    );
+  });
+
+  test("si el navegador no deja escribir en el disco, un video puede durar 2 minutos", async ({
+    page,
+  }) => {
+    // Como un navegador sin escritura en OPFS: el video exportado iría en memoria.
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(FileSystemFileHandle.prototype, "createWritable");
+    });
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Agregar video" })
+    ).toHaveAccessibleDescription("Videos de hasta 2 minutos");
+  });
+
   test("abre una foto con el botón", async ({ page }) => {
     await openPhoto(page);
     // La foto de prueba es negra a la izquierda y blanca a la derecha.

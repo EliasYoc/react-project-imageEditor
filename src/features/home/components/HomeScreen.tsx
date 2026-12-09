@@ -1,5 +1,5 @@
 import { ArrowRight, ImagePlus, Video } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { CardSection } from "../../../components/ui/CardSection";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
@@ -17,6 +17,7 @@ import { NETWORK_ICONS } from "../constants/networkIcons";
 import { openImageFile } from "../utils/openImageFile";
 import { openVideoFile, VideoOpenError } from "../utils/openVideoFile";
 import { useImageDropAndPaste } from "../hooks/useImageDrop";
+import { useMaxVideoMinutes } from "../hooks/useMaxVideoMinutes";
 
 /** La forma del lienzo dibujada en un cuadro de SHAPE_BOX px. */
 const SHAPE_BOX = 36;
@@ -41,6 +42,8 @@ const HomeScreen = () => {
   const loadPhoto = useEditorStore((state) => state.loadPhoto);
   const newDocument = useEditorStore((state) => state.newDocument);
   const canHover = useMediaQuery(HOVER_QUERY);
+  const maxVideoMinutes = useMaxVideoMinutes();
+  const videoHintId = useId();
   // Lo que se hará al confirmar "Descartar y abrir".
   const [pending, setPending] = useState<(() => void) | null>(null);
 
@@ -122,14 +125,25 @@ const HomeScreen = () => {
           )}
         </div>
 
-        {videoPicker.fileInput}
-        <Button
-          className={styles.action}
-          onClick={() => runOrConfirm(videoPicker.openPicker)}
-        >
-          <Video aria-hidden="true" />
-          Agregar video
-        </Button>
+        <div className={styles.open}>
+          {videoPicker.fileInput}
+          <Button
+            className={styles.action}
+            onClick={() => runOrConfirm(videoPicker.openPicker)}
+            aria-describedby={
+              maxVideoMinutes === null ? undefined : videoHintId
+            }
+          >
+            <Video aria-hidden="true" />
+            Agregar video
+          </Button>
+          {/* Depende del equipo y del navegador (ver `MAX_VIDEO_MINUTES`). */}
+          {maxVideoMinutes !== null && (
+            <p id={videoHintId} className={styles.hint}>
+              Videos de hasta {maxVideoMinutes} minutos
+            </p>
+          )}
+        </div>
 
         {CANVAS_SECTIONS.map((section) => (
           <CardSection
