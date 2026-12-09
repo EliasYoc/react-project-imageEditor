@@ -55,6 +55,26 @@ src/
 e2e/            Tests de punta a punta (Playwright) y sus archivos de prueba (fixtures/)
 ```
 
+### Quién importa a quién
+
+Las carpetas van por capas, y las importaciones solo van **hacia abajo**:
+
+```
+app/                            junta las features en la app
+  ↓
+features/                       las funciones de la app, con su interfaz
+  ↓
+editor/  components/ui/         el núcleo y las primitivas de la interfaz
+  ↓
+hooks/   lib/                   lo genérico: no sabe nada del editor ni de las features
+```
+
+- **Una feature puede usar** el núcleo (`editor/`), `components/`, `hooks/` y `lib/`. Pero nada de eso puede usar una feature: a las features solo las importa `app/`, y siempre por su `index.ts`.
+- **Por qué:** si el núcleo importara una feature, cada uno dependería del otro. Ya no se podría entender, probar ni cambiar el núcleo por separado, y cambiar una pantalla podría romper el lienzo. Con las dependencias en una sola dirección, borrar o rehacer una feature no toca el núcleo.
+- **Dónde va algo que usa el núcleo:** si el núcleo necesita una función, esa función no puede estar en `features/`. Va en `editor/` si es del editor, o en `lib/` (o `hooks/`, si es un hook) si es genérica. Por ejemplo, la caja de fondo por líneas (`lib/textLineBackground`) la dibuja `editor/elements/nodeConfig.ts`, así que está en `lib/`. Además, como solo depende de Konva, se puede llevar a otro proyecto.
+- **`lib/` y `hooks/`** no importan nada de la app. La única excepción son algunos tipos del modelo (`editor/model/types`) en `lib/`.
+- **El núcleo y `components/ui`** se usan entre sí en algún punto concreto (los colores del modelo, el aviso de que un panel está abierto). Ninguno de los dos importa features.
+
 ## Cómo funciona el lienzo
 
 - Todo el dibujo se guarda en **coordenadas del documento** (píxeles de la imagen), nunca de la pantalla. `editor/engine/viewport.ts` convierte entre ambas.
