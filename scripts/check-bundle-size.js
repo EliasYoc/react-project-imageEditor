@@ -117,12 +117,19 @@
 //   GLSL), su pintor, la geometría de las cajas y su forma de Konva, y el
 //   botón de la barra de Texto. No hay imports nuevos. Los comentarios del
 //   GLSL van fuera del texto del shader (ahorra 0,6).
+// - 122 / 216 / Video 119 / Stickers 59: «Fondo líquido» en la barra del
+//   elemento, con su aviso sin WebGL 2 (el editor mide 215,4; +0,8). El código
+//   nuevo son 0,26 kB sin comprimir; el resto es gzip: al importar
+//   `canPaintGooey` desde la barra, el pintor y el shader pasan a ir junto al
+//   código de las features (más arriba en el trozo), lejos de la geometría
+//   con la que comparten nombres, y se comprimen peor (+0,5). Importarlo
+//   desde gooeyShape, que mueve todo el efecto, fue peor (216,0).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 215, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 216, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
