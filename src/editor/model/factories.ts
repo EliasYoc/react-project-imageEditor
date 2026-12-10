@@ -122,25 +122,32 @@ export const createTextElement = ({
   zIndex,
   position,
   fontSize,
+  isGooey = false,
 }: {
   id: string;
   zIndex: number;
   position: Point;
   fontSize: number;
-}): TextElement => ({
-  ...createDefaultTextStyle(),
-  whatTask: "text",
-  id,
-  zIndex,
-  x: position.x,
-  y: position.y,
-  rotation: 0,
-  scale: 1,
-  isFlipped: false,
-  fontSize,
-  text: "",
-  width: null,
-});
+  /** Con «Fondo líquido» (y su caja de fondo, que ya sale activada). */
+  isGooey?: boolean;
+}): TextElement => {
+  const style = createDefaultTextStyle();
+  return {
+    ...style,
+    background: { ...style.background, isGooey },
+    whatTask: "text",
+    id,
+    zIndex,
+    x: position.x,
+    y: position.y,
+    rotation: 0,
+    scale: 1,
+    isFlipped: false,
+    fontSize,
+    text: "",
+    width: null,
+  };
+};
 
 /** Imagen nueva centrada en `center`. */
 export const createImageElement = ({

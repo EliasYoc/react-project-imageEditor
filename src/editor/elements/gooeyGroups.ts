@@ -1,6 +1,6 @@
 import { MAX_GOOEY_BOXES } from "../engine/gooey/gooeyGeometry";
 import {
-  isTextElement,
+  isGooeyText,
   type EditorElement,
   type TextElement,
 } from "../model/types";
@@ -15,12 +15,6 @@ export const MAX_GOOEY_GROUP_SIZE = MAX_GOOEY_BOXES;
 export type DrawItem =
   | { kind: "element"; element: EditorElement }
   | { kind: "gooeyGroup"; texts: TextElement[] };
-
-/** Un texto con caja de fondo y «Fondo líquido»: se puede fundir con otro. */
-export const isGooeyText = (element: EditorElement): element is TextElement =>
-  isTextElement(element) &&
-  element.background.isEnabled &&
-  element.background.isGooey;
 
 /** Los trozos de `texts`, de `MAX_GOOEY_GROUP_SIZE` como mucho. */
 const splitBySize = (texts: readonly TextElement[]) => {

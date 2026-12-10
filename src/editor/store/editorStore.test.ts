@@ -332,6 +332,24 @@ describe("elementos", () => {
     expect(state().selectedElementId).toBe(id);
   });
 
+  it("un texto nuevo hereda «Fondo líquido» si el elemento de más arriba es un texto con él", () => {
+    // addText selecciona el texto nuevo.
+    const isNewTextGooey = () => {
+      addText();
+      return selectSelectedText(state())?.background.isGooey;
+    };
+    expect(isNewTextGooey()).toBe(false);
+    const { background } = createDefaultTextStyle();
+    state().editElement(state().selectedElementId as string, {
+      background: { ...background, isGooey: true },
+    });
+    expect(isNewTextGooey()).toBe(true);
+
+    // Una imagen encima los separaría: el nuevo no lo hereda.
+    addImage();
+    expect(isNewTextGooey()).toBe(false);
+  });
+
   it("addImages centra la imagen en el punto pedido y queda por encima", () => {
     addText();
     addImage();

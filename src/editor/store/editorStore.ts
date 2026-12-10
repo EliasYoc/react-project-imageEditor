@@ -13,6 +13,7 @@ import {
 } from "../model/factories";
 import {
   isEditorElement,
+  isGooeyText,
   isStroke,
   type Backdrop,
   type BrushPresetId,
@@ -199,6 +200,15 @@ const getMaxZIndex = (log: LogEntry[]) =>
   log
     .filter(isEditorElement)
     .reduce((max, element) => Math.max(max, element.zIndex), BASE_Z_INDEX - 1);
+
+/** El elemento de más arriba (null si no hay ninguno). */
+const getTopElement = (log: LogEntry[]) =>
+  log
+    .filter(isEditorElement)
+    .reduce<EditorElement | null>(
+      (top, element) => (top && top.zIndex > element.zIndex ? top : element),
+      null
+    );
 
 /**
  * Nueva versión del log que se puede deshacer: guarda la actual en `past` y
@@ -516,6 +526,10 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                     zIndex: getMaxZIndex(state.log) + 1,
                     position,
                     fontSize,
+                    // El nuevo va encima de todo y solo se funde con los
+                    // textos con «Fondo líquido» que tiene justo debajo: lo
+                    // hereda del de más arriba, para fundirse con él.
+                    isGooey: isGooeyText(getTopElement(state.log)),
                   }),
                 ]),
                 selectedElementId: id,

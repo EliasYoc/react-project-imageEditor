@@ -245,6 +245,14 @@ export const isTextElement = (
   entry: LogEntry | null | undefined
 ): entry is TextElement => entry?.whatTask === "text";
 
+/** Un texto con caja de fondo y «Fondo líquido»: se puede fundir con otro. */
+export const isGooeyText = (
+  entry: LogEntry | null | undefined
+): entry is TextElement =>
+  isTextElement(entry) &&
+  entry.background.isEnabled &&
+  entry.background.isGooey;
+
 // ---------------------------------------------------------------- fondo
 
 /** Un video abierto como fondo del documento. */
