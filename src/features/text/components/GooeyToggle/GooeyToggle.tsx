@@ -6,7 +6,10 @@ import { canPaintGooey } from "../../../../editor/engine/gooey/gooeyWebGl";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { isGooeyText } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
-import { useEditorStore } from "../../../../editor/store/editorStore";
+import {
+  editorStore,
+  useEditorStore,
+} from "../../../../editor/store/editorStore";
 import { selectSelectedText } from "../../../../editor/store/selectors";
 import {
   GOOEY_ENABLED_MESSAGE,
@@ -14,13 +17,21 @@ import {
 } from "../../constants/gooey";
 import styles from "./GooeyToggle.module.css";
 
+/** Si algún texto del documento, aparte de `id`, tiene «Fondo líquido». */
+const hasOtherGooeyText = (id: string) =>
+  editorStore
+    .getState()
+    .log.some((entry) => entry.id !== id && isGooeyText(entry));
+
 /**
  * «Fondo líquido» del texto seleccionado (sin un texto seleccionado no sale):
  * su caja de fondo se funde con la de otro texto que también lo tenga al
- * acercarse. Mientras está activo se ve como la opción elegida de un
- * Segmented.
+ * acercarse. Mientras está activo, su fondo se resalta y el icono se ve
+ * blanco.
  *
- * Al activarlo, un aviso explica cómo se ve: con un texto solo, nada cambia.
+ * Al activarlo, si ningún otro texto lo tiene, un aviso explica cómo se ve:
+ * con un texto solo, nada cambia. Si ya hay otro, se ve al acercarlos y el
+ * aviso sobraría.
  *
  * Sin WebGL 2 se ve desactivado (`aria-disabled`, no `disabled`: así recibe
  * el clic) y al pulsarlo un aviso explica por qué.
@@ -31,7 +42,9 @@ const GooeyToggle = () => {
   if (!text) return null;
 
   const isGooey = isGooeyText(text);
-  const { background } = text;
+  // `isGooeyText` es un type guard: con `isGooey` falso, TypeScript
+  // daría `text` por imposible. Por eso se leen antes sus datos.
+  const { id, background } = text;
   // Activarlo también activa la caja de fondo (sin ella no hay nada que
   // fundir); por eso pasa por `editTextStyle`, que no mueve el texto al
   // aparecer la caja. Quitarlo deja la caja.
@@ -40,12 +53,14 @@ const GooeyToggle = () => {
       toast.error(GOOEY_UNSUPPORTED_MESSAGE);
       return;
     }
-    editTextStyle(text.id, {
+    editTextStyle(id, {
       background: isGooey
         ? { ...background, isGooey: false }
         : { ...background, isEnabled: true, isGooey: true },
     });
-    if (!isGooey) toast.success(GOOEY_ENABLED_MESSAGE);
+    if (!isGooey && !hasOtherGooeyText(id)) {
+      toast.success(GOOEY_ENABLED_MESSAGE);
+    }
   };
 
   return (

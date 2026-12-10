@@ -478,6 +478,27 @@ describe("ElementActions", () => {
     expect(button("Fondo líquido")).toBeNull();
   });
 
+  it("el aviso de «Fondo líquido» solo sale si ningún otro texto lo tiene", async () => {
+    const user = userEvent.setup();
+    act(() => toastStore.setState({ toasts: [] }));
+    const first = text();
+    // Otro texto, seleccionado (no lo hereda: nadie lo tiene todavía).
+    act(() => {
+      editorStore.getState().addText({ x: 10, y: 10 }, 100);
+      editorStore.getState().stopTextEditing();
+    });
+    render(<ElementActions />);
+    await user.click(button("Fondo líquido") as HTMLElement);
+    expect(toastStore.getState().toasts).toHaveLength(1);
+    act(() => toastStore.setState({ toasts: [] }));
+
+    // En el primero, ya hay otro texto con el efecto: sin aviso.
+    act(() => editorStore.getState().selectElement(first.id));
+    await user.click(button("Fondo líquido") as HTMLElement);
+    expect(text().background.isGooey).toBe(true);
+    expect(toastStore.getState().toasts).toHaveLength(0);
+  });
+
   it("sin WebGL 2, «Fondo líquido» se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {
     vi.mocked(canPaintGooey).mockReturnValueOnce(false);
     const user = userEvent.setup();
