@@ -10,6 +10,7 @@
   --color-surface: #2e2e2ee0; /* barras y menús */
   --color-surface-strong: #282828; /* hojas inferiores */
   --color-surface-active: #4d4c4c; /* botón presionado o seleccionado */
+  --color-surface-pressed: #727171; /* interruptor activo en una barra semitransparente */
   --color-surface-hover: rgba(166, 166, 166, 0.1);
   --color-backdrop: #00000091;
   /* Texto e iconos secundarios. Opaco: el semitransparente (#a6a6a6bf) se
