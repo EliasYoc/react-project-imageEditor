@@ -139,7 +139,9 @@ let renderer: GooeyRenderer | null | undefined;
 const getRenderer = () => {
   // Si la GPU pierde el contexto (pasa en móviles), se crea otro.
   if (renderer?.gl.isContextLost()) renderer = undefined;
-  renderer ??= createGooeyRenderer();
+  // Solo la primera vez (undefined): sin WebGL 2 (null) no se vuelve a
+  // intentar en cada dibujo, que sería un canvas nuevo en cada fotograma.
+  if (renderer === undefined) renderer = createGooeyRenderer();
   return renderer;
 };
 
