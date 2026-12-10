@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import type { OutlineCorner } from "../../../lib/textLineBackground/lineBackgroundOutline";
+import {
+  GOOEY_REACH_RATIO,
+  MAX_GOOEY_CORNERS,
+  buildGooeyScene,
+  type AffineMatrix,
+  type GooeyBoxInput,
+} from "./gooeyGeometry";
+
+const IDENTITY: AffineMatrix = [1, 0, 0, 1, 0, 0];
+const CANVAS = { width: 1000, height: 1000 };
+
+/** Un rectángulo de 100 × 50 con esquinas de radio 10. */
+const RECTANGLE: OutlineCorner[] = [
+  { x: 0, y: 0, radius: 10 },
+  { x: 100, y: 0, radius: 10 },
+  { x: 100, y: 50, radius: 10 },
+  { x: 0, y: 50, radius: 10 },
+];
+
+const box = (extra: Partial<GooeyBoxInput> = {}): GooeyBoxInput => ({
+  corners: RECTANGLE,
+  boxWidth: 100,
+  isFlipped: false,
+  toPixels: IDENTITY,
+  fontSize: 20,
+  color: { r: 255, g: 0, b: 0, a: 1 },
+  ...extra,
+});
+
+/** Las esquinas de la escena, como [x, y, radio]. */
+const cornersOf = (corners: Float32Array) =>
+  Array.from({ length: corners.length / 4 }, (_, index) =>
+    Array.from(corners.subarray(index * 4, index * 4 + 3))
+  );
+
+describe("buildGooeyScene", () => {
+  it("pasa las esquinas a píxeles con giro, escala y posición", () => {
+    // 90° en el sentido de las agujas del reloj (y hacia abajo), ×2, en (300, 200).
+    const scene = buildGooeyScene(
+      [box({ toPixels: [0, 2, -2, 0, 300, 200] })],
+      CANVAS
+    );
+    expect(cornersOf(scene!.corners)).toEqual([
+      [300, 200, 20],
+      [300, 400, 20],
+      [200, 400, 20],
+      [200, 200, 20],
+    ]);
+    expect(Array.from(scene!.boxBounds)).toEqual([200, 200, 300, 400]);
+    // El alcance crece con la escala, como el tamaño de letra que se ve.
+    expect(scene!.boxInfo[2]).toBe(GOOEY_REACH_RATIO * 20 * 2);
+  });
+
+  it("voltea el contorno dentro de su caja", () => {
+    const steps: OutlineCorner[] = [
+      { x: 0, y: 0, radius: 0 },
+      { x: 60, y: 0, radius: 0 },
+      { x: 60, y: 10, radius: 0 },
+      { x: 0, y: 10, radius: 0 },
+    ];
+    const scene = buildGooeyScene(
+      [box({ corners: steps, boxWidth: 100, isFlipped: true })],
+      CANVAS
+    );
+    expect(cornersOf(scene!.corners).map(([x]) => x)).toEqual([
+      100, 40, 40, 100,
+    ]);
+  });
+
+  it("cada caja sabe dónde empiezan sus esquinas, y su color va premultiplicado", () => {
+    const scene = buildGooeyScene(
+      [
+        box(),
+        box({
+          toPixels: [1, 0, 0, 1, 200, 0],
+          color: { r: 0, g: 0, b: 255, a: 0.5 },
+        }),
+      ],
+      CANVAS
+    );
+    expect(scene!.boxCount).toBe(2);
+    expect(scene!.cornerCount).toBe(8);
+    expect(Array.from(scene!.boxInfo.subarray(4, 6))).toEqual([4, 4]);
+    expect(Array.from(scene!.boxColors.subarray(4))).toEqual([0, 0, 0.5, 0.5]);
+  });
+
+  it("pinta las cajas y lo que puede alcanzar el puente, recortado al canvas", () => {
+    const scene = buildGooeyScene(
+      [box({ toPixels: [1, 0, 0, 1, 10, 500] }), box({ fontSize: 40 })],
+      CANVAS
+    );
+    // Dos cajas: el borde suave más un cuarto del alcance mayor.
+    const reach = 0.5 + (GOOEY_REACH_RATIO * 40) / 4;
+    expect(scene!.reach).toBe(reach);
+    const margin = reach + 1;
+    expect(scene!.rect).toEqual({
+      x: 0,
+      y: 0,
+      width: Math.ceil(110 + margin),
+      height: Math.ceil(550 + margin),
+    });
+  });
+
+  it("sin nada que pintar o con demasiadas esquinas, null", () => {
+    expect(buildGooeyScene([box({ corners: [] })], CANVAS)).toBeNull();
+    expect(
+      buildGooeyScene([box({ toPixels: [1, 0, 0, 1, 5000, 0] })], CANVAS)
+    ).toBeNull();
+    const many = Array.from(
+      { length: MAX_GOOEY_CORNERS / RECTANGLE.length + 1 },
+      () => box()
+    );
+    expect(buildGooeyScene(many, CANVAS)).toBeNull();
+  });
+});
