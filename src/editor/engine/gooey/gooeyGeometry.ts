@@ -62,7 +62,7 @@ export interface GooeyScene {
    */
   corners: Float32Array;
   cornerCount: number;
-  /** Cuatro por caja: dónde empiezan sus esquinas, cuántas son, su alcance `k` y uno sin usar. */
+  /** Cuatro por caja: dónde empiezan sus esquinas, cuántas son, su alcance `k` y el sentido de su contorno (`windingOf`). */
   boxInfo: Float32Array;
   /** Cuatro por caja: el rectángulo que la contiene (minX, minY, maxX, maxY). */
   boxBounds: Float32Array;
@@ -141,11 +141,26 @@ const clippedRect = (
 const premultipliedColor = ({ r, g, b, a }: Rgba) =>
   [(r / 255) * a, (g / 255) * a, (b / 255) * a, a] as const;
 
+/**
+ * El sentido en que se recorre un contorno: 1 o -1, el signo de su área
+ * (fórmula del cordón). Una esquina convexa gira en ese sentido y una
+ * cóncava en el otro: el shader lo necesita para saber de qué lado del arco
+ * de una esquina está la caja. Voltear el texto lo invierte.
+ */
+const windingOf = (corners: readonly Point[]) => {
+  const doubleArea = corners.reduce((sum, corner, index) => {
+    const next = corners[(index + 1) % corners.length];
+    return sum + corner.x * next.y - next.x * corner.y;
+  }, 0);
+  return Math.sign(doubleArea);
+};
+
 interface PixelBox {
   corners: OutlineCorner[];
   bounds: Bounds;
   /** `k` de la unión suave, en píxeles. */
   reach: number;
+  winding: number;
   color: Rgba;
 }
 
@@ -155,6 +170,7 @@ const toPixelBox = (box: GooeyBoxInput): PixelBox => {
     corners,
     bounds: boundsOf(corners),
     reach: GOOEY_REACH_RATIO * box.fontSize * scaleOf(box.toPixels),
+    winding: windingOf(corners),
     color: box.color,
   };
 };
@@ -205,7 +221,7 @@ const packBoxes = (boxes: readonly PixelBox[]) => {
       corners.set(texels.geometry, (start + offset) * 4);
       corners.set(texels.directions, secondRow + (start + offset) * 4);
     });
-    boxInfo.set([start, box.corners.length, box.reach, 0], index * 4);
+    boxInfo.set([start, box.corners.length, box.reach, box.winding], index * 4);
     const { minX, minY, maxX, maxY } = box.bounds;
     boxBounds.set([minX, minY, maxX, maxY], index * 4);
     boxColors.set(premultipliedColor(box.color), index * 4);

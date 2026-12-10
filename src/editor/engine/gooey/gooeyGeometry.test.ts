@@ -76,6 +76,11 @@ describe("buildGooeyScene", () => {
       CANVAS
     );
     expect(cornersOf(scene!).map(([x]) => x)).toEqual([100, 40, 40, 100]);
+    // El espejo invierte el sentido del contorno: el shader lo usa para
+    // saber de qué lado de cada arco está la caja.
+    const unflipped = buildGooeyScene([box({ corners: steps })], CANVAS);
+    expect(unflipped!.boxInfo[3]).toBe(1);
+    expect(scene!.boxInfo[3]).toBe(-1);
   });
 
   it("cada caja sabe dónde empiezan sus esquinas, y su color va premultiplicado", () => {

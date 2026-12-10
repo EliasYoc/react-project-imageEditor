@@ -5,8 +5,8 @@ import { MAX_GOOEY_BOXES } from "./gooeyGeometry";
  *
  * 1. La distancia con signo (negativa dentro) al borde EXACTO de cada caja:
  *    a sus lados rectos y a los arcos de sus esquinas. Dentro o fuera se mira
- *    con el polígono sin redondear (par o impar) y se corrige en el cuadrado
- *    de cada esquina redondeada, entre el arco y el vértice.
+ *    con el polígono sin redondear (par o impar), salvo en el cuadrado de
+ *    cada esquina redondeada: ahí lo dice su arco.
  * 2. Una unión suave de esas distancias (`smooth min` cuadrático, de alcance
  *    limitado `k`): solo cambia algo donde dos cajas distintas están a menos
  *    de `k`. Lejos de las demás, cada caja queda tal cual, también las curvas
@@ -37,9 +37,9 @@ void main() {
  * - `corners`: dos texels por esquina, en su columna (ver `cornerTexels`).
  *   Fila 0: x, y, radio y largo del lado que sale. Fila 1: dirección de ese
  *   lado y centro del arco.
- * - Por caja: `boxInfo` (dónde empiezan sus esquinas, cuántas son y su
- *   alcance k), `boxBounds` (minX, minY, maxX, maxY) y `boxColors`
- *   (premultiplicado).
+ * - Por caja: `boxInfo` (dónde empiezan sus esquinas, cuántas son, su
+ *   alcance k y el sentido de su contorno), `boxBounds` (minX, minY, maxX,
+ *   maxY) y `boxColors` (premultiplicado).
  * - `reach`: más allá de esto, desde el rectángulo de la caja más cercana, no
  *   se pinta.
  * - `origin`: el píxel del canvas de destino en gl_FragCoord = (0, 0), con la
@@ -74,17 +74,27 @@ float distanceToBounds(vec2 point, vec4 bounds) {
  * 2. el cruce con el polígono sin redondear: solo cuenta un lado que pasa por
  *    la altura del punto, a su derecha;
  * 3. el arco de la esquina, un cuarto de círculo hacia fuera o hacia dentro.
- *    Entre el arco y el vértice, dentro o fuera es lo contrario que en el
- *    polígono sin redondear.
+ *    En el cuadrado entre el centro del arco y el vértice, dentro o fuera lo
+ *    dice el arco: en una esquina convexa (gira como el contorno, ver
+ *    `windingOf`), dentro es el lado del centro; en una cóncava, el otro.
+ *
+ * En ese cuadrado no sirve el polígono sin redondear: un punto justo en uno
+ * de sus lados cuenta como dentro o fuera según el lado (así cada cruce
+ * cuenta una vez), y el cuadrado incluye esos lados. Con el borde de abajo
+ * de una caja justo en el centro de una fila de píxeles (pasa al exportar),
+ * esa fila se pintaría a lo ancho de las esquinas redondeadas.
  */
 const DISTANCE_TO_BOX = `
 float distanceToBox(vec2 point, int box) {
   int first = int(boxInfo[box].x);
   int last = first + int(boxInfo[box].y) - 1;
+  float winding = boxInfo[box].w;
   vec4 current = cornerAt(first, 0);
   vec2 directionIn = cornerAt(last, 1).xy;
   float nearest = FAR;
-  bool isInside = false;
+  bool isInsidePolygon = false;
+  bool isInCornerSquare = false;
+  bool isInsideCorner = false;
   for (int index = first; index <= last; index++) {
     vec4 next = cornerAt(index == last ? first : index + 1, 0);
     vec4 directions = cornerAt(index, 1);
@@ -103,7 +113,7 @@ float distanceToBox(vec2 point, int box) {
     if ((current.y > point.y) != (next.y > point.y) &&
         point.x < current.x + (point.y - current.y) *
           (next.x - current.x) / (next.y - current.y)) {
-      isInside = !isInside;
+      isInsidePolygon = !isInsidePolygon;
     }
 
     if (radius > 0.0) {
@@ -114,9 +124,12 @@ float distanceToBox(vec2 point, int box) {
         float centerDistance = length(fromCenter);
         float toArc = centerDistance - radius;
         nearest = min(nearest, toArc * toArc);
-        if (towardsSideIn <= radius && towardsSideOut <= radius &&
-            centerDistance > radius) {
-          isInside = !isInside;
+        if (towardsSideIn <= radius && towardsSideOut <= radius) {
+          float turn = directionIn.x * directionOut.y -
+            directionIn.y * directionOut.x;
+          bool isConvex = turn * winding > 0.0;
+          isInCornerSquare = true;
+          isInsideCorner = (centerDistance <= radius) == isConvex;
         }
       }
     }
@@ -125,6 +138,7 @@ float distanceToBox(vec2 point, int box) {
     current = next;
   }
   float distance = sqrt(nearest);
+  bool isInside = isInCornerSquare ? isInsideCorner : isInsidePolygon;
   return isInside ? -distance : distance;
 }`;
 
