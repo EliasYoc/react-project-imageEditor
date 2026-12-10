@@ -34,48 +34,59 @@ const image = (id: string) =>
     animation: "none",
   });
 
-/** Los ids de cada cosa que se pinta: un grupo, como lista. */
+/** Cada cosa que se pinta: su id y, si se funde, los ids de su grupo. */
 const shape = (items: DrawItem[]) =>
   items.map((item) =>
     item.kind === "element"
       ? item.element.id
-      : item.texts.map((element) => element.id)
+      : [item.text.id, item.group.map((element) => element.id)]
   );
 
 const itemsOf = (...elements: EditorElement[]) =>
   shape(gooeyDrawItems(elements));
 
 describe("gooeyDrawItems", () => {
-  it("junta los textos líquidos seguidos", () => {
-    expect(itemsOf(text("a"), text("b"), text("c"))).toEqual([["a", "b", "c"]]);
-  });
-
-  it("una imagen en medio los separa", () => {
-    expect(
-      itemsOf(text("a"), text("b"), image("i"), text("c"), text("d"))
-    ).toEqual([["a", "b"], "i", ["c", "d"]]);
-  });
-
-  it("un texto sin el efecto, o sin caja, los separa y va suelto", () => {
+  it("funde todos los textos con el efecto, aunque haya otros elementos entre ellos, y cada uno sigue en su sitio", () => {
+    const group = ["a", "b", "c"];
     expect(
       itemsOf(
         text("a"),
         text("plain", { isGooey: false }),
+        image("i"),
         text("b"),
         text("noBox", { isEnabled: false }),
         text("c")
       )
-    ).toEqual(["a", "plain", "b", "noBox", "c"]);
+    ).toEqual([
+      ["a", group],
+      "plain",
+      "i",
+      ["b", group],
+      "noBox",
+      ["c", group],
+    ]);
+    // El mismo grupo para todos: la escena se calcula una vez.
+    const groups = gooeyDrawItems([text("a"), image("i"), text("b")]).flatMap(
+      (item) => (item.kind === "gooeyText" ? [item.group] : [])
+    );
+    expect(groups[0]).toBe(groups[1]);
   });
 
-  it(`más de ${MAX_GOOEY_GROUP_SIZE} seguidos forman otro grupo`, () => {
+  it("un solo texto con el efecto se pinta suelto", () => {
+    expect(itemsOf(text("a"), image("i"))).toEqual(["a", "i"]);
+  });
+
+  it(`más de ${MAX_GOOEY_GROUP_SIZE} forman otro grupo, por orden de capas`, () => {
     const texts = Array.from({ length: MAX_GOOEY_GROUP_SIZE + 2 }, (_, index) =>
       text(`t${index}`)
     );
-    const items = gooeyDrawItems(texts);
-    expect(items.map((item) => item.kind)).toEqual([
-      "gooeyGroup",
-      "gooeyGroup",
+    const sizes = gooeyDrawItems(texts).map((item) =>
+      item.kind === "gooeyText" ? item.group.length : 1
+    );
+    expect(sizes).toEqual([
+      ...Array(MAX_GOOEY_GROUP_SIZE).fill(MAX_GOOEY_GROUP_SIZE),
+      2,
+      2,
     ]);
     // Un trozo de uno solo iría suelto.
     expect(shape(gooeyDrawItems(texts.slice(0, -1))).at(-1)).toBe(

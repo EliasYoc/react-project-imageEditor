@@ -1,3 +1,4 @@
+import { layoutAtlas, type AtlasLayout, type AtlasSlot } from "./gooeyAtlas";
 import {
   MAX_GOOEY_CORNERS,
   type GooeyScene,
@@ -15,7 +16,13 @@ const MAX_TILE_SIDE = 2048;
 const CANVAS_SIZE_STEP = 256;
 
 type UniformName =
-  "boxCount" | "boxInfo" | "boxBounds" | "boxColors" | "reach" | "origin";
+  | "boxCount"
+  | "boxInfo"
+  | "boxBounds"
+  | "boxColors"
+  | "reach"
+  | "owner"
+  | "origin";
 
 interface GooeyRenderer {
   canvas: HTMLCanvasElement;
@@ -23,8 +30,13 @@ interface GooeyRenderer {
   /** Lado mayor que pueden tener los trozos en esta GPU. */
   tileSide: number;
   uniforms: Record<UniformName, WebGLUniformLocation | null>;
-  /** La última escena que se pintó: si llega igual, el canvas ya la tiene. */
-  lastScene: GooeyScene | null;
+  /** La escena cuyos datos tiene el shader. */
+  uploadedScene: GooeyScene | null;
+  /**
+   * Dónde están en el canvas las partes de cada caja de `uploadedScene`, ya
+   * pintadas. null si no caben juntas: cada una se pinta al copiarla.
+   */
+  atlas: AtlasLayout | null;
 }
 
 const compileShader = (
@@ -127,9 +139,11 @@ const createGooeyRenderer = (): GooeyRenderer | null => {
       boxBounds: location("boxBounds"),
       boxColors: location("boxColors"),
       reach: location("reach"),
+      owner: location("owner"),
       origin: location("origin"),
     },
-    lastScene: null,
+    uploadedScene: null,
+    atlas: null,
   };
 };
 
@@ -157,14 +171,30 @@ const isSameArray = (a: Float32Array, b: Float32Array) =>
 const isSameRect = (a: PixelRect, b: PixelRect) =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-/** La misma escena que la anterior: lo que se arrastra es otra cosa, o nada. */
+const isSameBoxRects = (
+  a: readonly (PixelRect | null)[],
+  b: readonly (PixelRect | null)[]
+) =>
+  a.length === b.length &&
+  a.every((rect, index) => {
+    const other = b[index];
+    return rect === null || other === null
+      ? rect === other
+      : isSameRect(rect, other);
+  });
+
+/**
+ * La misma escena que la anterior: lo mismo para cada texto del grupo, o lo
+ * que se arrastra es otra cosa (o nada).
+ */
 const isSameScene = (a: GooeyScene | null, b: GooeyScene) =>
-  a !== null &&
-  a.reach === b.reach &&
-  isSameRect(a.rect, b.rect) &&
-  isSameArray(a.corners, b.corners) &&
-  isSameArray(a.boxInfo, b.boxInfo) &&
-  isSameArray(a.boxColors, b.boxColors);
+  a === b ||
+  (a !== null &&
+    a.reach === b.reach &&
+    isSameBoxRects(a.boxRects, b.boxRects) &&
+    isSameArray(a.corners, b.corners) &&
+    isSameArray(a.boxInfo, b.boxInfo) &&
+    isSameArray(a.boxColors, b.boxColors));
 
 const uploadScene = ({ gl, uniforms }: GooeyRenderer, scene: GooeyScene) => {
   gl.texSubImage2D(
@@ -185,29 +215,44 @@ const uploadScene = ({ gl, uniforms }: GooeyRenderer, scene: GooeyScene) => {
   gl.uniform1f(uniforms.reach, scene.reach);
 };
 
-/** Agranda el canvas si el trozo no cabe (nunca lo encoge). */
-const fitCanvas = ({ canvas }: GooeyRenderer, tile: PixelRect) => {
+/**
+ * Agranda el canvas si no cabe `width` × `height` (nunca lo encoge).
+ * Cambiar su tamaño borra lo que tenía.
+ */
+const fitCanvas = (
+  { canvas }: GooeyRenderer,
+  { width, height }: { width: number; height: number }
+) => {
   const grown = (current: number, needed: number) =>
     current >= needed
       ? current
       : Math.ceil(needed / CANVAS_SIZE_STEP) * CANVAS_SIZE_STEP;
-  const width = grown(canvas.width, tile.width);
-  const height = grown(canvas.height, tile.height);
-  if (width !== canvas.width) canvas.width = width;
-  if (height !== canvas.height) canvas.height = height;
+  const fittedWidth = grown(canvas.width, width);
+  const fittedHeight = grown(canvas.height, height);
+  if (fittedWidth !== canvas.width) canvas.width = fittedWidth;
+  if (fittedHeight !== canvas.height) canvas.height = fittedHeight;
 };
 
 /**
- * Pinta el trozo `tile` de la escena arriba a la izquierda del canvas de
- * WebGL (la fila 0 de gl_FragCoord es la de abajo).
+ * Pinta la parte de la caja `owner` que cae en `tile` (píxeles del canvas
+ * de destino) en `slot` del canvas de WebGL. La fila 0 de gl_FragCoord es
+ * la de abajo.
  */
-const renderTile = (renderer: GooeyRenderer, tile: PixelRect) => {
-  const { gl, canvas, uniforms } = renderer;
-  fitCanvas(renderer, tile);
-  const bottom = canvas.height - tile.height;
-  gl.viewport(0, bottom, tile.width, tile.height);
-  gl.scissor(0, bottom, tile.width, tile.height);
-  gl.uniform2f(uniforms.origin, tile.x, tile.y + canvas.height);
+const renderTile = (
+  { gl, canvas, uniforms }: GooeyRenderer,
+  tile: PixelRect,
+  slot: AtlasSlot,
+  owner: number
+) => {
+  const bottom = canvas.height - slot.y - tile.height;
+  gl.viewport(slot.x, bottom, tile.width, tile.height);
+  gl.scissor(slot.x, bottom, tile.width, tile.height);
+  gl.uniform1i(uniforms.owner, owner);
+  gl.uniform2f(
+    uniforms.origin,
+    tile.x - slot.x,
+    tile.y - slot.y + canvas.height
+  );
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };
@@ -231,38 +276,77 @@ const tilesOf = (rect: PixelRect, side: number): PixelRect[] => {
 const copyTile = (
   target: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
-  tile: PixelRect
+  tile: PixelRect,
+  slot: AtlasSlot
 ) => {
   const { x, y, width, height } = tile;
-  target.drawImage(canvas, 0, 0, width, height, x, y, width, height);
+  target.drawImage(canvas, slot.x, slot.y, width, height, x, y, width, height);
+};
+
+const CANVAS_CORNER: AtlasSlot = { x: 0, y: 0 };
+
+/**
+ * Sube los datos de `scene` al shader y, si caben juntas, pinta en el canvas
+ * la parte de cada caja (`atlas`): los demás textos del grupo solo copiarán
+ * la suya.
+ */
+const prepareScene = (renderer: GooeyRenderer, scene: GooeyScene) => {
+  uploadScene(renderer, scene);
+  renderer.uploadedScene = scene;
+  const atlas = layoutAtlas(scene.boxRects, renderer.tileSide);
+  renderer.atlas = atlas;
+  if (!atlas) return;
+  fitCanvas(renderer, atlas);
+  scene.boxRects.forEach((rect, owner) => {
+    const slot = atlas.slots[owner];
+    if (rect && slot) renderTile(renderer, rect, slot, owner);
+  });
+};
+
+/** Sin sitio para todas: pinta la parte de `owner` por trozos y los copia. */
+const paintByTiles = (
+  renderer: GooeyRenderer,
+  target: CanvasRenderingContext2D,
+  rect: PixelRect,
+  owner: number
+) => {
+  for (const tile of tilesOf(rect, renderer.tileSide)) {
+    fitCanvas(renderer, tile);
+    renderTile(renderer, tile, CANVAS_CORNER, owner);
+    copyTile(target, renderer.canvas, tile, CANVAS_CORNER);
+  }
 };
 
 /**
- * Pinta las cajas que se funden de `scene` en `target`, en píxeles del
- * canvas (sin su transformación). false si no se puede (no hay WebGL 2): las
- * cajas se tendrán que pintar de otra forma.
+ * Pinta en `target` la parte de la caja `owner` de `scene` (la caja y la
+ * mitad de cada puente que sale de ella), en píxeles del canvas (sin su
+ * transformación). Cada texto del grupo pinta la suya, a su altura en el
+ * orden de capas. false si no se puede (no hay WebGL 2): las cajas se
+ * tendrán que pintar de otra forma.
  *
- * Si la escena es la misma que la última (al redibujar la capa por otra
- * cosa, como un GIF), solo se copia otra vez lo que ya tiene el canvas.
+ * Con la misma escena que la última (los demás textos del grupo, o al
+ * redibujar la capa por otra cosa, como un GIF), solo se copia lo que ya
+ * tiene el canvas.
  */
 export const paintGooeyScene = (
   target: CanvasRenderingContext2D,
-  scene: GooeyScene
+  scene: GooeyScene,
+  owner: number
 ): boolean => {
-  const current = getRenderer();
-  if (!current) return false;
-  const tiles = tilesOf(scene.rect, current.tileSide);
+  const renderer = getRenderer();
+  if (!renderer) return false;
+  const rect = scene.boxRects[owner];
+  if (!rect) return true;
+  if (!isSameScene(renderer.uploadedScene, scene)) {
+    prepareScene(renderer, scene);
+  }
   target.save();
   target.setTransform(1, 0, 0, 1, 0, 0);
-  if (tiles.length === 1 && isSameScene(current.lastScene, scene)) {
-    copyTile(target, current.canvas, tiles[0]);
+  const slot = renderer.atlas?.slots[owner];
+  if (slot) {
+    copyTile(target, renderer.canvas, rect, slot);
   } else {
-    uploadScene(current, scene);
-    for (const tile of tiles) {
-      renderTile(current, tile);
-      copyTile(target, current.canvas, tile);
-    }
-    current.lastScene = tiles.length === 1 ? scene : null;
+    paintByTiles(renderer, target, rect, owner);
   }
   target.restore();
   return true;

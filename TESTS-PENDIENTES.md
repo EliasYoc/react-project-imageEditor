@@ -960,8 +960,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **e2e:** la imagen exportada de dos textos con el efecto, casi juntos, tiene
   el puente entre sus cajas, como el lienzo.
-- **e2e:** una imagen entre dos textos en el orden de capas impide que se
-  fundan aunque estén juntos.
+- **e2e:** con tres textos con el efecto, quitárselo al del medio no separa
+  al primero y al tercero: si están juntos, siguen fundidos.
+- **e2e:** una imagen entre dos textos en el orden de capas queda encima de la
+  caja del de abajo y debajo de la del de arriba, y las cajas se siguen
+  fundiendo.
 - **e2e:** con uno de los dos textos girado o volteado, el puente sigue
   apareciendo entre sus cajas.
 - **e2e:** mientras se escribe uno de los textos, el otro conserva su caja (el
@@ -970,5 +973,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   sale desactivado, al pulsarlo avisa, y las cajas se pintan por separado.
 - **unit:** `gooeySceneFunc` sin WebGL 2 (`paintGooeyScene` devuelve `false`)
   pinta cada caja por separado, con su color.
-- **unit:** en un grupo, las cajas de un texto de encima no tapan las letras
-  del de abajo (todas las cajas se pintan antes que las letras).
+- **unit:** `gooeySceneFunc` pinta la parte de su texto con su índice en la
+  escena (`boxIds`); un texto sin contorno queda fuera de la escena sin
+  mover los índices de los demás.
+- **unit:** `paintGooeyScene` con la misma escena solo copia (no vuelve a
+  pintar el atlas); si las partes no caben juntas, pinta por trozos.

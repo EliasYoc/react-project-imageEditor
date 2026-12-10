@@ -13,14 +13,20 @@ import { MAX_GOOEY_BOXES } from "./gooeyGeometry";
  *    hacia dentro entre sus líneas.
  * 3. El color de cada caja pesa según lo cerca que esté: en el puente, los
  *    colores se mezclan en degradado.
+ * 4. Solo se pinta el píxel si su caja más cercana es `owner`: cada texto
+ *    pinta su parte de la figura (su caja y la mitad de cada puente), a su
+ *    altura en el orden de capas.
  *
  * Todo va en píxeles del canvas donde se pinta, así que se ve nítido a
  * cualquier zoom y a la resolución de exportación.
  *
  * Rendimiento: la distancia exacta recorre todas las esquinas de una caja.
- * Antes se mira la distancia al rectángulo de cada caja (que nunca es mayor):
- * lejos de todas, el píxel queda vacío sin más cuentas, y una caja que no
- * puede influir en el píxel no se recorre.
+ * Antes se mira la distancia con signo al rectángulo de cada caja, que nunca
+ * es mayor: la caja está dentro de su rectángulo, así que dentro de ella su
+ * borde está más cerca que el del rectángulo. Lejos de todas, el píxel queda
+ * vacío sin más cuentas, y una caja que no puede influir en el píxel no se
+ * recorre. (Sin signo, dentro del rectángulo valdría 0, que no es una cota
+ * de una distancia negativa.)
  *
  * Los comentarios van aquí, en JavaScript, y no dentro del GLSL: dentro de
  * un texto, el minificador no los quitaría y llegarían al navegador.
@@ -42,6 +48,7 @@ void main() {
  *   maxY) y `boxColors` (premultiplicado).
  * - `reach`: más allá de esto, desde el rectángulo de la caja más cercana, no
  *   se pinta.
+ * - `owner`: la caja cuya parte se pinta.
  * - `origin`: el píxel del canvas de destino en gl_FragCoord = (0, 0), con la
  *   y hacia abajo.
  */
@@ -51,20 +58,24 @@ precision highp int;
 precision highp sampler2D;
 const int MAX_BOXES = ${MAX_GOOEY_BOXES};
 const float FAR = 1e9;
+const float TIE = 0.01;
 uniform sampler2D corners;
 uniform int boxCount;
 uniform vec4 boxInfo[MAX_BOXES];
 uniform vec4 boxBounds[MAX_BOXES];
 uniform vec4 boxColors[MAX_BOXES];
 uniform float reach;
+uniform int owner;
 uniform vec2 origin;
 out vec4 fragColor;
 vec4 cornerAt(int index, int row) {
   return texelFetch(corners, ivec2(index, row), 0);
 }
 float distanceToBounds(vec2 point, vec4 bounds) {
-  vec2 outside = max(max(bounds.xy - point, point - bounds.zw), 0.0);
-  return length(outside);
+  vec2 center = (bounds.xy + bounds.zw) * 0.5;
+  vec2 halfSize = (bounds.zw - bounds.xy) * 0.5;
+  vec2 fromEdges = abs(point - center) - halfSize;
+  return length(max(fromEdges, 0.0)) + min(max(fromEdges.x, fromEdges.y), 0.0);
 }`;
 
 /*
@@ -144,13 +155,27 @@ float distanceToBox(vec2 point, int box) {
 
 /*
  * El color de un píxel:
- * 1. Lejos (más que `reach`) del rectángulo de todas las cajas, vacío.
- * 2. La caja de rectángulo más cercano da una cota de la distancia mínima:
- *    una caja cuyo rectángulo está más lejos que esa cota más su alcance no
- *    cambia nada aquí, y no se recorre.
- * 3. Unión suave: cada caja a menos de k de la más cercana acerca el borde
+ * 1. Lejos (más que `reach`) del rectángulo de `owner`, vacío: un píxel
+ *    pintado está a menos de `reach` de su caja más cercana.
+ * 2. La caja de rectángulo más cercano da una cota de la distancia mínima.
+ *    Si `owner` está seguro más lejos que esa cota (por su rectángulo o por
+ *    su distancia), el píxel es de otro texto: se deja sin más cuentas. Así
+ *    un píxel que no es suyo cuesta como mucho dos distancias.
+ * 3. Una caja cuyo rectángulo está más lejos que esa cota más su alcance no
+ *    cambia nada aquí, y no se recorre. Si `owner` no es la más cercana, el
+ *    píxel lo pinta otro texto. Las distancias de la caja de rectángulo más
+ *    cercano y de `owner` se guardan antes del bucle: las demás se comparan
+ *    con ellas, y en GLSL un array sin valor tiene basura.
+ *
+ * `TIE`: la distancia al rectángulo y la exacta se calculan de forma
+ * distinta, y junto a un lado de la caja valen lo mismo salvo por el
+ * redondeo; también la de una caja calculada en dos sitios del shader. Sin
+ * margen, el redondeo deja sin pintar trozos enteros de una caja (donde ese
+ * lado es el más cercano) o una línea en el puente. Con él, un píxel casi a la
+ * misma distancia de dos cajas lo pintan las dos (no se nota), nunca ninguna.
+ * 4. Unión suave: cada caja a menos de k de la más cercana acerca el borde
  *    (como mucho k/4) y suma su color, más cuanto más cerca está.
- * 4. Borde suave: medio píxel a cada lado del contorno.
+ * 5. Borde suave: medio píxel a cada lado del contorno.
  */
 const MAIN = `
 void main() {
@@ -162,23 +187,42 @@ void main() {
     lowerBound[box] = distanceToBounds(point, boxBounds[box]);
     if (lowerBound[box] < lowerBound[nearestBox]) nearestBox = box;
   }
-  if (lowerBound[nearestBox] >= reach) {
+  if (lowerBound[owner] >= reach) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
+  float upperBound = distanceToBox(point, nearestBox);
+  if (lowerBound[owner] > upperBound + TIE) {
+    fragColor = vec4(0.0);
+    return;
+  }
+  float ownerDistance =
+    owner == nearestBox ? upperBound : distanceToBox(point, owner);
+  if (ownerDistance > upperBound + TIE) {
     fragColor = vec4(0.0);
     return;
   }
 
   float distances[MAX_BOXES];
-  float upperBound = distanceToBox(point, nearestBox);
+  distances[nearestBox] = upperBound;
+  distances[owner] = ownerDistance;
   int closestBox = nearestBox;
   for (int box = 0; box < boxCount; box++) {
-    if (box == nearestBox) {
-      distances[box] = upperBound;
-    } else if (lowerBound[box] >= upperBound + boxInfo[box].z) {
-      distances[box] = FAR;
-    } else {
+    if (box == nearestBox) continue;
+    if (box != owner) {
+      if (lowerBound[box] >= upperBound + boxInfo[box].z) {
+        distances[box] = FAR;
+        continue;
+      }
       distances[box] = distanceToBox(point, box);
-      if (distances[box] < distances[closestBox]) closestBox = box;
     }
+    if (distances[box] < distances[closestBox]) closestBox = box;
+  }
+
+  if (ownerDistance > distances[closestBox] + TIE) {
+    fragColor = vec4(0.0);
+    return;
   }
 
   float closest = distances[closestBox];

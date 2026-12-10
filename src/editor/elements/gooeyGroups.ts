@@ -7,14 +7,17 @@ import {
 
 /**
  * Cuántos textos funde como mucho un grupo (las cajas que admite el shader).
- * Más textos seguidos forman otro grupo.
+ * Con más, se reparten en grupos por orden de capas.
  */
 export const MAX_GOOEY_GROUP_SIZE = MAX_GOOEY_BOXES;
 
-/** Lo que se pinta, en orden: un elemento suelto o un grupo de textos que se funden. */
+/**
+ * Lo que se pinta, en orden de capas: un elemento suelto, o un texto con
+ * «Fondo líquido» y el grupo de textos con el que se funde su caja.
+ */
 export type DrawItem =
   | { kind: "element"; element: EditorElement }
-  | { kind: "gooeyGroup"; texts: TextElement[] };
+  | { kind: "gooeyText"; text: TextElement; group: readonly TextElement[] };
 
 /** Los trozos de `texts`, de `MAX_GOOEY_GROUP_SIZE` como mucho. */
 const splitBySize = (texts: readonly TextElement[]) => {
@@ -25,43 +28,33 @@ const splitBySize = (texts: readonly TextElement[]) => {
   return pieces;
 };
 
-/** Un trozo de un solo texto se pinta suelto, como siempre. */
-const toDrawItems = (texts: readonly TextElement[]): DrawItem[] =>
-  splitBySize(texts).flatMap((piece): DrawItem[] =>
-    piece.length === 1
-      ? [{ kind: "element", element: piece[0] }]
-      : [{ kind: "gooeyGroup", texts: piece }]
-  );
-
 /**
  * Cómo se pintan los elementos (ya ordenados por capas, de abajo arriba):
- * los textos con «Fondo líquido» que están SEGUIDOS en el orden de capas
- * forman un grupo, y el resto va suelto.
+ * todos los textos con «Fondo líquido» forman un grupo, aunque haya otros
+ * elementos entre ellos (una imagen, un sticker o un texto sin el efecto), y
+ * cada elemento conserva su sitio en el orden de capas.
  *
- * - Solo se funden los seguidos: una imagen (o un texto sin el efecto) entre
- *   dos textos los separa, y así la imagen los sigue tapando o quedando debajo
- *   como antes.
- * - En un grupo se pintan primero todas las cajas, juntas y en el lugar del
- *   texto de más abajo, y después las letras de cada texto. Así ninguna caja
- *   del grupo tapa las letras de otro texto.
+ * - Las cajas del grupo se funden donde se acercan, pero cada una se pinta a
+ *   la altura de su texto (ver `gooeySceneFunc`): lo que está entre dos
+ *   textos en el orden de capas queda encima de la caja de abajo y debajo de
+ *   la de arriba, como sin el efecto.
+ * - Con más de `MAX_GOOEY_GROUP_SIZE`, se reparten en grupos por orden de
+ *   capas. Un grupo de un solo texto se pinta suelto, como siempre.
  */
 export const gooeyDrawItems = (
   ordered: readonly EditorElement[]
 ): DrawItem[] => {
-  const items: DrawItem[] = [];
-  let pending: TextElement[] = [];
-  const flushPending = () => {
-    items.push(...toDrawItems(pending));
-    pending = [];
-  };
-  for (const element of ordered) {
-    if (isGooeyText(element)) {
-      pending.push(element);
-    } else {
-      flushPending();
-      items.push({ kind: "element", element });
-    }
+  const groups = splitBySize(ordered.filter(isGooeyText)).filter(
+    (group) => group.length > 1
+  );
+  const groupOf = new Map<string, readonly TextElement[]>();
+  for (const group of groups) {
+    for (const text of group) groupOf.set(text.id, group);
   }
-  flushPending();
-  return items;
+  return ordered.map((element): DrawItem => {
+    const group = groupOf.get(element.id);
+    return group && isGooeyText(element)
+      ? { kind: "gooeyText", text: element, group }
+      : { kind: "element", element };
+  });
 };

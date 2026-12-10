@@ -150,15 +150,17 @@ const ImageNode = memo(function ImageNode({
 });
 
 /**
- * Las cajas de un grupo de textos con «Fondo líquido», fundidas. Va justo
- * antes de los Labels de sus textos (ver `gooeySceneFunc`).
+ * La caja de un texto con «Fondo líquido», fundida con las de su grupo. Va
+ * justo antes del Label de su texto (ver `gooeySceneFunc`).
  */
-const GooeyBackgrounds = memo(function GooeyBackgrounds({
-  texts,
+const GooeyBackground = memo(function GooeyBackground({
+  group,
+  text,
 }: {
-  texts: readonly TextElement[];
+  group: readonly TextElement[];
+  text: TextElement;
 }) {
-  const sceneFunc = useMemo(() => gooeySceneFunc(texts), [texts]);
+  const sceneFunc = useMemo(() => gooeySceneFunc(group, text), [group, text]);
   return <Shape listening={false} sceneFunc={sceneFunc} />;
 });
 
@@ -276,15 +278,16 @@ const ElementsLayer = ({
               handlers={handlers}
             />
           );
-          if (item.kind === "gooeyGroup") {
+          if (item.kind === "gooeyText") {
             // En una lista plana: un texto que entra o sale de un grupo no
             // se crea de nuevo.
             return [
-              <GooeyBackgrounds
-                key={`gooey:${item.texts[0].id}`}
-                texts={item.texts}
+              <GooeyBackground
+                key={`gooey:${item.text.id}`}
+                group={item.group}
+                text={item.text}
               />,
-              ...item.texts.map((text) => renderText(text, true)),
+              renderText(item.text, true),
             ];
           }
           const { element } = item;

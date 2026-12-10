@@ -74,8 +74,11 @@ export interface GooeyScene {
    * suavizado llega medio píxel más allá.
    */
   reach: number;
-  /** Lo que hay que pintar: las cajas y su alcance, recortado al canvas. */
-  rect: PixelRect;
+  /**
+   * Por caja, lo que puede pintar su texto (`paintGooeyScene`): su caja y lo
+   * que alcanza su parte del puente, recortado al canvas. null si queda fuera.
+   */
+  boxRects: (PixelRect | null)[];
 }
 
 const applyMatrix = (
@@ -114,13 +117,6 @@ const boundsOf = (points: readonly Point[]): Bounds => ({
   minY: Math.min(...points.map((point) => point.y)),
   maxX: Math.max(...points.map((point) => point.x)),
   maxY: Math.max(...points.map((point) => point.y)),
-});
-
-const unionOf = (bounds: readonly Bounds[]): Bounds => ({
-  minX: Math.min(...bounds.map((box) => box.minX)),
-  minY: Math.min(...bounds.map((box) => box.minY)),
-  maxX: Math.max(...bounds.map((box) => box.maxX)),
-  maxY: Math.max(...bounds.map((box) => box.maxY)),
 });
 
 /** `bounds` agrandado `margin` por cada lado, en píxeles enteros y dentro del canvas. */
@@ -232,27 +228,27 @@ const packBoxes = (boxes: readonly PixelBox[]) => {
 
 /**
  * Prepara el dibujo de un grupo de cajas que se funden, en píxeles del
- * canvas `canvas`. null si no hay nada que pintar (ninguna caja, o todas
- * fuera del canvas) o si no cabe en el shader (`MAX_GOOEY_CORNERS`).
+ * canvas `canvas`. Cada caja necesita su contorno (alguna esquina); en la
+ * escena van en el mismo orden que `inputs`.
+ *
+ * null si no hay nada que pintar (ninguna caja, o todas fuera del canvas) o
+ * si no cabe en el shader (`MAX_GOOEY_BOXES`, `MAX_GOOEY_CORNERS`).
  */
 export const buildGooeyScene = (
   inputs: readonly GooeyBoxInput[],
   canvas: Size
 ): GooeyScene | null => {
-  const boxes = inputs
-    .filter((input) => input.corners.length > 0)
-    .map(toPixelBox);
+  const boxes = inputs.map(toPixelBox);
   if (boxes.length === 0 || boxes.length > MAX_GOOEY_BOXES) return null;
   const packed = packBoxes(boxes);
   if (packed.cornerCount > MAX_GOOEY_CORNERS) return null;
   const maxReach = Math.max(...boxes.map((box) => box.reach));
   const reach = 0.5 + ((boxes.length - 1) * maxReach) / 4;
-  // Un píxel más: el borde de un píxel a medias.
-  const rect = clippedRect(
-    unionOf(boxes.map((box) => box.bounds)),
-    reach + 1,
-    canvas
+  // Un píxel de cada caja solo se pinta si está a menos de `reach` de ella
+  // (es la más cercana). Un píxel más: el borde de un píxel a medias.
+  const boxRects = boxes.map((box) =>
+    clippedRect(box.bounds, reach + 1, canvas)
   );
-  if (!rect) return null;
-  return { boxCount: boxes.length, ...packed, reach, rect };
+  if (boxRects.every((rect) => rect === null)) return null;
+  return { boxCount: boxes.length, ...packed, reach, boxRects };
 };

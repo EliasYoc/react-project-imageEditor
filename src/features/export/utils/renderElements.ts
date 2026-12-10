@@ -160,12 +160,12 @@ export const createElementsRenderer = async (
     layer.add(
       createTextLabel(element, maxTextWidth(docSize), isBackgroundShared).label
     );
-  // Como en el lienzo: las cajas de un grupo con «Fondo líquido», juntas y
-  // antes que sus textos.
+  // Como en el lienzo: un texto con «Fondo líquido» lleva antes la forma que
+  // pinta su caja, fundida con las de su grupo.
   for (const item of gooeyDrawItems(ordered)) {
-    if (item.kind === "gooeyGroup") {
-      layer.add(createGooeyShape(item.texts));
-      for (const element of item.texts) addText(element, true);
+    if (item.kind === "gooeyText") {
+      layer.add(createGooeyShape(item.group, item.text));
+      addText(item.text, true);
       continue;
     }
     const { element } = item;
