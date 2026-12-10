@@ -5,11 +5,13 @@ import { isGooeyText } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { selectSelectedText } from "../../../../editor/store/selectors";
+import styles from "./GooeyToggle.module.css";
 
 /**
  * «Fondo líquido» del texto seleccionado (sin un texto seleccionado no sale):
  * su caja de fondo se funde con la de otro texto que también lo tenga al
- * acercarse. Se queda marcado mientras está activo.
+ * acercarse. Mientras está activo se ve como la opción elegida de un
+ * Segmented.
  */
 const GooeyToggle = () => {
   const text = useEditorStore(selectSelectedText);
@@ -33,6 +35,7 @@ const GooeyToggle = () => {
         icon={Droplets}
         aria-label="Fondo líquido"
         aria-pressed={isGooey}
+        className={styles.toggle}
         onClick={toggleGooey}
       />
     </ToolbarButton>

@@ -1,0 +1,14 @@
+/* Activo: como la opción elegida de un Segmented, con el fondo resaltado y
+   el icono blanco, también con el ratón encima (el hover de .button lo
+   taparía: este selector pesa más). */
+.toggle {
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.toggle[aria-pressed="true"],
+.toggle[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--color-surface-active);
+  color: var(--color-text-strong);
+}
