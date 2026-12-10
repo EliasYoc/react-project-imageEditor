@@ -69,7 +69,7 @@ const cornerRadiusOf = (tag: Shape) => {
  * esquina hacia fuera que una hacia dentro (donde se juntan dos líneas).
  * Empieza en medio de un lado, que no tiene curva.
  */
-const traceRoundedOutline = (
+export const traceRoundedOutline = (
   context: Context,
   corners: readonly OutlineCorner[]
 ) => {
@@ -81,6 +81,22 @@ const traceRoundedOutline = (
     context.arcTo(corner.x, corner.y, next.x, next.y, corner.radius);
   });
   context.closePath();
+};
+
+/**
+ * Las esquinas del fondo por líneas del Tag de un Label, en coordenadas del
+ * Tag y sin espejo (vacío si no hay nada que dibujar). Las calcula aunque el
+ * Tag no tenga relleno: así las puede pintar otro (el fondo líquido).
+ */
+export const textLineBackgroundCorners = (tag: Shape): OutlineCorner[] => {
+  const text = labelTextOf(tag);
+  const fontSize = text.fontSize();
+  const cornerRadius = cornerRadiusOf(tag);
+  return lineBackgroundOutline(linesLayoutOf(text), {
+    cornerRadius,
+    minLineWidth: fontSize * MIN_LINE_WIDTH_RATIO,
+    minStep: Math.max(cornerRadius, fontSize * MIN_STEP_RATIO),
+  });
 };
 
 /**
@@ -102,14 +118,7 @@ const traceRoundedOutline = (
  */
 export const drawTextLineBackground = (context: Context, tag: Shape) => {
   if (!tag.hasFill()) return;
-  const text = labelTextOf(tag);
-  const fontSize = text.fontSize();
-  const cornerRadius = cornerRadiusOf(tag);
-  const corners = lineBackgroundOutline(linesLayoutOf(text), {
-    cornerRadius,
-    minLineWidth: fontSize * MIN_LINE_WIDTH_RATIO,
-    minStep: Math.max(cornerRadius, fontSize * MIN_STEP_RATIO),
-  });
+  const corners = textLineBackgroundCorners(tag);
   if (corners.length === 0) return;
   context.beginPath();
   traceRoundedOutline(context, corners);

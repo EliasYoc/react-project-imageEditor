@@ -166,6 +166,11 @@ export interface TextBackground {
   padding: number;
   /** Radio de las esquinas respecto al tamaño de letra. */
   radius: number;
+  /**
+   * «Fondo líquido»: al acercarse a la caja de otro texto que también lo
+   * tiene, las dos se funden.
+   */
+  isGooey: boolean;
 }
 
 export interface TextStyle {

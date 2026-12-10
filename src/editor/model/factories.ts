@@ -50,6 +50,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
     color: { r: 255, g: 255, b: 255, a: 0.6 },
     padding: 0.25,
     radius: 0.2,
+    isGooey: false,
   },
   gradient: null,
 });

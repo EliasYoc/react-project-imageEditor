@@ -119,6 +119,7 @@ describe("textNodeConfig", () => {
         color: { r: 255, g: 255, b: 0, a: 0.8 },
         padding: 0.3,
         radius: 0.25,
+        isGooey: false,
       },
     });
     const config = textNodeConfig(element);
