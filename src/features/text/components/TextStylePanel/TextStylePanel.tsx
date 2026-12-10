@@ -147,8 +147,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         />
         <Slider
           label="Margen"
-          min={5}
-          max={80}
+          min={15}
+          max={75}
           value={Math.round(background.padding * 100)}
           valueText={percent(background.padding * 100)}
           onChange={(value) =>
@@ -160,7 +160,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         />
         <Slider
           label="Esquinas"
-          min={0}
+          min={10}
           max={100}
           value={Math.round(background.radius * 100)}
           valueText={percent(background.radius * 100)}

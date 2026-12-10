@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { ensureFont, isFontReady, resetFontLoader } from "./fontLoader";
 import { FONTS, SYSTEM_FONT_FAMILY, getFont } from "./fonts";
 import { createDefaultTextStyle } from "../model/factories";
@@ -127,6 +128,11 @@ describe("textNodeConfig", () => {
     });
     expect(config.text).toMatchObject({ padding: 30, align: "center" });
     expect(textPadding(element)).toBe(30);
+    // La caja sigue las líneas; volteado, en espejo (otro dibujo).
+    expect(config.tag.sceneFunc).toBe(drawTextLineBackground);
+    expect(
+      textNodeConfig({ ...element, isFlipped: true }).tag.sceneFunc
+    ).not.toBe(drawTextLineBackground);
   });
 
   it("las imágenes llevan su tamaño en píxeles del documento", () => {
