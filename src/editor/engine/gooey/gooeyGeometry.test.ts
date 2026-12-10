@@ -6,6 +6,7 @@ import {
   buildGooeyScene,
   type AffineMatrix,
   type GooeyBoxInput,
+  type GooeyScene,
 } from "./gooeyGeometry";
 
 const IDENTITY: AffineMatrix = [1, 0, 0, 1, 0, 0];
@@ -29,10 +30,16 @@ const box = (extra: Partial<GooeyBoxInput> = {}): GooeyBoxInput => ({
   ...extra,
 });
 
-/** Las esquinas de la escena, como [x, y, radio]. */
-const cornersOf = (corners: Float32Array) =>
-  Array.from({ length: corners.length / 4 }, (_, index) =>
+/** Las esquinas de la escena, como [x, y, radio] (de la fila 0 de sus texels). */
+const cornersOf = ({ corners, cornerCount }: GooeyScene) =>
+  Array.from({ length: cornerCount }, (_, index) =>
     Array.from(corners.subarray(index * 4, index * 4 + 3))
+  );
+
+/** La fila 1 de los texels de una esquina: dirección del lado que sale y centro del arco. */
+const directionsOf = ({ corners, cornerCount }: GooeyScene, index: number) =>
+  Array.from(
+    corners.subarray((cornerCount + index) * 4, (cornerCount + index + 1) * 4)
   );
 
 describe("buildGooeyScene", () => {
@@ -42,13 +49,17 @@ describe("buildGooeyScene", () => {
       [box({ toPixels: [0, 2, -2, 0, 300, 200] })],
       CANVAS
     );
-    expect(cornersOf(scene!.corners)).toEqual([
+    expect(cornersOf(scene!)).toEqual([
       [300, 200, 20],
       [300, 400, 20],
       [200, 400, 20],
       [200, 200, 20],
     ]);
     expect(Array.from(scene!.boxBounds)).toEqual([200, 200, 300, 400]);
+    // La primera esquina: su lado baja 200 px y el centro de su arco queda
+    // 20 px hacia dentro de cada lado.
+    expect(directionsOf(scene!, 0)).toEqual([0, 1, 280, 220]);
+    expect(scene!.corners[3]).toBe(200);
     // El alcance crece con la escala, como el tamaño de letra que se ve.
     expect(scene!.boxInfo[2]).toBe(GOOEY_REACH_RATIO * 20 * 2);
   });
@@ -64,9 +75,7 @@ describe("buildGooeyScene", () => {
       [box({ corners: steps, boxWidth: 100, isFlipped: true })],
       CANVAS
     );
-    expect(cornersOf(scene!.corners).map(([x]) => x)).toEqual([
-      100, 40, 40, 100,
-    ]);
+    expect(cornersOf(scene!).map(([x]) => x)).toEqual([100, 40, 40, 100]);
   });
 
   it("cada caja sabe dónde empiezan sus esquinas, y su color va premultiplicado", () => {

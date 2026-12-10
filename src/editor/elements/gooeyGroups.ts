@@ -1,3 +1,4 @@
+import { MAX_GOOEY_BOXES } from "../engine/gooey/gooeyGeometry";
 import {
   isTextElement,
   type EditorElement,
@@ -5,10 +6,10 @@ import {
 } from "../model/types";
 
 /**
- * Cuántos textos funde como mucho un grupo: el shader recorre sus cajas en
- * un bucle de tamaño fijo. Más textos seguidos forman otro grupo.
+ * Cuántos textos funde como mucho un grupo (las cajas que admite el shader).
+ * Más textos seguidos forman otro grupo.
  */
-export const MAX_GOOEY_GROUP_SIZE = 16;
+export const MAX_GOOEY_GROUP_SIZE = MAX_GOOEY_BOXES;
 
 /** Lo que se pinta, en orden: un elemento suelto o un grupo de textos que se funden. */
 export type DrawItem =

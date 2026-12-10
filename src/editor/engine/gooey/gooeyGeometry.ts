@@ -8,6 +8,9 @@ import type { Point, Rgba, Size } from "../../model/types";
  */
 export const GOOEY_REACH_RATIO = 1;
 
+/** Cajas que funde como mucho el shader: las recorre en bucles de tamaño fijo. */
+export const MAX_GOOEY_BOXES = 16;
+
 /**
  * Esquinas que caben en la textura de datos del shader, sumando las de todas
  * las cajas de un grupo. Un grupo con más (decenas de líneas de anchos
@@ -53,7 +56,10 @@ export interface PixelRect {
 /** Lo que necesita el shader para pintar un grupo, en píxeles del canvas. */
 export interface GooeyScene {
   boxCount: number;
-  /** Cuatro números por esquina: x, y, radio y uno sin usar (un texel RGBA). */
+  /**
+   * Dos filas de texels RGBA, con una columna por esquina (ver
+   * `cornerTexels`): primero la fila 0 de todas y después la fila 1.
+   */
   corners: Float32Array;
   cornerCount: number;
   /** Cuatro por caja: dónde empiezan sus esquinas, cuántas son, su alcance `k` y uno sin usar. */
@@ -153,17 +159,51 @@ const toPixelBox = (box: GooeyBoxInput): PixelBox => {
   };
 };
 
+const directionBetween = (from: Point, to: Point) => {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  return { x: (to.x - from.x) / length, y: (to.y - from.y) / length, length };
+};
+
+/**
+ * Los dos texels de cada esquina. Lo que no depende del píxel se calcula
+ * aquí, una vez por dibujo, y no en el shader para cada píxel:
+ * - fila 0: x, y, radio y largo del lado que sale de la esquina;
+ * - fila 1: dirección de ese lado y centro del arco de la esquina.
+ *
+ * Los lados se cortan en ángulo recto: el centro del arco queda a `radio`
+ * de los dos lados, hacia dentro de la curva.
+ */
+const cornerTexels = (corners: readonly OutlineCorner[]) =>
+  corners.map((corner, index) => {
+    const previous = corners[(index - 1 + corners.length) % corners.length];
+    const next = corners[(index + 1) % corners.length];
+    const sideIn = directionBetween(previous, corner);
+    const sideOut = directionBetween(corner, next);
+    const { radius } = corner;
+    return {
+      geometry: [corner.x, corner.y, radius, sideOut.length],
+      directions: [
+        sideOut.x,
+        sideOut.y,
+        corner.x + radius * (sideOut.x - sideIn.x),
+        corner.y + radius * (sideOut.y - sideIn.y),
+      ],
+    };
+  });
+
 /** Copia los datos de las cajas en los arrays que sube el shader. */
 const packBoxes = (boxes: readonly PixelBox[]) => {
   const cornerCount = boxes.reduce((sum, box) => sum + box.corners.length, 0);
-  const corners = new Float32Array(cornerCount * 4);
+  const corners = new Float32Array(cornerCount * 8);
+  const secondRow = cornerCount * 4;
   const boxInfo = new Float32Array(boxes.length * 4);
   const boxBounds = new Float32Array(boxes.length * 4);
   const boxColors = new Float32Array(boxes.length * 4);
   let start = 0;
   boxes.forEach((box, index) => {
-    box.corners.forEach((corner, offset) => {
-      corners.set([corner.x, corner.y, corner.radius, 0], (start + offset) * 4);
+    cornerTexels(box.corners).forEach((texels, offset) => {
+      corners.set(texels.geometry, (start + offset) * 4);
+      corners.set(texels.directions, secondRow + (start + offset) * 4);
     });
     boxInfo.set([start, box.corners.length, box.reach, 0], index * 4);
     const { minX, minY, maxX, maxY } = box.bounds;
@@ -186,7 +226,7 @@ export const buildGooeyScene = (
   const boxes = inputs
     .filter((input) => input.corners.length > 0)
     .map(toPixelBox);
-  if (boxes.length === 0) return null;
+  if (boxes.length === 0 || boxes.length > MAX_GOOEY_BOXES) return null;
   const packed = packBoxes(boxes);
   if (packed.cornerCount > MAX_GOOEY_CORNERS) return null;
   const maxReach = Math.max(...boxes.map((box) => box.reach));
