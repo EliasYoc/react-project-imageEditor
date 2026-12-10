@@ -81,6 +81,33 @@ const waitForFooterToolbar = (
   name: "Herramientas de dibujo" | "Herramientas de texto"
 ) => expect(page.getByRole("toolbar", { name })).toBeVisible();
 
+/** Más estrecho que esto no es una caja: es el marco de selección. */
+const MIN_BOX_SPAN = 8;
+
+/**
+ * Los tramos de la fila `y`, de `left` a `right`, que no son oscuros:
+ * sobre un fondo negro, las cajas de los textos.
+ */
+const boxSpans = async (page: Page, y: number, left: number, right: number) => {
+  const pixels = await screenPixels(page, {
+    x: left,
+    y,
+    width: right - left,
+    height: 1,
+  });
+  const spans: { start: number; end: number }[] = [];
+  let spanStart: number | null = null;
+  for (let x = 0; x <= pixels.width; x++) {
+    const isBox = x < pixels.width && !isDark(pixels.at(x, 0));
+    if (isBox && spanStart === null) spanStart = x;
+    if (!isBox && spanStart !== null) {
+      spans.push({ start: left + spanStart, end: left + x });
+      spanStart = null;
+    }
+  }
+  return spans.filter((span) => span.end - span.start >= MIN_BOX_SPAN);
+};
+
 /** «Texto» del selector de modo: pulsarlo agrega un texto y abre su editor. */
 const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
 
@@ -1113,6 +1140,70 @@ test.describe("Texto", () => {
       .poll(() => countPixels(page, copy, isDark))
       .toBeGreaterThan(50);
     expect(await countPixels(page, where, isDark)).toBeGreaterThan(50);
+  });
+
+  test("con «Fondo líquido», las cajas de dos textos se funden al acercarse", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    // Sobre negro, la caja (blanca y semitransparente) se ve gris.
+    await page.getByRole("button", { name: "Rellenar el lienzo" }).click();
+    const start = centerOf(where);
+    // Una fila del margen de arriba de las cajas, sin letras, desde un poco a
+    // la izquierda del texto (más a la izquierda, en el móvil, está el slider
+    // de tamaño).
+    const row = start.y - where.height * 0.4;
+    const spansInRow = () =>
+      boxSpans(page, row, start.x - doc.width / 4, doc.x + doc.width);
+    // La caja se mide pintada: el editor (`where`) se mide al escribir y
+    // puede no haber crecido aún con lo escrito.
+    await expect.poll(async () => (await spansInRow()).length).toBe(1);
+    const [box] = await spansInRow();
+    const boxWidth = box.end - box.start;
+
+    await selectText(page, start, isMobile);
+    const gooey = page.getByRole("button", { name: "Fondo líquido" });
+    await gooey.click();
+    await expect(gooey).toHaveAttribute("aria-pressed", "true");
+
+    // La copia también lo tiene. Se lleva a la derecha, con un hueco de un
+    // alto de caja: ahí no se tocan.
+    await page
+      .getByRole("toolbar", { name: "Acciones del elemento" })
+      .getByRole("button", { name: "Duplicar" })
+      .click();
+    let copyCenter = { x: start.x + 24, y: start.y + 24 };
+    const moveCopyAfterGap = async (gap: number) => {
+      const to = { x: box.end + gap + boxWidth / 2, y: start.y };
+      await drag(page, [copyCenter, to], isMobile);
+      copyCenter = to;
+    };
+    await moveCopyAfterGap(where.height);
+    await expect.poll(async () => (await spansInRow()).length).toBe(2);
+    const [, copy] = await spansInRow();
+    const farGap = { x: (box.end + copy.start) / 2, y: row };
+    expect(isDark(await screenColor(page, farGap))).toBe(true);
+
+    // Con un hueco pequeño, un puente lo rellena. Se mira cerca del original,
+    // lejos del marco de selección de la copia y de sus asas.
+    const smallGap = where.height * 0.2;
+    await moveCopyAfterGap(smallGap);
+    const nearGap = {
+      x: box.end + smallGap * 0.3,
+      y: start.y + where.height * 0.25,
+    };
+    await expect
+      .poll(async () => isDark(await screenColor(page, nearGap)))
+      .toBe(false);
+
+    // Sin el efecto en la copia (la seleccionada), el hueco vuelve.
+    await gooey.click();
+    await expect(gooey).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .poll(async () => isDark(await screenColor(page, nearGap)))
+      .toBe(true);
   });
 });
 
