@@ -112,12 +112,17 @@
 //   cada línea, como en Instagram (el editor mide 210,9; +1,0): la geometría
 //   del contorno y su dibujo (lib/textLineBackground). No hay imports
 //   nuevos: Konva y su Label ya estaban en el editor.
+// - 122 / 215 / Video 119 / Stickers 59: «Fondo líquido», las cajas de texto
+//   que se funden (el editor mide 214,6; +3,7). El shader WebGL 2 (1,2 de
+//   GLSL), su pintor, la geometría de las cajas y su forma de Konva, y el
+//   botón de la barra de Texto. No hay imports nuevos. Los comentarios del
+//   GLSL van fuera del texto del shader (ahorra 0,6).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 211, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 215, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

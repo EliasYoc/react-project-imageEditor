@@ -21,6 +21,9 @@ import { MAX_GOOEY_BOXES } from "./gooeyGeometry";
  * Antes se mira la distancia al rectángulo de cada caja (que nunca es mayor):
  * lejos de todas, el píxel queda vacío sin más cuentas, y una caja que no
  * puede influir en el píxel no se recorre.
+ *
+ * Los comentarios van aquí, en JavaScript, y no dentro del GLSL: dentro de
+ * un texto, el minificador no los quitaría y llegarían al navegador.
  */
 
 export const VERTEX_SHADER = `#version 300 es
@@ -29,41 +32,52 @@ void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
 
-export const FRAGMENT_SHADER = `#version 300 es
+/*
+ * Los datos de un grupo (ver `GooeyScene`), en píxeles:
+ * - `corners`: dos texels por esquina, en su columna (ver `cornerTexels`).
+ *   Fila 0: x, y, radio y largo del lado que sale. Fila 1: dirección de ese
+ *   lado y centro del arco.
+ * - Por caja: `boxInfo` (dónde empiezan sus esquinas, cuántas son y su
+ *   alcance k), `boxBounds` (minX, minY, maxX, maxY) y `boxColors`
+ *   (premultiplicado).
+ * - `reach`: más allá de esto, desde el rectángulo de la caja más cercana, no
+ *   se pinta.
+ * - `origin`: el píxel del canvas de destino en gl_FragCoord = (0, 0), con la
+ *   y hacia abajo.
+ */
+const DECLARATIONS = `
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-
 const int MAX_BOXES = ${MAX_GOOEY_BOXES};
 const float FAR = 1e9;
-
-// Dos texels por esquina (columna), en píxeles (ver cornerTexels):
-// fila 0: x, y, radio y largo del lado que sale; fila 1: dirección de ese
-// lado y centro del arco.
 uniform sampler2D corners;
 uniform int boxCount;
-// Por caja: dónde empiezan sus esquinas, cuántas son y su alcance k.
 uniform vec4 boxInfo[MAX_BOXES];
-// Por caja: minX, minY, maxX, maxY.
 uniform vec4 boxBounds[MAX_BOXES];
-// Por caja: color premultiplicado.
 uniform vec4 boxColors[MAX_BOXES];
-// Más allá de esto (desde el rectángulo de la caja más cercana) no se pinta.
 uniform float reach;
-// Píxel del canvas de destino en gl_FragCoord = (0, 0), con la y hacia abajo.
 uniform vec2 origin;
-
 out vec4 fragColor;
-
 vec4 cornerAt(int index, int row) {
   return texelFetch(corners, ivec2(index, row), 0);
 }
-
 float distanceToBounds(vec2 point, vec4 bounds) {
   vec2 outside = max(max(bounds.xy - point, point - bounds.zw), 0.0);
   return length(outside);
-}
+}`;
 
+/*
+ * La distancia con signo de un punto al contorno de una caja. Por cada
+ * esquina, en orden:
+ * 1. el lado recto que sale de ella, entre su curva y la de la siguiente;
+ * 2. el cruce con el polígono sin redondear: solo cuenta un lado que pasa por
+ *    la altura del punto, a su derecha;
+ * 3. el arco de la esquina, un cuarto de círculo hacia fuera o hacia dentro.
+ *    Entre el arco y el vértice, dentro o fuera es lo contrario que en el
+ *    polígono sin redondear.
+ */
+const DISTANCE_TO_BOX = `
 float distanceToBox(vec2 point, int box) {
   int first = int(boxInfo[box].x);
   int last = first + int(boxInfo[box].y) - 1;
@@ -77,7 +91,6 @@ float distanceToBox(vec2 point, int box) {
     vec2 directionOut = directions.xy;
     float radius = current.z;
 
-    // El lado recto, entre la curva de esta esquina y la de la siguiente.
     vec2 sideStart = current.xy + directionOut * radius;
     float along = clamp(
       dot(point - sideStart, directionOut),
@@ -87,15 +100,12 @@ float distanceToBox(vec2 point, int box) {
     vec2 toSide = point - sideStart - directionOut * along;
     nearest = min(nearest, dot(toSide, toSide));
 
-    // Cruce con el polígono sin redondear: solo cuenta un lado que pasa por
-    // la altura del punto, a su derecha.
     if ((current.y > point.y) != (next.y > point.y) &&
         point.x < current.x + (point.y - current.y) *
           (next.x - current.x) / (next.y - current.y)) {
       isInside = !isInside;
     }
 
-    // El arco de la esquina: un cuarto de círculo, hacia fuera o hacia dentro.
     if (radius > 0.0) {
       vec2 fromCenter = point - directions.zw;
       float towardsSideIn = -dot(fromCenter, directionOut);
@@ -104,7 +114,6 @@ float distanceToBox(vec2 point, int box) {
         float centerDistance = length(fromCenter);
         float toArc = centerDistance - radius;
         nearest = min(nearest, toArc * toArc);
-        // Entre el arco y el vértice: lo contrario que el polígono sin redondear.
         if (towardsSideIn <= radius && towardsSideOut <= radius &&
             centerDistance > radius) {
           isInside = !isInside;
@@ -117,8 +126,19 @@ float distanceToBox(vec2 point, int box) {
   }
   float distance = sqrt(nearest);
   return isInside ? -distance : distance;
-}
+}`;
 
+/*
+ * El color de un píxel:
+ * 1. Lejos (más que `reach`) del rectángulo de todas las cajas, vacío.
+ * 2. La caja de rectángulo más cercano da una cota de la distancia mínima:
+ *    una caja cuyo rectángulo está más lejos que esa cota más su alcance no
+ *    cambia nada aquí, y no se recorre.
+ * 3. Unión suave: cada caja a menos de k de la más cercana acerca el borde
+ *    (como mucho k/4) y suma su color, más cuanto más cerca está.
+ * 4. Borde suave: medio píxel a cada lado del contorno.
+ */
+const MAIN = `
 void main() {
   vec2 point = vec2(origin.x + gl_FragCoord.x, origin.y - gl_FragCoord.y);
 
@@ -133,8 +153,6 @@ void main() {
     return;
   }
 
-  // La caja de rectángulo más cercano da una cota de la distancia mínima:
-  // una caja más lejos que esa cota más su alcance no cambia nada aquí.
   float distances[MAX_BOXES];
   float upperBound = distanceToBox(point, nearestBox);
   int closestBox = nearestBox;
@@ -149,8 +167,6 @@ void main() {
     }
   }
 
-  // Unión suave: cada caja a menos de k de la más cercana acerca el borde
-  // (como mucho k/4) y suma su color.
   float closest = distances[closestBox];
   float shrink = 0.0;
   vec4 paint = boxColors[closestBox];
@@ -164,7 +180,8 @@ void main() {
     weight += closeness;
   }
 
-  // Borde suave: medio píxel a cada lado del contorno.
   float coverage = clamp(0.5 - (closest - shrink), 0.0, 1.0);
   fragColor = paint / weight * coverage;
 }`;
+
+export const FRAGMENT_SHADER = `#version 300 es${DECLARATIONS}${DISTANCE_TO_BOX}${MAIN}`;
