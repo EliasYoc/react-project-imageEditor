@@ -427,4 +427,38 @@ describe("ElementActions", () => {
     expect(selectIsSelectedAtFront(editorStore.getState())).toBe(true);
     expect(button("Traer al frente")).toBeNull();
   });
+
+  it("«Fondo líquido» solo sale con un texto; activarlo sin caja también la activa, en un solo paso", async () => {
+    const user = userEvent.setup();
+    const { id, background } = text();
+    act(() => {
+      editorStore.getState().editElement(id, {
+        background: { ...background, isEnabled: false },
+      });
+    });
+    render(<ElementActions />);
+    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(button("Fondo líquido") as HTMLElement);
+    expect(text().background).toMatchObject({ isEnabled: true, isGooey: true });
+    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "true");
+    act(() => editorStore.getState().undo());
+    expect(text().background).toMatchObject({
+      isEnabled: false,
+      isGooey: false,
+    });
+
+    act(() => {
+      editorStore.getState().addImages([
+        {
+          src: "blob:imagen",
+          width: 100,
+          height: 50,
+          center: { x: 50, y: 50 },
+          animation: "none",
+        },
+      ]);
+    });
+    expect(button("Fondo líquido")).toBeNull();
+  });
 });

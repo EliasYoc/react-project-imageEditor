@@ -22,6 +22,7 @@ import {
   selectIsSelectedAtFront,
 } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
+import GooeyToggle from "../GooeyToggle/GooeyToggle";
 import styles from "./ElementActions.module.css";
 
 /**
@@ -43,8 +44,8 @@ const restack = (
 
 /**
  * Acciones del elemento seleccionado (texto, imagen, GIF o sticker): voltear
- * en horizontal, traerlo al frente o enviarlo atrás (cada botón solo sale si
- * hace algo), duplicar y eliminar. Es la barra que flota debajo de su marco
+ * en horizontal, «Fondo líquido» (solo en un texto), traerlo al frente o
+ * enviarlo atrás (cada botón solo sale si hace algo), duplicar y eliminar. Es la barra que flota debajo de su marco
  * de selección (la coloca `EditorStage`), con el mismo aspecto que la barra
  * inferior.
  */
@@ -66,6 +67,7 @@ const ElementActions = () => {
           onClick={flipSelectedElement}
         />
       </ToolbarButton>
+      <GooeyToggle />
       {!isAtFront && (
         <ToolbarButton>
           <IconButton

@@ -966,10 +966,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   apareciendo entre sus cajas.
 - **e2e:** mientras se escribe uno de los textos, el otro conserva su caja (el
   que se escribe sale del grupo) y, al terminar, se vuelven a fundir.
-- **e2e:** activar «Fondo líquido» en un texto sin caja también activa la
-  caja, y un solo «Deshacer» quita las dos cosas.
-- **e2e:** en una pantalla de 320 px, la barra de Texto con el botón nuevo
-  cabe en una fila.
 - **unit:** `gooeySceneFunc` sin WebGL 2 (`paintGooeyScene` devuelve `false`)
   pinta cada caja por separado, con su color.
 - **unit:** en un grupo, las cajas de un texto de encima no tapan las letras

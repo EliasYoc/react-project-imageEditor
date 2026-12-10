@@ -1,4 +1,4 @@
-import { Bold, Droplets } from "lucide-react";
+import { Bold } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Button, IconButton } from "../../../../components/ui/Button";
 import { Panel } from "../../../../components/ui/Panel";
@@ -25,16 +25,14 @@ import styles from "./TextToolbar.module.css";
 
 /**
  * Barra del modo Texto: fuente y estilo, grosor, alineación y color (o
- * degradado, ver `TextColorControl`) y «Fondo líquido» del texto seleccionado. Solo sale con un
+ * degradado, ver `TextColorControl`) del texto seleccionado. Solo sale con un
  * texto seleccionado, como el slider de tamaño (`FooterToolbar` no la muestra
  * sin él). Un texto nuevo se agrega con «Texto» del selector de modo
- * (`ModeSwitcher`); duplicar y eliminar van en la barra de debajo del
- * elemento (`ElementActions`), y el menú "Más opciones", en la
+ * (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar van en la barra de
+ * debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
  * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
- * «Fondo líquido» se queda marcado mientras está activo: la caja de fondo
- * del texto se funde con la de otro texto que también lo tenga al acercarse.
  *
  * Todo se puede cambiar mientras se escribe el texto sin terminar de editarlo
  * (`TextEditingControls`).
@@ -57,17 +55,6 @@ const TextToolbar = () => {
   const { fontWeight, align } = selectedText;
   const weightLabel = fontWeightLabel({ fontWeight });
   const alignment = TEXT_ALIGN_OPTIONS[align];
-  const { background } = selectedText;
-  const isGooey = background.isEnabled && background.isGooey;
-  // Activarlo también activa la caja de fondo (sin ella no hay nada que
-  // fundir); por eso pasa por `editTextStyle`, que no mueve el texto al
-  // aparecer la caja. Quitarlo deja la caja.
-  const toggleGooey = () =>
-    editTextStyle(selectedText.id, {
-      background: isGooey
-        ? { ...background, isGooey: false }
-        : { ...background, isEnabled: true, isGooey: true },
-    });
 
   return (
     <>
@@ -113,14 +100,6 @@ const TextToolbar = () => {
           />
         </ToolbarButton>
         <TextColorControl text={selectedText} />
-        <ToolbarButton>
-          <IconButton
-            icon={Droplets}
-            aria-label="Fondo líquido"
-            aria-pressed={isGooey}
-            onClick={toggleGooey}
-          />
-        </ToolbarButton>
         <Panel
           open={isTextPanelOpen}
           onOpenChange={setIsTextPanelOpen}
