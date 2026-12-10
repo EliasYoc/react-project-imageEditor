@@ -135,7 +135,16 @@ describe("TextStylePanel", () => {
     expect(toggle).toBeChecked();
     screen.getByRole("slider", { name: "Margen" }).focus();
     await userEvent.keyboard("{End}");
-    expect(text().background).toMatchObject({ isEnabled: true, padding: 0.8 });
+    expect(text().background).toMatchObject({ isEnabled: true, padding: 0.75 });
+
+    // El margen va del 15 % al 75 %, y las esquinas, desde el 10 %.
+    rerender(<TextStylePanel text={text()} />);
+    await userEvent.keyboard("{Home}");
+    expect(text().background.padding).toBe(0.15);
+    rerender(<TextStylePanel text={text()} />);
+    screen.getByRole("slider", { name: "Esquinas" }).focus();
+    await userEvent.keyboard("{Home}");
+    expect(text().background.radius).toBe(0.1);
 
     rerender(<TextStylePanel text={text()} />);
     await userEvent.click(toggle);
@@ -151,7 +160,7 @@ describe("TextStylePanel", () => {
     const pastBefore = editorStore.getState().past.length;
     screen.getByRole("slider", { name: "Margen" }).focus();
     await userEvent.keyboard("{End}");
-    expect(text().background.padding).toBe(0.8);
+    expect(text().background.padding).toBe(0.75);
     // El margen creció: la esquina se movió hacia la izquierda.
     expect(text().x).toBeLessThan(0);
     expect(centerX()).toBeCloseTo(before);
