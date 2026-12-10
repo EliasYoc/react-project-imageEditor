@@ -8,7 +8,10 @@ import { isGooeyText } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { selectSelectedText } from "../../../../editor/store/selectors";
-import { GOOEY_UNSUPPORTED_MESSAGE } from "../../constants/gooey";
+import {
+  GOOEY_ENABLED_MESSAGE,
+  GOOEY_UNSUPPORTED_MESSAGE,
+} from "../../constants/gooey";
 import styles from "./GooeyToggle.module.css";
 
 /**
@@ -16,6 +19,8 @@ import styles from "./GooeyToggle.module.css";
  * su caja de fondo se funde con la de otro texto que también lo tenga al
  * acercarse. Mientras está activo se ve como la opción elegida de un
  * Segmented.
+ *
+ * Al activarlo, un aviso explica cómo se ve: con un texto solo, nada cambia.
  *
  * Sin WebGL 2 se ve desactivado (`aria-disabled`, no `disabled`: así recibe
  * el clic) y al pulsarlo un aviso explica por qué.
@@ -40,6 +45,7 @@ const GooeyToggle = () => {
         ? { ...background, isGooey: false }
         : { ...background, isEnabled: true, isGooey: true },
     });
+    if (!isGooey) toast.success(GOOEY_ENABLED_MESSAGE);
   };
 
   return (

@@ -23,7 +23,10 @@ import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
 import { mockMediaQueries } from "../../test/media";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
-import { GOOEY_UNSUPPORTED_MESSAGE } from "./constants/gooey";
+import {
+  GOOEY_ENABLED_MESSAGE,
+  GOOEY_UNSUPPORTED_MESSAGE,
+} from "./constants/gooey";
 import { toastStore } from "../../components/ui/Toast/toastStore";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
 
@@ -452,6 +455,9 @@ describe("ElementActions", () => {
     await user.click(button("Fondo líquido") as HTMLElement);
     expect(text().background).toMatchObject({ isEnabled: true, isGooey: true });
     expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "true");
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({ kind: "success", title: GOOEY_ENABLED_MESSAGE })
+    );
     act(() => editorStore.getState().undo());
     expect(text().background).toMatchObject({
       isEnabled: false,
