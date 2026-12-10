@@ -104,14 +104,22 @@ export const textPadding = ({
  *
  * La usan tanto los componentes del lienzo como la exportación, así que lo
  * que se ve y lo que se exporta no pueden diferir.
+ *
+ * Con `isBackgroundShared` (un texto de un grupo con «Fondo líquido»), el Tag
+ * no pinta la caja: la pinta el grupo, junto con las de los demás textos
+ * (ver `gooeySceneFunc`).
  */
-export const textNodeConfig = (element: TextNodeInput) => {
+export const textNodeConfig = (
+  element: TextNodeInput,
+  isBackgroundShared = false
+) => {
   const { fontSize, stroke, shadow, background } = element;
+  const hasOwnBackground = background.isEnabled && !isBackgroundShared;
   return {
     label: transformConfig(element),
     tag: {
       listening: false,
-      fill: background.isEnabled ? rgbaToCss(background.color) : undefined,
+      fill: hasOwnBackground ? rgbaToCss(background.color) : undefined,
       cornerRadius: fontSize * background.radius,
       sceneFunc: backgroundSceneFuncFor(element),
     },

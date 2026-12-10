@@ -7,6 +7,8 @@ import {
   type AnimationReader,
 } from "../../../editor/elements/animatedImage";
 import { ensureFont } from "../../../editor/elements/fontLoader";
+import { gooeyDrawItems } from "../../../editor/elements/gooeyGroups";
+import { createGooeyShape } from "../../../editor/elements/gooeyShape";
 import { loadImage } from "../../../editor/elements/imageCache";
 import { imageNodeConfig } from "../../../editor/elements/nodeConfig";
 import { createTextLabel } from "../../../editor/elements/textShape";
@@ -15,6 +17,7 @@ import type {
   EditorElement,
   ImageElement,
   Size,
+  TextElement,
 } from "../../../editor/model/types";
 
 export interface ElementsRenderer {
@@ -153,9 +156,21 @@ export const createElementsRenderer = async (
   // La capa se pinta directamente a la resolución de salida.
   layer.getCanvas().setPixelRatio(outputScale);
 
-  for (const element of ordered) {
+  const addText = (element: TextElement, isBackgroundShared: boolean) =>
+    layer.add(
+      createTextLabel(element, maxTextWidth(docSize), isBackgroundShared).label
+    );
+  // Como en el lienzo: las cajas de un grupo con «Fondo líquido», juntas y
+  // antes que sus textos.
+  for (const item of gooeyDrawItems(ordered)) {
+    if (item.kind === "gooeyGroup") {
+      layer.add(createGooeyShape(item.texts));
+      for (const element of item.texts) addText(element, true);
+      continue;
+    }
+    const { element } = item;
     if (element.whatTask === "text") {
-      layer.add(createTextLabel(element, maxTextWidth(docSize)).label);
+      addText(element, false);
     } else {
       const image = sources.get(element.id);
       if (image)

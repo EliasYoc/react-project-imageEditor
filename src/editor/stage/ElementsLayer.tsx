@@ -23,10 +23,13 @@ import {
   Label,
   Layer,
   Line,
+  Shape,
   Tag,
   Text,
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
+import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
+import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
 import { stickerResolution } from "../elements/stickerResolution";
 import { applyTextFill } from "../elements/textGradient";
@@ -67,14 +70,20 @@ interface NodeProps<T extends EditorElement> {
   handlers: ReturnType<typeof useElementHandlers>;
 }
 
+interface TextNodeProps extends NodeProps<TextElement> {
+  /** Su caja la pinta su grupo de «Fondo líquido» (`GooeyBackgrounds`). */
+  isBackgroundShared: boolean;
+}
+
 const TextNode = memo(function TextNode({
   element,
   isInteractive,
   isEditing,
+  isBackgroundShared,
   handlers,
-}: NodeProps<TextElement>) {
+}: TextNodeProps) {
   const fontReady = useFontReady(element.fontId, element.fontWeight);
-  const config = textNodeConfig(element);
+  const config = textNodeConfig(element, isBackgroundShared);
   const textRef = useRef<KonvaText>(null);
   const maxWidth = useMaxTextWidth();
 
@@ -140,6 +149,19 @@ const ImageNode = memo(function ImageNode({
   );
 });
 
+/**
+ * Las cajas de un grupo de textos con «Fondo líquido», fundidas. Va justo
+ * antes de los Labels de sus textos (ver `gooeySceneFunc`).
+ */
+const GooeyBackgrounds = memo(function GooeyBackgrounds({
+  texts,
+}: {
+  texts: readonly TextElement[];
+}) {
+  const sceneFunc = useMemo(() => gooeySceneFunc(texts), [texts]);
+  return <Shape listening={false} sceneFunc={sceneFunc} />;
+});
+
 interface ElementsLayerProps {
   /** Modo Texto: los elementos se pueden seleccionar, mover y transformar. */
   isInteractive: boolean;
@@ -172,8 +194,8 @@ const ElementsLayer = ({
   const handlers = useElementHandlers(setGuides);
   useViewTransform(layerRef);
 
-  const ordered = useMemo(
-    () => [...elements].sort((a, b) => a.zIndex - b.zIndex),
+  const drawItems = useMemo(
+    () => gooeyDrawItems([...elements].sort((a, b) => a.zIndex - b.zIndex)),
     [elements]
   );
   const selected = elements.find((element) => element.id === selectedId);
@@ -240,15 +262,34 @@ const ElementsLayer = ({
   return (
     <>
       <Layer ref={layerRef} listening={isInteractive}>
-        {ordered.map((element) =>
-          element.whatTask === "text" ? (
+        {drawItems.flatMap((item: DrawItem) => {
+          const renderText = (
+            text: TextElement,
+            isBackgroundShared: boolean
+          ) => (
             <TextNode
-              key={element.id}
-              element={element}
+              key={text.id}
+              element={text}
               isInteractive={isInteractive}
-              isEditing={element.id === editingId}
+              isEditing={text.id === editingId}
+              isBackgroundShared={isBackgroundShared}
               handlers={handlers}
             />
+          );
+          if (item.kind === "gooeyGroup") {
+            // En una lista plana: un texto que entra o sale de un grupo no
+            // se crea de nuevo.
+            return [
+              <GooeyBackgrounds
+                key={`gooey:${item.texts[0].id}`}
+                texts={item.texts}
+              />,
+              ...item.texts.map((text) => renderText(text, true)),
+            ];
+          }
+          const { element } = item;
+          return element.whatTask === "text" ? (
+            renderText(element, false)
           ) : (
             <ImageNode
               key={element.id}
@@ -257,8 +298,8 @@ const ElementsLayer = ({
               isEditing={false}
               handlers={handlers}
             />
-          )
-        )}
+          );
+        })}
         {guides.vertical.map((x) => (
           <Line
             key={`v${x}`}
