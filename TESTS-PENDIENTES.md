@@ -955,3 +955,22 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   más oscuro.
 - **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
   no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
+
+## Fondo líquido (cajas de texto que se funden)
+
+- **e2e:** la imagen exportada de dos textos con el efecto, casi juntos, tiene
+  el puente entre sus cajas, como el lienzo.
+- **e2e:** una imagen entre dos textos en el orden de capas impide que se
+  fundan aunque estén juntos.
+- **e2e:** con uno de los dos textos girado o volteado, el puente sigue
+  apareciendo entre sus cajas.
+- **e2e:** mientras se escribe uno de los textos, el otro conserva su caja (el
+  que se escribe sale del grupo) y, al terminar, se vuelven a fundir.
+- **e2e:** activar «Fondo líquido» en un texto sin caja también activa la
+  caja, y un solo «Deshacer» quita las dos cosas.
+- **e2e:** en una pantalla de 320 px, la barra de Texto con el botón nuevo
+  cabe en una fila.
+- **unit:** `gooeySceneFunc` sin WebGL 2 (`paintGooeyScene` devuelve `false`)
+  pinta cada caja por separado, con su color.
+- **unit:** en un grupo, las cajas de un texto de encima no tapan las letras
+  del de abajo (todas las cajas se pintan antes que las letras).
