@@ -12,3 +12,14 @@
   background: var(--color-surface-active);
   color: var(--color-text-strong);
 }
+
+/* Sin WebGL 2: se ve desactivado, como un botón `disabled`, sin el fondo del
+   hover ni el de pulsarlo (este selector pesa más que los de .button). */
+.toggle[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.toggle[aria-disabled="true"]:is(:hover, :active):not(:disabled) {
+  background: transparent;
+}

@@ -143,6 +143,12 @@ const getRenderer = () => {
   return renderer;
 };
 
+/**
+ * Si este navegador puede pintar el fondo líquido (WebGL 2 y el shader
+ * compilado). Crea el pintor que se usará al pintar: no gasta otro contexto.
+ */
+export const canPaintGooey = () => getRenderer() !== null;
+
 const isSameArray = (a: Float32Array, b: Float32Array) =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 

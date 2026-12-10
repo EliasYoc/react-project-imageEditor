@@ -1,10 +1,14 @@
 import { Droplets } from "lucide-react";
+import { useState } from "react";
 import { IconButton } from "../../../../components/ui/Button";
+import { toast } from "../../../../components/ui/Toast";
+import { canPaintGooey } from "../../../../editor/engine/gooey/gooeyWebGl";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { isGooeyText } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { selectSelectedText } from "../../../../editor/store/selectors";
+import { GOOEY_UNSUPPORTED_MESSAGE } from "../../constants/gooey";
 import styles from "./GooeyToggle.module.css";
 
 /**
@@ -12,9 +16,13 @@ import styles from "./GooeyToggle.module.css";
  * su caja de fondo se funde con la de otro texto que también lo tenga al
  * acercarse. Mientras está activo se ve como la opción elegida de un
  * Segmented.
+ *
+ * Sin WebGL 2 se ve desactivado (`aria-disabled`, no `disabled`: así recibe
+ * el clic) y al pulsarlo un aviso explica por qué.
  */
 const GooeyToggle = () => {
   const text = useEditorStore(selectSelectedText);
+  const [isSupported] = useState(canPaintGooey);
   if (!text) return null;
 
   const isGooey = isGooeyText(text);
@@ -22,12 +30,17 @@ const GooeyToggle = () => {
   // Activarlo también activa la caja de fondo (sin ella no hay nada que
   // fundir); por eso pasa por `editTextStyle`, que no mueve el texto al
   // aparecer la caja. Quitarlo deja la caja.
-  const toggleGooey = () =>
+  const toggleGooey = () => {
+    if (!isSupported) {
+      toast.error(GOOEY_UNSUPPORTED_MESSAGE);
+      return;
+    }
     editTextStyle(text.id, {
       background: isGooey
         ? { ...background, isGooey: false }
         : { ...background, isEnabled: true, isGooey: true },
     });
+  };
 
   return (
     <ToolbarButton>
@@ -35,6 +48,7 @@ const GooeyToggle = () => {
         icon={Droplets}
         aria-label="Fondo líquido"
         aria-pressed={isGooey}
+        aria-disabled={!isSupported || undefined}
         className={styles.toggle}
         onClick={toggleGooey}
       />

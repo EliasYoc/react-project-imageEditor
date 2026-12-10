@@ -23,12 +23,22 @@ import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
 import { mockMediaQueries } from "../../test/media";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
+import { GOOEY_UNSUPPORTED_MESSAGE } from "./constants/gooey";
+import { toastStore } from "../../components/ui/Toast/toastStore";
+import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
 
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
   render(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
 
 // Las fuentes no se descargan en los tests.
+// jsdom no tiene WebGL: cada test dice si el navegador puede pintar el
+// fondo líquido (lo que se pinta se comprueba en el e2e).
+vi.mock("../../editor/engine/gooey/gooeyWebGl", () => ({
+  canPaintGooey: vi.fn(() => true),
+  paintGooeyScene: vi.fn(() => false),
+}));
+
 vi.mock("../../editor/elements/fontLoader", () => ({
   ensureFont: vi.fn().mockResolvedValue(true),
   isFontReady: () => true,
@@ -460,5 +470,23 @@ describe("ElementActions", () => {
       ]);
     });
     expect(button("Fondo líquido")).toBeNull();
+  });
+
+  it("sin WebGL 2, «Fondo líquido» se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {
+    vi.mocked(canPaintGooey).mockReturnValueOnce(false);
+    const user = userEvent.setup();
+    const before = text().background;
+    render(<ElementActions />);
+    const gooey = button("Fondo líquido") as HTMLElement;
+    expect(gooey).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(gooey);
+    expect(text().background).toEqual(before);
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({
+        kind: "error",
+        title: GOOEY_UNSUPPORTED_MESSAGE,
+      })
+    );
   });
 });

@@ -966,6 +966,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   apareciendo entre sus cajas.
 - **e2e:** mientras se escribe uno de los textos, el otro conserva su caja (el
   que se escribe sale del grupo) y, al terminar, se vuelven a fundir.
+- **e2e:** con WebGL desactivado (Edge con `--disable-webgl2`), el botón
+  sale desactivado, al pulsarlo avisa, y las cajas se pintan por separado.
 - **unit:** `gooeySceneFunc` sin WebGL 2 (`paintGooeyScene` devuelve `false`)
   pinta cada caja por separado, con su color.
 - **unit:** en un grupo, las cajas de un texto de encima no tapan las letras
