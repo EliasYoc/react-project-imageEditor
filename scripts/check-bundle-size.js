@@ -128,12 +128,16 @@
 //   textos con el efecto, cada caja a su altura (el editor mide 216,1; +0,7):
 //   el shader pinta solo la parte de cada caja, el atlas que las pinta todas
 //   de una vez y la escena guardada por grupo. No hay imports nuevos.
+// - 122 / 218 / Video 119 / Stickers 59: el fondo líquido se calcula una vez
+//   por escena (el editor mide 217,1; +1,0): un segundo shader que recorta la
+//   parte de cada texto, el framebuffer con dos texturas donde se guarda el
+//   cálculo y el alcance de cada caja. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 217, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 122, Editor: 218, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

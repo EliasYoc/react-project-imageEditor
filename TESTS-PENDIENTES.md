@@ -977,4 +977,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   escena (`boxIds`); un texto sin contorno queda fuera de la escena sin
   mover los índices de los demás.
 - **unit:** `paintGooeyScene` con la misma escena solo copia (no vuelve a
-  pintar el atlas); si las partes no caben juntas, pinta por trozos.
+  calcular ni a recortar); con la zona del grupo más grande que las
+  texturas, calcula cada parte por separado y la guarda en el atlas; si las
+  partes no caben juntas, recorta por trozos (con un WebGL de mentira).
+- **unit:** el alcance de cada caja (`boxReaches`) con vecinos encadenados
+  (A cerca de B y B cerca de C, A lejos de C): cada una cuenta solo las
+  suyas.

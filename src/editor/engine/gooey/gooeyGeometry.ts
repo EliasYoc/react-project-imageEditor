@@ -69,14 +69,15 @@ export interface GooeyScene {
   /** Cuatro por caja: su color de 0 a 1, con el alfa premultiplicado. */
   boxColors: Float32Array;
   /**
-   * Hasta dónde puede llegar el color más allá de las cajas: la unión suave
-   * baja la distancia como mucho `k/4` por cada caja que se suma, y el borde
-   * suavizado llega medio píxel más allá.
+   * Uno por caja: hasta dónde puede llegar su parte de la figura (los píxeles
+   * en los que es la caja más cercana) más allá de su rectángulo. Ver
+   * `reachesOf`.
    */
-  reach: number;
+  boxReaches: Float32Array;
   /**
-   * Por caja, lo que puede pintar su texto (`paintGooeyScene`): su caja y lo
-   * que alcanza su parte del puente, recortado al canvas. null si queda fuera.
+   * Por caja, lo que puede pintar su texto (`paintGooeyScene`): su
+   * rectángulo agrandado su alcance, recortado al canvas. null si queda
+   * fuera.
    */
   boxRects: (PixelRect | null)[];
 }
@@ -171,6 +172,42 @@ const toPixelBox = (box: GooeyBoxInput): PixelBox => {
   };
 };
 
+/** Distancia entre dos rectángulos: 0 si se tocan o se pisan. */
+const distanceBetween = (a: Bounds, b: Bounds) =>
+  Math.hypot(
+    Math.max(0, a.minX - b.maxX, b.minX - a.maxX),
+    Math.max(0, a.minY - b.maxY, b.minY - a.maxY)
+  );
+
+/**
+ * Hasta dónde puede llegar la parte de cada caja más allá de su rectángulo.
+ * Un píxel de la parte de la caja i se pinta si su distancia a ella, menos
+ * lo que la acercan las demás, es menor que medio píxel (el borde suave).
+ * Cada caja j la acerca como mucho `k/4` (la unión suave), y solo si está a
+ * menos de `k` más que la caja i: entonces el rectángulo de j está a menos de
+ * `2·alcance + k` del de i.
+ *
+ * Se parte de lo más que podría llegar (todas las demás cajas cerca) y se
+ * cuentan los vecinos a esa distancia, que dan un alcance menor; se repite
+ * hasta que no baja. Lejos de las demás, una caja solo llega medio píxel más
+ * allá: su texto recorta y copia poco más que su caja.
+ */
+const reachesOf = (boxes: readonly PixelBox[]) =>
+  boxes.map((box, index) => {
+    const attraction = box.reach / 4;
+    let reach = 0.5 + (boxes.length - 1) * attraction;
+    for (;;) {
+      const neighbors = boxes.filter(
+        (other, otherIndex) =>
+          otherIndex !== index &&
+          distanceBetween(box.bounds, other.bounds) < 2 * reach + box.reach
+      ).length;
+      const tighter = 0.5 + neighbors * attraction;
+      if (tighter >= reach) return reach;
+      reach = tighter;
+    }
+  });
+
 const directionBetween = (from: Point, to: Point) => {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length, length };
@@ -242,13 +279,16 @@ export const buildGooeyScene = (
   if (boxes.length === 0 || boxes.length > MAX_GOOEY_BOXES) return null;
   const packed = packBoxes(boxes);
   if (packed.cornerCount > MAX_GOOEY_CORNERS) return null;
-  const maxReach = Math.max(...boxes.map((box) => box.reach));
-  const reach = 0.5 + ((boxes.length - 1) * maxReach) / 4;
-  // Un píxel de cada caja solo se pinta si está a menos de `reach` de ella
-  // (es la más cercana). Un píxel más: el borde de un píxel a medias.
-  const boxRects = boxes.map((box) =>
-    clippedRect(box.bounds, reach + 1, canvas)
+  const reaches = reachesOf(boxes);
+  // Un píxel más: el borde de un píxel a medias.
+  const boxRects = boxes.map((box, index) =>
+    clippedRect(box.bounds, reaches[index] + 1, canvas)
   );
   if (boxRects.every((rect) => rect === null)) return null;
-  return { boxCount: boxes.length, ...packed, reach, boxRects };
+  return {
+    boxCount: boxes.length,
+    ...packed,
+    boxReaches: Float32Array.from(reaches),
+    boxRects,
+  };
 };

@@ -1,7 +1,20 @@
 import { MAX_GOOEY_BOXES } from "./gooeyGeometry";
 
 /*
- * Shaders del fondo líquido (WebGL 2). Para cada píxel:
+ * Shaders del fondo líquido (WebGL 2). Se pinta en dos pasadas:
+ *
+ * - Cálculo (`SHADE_FRAGMENT_SHADER`), una vez por escena: para cada píxel
+ *   de la zona del grupo, su color y cuál es su caja más cercana, en dos
+ *   texturas a la vez.
+ * - Recorte (`MASK_FRAGMENT_SHADER`), una vez por texto: copia de esas
+ *   texturas solo los píxeles cuya caja más cercana es la suya. Cada texto
+ *   pinta así su parte de la figura (su caja y la mitad de cada puente), a su
+ *   altura en el orden de capas.
+ *
+ * Con varias cajas amontonadas, las partes de los textos se pisan mucho: si
+ * cada texto calculara la suya, cada píxel se calcularía una vez por texto.
+ *
+ * Para cada píxel, el cálculo:
  *
  * 1. La distancia con signo (negativa dentro) al borde EXACTO de cada caja:
  *    a sus lados rectos y a los arcos de sus esquinas. Dentro o fuera se mira
@@ -13,9 +26,6 @@ import { MAX_GOOEY_BOXES } from "./gooeyGeometry";
  *    hacia dentro entre sus líneas.
  * 3. El color de cada caja pesa según lo cerca que esté: en el puente, los
  *    colores se mezclan en degradado.
- * 4. Solo se pinta el píxel si su caja más cercana es `owner`: cada texto
- *    pinta su parte de la figura (su caja y la mitad de cada puente), a su
- *    altura en el orden de capas.
  *
  * Todo va en píxeles del canvas donde se pinta, así que se ve nítido a
  * cualquier zoom y a la resolución de exportación.
@@ -32,8 +42,9 @@ import { MAX_GOOEY_BOXES } from "./gooeyGeometry";
  * un texto, el minificador no los quitaría y llegarían al navegador.
  */
 
+/** Un triángulo que cubre lo que se pinta; los dos programas lo usan en la posición 0. */
 export const VERTEX_SHADER = `#version 300 es
-in vec2 position;
+layout(location = 0) in vec2 position;
 void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
@@ -45,29 +56,30 @@ void main() {
  *   lado y centro del arco.
  * - Por caja: `boxInfo` (dónde empiezan sus esquinas, cuántas son, su
  *   alcance k y el sentido de su contorno), `boxBounds` (minX, minY, maxX,
- *   maxY) y `boxColors` (premultiplicado).
- * - `reach`: más allá de esto, desde el rectángulo de la caja más cercana, no
- *   se pinta.
- * - `owner`: la caja cuya parte se pinta.
- * - `origin`: el píxel del canvas de destino en gl_FragCoord = (0, 0), con la
- *   y hacia abajo.
+ *   maxY), `boxColors` (premultiplicado) y `boxReaches` (hasta dónde llega
+ *   su parte más allá de su rectángulo).
+ * - `origin`: el píxel del canvas de destino en gl_FragCoord = (0, 0). Las
+ *   texturas del cálculo guardan la zona con su fila de arriba en la 0, así
+ *   que la y no se invierte.
+ *
+ * Salidas: el color (premultiplicado) y la caja más cercana más uno (0: el
+ * píxel queda vacío).
  */
-const DECLARATIONS = `
+const SHADE_DECLARATIONS = `
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 const int MAX_BOXES = ${MAX_GOOEY_BOXES};
 const float FAR = 1e9;
-const float TIE = 0.01;
 uniform sampler2D corners;
 uniform int boxCount;
 uniform vec4 boxInfo[MAX_BOXES];
 uniform vec4 boxBounds[MAX_BOXES];
 uniform vec4 boxColors[MAX_BOXES];
-uniform float reach;
-uniform int owner;
+uniform float boxReaches[MAX_BOXES];
 uniform vec2 origin;
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out uint fragOwner;
 vec4 cornerAt(int index, int row) {
   return texelFetch(corners, ivec2(index, row), 0);
 }
@@ -155,74 +167,52 @@ float distanceToBox(vec2 point, int box) {
 
 /*
  * El color de un píxel:
- * 1. Lejos (más que `reach`) del rectángulo de `owner`, vacío: un píxel
- *    pintado está a menos de `reach` de su caja más cercana.
+ * 1. Fuera del alcance de todas las cajas (más lejos de su rectángulo que
+ *    su `boxReaches`), vacío: un píxel pintado está dentro del alcance de su
+ *    caja más cercana.
  * 2. La caja de rectángulo más cercano da una cota de la distancia mínima.
- *    Si `owner` está seguro más lejos que esa cota (por su rectángulo o por
- *    su distancia), el píxel es de otro texto: se deja sin más cuentas. Así
- *    un píxel que no es suyo cuesta como mucho dos distancias.
- * 3. Una caja cuyo rectángulo está más lejos que esa cota más su alcance no
- *    cambia nada aquí, y no se recorre. Si `owner` no es la más cercana, el
- *    píxel lo pinta otro texto. Las distancias de la caja de rectángulo más
- *    cercano y de `owner` se guardan antes del bucle: las demás se comparan
- *    con ellas, y en GLSL un array sin valor tiene basura.
- *
- * `TIE`: la distancia al rectángulo y la exacta se calculan de forma
- * distinta, y junto a un lado de la caja valen lo mismo salvo por el
- * redondeo; también la de una caja calculada en dos sitios del shader. Sin
- * margen, el redondeo deja sin pintar trozos enteros de una caja (donde ese
- * lado es el más cercano) o una línea en el puente. Con él, un píxel casi a la
- * misma distancia de dos cajas lo pintan las dos (no se nota), nunca ninguna.
- * 4. Unión suave: cada caja a menos de k de la más cercana acerca el borde
+ *    Una caja cuyo rectángulo está más lejos que esa cota más su alcance no
+ *    cambia nada aquí, y no se recorre. La distancia de esa caja se guarda
+ *    antes del bucle: las demás se comparan con ella, y en GLSL un array sin
+ *    valor tiene basura. Con dos cajas a la misma distancia (pasa en zonas
+ *    enteras si sus bordes coinciden), el píxel es de la de más arriba en el
+ *    orden de capas (la de índice mayor): tapa las letras de la de abajo,
+ *    como sin el efecto. El color no cambia: la mezcla es simétrica.
+ * 3. Unión suave: cada caja a menos de k de la más cercana acerca el borde
  *    (como mucho k/4) y suma su color, más cuanto más cerca está.
- * 5. Borde suave: medio píxel a cada lado del contorno.
+ * 4. Borde suave: medio píxel a cada lado del contorno.
  */
-const MAIN = `
+const SHADE_MAIN = `
 void main() {
-  vec2 point = vec2(origin.x + gl_FragCoord.x, origin.y - gl_FragCoord.y);
+  vec2 point = origin + gl_FragCoord.xy;
+  fragColor = vec4(0.0);
+  fragOwner = 0u;
 
   float lowerBound[MAX_BOXES];
   int nearestBox = 0;
+  bool isWithinReach = false;
   for (int box = 0; box < boxCount; box++) {
     lowerBound[box] = distanceToBounds(point, boxBounds[box]);
     if (lowerBound[box] < lowerBound[nearestBox]) nearestBox = box;
+    if (lowerBound[box] < boxReaches[box]) isWithinReach = true;
   }
-  if (lowerBound[owner] >= reach) {
-    fragColor = vec4(0.0);
-    return;
-  }
-
-  float upperBound = distanceToBox(point, nearestBox);
-  if (lowerBound[owner] > upperBound + TIE) {
-    fragColor = vec4(0.0);
-    return;
-  }
-  float ownerDistance =
-    owner == nearestBox ? upperBound : distanceToBox(point, owner);
-  if (ownerDistance > upperBound + TIE) {
-    fragColor = vec4(0.0);
-    return;
-  }
+  if (!isWithinReach) return;
 
   float distances[MAX_BOXES];
+  float upperBound = distanceToBox(point, nearestBox);
   distances[nearestBox] = upperBound;
-  distances[owner] = ownerDistance;
   int closestBox = nearestBox;
   for (int box = 0; box < boxCount; box++) {
     if (box == nearestBox) continue;
-    if (box != owner) {
-      if (lowerBound[box] >= upperBound + boxInfo[box].z) {
-        distances[box] = FAR;
-        continue;
-      }
-      distances[box] = distanceToBox(point, box);
+    if (lowerBound[box] >= upperBound + boxInfo[box].z) {
+      distances[box] = FAR;
+      continue;
     }
-    if (distances[box] < distances[closestBox]) closestBox = box;
-  }
-
-  if (ownerDistance > distances[closestBox] + TIE) {
-    fragColor = vec4(0.0);
-    return;
+    distances[box] = distanceToBox(point, box);
+    bool isTied = distances[box] == distances[closestBox];
+    if (distances[box] < distances[closestBox] || isTied && box > closestBox) {
+      closestBox = box;
+    }
   }
 
   float closest = distances[closestBox];
@@ -240,6 +230,33 @@ void main() {
 
   float coverage = clamp(0.5 - (closest - shrink), 0.0, 1.0);
   fragColor = paint / weight * coverage;
+  fragOwner = uint(closestBox + 1);
 }`;
 
-export const FRAGMENT_SHADER = `#version 300 es${DECLARATIONS}${DISTANCE_TO_BOX}${MAIN}`;
+export const SHADE_FRAGMENT_SHADER = `#version 300 es${SHADE_DECLARATIONS}${DISTANCE_TO_BOX}${SHADE_MAIN}`;
+
+/*
+ * El recorte de la parte de una caja: copia el color calculado de los
+ * píxeles cuya caja más cercana es `owner` (más uno, como lo guarda el
+ * cálculo) y deja vacíos los demás.
+ *
+ * `texelOrigin` pasa del píxel del canvas de WebGL (gl_FragCoord, con la y
+ * hacia arriba) al texel de las texturas del cálculo (con la y hacia abajo):
+ * x + texelOrigin.x, texelOrigin.y - y.
+ */
+export const MASK_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp usampler2D;
+uniform sampler2D shadedColors;
+uniform usampler2D shadedOwners;
+uniform uint owner;
+uniform ivec2 texelOrigin;
+out vec4 fragColor;
+void main() {
+  ivec2 fragment = ivec2(gl_FragCoord.xy);
+  ivec2 texel = ivec2(texelOrigin.x + fragment.x, texelOrigin.y - fragment.y);
+  bool isOwn = texelFetch(shadedOwners, texel, 0).r == owner;
+  fragColor = isOwn ? texelFetch(shadedColors, texel, 0) : vec4(0.0);
+}`;

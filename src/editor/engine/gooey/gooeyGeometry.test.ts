@@ -101,34 +101,33 @@ describe("buildGooeyScene", () => {
   });
 
   it("cada caja pinta su caja y lo que puede alcanzar su puente, recortado al canvas", () => {
+    expect(GOOEY_REACH_RATIO).toBe(1);
     const scene = buildGooeyScene(
       [
-        box({ toPixels: [1, 0, 0, 1, 10, 500] }),
+        // Debajo de la segunda, a 30 px: se acercan (k = 20 y k = 40).
+        box({ toPixels: [1, 0, 0, 1, 10, 80] }),
         box({ fontSize: 40 }),
+        // Fuera del canvas.
         box({ toPixels: [1, 0, 0, 1, 5000, 0] }),
+        // Lejos de las demás.
+        box({ toPixels: [1, 0, 0, 1, 600, 0] }),
       ],
       CANVAS
     );
-    // Tres cajas: el borde suave más un cuarto del alcance mayor por cada
-    // caja que se suma.
-    const reach = 0.5 + (2 * GOOEY_REACH_RATIO * 40) / 4;
-    expect(scene!.reach).toBe(reach);
-    const margin = reach + 1;
+    // El borde suave (medio píxel), más un cuarto de su alcance por cada
+    // caja que puede acercarla.
+    expect(Array.from(scene!.boxReaches)).toEqual([
+      0.5 + 20 / 4,
+      0.5 + 40 / 4,
+      0.5,
+      0.5,
+    ]);
+    // Agrandados su alcance y un píxel más, en píxeles enteros.
     expect(scene!.boxRects).toEqual([
-      {
-        x: 0,
-        y: Math.floor(500 - margin),
-        width: Math.ceil(110 + margin),
-        height: Math.ceil(550 + margin) - Math.floor(500 - margin),
-      },
-      {
-        x: 0,
-        y: 0,
-        width: Math.ceil(100 + margin),
-        height: Math.ceil(50 + margin),
-      },
-      // Fuera del canvas: no pinta nada.
+      { x: 3, y: 73, width: 114, height: 64 },
+      { x: 0, y: 0, width: 112, height: 62 },
       null,
+      { x: 598, y: 0, width: 104, height: 52 },
     ]);
   });
 
