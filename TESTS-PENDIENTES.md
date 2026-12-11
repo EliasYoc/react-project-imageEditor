@@ -745,8 +745,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit (`FilterSettings`):** el slider de Tamaño va de ×1 a ×3 en 9 pasos
   y cada paso guarda su multiplicador (×1.2, ×1.5…); Velocidad muestra de
   10 % a 200 %.
-- **unit:** Restablecer vuelve a 10 burbujas, ×1.5, velocidad y balanceo al
-  100 % y solo hacia arriba.
+- **unit:** Restablecer vuelve a 10 burbujas, ×1.5, velocidad al 100 %,
+  balanceo al 80 % y solo hacia arriba.
 - **unit (`placeBubble`):** la velocidad general también acelera el balanceo
   (con el balanceo al 200 % y la velocidad al 50 %, se balancea como con los
   dos al 100 %).

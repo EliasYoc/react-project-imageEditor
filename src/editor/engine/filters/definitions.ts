@@ -141,7 +141,7 @@ export const PHOTO_FILTERS: {
         kind: "slider",
         key: "interference",
         label: "Interferencia",
-        range: PERCENT,
+        range: { unit: "percent", min: 0.15, max: 1 },
       },
       { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
       { kind: "checkbox", key: "isBlackAndWhite", label: "Blanco y negro" },
@@ -166,7 +166,12 @@ export const PHOTO_FILTERS: {
         label: "Grosor del plomo",
         range: PERCENT,
       },
-      { kind: "slider", key: "flicker", label: "Titileo", range: PERCENT },
+      {
+        kind: "slider",
+        key: "flicker",
+        label: "Titileo",
+        range: { unit: "percent", min: 0.3, max: 1 },
+      },
     ],
   },
   fisheye: {
@@ -202,7 +207,7 @@ export const PHOTO_FILTERS: {
         kind: "slider",
         key: "waveStrength",
         label: "Fuerza de las ondas",
-        range: PERCENT,
+        range: { unit: "percent", min: 0.15, max: 1 },
       },
       { kind: "slider", key: "highlights", label: "Reflejos", range: PERCENT },
       { kind: "checkbox", key: "hasDrops", label: "Gotas" },
@@ -214,7 +219,13 @@ export const PHOTO_FILTERS: {
     description:
       "Burbujas de jabón de tamaños al azar que suben balanceándose y, al salir, vuelven a entrar por el otro borde. Unas son transparentes y otras tornasol: la película brilla más en el borde y ahí dobla un poco la foto de detrás.",
     hasBlendMode: true,
-    defaults: { count: 10, size: 1.5, speed: 1, swaySpeed: 1, canFall: false },
+    defaults: {
+      count: 10,
+      size: 1.5,
+      speed: 1,
+      swaySpeed: 0.8,
+      canFall: false,
+    },
     controls: [
       {
         kind: "slider",
@@ -238,7 +249,7 @@ export const PHOTO_FILTERS: {
         kind: "slider",
         key: "swaySpeed",
         label: "Velocidad del balanceo",
-        range: { unit: "percent", min: 0, max: 2 },
+        range: { unit: "percent", min: 0, max: 0.8 },
       },
       { kind: "checkbox", key: "canFall", label: "Arriba y abajo" },
     ],
