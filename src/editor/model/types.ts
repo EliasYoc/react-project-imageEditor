@@ -6,6 +6,7 @@
  * exportación no cambian el dibujo.
  */
 
+import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
 export type Mode = "home" | "draw" | "text";
@@ -166,6 +167,11 @@ export interface TextBackground {
   padding: number;
   /** Radio de las esquinas respecto al tamaño de letra. */
   radius: number;
+  /**
+   * «Fondo líquido»: al acercarse a la caja de otro texto que también lo
+   * tiene, las dos se funden.
+   */
+  isGooey: boolean;
 }
 
 export interface TextStyle {
@@ -239,6 +245,34 @@ export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
 export const isTextElement = (
   entry: LogEntry | null | undefined
 ): entry is TextElement => entry?.whatTask === "text";
+
+/** Un texto con caja de fondo y «Fondo líquido»: se puede fundir con otro. */
+export const isGooeyText = (
+  entry: LogEntry | null | undefined
+): entry is TextElement =>
+  isTextElement(entry) &&
+  entry.background.isEnabled &&
+  entry.background.isGooey;
+
+/**
+ * Cuántos textos pueden tener «Fondo líquido» a la vez, en un móvil o una
+ * tableta (`touch`) y en un ordenador. Cada píxel del efecto mira todas las
+ * cajas que tiene cerca: con muchas amontonadas, en un equipo lento el
+ * arrastre iría a saltos. En un móvil lento ya se notaba con 5.
+ */
+export const MAX_GOOEY_TEXTS = { touch: 5, desktop: 8 } as const;
+
+/** Cuántos textos pueden tener «Fondo líquido» en este equipo (`MAX_GOOEY_TEXTS`). */
+export const maxGooeyTexts = () =>
+  isTouchDevice() ? MAX_GOOEY_TEXTS.touch : MAX_GOOEY_TEXTS.desktop;
+
+/** Si ya hay `maxGooeyTexts()` textos con «Fondo líquido», sin contar `exceptId`. */
+export const isGooeyLimitReached = (
+  log: readonly LogEntry[],
+  exceptId?: string
+) =>
+  log.filter((entry) => entry.id !== exceptId && isGooeyText(entry)).length >=
+  maxGooeyTexts();
 
 // ---------------------------------------------------------------- fondo
 

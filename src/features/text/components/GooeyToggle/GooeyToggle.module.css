@@ -1,0 +1,26 @@
+/* Activo: fondo resaltado e icono blanco, también con el ratón encima (el
+   hover de .button lo taparía: este selector pesa más). El fondo es más
+   claro que el de la opción elegida de un Segmented: la barra del elemento
+   es semitransparente y, sobre un lienzo claro, ese gris casi no se nota. */
+.toggle {
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.toggle[aria-pressed="true"],
+.toggle[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--color-surface-pressed);
+  color: var(--color-text-strong);
+}
+
+/* Sin WebGL 2, o con el máximo de textos con el efecto: se ve desactivado, como un botón `disabled`, sin el fondo del
+   hover ni el de pulsarlo (este selector pesa más que los de .button). */
+.toggle[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.toggle[aria-disabled="true"]:is(:hover, :active):not(:disabled) {
+  background: transparent;
+}

@@ -23,11 +23,15 @@ import {
   Label,
   Layer,
   Line,
+  Shape,
   Tag,
   Text,
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
+import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
+import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
+import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
 import { applyTextFill } from "../elements/textGradient";
 import { applyTextMaxWidth } from "../elements/textWidth";
@@ -67,14 +71,20 @@ interface NodeProps<T extends EditorElement> {
   handlers: ReturnType<typeof useElementHandlers>;
 }
 
+interface TextNodeProps extends NodeProps<TextElement> {
+  /** Su caja la pinta su grupo de «Fondo líquido» (`GooeyBackgrounds`). */
+  isBackgroundShared: boolean;
+}
+
 const TextNode = memo(function TextNode({
   element,
   isInteractive,
   isEditing,
+  isBackgroundShared,
   handlers,
-}: NodeProps<TextElement>) {
+}: TextNodeProps) {
   const fontReady = useFontReady(element.fontId, element.fontWeight);
-  const config = textNodeConfig(element);
+  const config = textNodeConfig(element, isBackgroundShared);
   const textRef = useRef<KonvaText>(null);
   const maxWidth = useMaxTextWidth();
 
@@ -140,6 +150,21 @@ const ImageNode = memo(function ImageNode({
   );
 });
 
+/**
+ * La caja de un texto con «Fondo líquido», fundida con las de su grupo. Va
+ * justo antes del Label de su texto (ver `gooeySceneFunc`).
+ */
+const GooeyBackground = memo(function GooeyBackground({
+  group,
+  text,
+}: {
+  group: readonly TextElement[];
+  text: TextElement;
+}) {
+  const sceneFunc = useMemo(() => gooeySceneFunc(group, text), [group, text]);
+  return <Shape listening={false} sceneFunc={sceneFunc} />;
+});
+
 interface ElementsLayerProps {
   /** Modo Texto: los elementos se pueden seleccionar, mover y transformar. */
   isInteractive: boolean;
@@ -172,8 +197,8 @@ const ElementsLayer = ({
   const handlers = useElementHandlers(setGuides);
   useViewTransform(layerRef);
 
-  const ordered = useMemo(
-    () => [...elements].sort((a, b) => a.zIndex - b.zIndex),
+  const drawItems = useMemo(
+    () => gooeyDrawItems([...elements].sort((a, b) => a.zIndex - b.zIndex)),
     [elements]
   );
   const selected = elements.find((element) => element.id === selectedId);
@@ -215,9 +240,16 @@ const ElementsLayer = ({
     applyTextFill(text, selected.gradient);
   };
 
+  const onTransformStart = () => {
+    const node = transformerRef.current?.nodes()[0];
+    if (node) startNodeGesture(node);
+  };
+
   const onTransformEnd = () => {
     const node = transformerRef.current?.nodes()[0];
-    if (!node || !selected) return;
+    if (!node) return;
+    endNodeGesture(node);
+    if (!selected) return;
     const patch = {
       x: node.x(),
       y: node.y(),
@@ -240,15 +272,35 @@ const ElementsLayer = ({
   return (
     <>
       <Layer ref={layerRef} listening={isInteractive}>
-        {ordered.map((element) =>
-          element.whatTask === "text" ? (
+        {drawItems.flatMap((item: DrawItem) => {
+          const renderText = (
+            text: TextElement,
+            isBackgroundShared: boolean
+          ) => (
             <TextNode
-              key={element.id}
-              element={element}
+              key={text.id}
+              element={text}
               isInteractive={isInteractive}
-              isEditing={element.id === editingId}
+              isEditing={text.id === editingId}
+              isBackgroundShared={isBackgroundShared}
               handlers={handlers}
             />
+          );
+          if (item.kind === "gooeyText") {
+            // En una lista plana: un texto que entra o sale de un grupo no
+            // se crea de nuevo.
+            return [
+              <GooeyBackground
+                key={`gooey:${item.text.id}`}
+                group={item.group}
+                text={item.text}
+              />,
+              renderText(item.text, true),
+            ];
+          }
+          const { element } = item;
+          return element.whatTask === "text" ? (
+            renderText(element, false)
           ) : (
             <ImageNode
               key={element.id}
@@ -257,8 +309,8 @@ const ElementsLayer = ({
               isEditing={false}
               handlers={handlers}
             />
-          )
-        )}
+          );
+        })}
         {guides.vertical.map((x) => (
           <Line
             key={`v${x}`}
@@ -304,6 +356,7 @@ const ElementsLayer = ({
               ? oldBox
               : newBox
           }
+          onTransformStart={onTransformStart}
           onTransform={onTransform}
           onTransformEnd={onTransformEnd}
         />

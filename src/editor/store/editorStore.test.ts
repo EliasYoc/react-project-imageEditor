@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDefaultTextStyle, createStroke } from "../model/factories";
-import type {
-  Backdrop,
-  ImageAnimation,
-  StrokeEntry,
-  TextElement,
+import {
+  MAX_GOOEY_TEXTS,
+  isGooeyText,
+  type Backdrop,
+  type ImageAnimation,
+  type StrokeEntry,
+  type TextElement,
 } from "../model/types";
 import {
   MAX_HISTORY,
@@ -26,6 +28,8 @@ import {
   selectStrokeLayers,
   selectStrokes,
 } from "./selectors";
+import { TOUCH_QUERY } from "../../lib/isTouchDevice";
+import { mockMediaQueries } from "../../test/media";
 
 const stroke = (size = 10): StrokeEntry => ({
   ...createStroke({
@@ -68,6 +72,9 @@ const sizes = () => selectStrokes(state()).map((entry) => entry.size);
 beforeEach(() => {
   store = createEditorStore();
 });
+
+// Los tests de un móvil no deben dejar su matchMedia a los demás.
+afterEach(() => mockMediaQueries(() => false));
 
 describe("estado inicial y modo", () => {
   it("empieza en la pantalla de inicio, sin historial", () => {
@@ -331,6 +338,68 @@ describe("elementos", () => {
     });
     expect(state().selectedElementId).toBe(id);
   });
+
+  it("un texto nuevo hereda «Fondo líquido» si el elemento de más arriba es un texto con él", () => {
+    // addText selecciona el texto nuevo.
+    const isNewTextGooey = () => {
+      addText();
+      return selectSelectedText(state())?.background.isGooey;
+    };
+    expect(isNewTextGooey()).toBe(false);
+    const { background } = createDefaultTextStyle();
+    state().editElement(state().selectedElementId as string, {
+      background: { ...background, isGooey: true },
+    });
+    expect(isNewTextGooey()).toBe(true);
+
+    // Una imagen encima los separaría: el nuevo no lo hereda.
+    addImage();
+    expect(isNewTextGooey()).toBe(false);
+  });
+
+  it.each([
+    { device: "un ordenador", isTouch: false, limit: MAX_GOOEY_TEXTS.desktop },
+    { device: "un móvil", isTouch: true, limit: MAX_GOOEY_TEXTS.touch },
+  ])(
+    "en $device, como mucho $limit textos tienen «Fondo líquido»: ni un texto nuevo, ni una copia, ni volver a poner la caja lo pasan",
+    ({ isTouch, limit }) => {
+      mockMediaQueries((query) => isTouch && query === TOUCH_QUERY);
+      const gooeyCount = () => state().log.filter(isGooeyText).length;
+      const { background } = createDefaultTextStyle();
+      const gooey = { ...background, isGooey: true };
+      addText();
+      state().editElement(state().selectedElementId as string, {
+        background: gooey,
+      });
+      // Los demás lo heredan del de más arriba.
+      for (let index = 1; index < limit; index++) addText();
+      expect(gooeyCount()).toBe(limit);
+
+      // Con el máximo, el texto nuevo no lo hereda.
+      const extra = addText();
+      expect(gooeyCount()).toBe(limit);
+      state().editElement(extra, { background: gooey });
+      expect(gooeyCount()).toBe(limit);
+
+      // La copia de un texto con el efecto sale sin él.
+      const [first] = state().log.filter(isGooeyText);
+      state().duplicateElement(first.id, { x: 10, y: 10 });
+      expect(gooeyCount()).toBe(limit);
+
+      // Sin caja no cuenta: deja sitio, pero si otro lo ocupa, volver a poner
+      // la caja no lo devuelve.
+      state().editElement(first.id, {
+        background: { ...gooey, isEnabled: false },
+      });
+      state().editElement(extra, { background: gooey });
+      expect(gooeyCount()).toBe(limit);
+      state().editElement(first.id, { background: gooey });
+      expect(gooeyCount()).toBe(limit);
+      expect(
+        isGooeyText(state().log.find((entry) => entry.id === first.id))
+      ).toBe(false);
+    }
+  );
 
   it("addImages centra la imagen en el punto pedido y queda por encima", () => {
     addText();

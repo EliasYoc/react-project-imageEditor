@@ -13,6 +13,8 @@ import {
 } from "../model/factories";
 import {
   isEditorElement,
+  isGooeyLimitReached,
+  isGooeyText,
   isStroke,
   type Backdrop,
   type BrushPresetId,
@@ -200,6 +202,15 @@ const getMaxZIndex = (log: LogEntry[]) =>
     .filter(isEditorElement)
     .reduce((max, element) => Math.max(max, element.zIndex), BASE_Z_INDEX - 1);
 
+/** El elemento de más arriba (null si no hay ninguno). */
+const getTopElement = (log: LogEntry[]) =>
+  log
+    .filter(isEditorElement)
+    .reduce<EditorElement | null>(
+      (top, element) => (top && top.zIndex > element.zIndex ? top : element),
+      null
+    );
+
 /**
  * Nueva versión del log que se puede deshacer: guarda la actual en `past` y
  * vacía `future` (después de un cambio nuevo ya no se puede rehacer).
@@ -264,6 +275,20 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
+
+/**
+ * `log` con el texto `id` sin «Fondo líquido» si con él habría más de
+ * `maxGooeyTexts()`. Se mira en todo lo que puede dárselo: el botón (que ya
+ * se ve desactivado), un texto nuevo que lo hereda, una copia y volver a
+ * poner la caja a un texto que lo tenía (sin caja, no cuenta).
+ */
+const limitGooeyText = (log: LogEntry[], id: string) => {
+  const element = findElement(log, id);
+  if (!isGooeyText(element) || !isGooeyLimitReached(log, id)) return log;
+  return patchElement(log, id, {
+    background: { ...element.background, isGooey: false },
+  });
+};
 
 /**
  * Lleva un elemento delante (o detrás) de todos los demás: un paso del
@@ -509,15 +534,25 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             const id = createId();
             set(
               (state) => ({
-                ...commit(state, [
-                  ...state.log,
-                  createTextElement({
-                    id,
-                    zIndex: getMaxZIndex(state.log) + 1,
-                    position,
-                    fontSize,
-                  }),
-                ]),
+                ...commit(
+                  state,
+                  limitGooeyText(
+                    [
+                      ...state.log,
+                      createTextElement({
+                        id,
+                        zIndex: getMaxZIndex(state.log) + 1,
+                        position,
+                        fontSize,
+                        // Si el de más arriba es un texto con «Fondo
+                        // líquido», el nuevo lo hereda: se suele escribir
+                        // uno detrás de otro con el mismo estilo.
+                        isGooey: isGooeyText(getTopElement(state.log)),
+                      }),
+                    ],
+                    id
+                  )
+                ),
                 selectedElementId: id,
               }),
               false,
@@ -556,7 +591,10 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) => {
                 if (!hasElement(state.log, id)) return {};
-                const log = patchElement(state.log, id, patch);
+                const log = limitGooeyText(
+                  patchElement(state.log, id, patch),
+                  id
+                );
                 // Mismo cambio que el anterior (p. ej. arrastrando un slider):
                 // se actualiza el último paso en lugar de crear uno nuevo.
                 if (mergeKey && mergeKey === state.lastMergeKey) {
@@ -577,16 +615,22 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             const copyId = createId();
             set(
               (state) => ({
-                ...commit(state, [
-                  ...state.log,
-                  {
-                    ...original,
-                    id: copyId,
-                    zIndex: getMaxZIndex(state.log) + 1,
-                    x: original.x + offset.x,
-                    y: original.y + offset.y,
-                  },
-                ]),
+                ...commit(
+                  state,
+                  limitGooeyText(
+                    [
+                      ...state.log,
+                      {
+                        ...original,
+                        id: copyId,
+                        zIndex: getMaxZIndex(state.log) + 1,
+                        x: original.x + offset.x,
+                        y: original.y + offset.y,
+                      },
+                    ],
+                    copyId
+                  )
+                ),
                 selectedElementId: copyId,
               }),
               false,

@@ -1,8 +1,16 @@
 import type { ReactElement } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TextElement } from "../../editor/model/types";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { MAX_GOOEY_TEXTS, type TextElement } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
@@ -21,14 +29,29 @@ import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
 import { mockMediaQueries } from "../../test/media";
+import { TOUCH_QUERY } from "../../lib/isTouchDevice";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
+import {
+  GOOEY_ENABLED_MESSAGE,
+  gooeyLimitMessage,
+  GOOEY_UNSUPPORTED_MESSAGE,
+} from "./constants/gooey";
+import { toastStore } from "../../components/ui/Toast/toastStore";
+import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
 
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
   render(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
 
 // Las fuentes no se descargan en los tests.
+// jsdom no tiene WebGL: cada test dice si el navegador puede pintar el
+// fondo líquido (lo que se pinta se comprueba en el e2e).
+vi.mock("../../editor/engine/gooey/gooeyWebGl", () => ({
+  canPaintGooey: vi.fn(() => true),
+  paintGooeyScene: vi.fn(() => false),
+}));
+
 vi.mock("../../editor/elements/fontLoader", () => ({
   ensureFont: vi.fn().mockResolvedValue(true),
   isFontReady: () => true,
@@ -426,5 +449,122 @@ describe("ElementActions", () => {
     await user.click(button("Traer al frente") as HTMLElement);
     expect(selectIsSelectedAtFront(editorStore.getState())).toBe(true);
     expect(button("Traer al frente")).toBeNull();
+  });
+
+  it("«Fondo líquido» solo sale con un texto; activarlo sin caja también la activa, en un solo paso", async () => {
+    const user = userEvent.setup();
+    const { id, background } = text();
+    act(() => {
+      editorStore.getState().editElement(id, {
+        background: { ...background, isEnabled: false },
+      });
+    });
+    render(<ElementActions />);
+    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(button("Fondo líquido") as HTMLElement);
+    expect(text().background).toMatchObject({ isEnabled: true, isGooey: true });
+    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "true");
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({ kind: "success", title: GOOEY_ENABLED_MESSAGE })
+    );
+    act(() => editorStore.getState().undo());
+    expect(text().background).toMatchObject({
+      isEnabled: false,
+      isGooey: false,
+    });
+
+    act(() => {
+      editorStore.getState().addImages([
+        {
+          src: "blob:imagen",
+          width: 100,
+          height: 50,
+          center: { x: 50, y: 50 },
+          animation: "none",
+        },
+      ]);
+    });
+    expect(button("Fondo líquido")).toBeNull();
+  });
+
+  it("el aviso de «Fondo líquido» solo sale si ningún otro texto lo tiene", async () => {
+    const user = userEvent.setup();
+    act(() => toastStore.setState({ toasts: [] }));
+    const first = text();
+    // Otro texto, seleccionado (no lo hereda: nadie lo tiene todavía).
+    act(() => {
+      editorStore.getState().addText({ x: 10, y: 10 }, 100);
+      editorStore.getState().stopTextEditing();
+    });
+    render(<ElementActions />);
+    await user.click(button("Fondo líquido") as HTMLElement);
+    expect(toastStore.getState().toasts).toHaveLength(1);
+    act(() => toastStore.setState({ toasts: [] }));
+
+    // En el primero, ya hay otro texto con el efecto: sin aviso.
+    act(() => editorStore.getState().selectElement(first.id));
+    await user.click(button("Fondo líquido") as HTMLElement);
+    expect(text().background.isGooey).toBe(true);
+    expect(toastStore.getState().toasts).toHaveLength(0);
+  });
+
+  it(`en un móvil, con ${MAX_GOOEY_TEXTS.touch} textos con «Fondo líquido», en otro se ve desactivado y avisa; al quitárselo a uno, se puede`, async () => {
+    mockMediaQueries((query) => query === TOUCH_QUERY);
+    onTestFinished(() => mockMediaQueries(() => false));
+    const user = userEvent.setup();
+    const first = text();
+    act(() => {
+      editorStore.getState().editElement(first.id, {
+        background: { ...first.background, isGooey: true },
+      });
+      // Los demás lo heredan; el último, con el máximo, ya no.
+      for (let index = 0; index < MAX_GOOEY_TEXTS.touch; index++) {
+        editorStore.getState().addText({ x: 0, y: 0 }, 100);
+      }
+      editorStore.getState().stopTextEditing();
+      toastStore.setState({ toasts: [] });
+    });
+    const extra = text();
+    render(<ElementActions />);
+    const gooey = () => button("Fondo líquido") as HTMLElement;
+    expect(gooey()).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(gooey());
+    expect(text().background.isGooey).toBe(false);
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({
+        kind: "error",
+        title: gooeyLimitMessage(MAX_GOOEY_TEXTS.touch),
+      })
+    );
+
+    // En uno que lo tiene, se puede quitar; entonces el otro ya puede.
+    act(() => editorStore.getState().selectElement(first.id));
+    expect(gooey()).not.toHaveAttribute("aria-disabled");
+    await user.click(gooey());
+    expect(text().background.isGooey).toBe(false);
+    act(() => editorStore.getState().selectElement(extra.id));
+    expect(gooey()).not.toHaveAttribute("aria-disabled");
+    await user.click(gooey());
+    expect(text().background.isGooey).toBe(true);
+  });
+
+  it("sin WebGL 2, «Fondo líquido» se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {
+    vi.mocked(canPaintGooey).mockReturnValueOnce(false);
+    const user = userEvent.setup();
+    const before = text().background;
+    render(<ElementActions />);
+    const gooey = button("Fondo líquido") as HTMLElement;
+    expect(gooey).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(gooey);
+    expect(text().background).toEqual(before);
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({
+        kind: "error",
+        title: GOOEY_UNSUPPORTED_MESSAGE,
+      })
+    );
   });
 });

@@ -112,12 +112,37 @@
 //   cada línea, como en Instagram (el editor mide 210,9; +1,0): la geometría
 //   del contorno y su dibujo (lib/textLineBackground). No hay imports
 //   nuevos: Konva y su Label ya estaban en el editor.
+// - 122 / 215 / Video 119 / Stickers 59: «Fondo líquido», las cajas de texto
+//   que se funden (el editor mide 214,6; +3,7). El shader WebGL 2 (1,2 de
+//   GLSL), su pintor, la geometría de las cajas y su forma de Konva, y el
+//   botón de la barra de Texto. No hay imports nuevos. Los comentarios del
+//   GLSL van fuera del texto del shader (ahorra 0,6).
+// - 122 / 216 / Video 119 / Stickers 59: «Fondo líquido» en la barra del
+//   elemento, con su aviso sin WebGL 2 (el editor mide 215,4; +0,8). El código
+//   nuevo son 0,26 kB sin comprimir; el resto es gzip: al importar
+//   `canPaintGooey` desde la barra, el pintor y el shader pasan a ir junto al
+//   código de las features (más arriba en el trozo), lejos de la geometría
+//   con la que comparten nombres, y se comprimen peor (+0,5). Importarlo
+//   desde gooeyShape, que mueve todo el efecto, fue peor (216,0).
+// - 122 / 217 / Video 119 / Stickers 59: el fondo líquido funde todos los
+//   textos con el efecto, cada caja a su altura (el editor mide 216,1; +0,7):
+//   el shader pinta solo la parte de cada caja, el atlas que las pinta todas
+//   de una vez y la escena guardada por grupo. No hay imports nuevos.
+// - 122 / 218 / Video 119 / Stickers 59: el fondo líquido se calcula una vez
+//   por escena (el editor mide 217,1; +1,0): un segundo shader que recorta la
+//   parte de cada texto, el framebuffer con dos texturas donde se guarda el
+//   cálculo y el alcance de cada caja. No hay imports nuevos.
+// - 123 / 218 / Video 119 / Stickers 59: como mucho 8 textos con «Fondo
+//   líquido» (el inicio mide 122,0; +0,1). El store, que va en el inicio,
+//   lo comprueba en todo lo que puede dárselo (`limitGooeyText`): el
+//   botón, un texto nuevo, una copia y volver a poner la caja. No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 211, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 123, Editor: 218, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

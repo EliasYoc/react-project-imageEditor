@@ -955,3 +955,50 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   más oscuro.
 - **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
   no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
+
+## Fondo líquido (cajas de texto que se funden)
+
+- **e2e:** la imagen exportada de dos textos con el efecto, casi juntos, tiene
+  el puente entre sus cajas, como el lienzo.
+- **e2e:** con tres textos con el efecto, quitárselo al del medio no separa
+  al primero y al tercero: si están juntos, siguen fundidos.
+- **e2e:** una imagen entre dos textos en el orden de capas queda encima de la
+  caja del de abajo y debajo de la del de arriba, y las cajas se siguen
+  fundiendo.
+- **e2e:** con uno de los dos textos girado o volteado, el puente sigue
+  apareciendo entre sus cajas.
+- **e2e:** mientras se escribe uno de los textos, el otro conserva su caja (el
+  que se escribe sale del grupo) y, al terminar, se vuelven a fundir.
+- **e2e:** con el máximo de textos con el efecto (8 en escritorio, 5 en el
+  móvil), en otro el botón se ve desactivado y al pulsarlo sale el aviso con
+  ese número; «Duplicar» uno de ellos da una copia sin el efecto.
+- **e2e:** con WebGL desactivado (Edge con `--disable-webgl2`), el botón
+  sale desactivado, al pulsarlo avisa, y las cajas se pintan por separado.
+- **unit:** `gooeySceneFunc` sin WebGL 2 (`paintGooeyScene` devuelve `false`)
+  pinta cada caja por separado, con su color.
+- **unit:** `gooeySceneFunc` pinta la parte de su texto con su índice en la
+  escena (`boxIds`); un texto sin contorno queda fuera de la escena sin
+  mover los índices de los demás.
+- **unit:** `paintGooeyScene` con la misma escena solo copia (no vuelve a
+  calcular ni a recortar); con la zona del grupo más grande que las
+  texturas, calcula cada parte por separado y la guarda en el atlas; si las
+  partes no caben juntas, recorta por trozos (con un WebGL de mentira).
+- **unit:** el alcance de cada caja (`boxReaches`) con vecinos encadenados
+  (A cerca de B y B cerca de C, A lejos de C): cada una cuenta solo las
+  suyas.
+
+### Media resolución durante un gesto
+
+- **e2e:** mientras se arrastra un texto con el efecto, la figura del grupo
+  se pinta a media resolución (en el canvas de la capa, bloques de 2 × 2
+  iguales) y, al soltar, vuelve a nítida; lo mismo al girarlo con el marco y,
+  en el móvil, al pellizcarlo.
+- **e2e:** arrastrar un texto sin el efecto (o una imagen) no baja la
+  resolución del grupo.
+- **e2e:** un pellizco que el sistema interrumpe (`cancel`) devuelve el texto
+  a su sitio y la figura nítida.
+- **unit:** `endNodeGesture` de otro nodo no termina el gesto en curso (un
+  pellizco que suelta un arrastre).
+- **unit:** `paintGooeyScene` estira una escena de media resolución al
+  doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
+  al atlas (con un WebGL de mentira).
