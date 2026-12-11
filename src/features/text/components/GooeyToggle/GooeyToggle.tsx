@@ -4,7 +4,7 @@ import { IconButton } from "../../../../components/ui/Button";
 import { toast } from "../../../../components/ui/Toast";
 import { canPaintGooey } from "../../../../editor/engine/gooey/gooeyWebGl";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
-import { isGooeyText } from "../../../../editor/model/types";
+import { isGooeyText, maxGooeyTexts } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import {
   editorStore,
@@ -16,8 +16,8 @@ import {
 } from "../../../../editor/store/selectors";
 import {
   GOOEY_ENABLED_MESSAGE,
-  GOOEY_LIMIT_MESSAGE,
   GOOEY_UNSUPPORTED_MESSAGE,
+  gooeyLimitMessage,
 } from "../../constants/gooey";
 import styles from "./GooeyToggle.module.css";
 
@@ -40,7 +40,8 @@ const hasOtherGooeyText = (id: string) =>
  * Se ve desactivado (`aria-disabled`, no `disabled`: así recibe el clic) y
  * al pulsarlo un aviso explica por qué:
  * - sin WebGL 2;
- * - en un texto sin el efecto, cuando ya lo tienen `MAX_GOOEY_TEXTS` textos.
+ * - en un texto sin el efecto, cuando ya lo tienen `maxGooeyTexts()` textos
+ *   (5 en un móvil, 8 en un ordenador).
  *   Quitarlo de uno que lo tiene siempre se puede.
  */
 const GooeyToggle = () => {
@@ -63,7 +64,7 @@ const GooeyToggle = () => {
       return;
     }
     if (isOverLimit) {
-      toast.error(GOOEY_LIMIT_MESSAGE);
+      toast.error(gooeyLimitMessage(maxGooeyTexts()));
       return;
     }
     editTextStyle(id, {

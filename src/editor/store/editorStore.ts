@@ -278,7 +278,7 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
 
 /**
  * `log` con el texto `id` sin «Fondo líquido» si con él habría más de
- * `MAX_GOOEY_TEXTS`. Se mira en todo lo que puede dárselo: el botón (que ya
+ * `maxGooeyTexts()`. Se mira en todo lo que puede dárselo: el botón (que ya
  * se ve desactivado), un texto nuevo que lo hereda, una copia y volver a
  * poner la caja a un texto que lo tenía (sin caja, no cuenta).
  */

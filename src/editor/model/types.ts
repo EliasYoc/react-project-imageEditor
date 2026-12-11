@@ -6,6 +6,7 @@
  * exportación no cambian el dibujo.
  */
 
+import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
 export type Mode = "home" | "draw" | "text";
@@ -254,19 +255,24 @@ export const isGooeyText = (
   entry.background.isGooey;
 
 /**
- * Cuántos textos pueden tener «Fondo líquido» a la vez. Cada píxel del efecto
- * mira todas las cajas que tiene cerca: con muchas amontonadas, en un equipo
- * lento el arrastre iría a saltos.
+ * Cuántos textos pueden tener «Fondo líquido» a la vez, en un móvil o una
+ * tableta (`touch`) y en un ordenador. Cada píxel del efecto mira todas las
+ * cajas que tiene cerca: con muchas amontonadas, en un equipo lento el
+ * arrastre iría a saltos. En un móvil lento ya se notaba con 5.
  */
-export const MAX_GOOEY_TEXTS = 8;
+export const MAX_GOOEY_TEXTS = { touch: 5, desktop: 8 } as const;
 
-/** Si ya hay `MAX_GOOEY_TEXTS` textos con «Fondo líquido», sin contar `exceptId`. */
+/** Cuántos textos pueden tener «Fondo líquido» en este equipo (`MAX_GOOEY_TEXTS`). */
+export const maxGooeyTexts = () =>
+  isTouchDevice() ? MAX_GOOEY_TEXTS.touch : MAX_GOOEY_TEXTS.desktop;
+
+/** Si ya hay `maxGooeyTexts()` textos con «Fondo líquido», sin contar `exceptId`. */
 export const isGooeyLimitReached = (
   log: readonly LogEntry[],
   exceptId?: string
 ) =>
   log.filter((entry) => entry.id !== exceptId && isGooeyText(entry)).length >=
-  MAX_GOOEY_TEXTS;
+  maxGooeyTexts();
 
 // ---------------------------------------------------------------- fondo
 

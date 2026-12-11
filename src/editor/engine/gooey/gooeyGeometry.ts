@@ -15,9 +15,10 @@ export const GOOEY_REACH_RATIO = 1;
 
 /**
  * Cajas que funde como mucho el shader (las recorre en bucles de tamaño
- * fijo): una por texto con el efecto.
+ * fijo): una por texto con el efecto, con el máximo de un ordenador (el
+ * mayor).
  */
-export const MAX_GOOEY_BOXES = MAX_GOOEY_TEXTS;
+export const MAX_GOOEY_BOXES = MAX_GOOEY_TEXTS.desktop;
 
 /**
  * Esquinas que caben en la textura de datos del shader, sumando las de todas

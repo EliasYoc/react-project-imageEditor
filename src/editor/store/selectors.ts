@@ -101,7 +101,7 @@ export const selectSelectedText = (state: EditorStore) => {
   return isTextElement(element) ? element : null;
 };
 
-/** Si ya hay tantos textos con «Fondo líquido» como se permiten (`MAX_GOOEY_TEXTS`). */
+/** Si ya hay tantos textos con «Fondo líquido» como se permiten en este equipo (`maxGooeyTexts`). */
 export const selectIsGooeyLimitReached = (state: EditorStore) =>
   isGooeyLimitReached(state.log);
 

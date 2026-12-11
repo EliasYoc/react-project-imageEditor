@@ -1,7 +1,15 @@
 import type { ReactElement } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { MAX_GOOEY_TEXTS, type TextElement } from "../../editor/model/types";
 import {
   createInitialState,
@@ -21,11 +29,12 @@ import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
 import { mockMediaQueries } from "../../test/media";
+import { TOUCH_QUERY } from "../../lib/isTouchDevice";
 import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
 import {
   GOOEY_ENABLED_MESSAGE,
-  GOOEY_LIMIT_MESSAGE,
+  gooeyLimitMessage,
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
 import { toastStore } from "../../components/ui/Toast/toastStore";
@@ -500,7 +509,9 @@ describe("ElementActions", () => {
     expect(toastStore.getState().toasts).toHaveLength(0);
   });
 
-  it(`con ${MAX_GOOEY_TEXTS} textos con «Fondo líquido», en otro se ve desactivado y avisa; al quitárselo a uno, se puede`, async () => {
+  it(`en un móvil, con ${MAX_GOOEY_TEXTS.touch} textos con «Fondo líquido», en otro se ve desactivado y avisa; al quitárselo a uno, se puede`, async () => {
+    mockMediaQueries((query) => query === TOUCH_QUERY);
+    onTestFinished(() => mockMediaQueries(() => false));
     const user = userEvent.setup();
     const first = text();
     act(() => {
@@ -508,7 +519,7 @@ describe("ElementActions", () => {
         background: { ...first.background, isGooey: true },
       });
       // Los demás lo heredan; el último, con el máximo, ya no.
-      for (let index = 0; index < MAX_GOOEY_TEXTS; index++) {
+      for (let index = 0; index < MAX_GOOEY_TEXTS.touch; index++) {
         editorStore.getState().addText({ x: 0, y: 0 }, 100);
       }
       editorStore.getState().stopTextEditing();
@@ -522,7 +533,10 @@ describe("ElementActions", () => {
     await user.click(gooey());
     expect(text().background.isGooey).toBe(false);
     expect(toastStore.getState().toasts).toContainEqual(
-      expect.objectContaining({ kind: "error", title: GOOEY_LIMIT_MESSAGE })
+      expect.objectContaining({
+        kind: "error",
+        title: gooeyLimitMessage(MAX_GOOEY_TEXTS.touch),
+      })
     );
 
     // En uno que lo tiene, se puede quitar; entonces el otro ya puede.
