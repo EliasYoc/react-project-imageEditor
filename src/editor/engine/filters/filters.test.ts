@@ -123,7 +123,7 @@ describe("paintFill con un filtro", () => {
     expect(ctx.drawImage).toHaveBeenCalledWith(painted, 0, 0, 40, 30);
   });
 
-  it("Burbujas en movimiento se pinta como mucho en Full HD solo en el lienzo; en pausa y al exportar, completa", () => {
+  it("Burbujas en movimiento, con una foto de más de Full HD, se pinta a la mitad solo en el lienzo; en pausa y al exportar, completa", () => {
     vi.mocked(paintFilterWithWebGl).mockReturnValue(
       document.createElement("canvas")
     );
@@ -156,11 +156,11 @@ describe("paintFill con un filtro", () => {
     const fullHd = { width: 1080, height: 1920 };
     const moving = createPhotoFilter("bubbles");
     const paused = createPhotoFilter("bubbles", 3);
-    // Más grande que Full HD: se reduce justo hasta sus píxeles, con sus
-    // proporciones.
-    const reduced = paintedSize(moving, "canvas", big);
-    expect(reduced.width).toBeCloseTo(1920, 6);
-    expect(reduced.height).toBeCloseTo(1080, 6);
+    // Más grande que Full HD: a la mitad de ancho y de alto.
+    expect(paintedSize(moving, "canvas", big)).toEqual({
+      width: 1280,
+      height: 720,
+    });
     // Full HD o menos: completa.
     expect(paintedSize(moving, "canvas", fullHd)).toEqual(fullHd);
     expect(paintedSize(moving, "canvas", size)).toEqual(size);

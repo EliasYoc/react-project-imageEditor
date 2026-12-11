@@ -20,14 +20,20 @@ export type FilterTarget = "canvas" | "export";
 const FULL_HD_PIXELS = 1920 * 1080;
 
 /**
- * Cuántos píxeles puede tener como mucho cada filtro en el lienzo mientras
- * se mueve (Infinity = sin tope). Una foto más grande se pinta reducida, con
- * sus proporciones, hasta ese tope, y se estira suavizado: los bordes finos
- * se ven algo más suaves. Una foto más pequeña se pinta entera. Burbujas iba
- * a saltos en un iPhone 15 Pro con fotos grandes. En pausa, en las
- * miniaturas y al exportar, siempre a la resolución completa.
+ * Con una foto grande, en el lienzo y mientras se mueve, el filtro se pinta
+ * a la mitad de ancho y de alto (4 veces menos píxeles) y se estira
+ * suavizado: los bordes finos se ven algo más suaves.
  */
-const MOVING_MAX_PIXELS: Record<PhotoFilterId, number> = {
+const MOVING_RESOLUTION = 0.5;
+
+/**
+ * A partir de cuántos píxeles de foto se reduce cada filtro mientras se
+ * mueve (Infinity = nunca): una foto con más píxeles se pinta a
+ * `MOVING_RESOLUTION`; una con estos o menos, entera. Burbujas iba a saltos
+ * en un iPhone 15 Pro con fotos grandes. En pausa, en las miniaturas y al
+ * exportar, siempre a la resolución completa.
+ */
+const MOVING_REDUCE_ABOVE_PIXELS: Record<PhotoFilterId, number> = {
   drawing: Infinity,
   pencil: Infinity,
   retro: Infinity,
@@ -38,18 +44,16 @@ const MOVING_MAX_PIXELS: Record<PhotoFilterId, number> = {
   bubbles: FULL_HD_PIXELS,
 };
 
-/**
- * Por cuánto se multiplican el ancho y el alto al pintar (1 = completa): lo
- * justo para no pasar del tope de píxeles.
- */
+/** Por cuánto se multiplican el ancho y el alto al pintar (1 = completa). */
 const resolutionFor = (
   filter: PhotoFilter,
   size: Size,
   target: FilterTarget
 ) => {
   if (target !== "canvas" || !isFilterMoving(filter)) return 1;
-  const pixels = size.width * size.height;
-  return Math.min(1, Math.sqrt(MOVING_MAX_PIXELS[filter.id] / pixels));
+  const isBigPhoto =
+    size.width * size.height > MOVING_REDUCE_ABOVE_PIXELS[filter.id];
+  return isBigPhoto ? MOVING_RESOLUTION : 1;
 };
 
 const paintFiltered = (
@@ -81,7 +85,7 @@ const paintFiltered = (
  * Pinta en `ctx` la foto con el filtro, ocupando `size`. Un filtro animado
  * se pinta como se ve a los `seconds` segundos, salvo si está en pausa: en
  * el segundo en que se pausó. En el lienzo, uno que se mueve puede pintarse
- * con menos resolución (`MOVING_MAX_PIXELS`).
+ * con menos resolución (`MOVING_REDUCE_ABOVE_PIXELS`).
  */
 export const paintPhotoFilter = (
   ctx: CanvasRenderingContext2D,
