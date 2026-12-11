@@ -439,6 +439,11 @@ export interface PhotoFilterSettings {
     size: number;
     /** La velocidad de todas: 1 = la de partida (el panel la muestra en %). */
     speed: number;
+    /**
+     * Lo rápido que se balancean de lado a lado, sobre `speed`: 1 = lo de
+     * partida, 0 = suben rectas.
+     */
+    swaySpeed: number;
     /** Si unas suben y otras caen; si no, todas suben. */
     canFall: boolean;
   };

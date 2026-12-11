@@ -9,6 +9,7 @@ const settings = (
   count: MAX_BUBBLES,
   size: 1,
   speed: 1,
+  swaySpeed: 1,
   canFall: false,
   ...changes,
 });
@@ -57,6 +58,20 @@ describe("placeBubble", () => {
       expect(fast.x).toBeCloseTo(normal.x, 6);
       expect(fast.y).toBeCloseTo(normal.y, 6);
     }
+  });
+
+  it("con el balanceo al 0 % suben rectas; al 100 %, se mueven de lado", () => {
+    // Cuánto se mueve de lado entre dos instantes muy juntos (sin contar la
+    // que en ese rato volvió a entrar por otro sitio).
+    const sideways = (swaySpeed: number) =>
+      indexes.flatMap((index) => {
+        const before = placeBubble(index, settings({ swaySpeed }), 4, area);
+        const after = placeBubble(index, settings({ swaySpeed }), 4.05, area);
+        const wrapped = Math.abs(after.y - before.y) > area.height / 2;
+        return wrapped ? [] : [Math.abs(after.x - before.x)];
+      });
+    expect(Math.max(...sideways(0))).toBe(0);
+    expect(Math.max(...sideways(1))).toBeGreaterThan(0.5);
   });
 
   it("el tamaño multiplica el radio de cada una, que siguen siendo distintas", () => {

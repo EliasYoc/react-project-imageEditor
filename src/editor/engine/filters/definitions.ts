@@ -214,7 +214,7 @@ export const PHOTO_FILTERS: {
     description:
       "Burbujas de jabón de tamaños al azar que suben balanceándose y, al salir, vuelven a entrar por el otro borde. Unas son transparentes y otras tornasol: la película brilla más en el borde y ahí dobla un poco la foto de detrás.",
     hasBlendMode: true,
-    defaults: { count: 10, size: 1.5, speed: 1, canFall: false },
+    defaults: { count: 10, size: 1.5, speed: 1, swaySpeed: 1, canFall: false },
     controls: [
       {
         kind: "slider",
@@ -233,6 +233,12 @@ export const PHOTO_FILTERS: {
         key: "speed",
         label: "Velocidad",
         range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      {
+        kind: "slider",
+        key: "swaySpeed",
+        label: "Velocidad del balanceo",
+        range: { unit: "percent", min: 0, max: 2 },
       },
       { kind: "checkbox", key: "canFall", label: "Arriba y abajo" },
     ],

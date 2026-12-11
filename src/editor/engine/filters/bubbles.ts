@@ -80,8 +80,10 @@ export const placeBubble = (
   const traits = traitsOf(index);
   const radius = traits.radius * settings.size;
   // La velocidad acelera el reloj de la burbuja: al 200 %, a los 3 s está
-  // donde al 100 % a los 6 s (también el balanceo).
+  // donde al 100 % a los 6 s. El balanceo va con ese reloj, más o menos
+  // rápido según su propia velocidad.
   const clock = seconds * settings.speed;
+  const swayClock = clock * settings.swaySpeed;
   const progress = traits.startProgress + clock / traits.crossingSeconds;
   const lap = Math.floor(progress);
   const along = progress - lap;
@@ -90,7 +92,7 @@ export const placeBubble = (
   const below = area.height + radius;
   const isFalling = settings.canFall && traits.isFallingWhenAllowed;
   const sway =
-    Math.sin(clock * traits.swayFrequency + traits.swayPhase) *
+    Math.sin(swayClock * traits.swayFrequency + traits.swayPhase) *
     traits.swayAmplitude;
   return {
     x: entryOf(index, lap) * area.width + sway,
