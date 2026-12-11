@@ -21,10 +21,11 @@ const FULL_HD_PIXELS = 1920 * 1080;
 
 /**
  * Con una foto grande, en el lienzo y mientras se mueve, el filtro se pinta
- * a la mitad de ancho y de alto (4 veces menos píxeles) y se estira
- * suavizado: los bordes finos se ven algo más suaves.
+ * al 40 % de ancho y de alto (unas 6 veces menos píxeles) y se estira
+ * suavizado: los bordes finos se ven algo más suaves. Con la mitad, Burbujas
+ * aún iba algo lento en un iPhone 15 Pro.
  */
-const MOVING_RESOLUTION = 0.5;
+const MOVING_RESOLUTION = 0.4;
 
 /**
  * A partir de cuántos píxeles de foto se reduce cada filtro mientras se

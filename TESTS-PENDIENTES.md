@@ -756,7 +756,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   coincide con el lienzo en el mismo segundo.
 - **e2e (móvil):** al arrastrar Cantidad, Tamaño o Velocidad la hoja se
   aparta y se ven las burbujas cambiar.
-- **e2e:** con Burbujas moviéndose y una foto de más de Full HD (a la mitad
+- **e2e:** con Burbujas moviéndose y una foto de más de Full HD (reducida
   en el lienzo), la imagen
   exportada sale a la resolución completa: el borde de una burbuja es igual
   de nítido que con el filtro en pausa.
