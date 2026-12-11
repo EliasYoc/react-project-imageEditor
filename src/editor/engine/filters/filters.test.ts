@@ -123,17 +123,21 @@ describe("paintFill con un filtro", () => {
     expect(ctx.drawImage).toHaveBeenCalledWith(painted, 0, 0, 40, 30);
   });
 
-  it("Burbujas en movimiento se pinta a media resolución solo en el lienzo; en pausa y al exportar, completa", () => {
+  it("Burbujas en movimiento se pinta como mucho en Full HD solo en el lienzo; en pausa y al exportar, completa", () => {
     vi.mocked(paintFilterWithWebGl).mockReturnValue(
       document.createElement("canvas")
     );
-    const paintedSize = (filter: PhotoFilter, target: "canvas" | "export") => {
+    const paintedSize = (
+      filter: PhotoFilter,
+      target: "canvas" | "export",
+      layer: { width: number; height: number }
+    ) => {
       vi.mocked(paintFilterWithWebGl).mockClear();
       const ctx = createContext();
       paintFill(
         ctx as unknown as CanvasRenderingContext2D,
         { kind: "filter", filter },
-        size,
+        layer,
         1,
         photo,
         target
@@ -143,18 +147,27 @@ describe("paintFill con un filtro", () => {
         expect.anything(),
         0,
         0,
-        40,
-        30
+        layer.width,
+        layer.height
       );
       return vi.mocked(paintFilterWithWebGl).mock.calls[0][2];
     };
+    const big = { width: 2560, height: 1440 };
+    const fullHd = { width: 1080, height: 1920 };
     const moving = createPhotoFilter("bubbles");
     const paused = createPhotoFilter("bubbles", 3);
-    expect(paintedSize(moving, "canvas")).toEqual({ width: 20, height: 15 });
-    expect(paintedSize(moving, "export")).toEqual(size);
-    expect(paintedSize(paused, "canvas")).toEqual(size);
+    // Más grande que Full HD: se reduce justo hasta sus píxeles, con sus
+    // proporciones.
+    const reduced = paintedSize(moving, "canvas", big);
+    expect(reduced.width).toBeCloseTo(1920, 6);
+    expect(reduced.height).toBeCloseTo(1080, 6);
+    // Full HD o menos: completa.
+    expect(paintedSize(moving, "canvas", fullHd)).toEqual(fullHd);
+    expect(paintedSize(moving, "canvas", size)).toEqual(size);
+    expect(paintedSize(moving, "export", big)).toEqual(big);
+    expect(paintedSize(paused, "canvas", big)).toEqual(big);
     // Los demás, siempre completos.
-    expect(paintedSize(createPhotoFilter("wet"), "canvas")).toEqual(size);
+    expect(paintedSize(createPhotoFilter("wet"), "canvas", big)).toEqual(big);
   });
 
   it("sin WebGL pinta la foto tal cual", () => {
