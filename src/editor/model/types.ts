@@ -412,7 +412,7 @@ export interface MeshGradient {
 /**
  * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
  * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
- * número de tonos que se ve.
+ * número de tonos que se ve. Burbujas tiene sus propias medidas.
  */
 export interface PhotoFilterSettings {
   drawing: { inkWidth: number; colorLevels: number; detail: number };
@@ -431,6 +431,16 @@ export interface PhotoFilterSettings {
     highlights: number;
     hasDrops: boolean;
     isCold: boolean;
+  };
+  bubbles: {
+    /** Cuántas burbujas hay. */
+    count: number;
+    /** Por cuánto se multiplica el tamaño de todas (de 1 a 3). */
+    size: number;
+    /** La velocidad de todas: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /** Si unas suben y otras caen; si no, todas suben. */
+    canFall: boolean;
   };
 }
 

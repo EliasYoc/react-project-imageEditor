@@ -3,7 +3,10 @@ import {
   isAnimatedFilter,
   isFilterMoving,
 } from "../../../../editor/engine/filters/animatedFilters";
-import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import {
+  PHOTO_FILTERS,
+  PHOTO_FILTER_IDS,
+} from "../../../../editor/engine/filters/definitions";
 import { canPaintFilters } from "../../../../editor/engine/filters/filterWebGl";
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
 import type {
@@ -111,8 +114,9 @@ const FilterEditor = ({
       </section>
       {hasKeyboard && (
         <p className={styles.shortcuts}>
-          Atajos: <Kbd>1</Kbd> a <Kbd>7</Kbd> eligen filtro, <Kbd>←</Kbd>{" "}
-          <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
+          Atajos: <Kbd>1</Kbd> a <Kbd>{PHOTO_FILTER_IDS.length}</Kbd> eligen
+          filtro, <Kbd>←</Kbd> <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y{" "}
+          <Kbd>P</Kbd> pausa.
         </p>
       )}
       <FilterSettings filter={filter} onChange={onChange} />

@@ -227,7 +227,10 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
 
 ## Filtros de foto (panel Fondo)
 
-- **Qué son:** siete filtros para una foto (no para un lienzo en blanco ni un video): **Dibujo**, **Lápiz**, **Retro**, **Tele**, **Vidriera de colores**, **Ojo de pez** y **Mojado**. Tele, Vidriera y Mojado se animan. Salen del ejemplo «Filtros WebGL», sin su botón «Subir otra imagen».
+- **Qué son:** ocho filtros para una foto (no para un lienzo en blanco ni un video): **Dibujo**, **Lápiz**, **Retro**, **Tele**, **Vidriera de colores**, **Ojo de pez**, **Mojado** y **Burbujas**. Tele, Vidriera, Mojado y Burbujas se animan. Los siete primeros salen del ejemplo «Filtros WebGL», sin su botón «Subir otra imagen».
+- **Burbujas:** burbujas de jabón (de 3 a 25, 10 de partida) de tamaños al azar, unas transparentes y otras tornasol, que suben balanceándose y, al salir, vuelven a entrar por el otro borde en otro sitio. Los ajustes valen para todas: **Cantidad**, **Tamaño** (multiplica el de cada una: ×1, ×1.2, ×1.5… ×3; un slider de pasos, `unit: "multiplier"`), **Velocidad** (de 10 % a 200 %) y **Arriba y abajo** (apagado: todas suben; encendido: la mitad cae).
+  - Dónde está cada una lo calcula `placeBubbles` (`bubbles.ts`), no el shader: sale del número de la burbuja y del segundo, así que el lienzo, la pausa y el video exportado coinciden, y cambiar la cantidad no mueve las demás. El shader recibe las posiciones en un uniform (`bubbles[25]`) y pinta la película: brilla más en el borde, dobla ahí un poco la foto y lleva dos reflejos.
+  - La velocidad acelera el reloj de las burbujas: al moverla, saltan a donde estarían a esa velocidad.
 - **Dónde:** con una foto, el panel **Fondo** tiene una cuarta pestaña, **Filtros**. Es otra capa sobre la foto (`fill.kind === "filter"`), así que excluye el color, el degradado y las manchas, y le valen la **opacidad** y el **modo de fusión** de «Sobre la foto». Es parte del documento y del historial.
 - **El panel** (`features/filters`):
   - una rejilla de tarjetas, cada una con la foto filtrada en pequeño (sobre una copia de 240 px; los animados, en el segundo 2,3). Es un grupo de radio: las flechas pasan de uno a otro;
@@ -243,7 +246,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - La pinta el panel con `StageOverlayPortal` (`editor/stage`), un portal al área del lienzo, debajo de las barras: tocarla no cierra la hoja del móvil (es del árbol del panel) ni dibuja (no está dentro del lienzo).
   - En el móvil, mientras se compara, la hoja se aparta como al arrastrar la Opacidad y solo queda el botón Comparar.
   - Termina al salir de la pestaña, al cerrar el panel o con Restablecer.
-- **Atajos** (con la pestaña a la vista): **1** a **7** eligen filtro, **← →** los recorren, **C** compara y **P** pausa. No actúan mientras se escribe ni, las flechas, con el foco en un control que ya las usa. Con teclado y ratón, las tarjetas llevan su número y el panel, una línea con los atajos.
+- **Atajos** (con la pestaña a la vista): **1** a **8** eligen filtro, **← →** los recorren, **C** compara y **P** pausa. No actúan mientras se escribe ni, las flechas, con el foco en un control que ya las usa. Con teclado y ratón, las tarjetas llevan su número y el panel, una línea con los atajos.
 
 ## Textos
 

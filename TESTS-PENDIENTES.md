@@ -734,11 +734,24 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   dejar de comparar vuelve la hoja entera.
 - **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
   quedan debajo de la cabecera.
-- **e2e:** los atajos 1 a 7, ← → y C con el panel abierto en escritorio.
+- **e2e:** los atajos 1 a 8, ← → y C con el panel abierto en escritorio.
 - **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
   Escape y un clic fuera lo cierran sin cerrar el panel.
 - **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
   fuera lo cierra; la hoja sigue abierta.
+
+## Filtro «Burbujas» (`editor/engine/filters/bubbles.ts`)
+
+- **unit (`FilterSettings`):** el slider de Tamaño va de ×1 a ×3 en 9 pasos
+  y cada paso guarda su multiplicador (×1.2, ×1.5…); Velocidad muestra de
+  10 % a 200 %.
+- **unit:** Restablecer vuelve a 10 burbujas, ×1.5, 100 % y solo hacia arriba.
+- **unit (`placeBubble`):** en cada vuelta entra por otro sitio (la x cambia
+  al cruzar el borde); con «Arriba y abajo», las que caen entran por arriba.
+- **e2e:** «Burbujas» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+- **e2e (móvil):** al arrastrar Cantidad, Tamaño o Velocidad la hoja se
+  aparta y se ven las burbujas cambiar.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

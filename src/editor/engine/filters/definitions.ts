@@ -3,13 +3,17 @@ import type {
   PhotoFilterId,
   PhotoFilterSettings,
 } from "../../model/types";
+import { MAX_BUBBLES } from "./shaderParams";
 
 /**
- * Cómo se muestra un slider: de 0 a 1 en % (`percent`), o un número entero
- * entre `min` y `max` (`count`).
+ * Cómo se muestra un slider: una proporción entre `min` y `max` en %
+ * (`percent`), un número entero entre `min` y `max` (`count`) o uno de los
+ * `steps`, como «×1.5» (`multiplier`).
  */
 export type SliderRange =
-  { unit: "percent" } | { unit: "count"; min: number; max: number };
+  | { unit: "percent"; min: number; max: number }
+  | { unit: "count"; min: number; max: number }
+  | { unit: "multiplier"; steps: readonly number[] };
 
 /** El control de un ajuste de cualquier filtro. */
 export type FilterControl =
@@ -41,12 +45,15 @@ interface FilterDefinition<Id extends PhotoFilterId> {
   controls: readonly ControlOf<PhotoFilterSettings[Id]>[];
 }
 
-const PERCENT: SliderRange = { unit: "percent" };
+const PERCENT: SliderRange = { unit: "percent", min: 0, max: 1 };
+
+/** Los tamaños de «Burbujas», que multiplican el de cada burbuja. */
+const BUBBLE_SIZES = [1, 1.2, 1.5, 1.8, 2, 2.2, 2.5, 2.8, 3];
 
 /**
- * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 7. Con
+ * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 8. Con
  * los ajustes de partida se ven como en el ejemplo del que salen; los demás
- * ajustes (tonos, rayado, tramado…) son nuevos.
+ * ajustes (tonos, rayado, tramado…) y Burbujas son nuevos.
  */
 export const PHOTO_FILTERS: {
   [Id in PhotoFilterId]: FilterDefinition<Id>;
@@ -200,6 +207,34 @@ export const PHOTO_FILTERS: {
       { kind: "slider", key: "highlights", label: "Reflejos", range: PERCENT },
       { kind: "checkbox", key: "hasDrops", label: "Gotas" },
       { kind: "checkbox", key: "isCold", label: "Tinte frío" },
+    ],
+  },
+  bubbles: {
+    name: "Burbujas",
+    description:
+      "Burbujas de jabón de tamaños al azar que suben balanceándose y, al salir, vuelven a entrar por el otro borde. Unas son transparentes y otras tornasol: la película brilla más en el borde y ahí dobla un poco la foto de detrás.",
+    hasBlendMode: true,
+    defaults: { count: 10, size: 1.5, speed: 1, canFall: false },
+    controls: [
+      {
+        kind: "slider",
+        key: "count",
+        label: "Cantidad",
+        range: { unit: "count", min: 3, max: MAX_BUBBLES },
+      },
+      {
+        kind: "slider",
+        key: "size",
+        label: "Tamaño",
+        range: { unit: "multiplier", steps: BUBBLE_SIZES },
+      },
+      {
+        kind: "slider",
+        key: "speed",
+        label: "Velocidad",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      { kind: "checkbox", key: "canFall", label: "Arriba y abajo" },
     ],
   },
 };

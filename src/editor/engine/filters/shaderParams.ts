@@ -4,7 +4,7 @@ import type { PhotoFilter, PhotoFilterId } from "../../model/types";
 export interface FilterShaderParams {
   /** Qué filtro pinta: el número de su rama en el shader. */
   mode: number;
-  /** El ajuste principal, de 0 a 1. */
+  /** El ajuste principal, de 0 a 1 (en Burbujas, cuántas hay). */
   amount: number;
   /** Los ajustes propios del filtro, en el orden en que los lee su rama. */
   options: [number, number, number, number];
@@ -19,7 +19,22 @@ export const SHADER_MODES: Record<PhotoFilterId, number> = {
   stainedGlass: 5,
   fisheye: 6,
   wet: 7,
+  bubbles: 8,
 };
+
+/**
+ * El ancho de la imagen en las unidades del shader: los tamaños (grosor de
+ * la tinta, radio de una burbuja…) se miden en píxeles de una imagen de este
+ * ancho, y así se ven igual en el lienzo, al exportar y en las miniaturas.
+ */
+export const FILTER_UNIT_WIDTH = 1200;
+
+/**
+ * Cuántas burbujas puede haber como mucho: el tope del slider y el tamaño
+ * del array del shader. Cada una es un vec4 de uniforms en el fragment
+ * shader; WebGL 1 garantiza pocos (16), pero los navegadores dan 64 o más.
+ */
+export const MAX_BUBBLES = 25;
 
 /** Una casilla, como número para el shader. */
 const flag = (isOn: boolean) => (isOn ? 1 : 0);
@@ -69,6 +84,9 @@ const shaderValues = (
         options: [highlights, flag(hasDrops), flag(isCold), 0],
       };
     }
+    // Dónde está cada burbuja va aparte, en `placeBubbles`.
+    case "bubbles":
+      return { amount: filter.settings.count, options: [0, 0, 0, 0] };
   }
 };
 

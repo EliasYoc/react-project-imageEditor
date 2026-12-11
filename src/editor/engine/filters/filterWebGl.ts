@@ -1,6 +1,7 @@
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitToMaxSide } from "../../../lib/helper";
 import type { PhotoFilter, Size } from "../../model/types";
+import { placeBubbles } from "./bubbles";
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shader";
 import { toShaderParams } from "./shaderParams";
 
@@ -21,7 +22,7 @@ interface FilterRenderer {
   /** La foto que hay ahora en la textura: si llega otra, se sube de nuevo. */
   photo: FilterPhoto | null;
   uniforms: Record<
-    "resolution" | "time" | "amount" | "options" | "mode",
+    "resolution" | "time" | "amount" | "options" | "mode" | "bubbles",
     WebGLUniformLocation | null
   >;
 }
@@ -119,6 +120,7 @@ const createFilterRenderer = (): FilterRenderer | null => {
       amount: location("amount"),
       options: location("options"),
       mode: location("mode"),
+      bubbles: location("bubbles"),
     },
   };
 };
@@ -205,6 +207,12 @@ const uploadFilter = (
   gl.uniform1f(uniforms.amount, amount);
   gl.uniform4fv(uniforms.options, options);
   gl.uniform1i(uniforms.mode, mode);
+  if (filter.id === "bubbles") {
+    gl.uniform4fv(
+      uniforms.bubbles,
+      placeBubbles(filter.settings, seconds, { width, height })
+    );
+  }
 };
 
 /**

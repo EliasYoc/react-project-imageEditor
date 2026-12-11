@@ -31,12 +31,12 @@ describe("catálogo de filtros", () => {
           continue;
         }
         expect(typeof value).toBe("number");
-        const [min, max] =
-          control.range.unit === "percent"
-            ? [0, 1]
-            : [control.range.min, control.range.max];
-        expect(value).toBeGreaterThanOrEqual(min);
-        expect(value).toBeLessThanOrEqual(max);
+        if (control.range.unit === "multiplier") {
+          expect(control.range.steps).toContain(value);
+          continue;
+        }
+        expect(value).toBeGreaterThanOrEqual(control.range.min);
+        expect(value).toBeLessThanOrEqual(control.range.max);
       }
     }
   });
@@ -85,8 +85,9 @@ describe("toShaderParams", () => {
 describe("filtros animados", () => {
   const fillOf = (filter: PhotoFilter) => ({ kind: "filter" as const, filter });
 
-  it("Tele, Vidriera y Mojado se mueven; en pausa, no", () => {
+  it("Tele, Vidriera, Mojado y Burbujas se mueven; en pausa, no", () => {
     expect(isFillAnimated(fillOf(createPhotoFilter("tv")))).toBe(true);
+    expect(isFillAnimated(fillOf(createPhotoFilter("bubbles")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("stainedGlass")))).toBe(
       true
     );

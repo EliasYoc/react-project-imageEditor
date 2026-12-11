@@ -1,4 +1,9 @@
-import { SHADER_MODES as MODE } from "./shaderParams";
+import { CLEAR_HUE } from "./bubbles";
+import {
+  FILTER_UNIT_WIDTH,
+  MAX_BUBBLES,
+  SHADER_MODES as MODE,
+} from "./shaderParams";
 
 /*
  * Los shaders de los filtros de foto, sacados del ejemplo «Filtros WebGL»:
@@ -9,8 +14,10 @@ import { SHADER_MODES as MODE } from "./shaderParams";
  * - `options`: sus ajustes propios (ver `toShaderParams`). Con los de partida,
  *   cada rama da las mismas constantes que el ejemplo.
  * - Los tamaños (grosor de la tinta, del píxel, del vidrio…) se miden en
- *   píxeles de una imagen de 1200 de ancho (`unit`): el lienzo, la
- *   exportación a la resolución de la foto y las miniaturas se ven igual.
+ *   píxeles de una imagen de `FILTER_UNIT_WIDTH` de ancho (`unit`): el
+ *   lienzo, la exportación a la resolución de la foto y las miniaturas se
+ *   ven igual.
+ * - `bubbles`: solo en Burbujas, dónde está cada una (ver `placeBubbles`).
  *
  * Diferencias con el ejemplo: la comparación con la original no está aquí
  * (la hace el lienzo, que recorta la capa) y se conserva la transparencia
@@ -40,6 +47,7 @@ uniform float time;
 uniform float amount;
 uniform vec4 options;
 uniform int mode;
+uniform vec4 bubbles[${MAX_BUBBLES}];
 
 vec3 photoAt(vec2 point) {
   return texture2D(photo, clamp(point, 0.0, 1.0)).rgb;
@@ -281,9 +289,47 @@ vec3 wet(vec2 scaled, float unit) {
   return mix(color, color * vec3(0.86, 0.96, 1.08), 0.4 * amount * options.z);
 }
 
+// Burbujas de jabón. amount = cuántas hay; cada una en bubbles[i]: x, y y
+// radio en unidades, y su tono (o ${CLEAR_HUE} si es transparente). Como una
+// película de jabón: casi transparente en el centro, brilla más hacia el
+// borde (Fresnel) y ahí dobla un poco la foto hacia dentro. Lleva el reflejo
+// de una ventana arriba a la izquierda y un puntito de luz enfrente.
+vec3 soapBubbles(vec2 scaled, float unit) {
+  vec2 bend = vec2(0.0);
+  vec3 light = vec3(0.0);
+  float shade = 1.0;
+  for (int i = 0; i < ${MAX_BUBBLES}; i++) {
+    if (float(i) >= amount) break;
+    vec4 bubble = bubbles[i];
+    vec2 away = (scaled - bubble.xy) / bubble.z;
+    float far = length(away);
+    if (far > 1.0) continue;
+    // Un píxel y medio de borde suave, medido en radios.
+    float edge = 1.5 / (unit * bubble.z);
+    float inside = 1.0 - smoothstep(1.0 - edge, 1.0, far);
+    bend -= away * pow(far, 4.0) * bubble.z * 0.12 * inside;
+    vec3 film = 0.6 + 0.4 * cos(6.2831 * (
+      bubble.w + far * 1.2 + away.y * 0.5 + time * 0.05 + vec3(0.0, 0.33, 0.67)
+    ));
+    vec3 tint = mix(film, vec3(0.9, 0.95, 1.0), step(bubble.w, -0.5));
+    float rim = pow(far, 5.0) * 0.65
+      + smoothstep(1.0 - 4.0 * edge, 1.0 - edge, far) * 0.4;
+    float window = 1.0 - smoothstep(
+      0.05,
+      0.3,
+      length((away - vec2(-0.4, -0.42)) * vec2(1.0, 1.5))
+    );
+    float spark = 1.0 - smoothstep(0.02, 0.09, length(away - vec2(0.42, 0.46)));
+    light += (tint * rim + window * 0.55 + spark * 0.6) * inside;
+    // Un borde algo más oscuro, para que se vean también sobre lo claro.
+    shade *= 1.0 - 0.2 * smoothstep(0.75, 1.0, far) * inside;
+  }
+  return photoAt(uv + bend * unit / resolution) * shade + light;
+}
+
 void main() {
   vec4 pixel = texture2D(photo, uv);
-  float unit = resolution.x / 1200.0;
+  float unit = resolution.x / ${FILTER_UNIT_WIDTH}.0;
   vec2 scaled = uv * resolution / unit;
   vec3 color = pixel.rgb;
   if (mode == ${MODE.drawing}) color = drawing(pixel.rgb, unit);
@@ -293,6 +339,7 @@ void main() {
   else if (mode == ${MODE.stainedGlass}) color = stainedGlass(unit);
   else if (mode == ${MODE.fisheye}) color = fisheye();
   else if (mode == ${MODE.wet}) color = wet(scaled, unit);
+  else if (mode == ${MODE.bubbles}) color = soapBubbles(scaled, unit);
   // Con el alfa premultiplicado, como lo espera el canvas.
   gl_FragColor = vec4(clamp(color, 0.0, 1.0) * pixel.a, pixel.a);
 }`;

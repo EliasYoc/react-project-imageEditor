@@ -1,4 +1,4 @@
-/* Cuatro por fila: en el panel (360 px) y en la hoja del móvil caben los 7 en dos filas. */
+/* Cuatro por fila: en el panel (360 px) y en la hoja del móvil caben los 8 en dos filas. */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

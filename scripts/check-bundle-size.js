@@ -137,12 +137,17 @@
 //   lo comprueba en todo lo que puede dárselo (`limitGooeyText`): el
 //   botón, un texto nuevo, una copia y volver a poner la caja. No hay
 //   imports nuevos.
+// - 123 / 220 / Video 119 / Stickers 59: el filtro «Burbujas» (el editor
+//   mide 219,0; +1,5): su rama del shader, `placeBubbles` (dónde está cada
+//   burbuja), el slider de pasos (×1 a ×3) y sus textos. El inicio no cambia
+//   (122,0). No hay imports nuevos (usa `createRandom` y `lerp` de los
+//   pinceles, que ya estaban en el editor).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 123, Editor: 218, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 123, Editor: 220, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
