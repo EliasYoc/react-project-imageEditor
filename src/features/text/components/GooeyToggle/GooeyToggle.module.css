@@ -14,7 +14,7 @@
   color: var(--color-text-strong);
 }
 
-/* Sin WebGL 2: se ve desactivado, como un botón `disabled`, sin el fondo del
+/* Sin WebGL 2, o con el máximo de textos con el efecto: se ve desactivado, como un botón `disabled`, sin el fondo del
    hover ni el de pulsarlo (este selector pesa más que los de .button). */
 .toggle[aria-disabled="true"] {
   opacity: 0.4;

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDefaultTextStyle, createStroke } from "../model/factories";
-import type {
-  Backdrop,
-  ImageAnimation,
-  StrokeEntry,
-  TextElement,
+import {
+  MAX_GOOEY_TEXTS,
+  isGooeyText,
+  type Backdrop,
+  type ImageAnimation,
+  type StrokeEntry,
+  type TextElement,
 } from "../model/types";
 import {
   MAX_HISTORY,
@@ -348,6 +350,43 @@ describe("elementos", () => {
     // Una imagen encima los separaría: el nuevo no lo hereda.
     addImage();
     expect(isNewTextGooey()).toBe(false);
+  });
+
+  it(`como mucho ${MAX_GOOEY_TEXTS} textos tienen «Fondo líquido»: ni un texto nuevo, ni una copia, ni volver a poner la caja lo pasan`, () => {
+    const gooeyCount = () => state().log.filter(isGooeyText).length;
+    const { background } = createDefaultTextStyle();
+    const gooey = { ...background, isGooey: true };
+    addText();
+    state().editElement(state().selectedElementId as string, {
+      background: gooey,
+    });
+    // Los demás lo heredan del de más arriba.
+    for (let index = 1; index < MAX_GOOEY_TEXTS; index++) addText();
+    expect(gooeyCount()).toBe(MAX_GOOEY_TEXTS);
+
+    // Con el máximo, el texto nuevo no lo hereda.
+    const extra = addText();
+    expect(gooeyCount()).toBe(MAX_GOOEY_TEXTS);
+    state().editElement(extra, { background: gooey });
+    expect(gooeyCount()).toBe(MAX_GOOEY_TEXTS);
+
+    // La copia de un texto con el efecto sale sin él.
+    const [first] = state().log.filter(isGooeyText);
+    state().duplicateElement(first.id, { x: 10, y: 10 });
+    expect(gooeyCount()).toBe(MAX_GOOEY_TEXTS);
+
+    // Sin caja no cuenta: deja sitio, pero si otro lo ocupa, volver a poner
+    // la caja no lo devuelve.
+    state().editElement(first.id, {
+      background: { ...gooey, isEnabled: false },
+    });
+    state().editElement(extra, { background: gooey });
+    expect(gooeyCount()).toBe(MAX_GOOEY_TEXTS);
+    state().editElement(first.id, { background: gooey });
+    expect(gooeyCount()).toBe(MAX_GOOEY_TEXTS);
+    expect(
+      isGooeyText(state().log.find((entry) => entry.id === first.id))
+    ).toBe(false);
   });
 
   it("addImages centra la imagen en el punto pedido y queda por encima", () => {

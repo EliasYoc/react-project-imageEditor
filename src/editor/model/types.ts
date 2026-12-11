@@ -253,6 +253,21 @@ export const isGooeyText = (
   entry.background.isEnabled &&
   entry.background.isGooey;
 
+/**
+ * Cuántos textos pueden tener «Fondo líquido» a la vez. Cada píxel del efecto
+ * mira todas las cajas que tiene cerca: con muchas amontonadas, en un equipo
+ * lento el arrastre iría a saltos.
+ */
+export const MAX_GOOEY_TEXTS = 8;
+
+/** Si ya hay `MAX_GOOEY_TEXTS` textos con «Fondo líquido», sin contar `exceptId`. */
+export const isGooeyLimitReached = (
+  log: readonly LogEntry[],
+  exceptId?: string
+) =>
+  log.filter((entry) => entry.id !== exceptId && isGooeyText(entry)).length >=
+  MAX_GOOEY_TEXTS;
+
 // ---------------------------------------------------------------- fondo
 
 /** Un video abierto como fondo del documento. */

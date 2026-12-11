@@ -1,5 +1,10 @@
 import type { OutlineCorner } from "../../../lib/textLineBackground/lineBackgroundOutline";
-import type { Point, Rgba, Size } from "../../model/types";
+import {
+  MAX_GOOEY_TEXTS,
+  type Point,
+  type Rgba,
+  type Size,
+} from "../../model/types";
 
 /**
  * Alcance de la atracción entre dos cajas (`k` de la unión suave), respecto
@@ -8,8 +13,11 @@ import type { Point, Rgba, Size } from "../../model/types";
  */
 export const GOOEY_REACH_RATIO = 1;
 
-/** Cajas que funde como mucho el shader: las recorre en bucles de tamaño fijo. */
-export const MAX_GOOEY_BOXES = 16;
+/**
+ * Cajas que funde como mucho el shader (las recorre en bucles de tamaño
+ * fijo): una por texto con el efecto.
+ */
+export const MAX_GOOEY_BOXES = MAX_GOOEY_TEXTS;
 
 /**
  * Esquinas que caben en la textura de datos del shader, sumando las de todas

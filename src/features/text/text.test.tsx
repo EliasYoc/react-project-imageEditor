@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TextElement } from "../../editor/model/types";
+import { MAX_GOOEY_TEXTS, type TextElement } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
@@ -25,6 +25,7 @@ import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
 import {
   GOOEY_ENABLED_MESSAGE,
+  GOOEY_LIMIT_MESSAGE,
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
 import { toastStore } from "../../components/ui/Toast/toastStore";
@@ -497,6 +498,42 @@ describe("ElementActions", () => {
     await user.click(button("Fondo líquido") as HTMLElement);
     expect(text().background.isGooey).toBe(true);
     expect(toastStore.getState().toasts).toHaveLength(0);
+  });
+
+  it(`con ${MAX_GOOEY_TEXTS} textos con «Fondo líquido», en otro se ve desactivado y avisa; al quitárselo a uno, se puede`, async () => {
+    const user = userEvent.setup();
+    const first = text();
+    act(() => {
+      editorStore.getState().editElement(first.id, {
+        background: { ...first.background, isGooey: true },
+      });
+      // Los demás lo heredan; el último, con el máximo, ya no.
+      for (let index = 0; index < MAX_GOOEY_TEXTS; index++) {
+        editorStore.getState().addText({ x: 0, y: 0 }, 100);
+      }
+      editorStore.getState().stopTextEditing();
+      toastStore.setState({ toasts: [] });
+    });
+    const extra = text();
+    render(<ElementActions />);
+    const gooey = () => button("Fondo líquido") as HTMLElement;
+    expect(gooey()).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(gooey());
+    expect(text().background.isGooey).toBe(false);
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({ kind: "error", title: GOOEY_LIMIT_MESSAGE })
+    );
+
+    // En uno que lo tiene, se puede quitar; entonces el otro ya puede.
+    act(() => editorStore.getState().selectElement(first.id));
+    expect(gooey()).not.toHaveAttribute("aria-disabled");
+    await user.click(gooey());
+    expect(text().background.isGooey).toBe(false);
+    act(() => editorStore.getState().selectElement(extra.id));
+    expect(gooey()).not.toHaveAttribute("aria-disabled");
+    await user.click(gooey());
+    expect(text().background.isGooey).toBe(true);
   });
 
   it("sin WebGL 2, «Fondo líquido» se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {

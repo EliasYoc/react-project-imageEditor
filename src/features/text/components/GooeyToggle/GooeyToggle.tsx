@@ -10,9 +10,13 @@ import {
   editorStore,
   useEditorStore,
 } from "../../../../editor/store/editorStore";
-import { selectSelectedText } from "../../../../editor/store/selectors";
+import {
+  selectIsGooeyLimitReached,
+  selectSelectedText,
+} from "../../../../editor/store/selectors";
 import {
   GOOEY_ENABLED_MESSAGE,
+  GOOEY_LIMIT_MESSAGE,
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "../../constants/gooey";
 import styles from "./GooeyToggle.module.css";
@@ -33,11 +37,15 @@ const hasOtherGooeyText = (id: string) =>
  * con un texto solo, nada cambia. Si ya hay otro, se ve al acercarlos y el
  * aviso sobraría.
  *
- * Sin WebGL 2 se ve desactivado (`aria-disabled`, no `disabled`: así recibe
- * el clic) y al pulsarlo un aviso explica por qué.
+ * Se ve desactivado (`aria-disabled`, no `disabled`: así recibe el clic) y
+ * al pulsarlo un aviso explica por qué:
+ * - sin WebGL 2;
+ * - en un texto sin el efecto, cuando ya lo tienen `MAX_GOOEY_TEXTS` textos.
+ *   Quitarlo de uno que lo tiene siempre se puede.
  */
 const GooeyToggle = () => {
   const text = useEditorStore(selectSelectedText);
+  const isLimitReached = useEditorStore(selectIsGooeyLimitReached);
   const [isSupported] = useState(canPaintGooey);
   if (!text) return null;
 
@@ -45,12 +53,17 @@ const GooeyToggle = () => {
   // `isGooeyText` es un type guard: con `isGooey` falso, TypeScript
   // daría `text` por imposible. Por eso se leen antes sus datos.
   const { id, background } = text;
+  const isOverLimit = !isGooey && isLimitReached;
   // Activarlo también activa la caja de fondo (sin ella no hay nada que
   // fundir); por eso pasa por `editTextStyle`, que no mueve el texto al
   // aparecer la caja. Quitarlo deja la caja.
   const toggleGooey = () => {
     if (!isSupported) {
       toast.error(GOOEY_UNSUPPORTED_MESSAGE);
+      return;
+    }
+    if (isOverLimit) {
+      toast.error(GOOEY_LIMIT_MESSAGE);
       return;
     }
     editTextStyle(id, {
@@ -69,7 +82,7 @@ const GooeyToggle = () => {
         icon={Droplets}
         aria-label="Fondo líquido"
         aria-pressed={isGooey}
-        aria-disabled={!isSupported || undefined}
+        aria-disabled={!isSupported || isOverLimit || undefined}
         className={styles.toggle}
         onClick={toggleGooey}
       />

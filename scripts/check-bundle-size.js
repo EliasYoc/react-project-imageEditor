@@ -132,12 +132,17 @@
 //   por escena (el editor mide 217,1; +1,0): un segundo shader que recorta la
 //   parte de cada texto, el framebuffer con dos texturas donde se guarda el
 //   cálculo y el alcance de cada caja. No hay imports nuevos.
+// - 123 / 218 / Video 119 / Stickers 59: como mucho 8 textos con «Fondo
+//   líquido» (el inicio mide 122,0; +0,1). El store, que va en el inicio,
+//   lo comprueba en todo lo que puede dárselo (`limitGooeyText`): el
+//   botón, un texto nuevo, una copia y volver a poner la caja. No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 122, Editor: 218, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 123, Editor: 218, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

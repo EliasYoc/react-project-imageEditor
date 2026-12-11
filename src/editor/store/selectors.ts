@@ -1,5 +1,6 @@
 import {
   isEditorElement,
+  isGooeyLimitReached,
   isStroke,
   isTextElement,
   type EditorElement,
@@ -99,6 +100,10 @@ export const selectSelectedText = (state: EditorStore) => {
   const element = selectSelectedElement(state);
   return isTextElement(element) ? element : null;
 };
+
+/** Si ya hay tantos textos con «Fondo líquido» como se permiten (`MAX_GOOEY_TEXTS`). */
+export const selectIsGooeyLimitReached = (state: EditorStore) =>
+  isGooeyLimitReached(state.log);
 
 /** Ajustes (tamaño, opacidad, estabilización) del preset actual. */
 export const selectCurrentBrush = (state: EditorStore) =>
