@@ -1,7 +1,7 @@
 import { rgbaToCss } from "../../model/color";
 import type { Fill, Gradient, Size } from "../../model/types";
 import type { FilterPhoto } from "../filters/filterWebGl";
-import { paintPhotoFilter } from "../filters/paintFilter";
+import { paintPhotoFilter, type FilterTarget } from "../filters/paintFilter";
 import {
   conicStartAngle,
   linearGradientLine,
@@ -52,17 +52,19 @@ const paintRadial = (
  * `seconds` segundos.
  *
  * Un filtro pinta `photo` filtrada: la foto del fondo, del tamaño de la
- * salida o con sus proporciones. Sin foto no pinta nada.
+ * salida o con sus proporciones. Sin foto no pinta nada. En el lienzo
+ * (`target`), un filtro que se mueve puede pintarse con menos resolución.
  */
 export const paintFill = (
   ctx: CanvasRenderingContext2D,
   fill: Fill,
   size: Size,
   seconds: number,
-  photo: FilterPhoto | null
+  photo: FilterPhoto | null,
+  target: FilterTarget = "export"
 ) => {
   if (fill.kind === "filter") {
-    if (photo) paintPhotoFilter(ctx, fill.filter, photo, size, seconds);
+    if (photo) paintPhotoFilter(ctx, fill.filter, photo, size, seconds, target);
     return;
   }
   ctx.save();

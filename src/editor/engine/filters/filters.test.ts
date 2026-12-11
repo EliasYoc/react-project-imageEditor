@@ -123,6 +123,40 @@ describe("paintFill con un filtro", () => {
     expect(ctx.drawImage).toHaveBeenCalledWith(painted, 0, 0, 40, 30);
   });
 
+  it("Burbujas en movimiento se pinta a media resolución solo en el lienzo; en pausa y al exportar, completa", () => {
+    vi.mocked(paintFilterWithWebGl).mockReturnValue(
+      document.createElement("canvas")
+    );
+    const paintedSize = (filter: PhotoFilter, target: "canvas" | "export") => {
+      vi.mocked(paintFilterWithWebGl).mockClear();
+      const ctx = createContext();
+      paintFill(
+        ctx as unknown as CanvasRenderingContext2D,
+        { kind: "filter", filter },
+        size,
+        1,
+        photo,
+        target
+      );
+      // Siempre ocupa todo el tamaño de la capa.
+      expect(ctx.drawImage).toHaveBeenCalledWith(
+        expect.anything(),
+        0,
+        0,
+        40,
+        30
+      );
+      return vi.mocked(paintFilterWithWebGl).mock.calls[0][2];
+    };
+    const moving = createPhotoFilter("bubbles");
+    const paused = createPhotoFilter("bubbles", 3);
+    expect(paintedSize(moving, "canvas")).toEqual({ width: 20, height: 15 });
+    expect(paintedSize(moving, "export")).toEqual(size);
+    expect(paintedSize(paused, "canvas")).toEqual(size);
+    // Los demás, siempre completos.
+    expect(paintedSize(createPhotoFilter("wet"), "canvas")).toEqual(size);
+  });
+
   it("sin WebGL pinta la foto tal cual", () => {
     vi.mocked(paintFilterWithWebGl).mockReturnValue(null);
     const ctx = createContext();

@@ -134,7 +134,14 @@ export const createDocumentCompositor = async (
       : null;
   const paintFillAt = (seconds: number) => {
     if (!fill || !backdrop.fill) return;
-    paintFill(get2dContext(fill), backdrop.fill, output, seconds, filterPhoto);
+    paintFill(
+      get2dContext(fill),
+      backdrop.fill,
+      output,
+      seconds,
+      filterPhoto,
+      "export"
+    );
   };
   // Un degradado de manchas animado se pinta en cada `render`.
   if (!isFillChanging) paintFillAt(0);
