@@ -31,6 +31,7 @@ import {
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
+import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
 import { applyTextFill } from "../elements/textGradient";
 import { applyTextMaxWidth } from "../elements/textWidth";
@@ -239,9 +240,16 @@ const ElementsLayer = ({
     applyTextFill(text, selected.gradient);
   };
 
+  const onTransformStart = () => {
+    const node = transformerRef.current?.nodes()[0];
+    if (node) startNodeGesture(node);
+  };
+
   const onTransformEnd = () => {
     const node = transformerRef.current?.nodes()[0];
-    if (!node || !selected) return;
+    if (!node) return;
+    endNodeGesture(node);
+    if (!selected) return;
     const patch = {
       x: node.x(),
       y: node.y(),
@@ -348,6 +356,7 @@ const ElementsLayer = ({
               ? oldBox
               : newBox
           }
+          onTransformStart={onTransformStart}
           onTransform={onTransform}
           onTransformEnd={onTransformEnd}
         />

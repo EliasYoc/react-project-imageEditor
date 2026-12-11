@@ -1,5 +1,6 @@
 import type { KonvaEventObject } from "konva/lib/Node";
 import { useMemo, useRef } from "react";
+import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { snapToDocument } from "../elements/snapping";
 import type { EditorElement } from "../model/types";
 import { editorStore } from "../store/editorStore";
@@ -49,6 +50,9 @@ export const useElementHandlers = (
           onTap: () => wasSelectedRef.current && edit(),
           onDblClick: edit,
           onDblTap: edit,
+          onDragStart: (event: KonvaEventObject<DragEvent>) => {
+            startNodeGesture(event.target);
+          },
           onDragMove: (event: KonvaEventObject<DragEvent>) => {
             const node = event.target;
             const layer = node.getLayer();
@@ -67,6 +71,7 @@ export const useElementHandlers = (
           onDragEnd: (event: KonvaEventObject<DragEvent>) => {
             setGuides(NO_GUIDES);
             const node = event.target;
+            endNodeGesture(node);
             editorStore
               .getState()
               .editElement(id, { x: node.x(), y: node.y() });

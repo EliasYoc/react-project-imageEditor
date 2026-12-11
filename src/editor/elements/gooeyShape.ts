@@ -16,6 +16,19 @@ import {
 import { paintGooeyScene } from "../engine/gooey/gooeyWebGl";
 import { rgbaToCss } from "../model/color";
 import type { TextElement } from "../model/types";
+import { isNodeInGesture } from "./nodeGesture";
+
+/**
+ * Resolución de la figura mientras un gesto mueve un texto del grupo
+ * (arrastrarlo, el marco de selección o pellizcarlo): la figura cambia en
+ * cada fotograma y hay que calcularla otra vez, y en un móvil lento no da
+ * tiempo. La mitad de ancho y de alto son 4 veces menos píxeles, con el
+ * borde algo menos nítido; al soltar, se calcula nítida otra vez.
+ *
+ * Debe ser 1/n, con n entero: `paintGooeyScene` estira cada píxel de la
+ * figura en un cuadrado entero de píxeles del canvas.
+ */
+const MOVING_RESOLUTION = 0.5;
 
 /** Un texto del grupo y su Label de Konva, en la misma capa. */
 interface GroupMember {
@@ -105,17 +118,20 @@ interface GroupScene {
 const lastScenes = new WeakMap<readonly TextElement[], GroupScene>();
 
 /**
- * Todo lo que cambia la escena y no está en el store: el canvas y la vista,
- * y de cada texto visible, dónde está su caja, su tamaño y sus líneas (que
- * cambian con el ancho, al arrastrar las asas, o al cargar su fuente).
+ * Todo lo que cambia la escena y no está en el store: su resolución, el
+ * canvas y la vista, y de cada texto visible, dónde está su caja, su tamaño
+ * y sus líneas (que cambian con el ancho, al arrastrar las asas, o al cargar
+ * su fuente).
  */
 const sceneKey = (
   native: CanvasRenderingContext2D,
-  members: readonly GroupMember[]
+  members: readonly GroupMember[],
+  resolution: number
 ): unknown[] => {
   const { a, b, c, d, e, f } = native.getTransform();
   const { canvas } = native;
   return [
+    resolution,
     canvas,
     canvas.width,
     canvas.height,
@@ -141,6 +157,14 @@ const sceneKey = (
 const isSameKey = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
+/**
+ * Menos resolución si un gesto mueve uno de los textos (ver
+ * `MOVING_RESOLUTION`). Al exportar nunca: los nodos de la exportación no
+ * son los del lienzo, que son los que mueven los gestos.
+ */
+const resolutionOf = (members: readonly GroupMember[]) =>
+  members.some(({ label }) => isNodeInGesture(label)) ? MOVING_RESOLUTION : 1;
+
 /** La escena del grupo en este dibujo: la última si nada ha cambiado. */
 const groupSceneOf = (
   shape: Shape,
@@ -148,7 +172,8 @@ const groupSceneOf = (
   native: CanvasRenderingContext2D
 ): GroupScene => {
   const members = findMembers(shape, group);
-  const key = sceneKey(native, members);
+  const resolution = resolutionOf(members);
+  const key = sceneKey(native, members, resolution);
   const last = lastScenes.get(group);
   if (last && isSameKey(last.key, key)) return last;
 
@@ -162,7 +187,8 @@ const groupSceneOf = (
     members,
     scene: buildGooeyScene(
       boxes.map(({ input }) => input),
-      native.canvas
+      native.canvas,
+      resolution
     ),
     boxIds: boxes.map(({ member }) => member.element.id),
   };

@@ -986,3 +986,19 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** el alcance de cada caja (`boxReaches`) con vecinos encadenados
   (A cerca de B y B cerca de C, A lejos de C): cada una cuenta solo las
   suyas.
+
+### Media resolución durante un gesto
+
+- **e2e:** mientras se arrastra un texto con el efecto, la figura del grupo
+  se pinta a media resolución (en el canvas de la capa, bloques de 2 × 2
+  iguales) y, al soltar, vuelve a nítida; lo mismo al girarlo con el marco y,
+  en el móvil, al pellizcarlo.
+- **e2e:** arrastrar un texto sin el efecto (o una imagen) no baja la
+  resolución del grupo.
+- **e2e:** un pellizco que el sistema interrumpe (`cancel`) devuelve el texto
+  a su sitio y la figura nítida.
+- **unit:** `endNodeGesture` de otro nodo no termina el gesto en curso (un
+  pellizco que suelta un arrastre).
+- **unit:** `paintGooeyScene` estira una escena de media resolución al
+  doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
+  al atlas (con un WebGL de mentira).

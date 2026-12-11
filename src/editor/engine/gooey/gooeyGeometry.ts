@@ -61,8 +61,16 @@ export interface PixelRect {
   height: number;
 }
 
-/** Lo que necesita el shader para pintar un grupo, en píxeles del canvas. */
+/**
+ * Lo que necesita el shader para pintar un grupo, en píxeles de la escena:
+ * los del canvas multiplicados por `resolution`.
+ */
 export interface GooeyScene {
+  /**
+   * Píxeles de la escena por cada píxel del canvas: 1, o menos para
+   * calcularla más barata (ver `paintGooeyScene`, que la estira al copiarla).
+   */
+  resolution: number;
   boxCount: number;
   /**
    * Dos filas de texels RGBA, con una columna por esquina (ver
@@ -84,8 +92,8 @@ export interface GooeyScene {
   boxReaches: Float32Array;
   /**
    * Por caja, lo que puede pintar su texto (`paintGooeyScene`): su
-   * rectángulo agrandado su alcance, recortado al canvas. null si queda
-   * fuera.
+   * rectángulo agrandado su alcance, recortado al canvas (con `resolution`,
+   * en píxeles de la escena). null si queda fuera.
    */
   boxRects: (PixelRect | null)[];
 }
@@ -271,29 +279,56 @@ const packBoxes = (boxes: readonly PixelBox[]) => {
   return { corners, cornerCount, boxInfo, boxBounds, boxColors };
 };
 
+/** `box` con su paso a píxeles del canvas multiplicado por `resolution`. */
+const scaledBox = (box: GooeyBoxInput, resolution: number): GooeyBoxInput => {
+  const [a, b, c, d, e, f] = box.toPixels;
+  return {
+    ...box,
+    toPixels: [
+      a * resolution,
+      b * resolution,
+      c * resolution,
+      d * resolution,
+      e * resolution,
+      f * resolution,
+    ],
+  };
+};
+
 /**
- * Prepara el dibujo de un grupo de cajas que se funden, en píxeles del
- * canvas `canvas`. Cada caja necesita su contorno (alguna esquina); en la
- * escena van en el mismo orden que `inputs`.
+ * Prepara el dibujo de un grupo de cajas que se funden, en el canvas
+ * `canvas` (cada caja trae su paso a píxeles de ese canvas). Cada caja
+ * necesita su contorno (alguna esquina); en la escena van en el mismo orden
+ * que `inputs`.
+ *
+ * Con `resolution` menor que 1, la escena se calcula en menos píxeles (con
+ * 0,5, la mitad de ancho y de alto): la misma figura, con el borde menos
+ * nítido.
  *
  * null si no hay nada que pintar (ninguna caja, o todas fuera del canvas) o
  * si no cabe en el shader (`MAX_GOOEY_BOXES`, `MAX_GOOEY_CORNERS`).
  */
 export const buildGooeyScene = (
   inputs: readonly GooeyBoxInput[],
-  canvas: Size
+  canvas: Size,
+  resolution = 1
 ): GooeyScene | null => {
-  const boxes = inputs.map(toPixelBox);
+  const boxes = inputs.map((input) => toPixelBox(scaledBox(input, resolution)));
   if (boxes.length === 0 || boxes.length > MAX_GOOEY_BOXES) return null;
   const packed = packBoxes(boxes);
   if (packed.cornerCount > MAX_GOOEY_CORNERS) return null;
   const reaches = reachesOf(boxes);
+  const sceneSize = {
+    width: Math.ceil(canvas.width * resolution),
+    height: Math.ceil(canvas.height * resolution),
+  };
   // Un píxel más: el borde de un píxel a medias.
   const boxRects = boxes.map((box, index) =>
-    clippedRect(box.bounds, reaches[index] + 1, canvas)
+    clippedRect(box.bounds, reaches[index] + 1, sceneSize)
   );
   if (boxRects.every((rect) => rect === null)) return null;
   return {
+    resolution,
     boxCount: boxes.length,
     ...packed,
     boxReaches: Float32Array.from(reaches),

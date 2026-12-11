@@ -291,6 +291,7 @@ const isSameBoxRects = (
 const isSameScene = (a: GooeyScene | null, b: GooeyScene) =>
   a === b ||
   (a !== null &&
+    a.resolution === b.resolution &&
     isSameBoxRects(a.boxRects, b.boxRects) &&
     isSameArray(a.boxReaches, b.boxReaches) &&
     isSameArray(a.corners, b.corners) &&
@@ -331,15 +332,21 @@ const grownSide = (current: number, needed: number, limit: number) =>
       );
 
 /**
- * Agranda el canvas si no cabe `width` × `height` (nunca lo encoge).
- * Cambiar su tamaño borra lo que tenía.
+ * Agranda el canvas si no cabe `width` × `height`. Con `canShrink`, también
+ * lo encoge, a lo justo redondeado a `SIZE_STEP`. Cambiar su tamaño borra lo
+ * que tenía.
  */
 const fitCanvas = (
   { canvas, tileSide }: GooeyRenderer,
-  { width, height }: { width: number; height: number }
+  { width, height }: { width: number; height: number },
+  canShrink = false
 ) => {
-  const fittedWidth = grownSide(canvas.width, width, tileSide);
-  const fittedHeight = grownSide(canvas.height, height, tileSide);
+  const fittedWidth = grownSide(canShrink ? 0 : canvas.width, width, tileSide);
+  const fittedHeight = grownSide(
+    canShrink ? 0 : canvas.height,
+    height,
+    tileSide
+  );
   if (fittedWidth !== canvas.width) canvas.width = fittedWidth;
   if (fittedHeight !== canvas.height) canvas.height = fittedHeight;
 };
@@ -456,14 +463,31 @@ const contains = (outer: PixelRect, inner: PixelRect) =>
   inner.x + inner.width <= outer.x + outer.width &&
   inner.y + inner.height <= outer.y + outer.height;
 
+/**
+ * Copia en `target` el trozo `tile` (píxeles de la escena), que está en
+ * `slot` del canvas de WebGL. Con menos resolución que el canvas, lo estira:
+ * cada píxel de la escena ocupa un cuadrado entero de píxeles del canvas.
+ */
 const copyTile = (
   target: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
   tile: PixelRect,
-  slot: AtlasSlot
+  slot: AtlasSlot,
+  resolution: number
 ) => {
   const { x, y, width, height } = tile;
-  target.drawImage(canvas, slot.x, slot.y, width, height, x, y, width, height);
+  const stretch = 1 / resolution;
+  target.drawImage(
+    canvas,
+    slot.x,
+    slot.y,
+    width,
+    height,
+    x * stretch,
+    y * stretch,
+    width * stretch,
+    height * stretch
+  );
 };
 
 const CANVAS_CORNER: AtlasSlot = { x: 0, y: 0 };
@@ -488,8 +512,14 @@ const shadedRegionFor = (renderer: GooeyRenderer, rect: PixelRect) => {
  * Con la zona más grande que las texturas (textos lejos entre sí en una
  * pantalla de muchos píxeles), cada parte se calcula por separado; aun así,
  * si caben en el atlas, una sola vez por escena, no en cada dibujo.
+ *
+ * Al cambiar de resolución, el canvas se ajusta al atlas también si sobra:
+ * en algunos móviles, copiar de él pasa por la CPU todos sus píxeles, y a
+ * menos resolución (durante un gesto) debe costar menos.
  */
 const prepareScene = (renderer: GooeyRenderer, scene: GooeyScene) => {
+  const isNewResolution =
+    renderer.uploadedScene?.resolution !== scene.resolution;
   uploadScene(renderer, scene);
   renderer.uploadedScene = scene;
   renderer.shadedRegion = null;
@@ -501,7 +531,7 @@ const prepareScene = (renderer: GooeyRenderer, scene: GooeyScene) => {
   }
   const atlas = layoutAtlas(scene.boxRects, tileSide);
   if (!atlas) return;
-  fitCanvas(renderer, atlas);
+  fitCanvas(renderer, atlas, isNewResolution);
   scene.boxRects.forEach((rect, owner) => {
     const slot = atlas.slots[owner];
     if (!rect || !slot) return;
@@ -519,13 +549,14 @@ const paintByTiles = (
   renderer: GooeyRenderer,
   target: CanvasRenderingContext2D,
   rect: PixelRect,
-  owner: number
+  owner: number,
+  resolution: number
 ) => {
   for (const tile of tilesOf(rect, renderer.tileSide)) {
     const region = shadedRegionFor(renderer, tile);
     fitCanvas(renderer, tile);
     maskRect(renderer, region, tile, CANVAS_CORNER, owner);
-    copyTile(target, renderer.canvas, tile, CANVAS_CORNER);
+    copyTile(target, renderer.canvas, tile, CANVAS_CORNER, resolution);
   }
 };
 
@@ -538,6 +569,10 @@ const paintByTiles = (
  *
  * Con la misma escena que la última (los demás textos del grupo, o al
  * redibujar la capa por otra cosa, como un GIF), no se calcula otra vez.
+ *
+ * Una escena de menos resolución se estira sin suavizar: suavizada, cada
+ * parte se desvanecería en su borde con las de los demás textos (que se
+ * pintan por separado), y entre ellas se vería una línea más clara.
  */
 export const paintGooeyScene = (
   target: CanvasRenderingContext2D,
@@ -553,11 +588,12 @@ export const paintGooeyScene = (
   }
   target.save();
   target.setTransform(1, 0, 0, 1, 0, 0);
+  target.imageSmoothingEnabled = false;
   const slot = renderer.atlas?.slots[owner];
   if (slot) {
-    copyTile(target, renderer.canvas, rect, slot);
+    copyTile(target, renderer.canvas, rect, slot, scene.resolution);
   } else {
-    paintByTiles(renderer, target, rect, owner);
+    paintByTiles(renderer, target, rect, owner, scene.resolution);
   }
   target.restore();
   return true;

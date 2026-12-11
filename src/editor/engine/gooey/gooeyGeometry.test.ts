@@ -131,6 +131,43 @@ describe("buildGooeyScene", () => {
     ]);
   });
 
+  it("a media resolución, la misma figura en la mitad de píxeles, recortada a la mitad del canvas", () => {
+    const boxes = [
+      box({ toPixels: [1, 0, 0, 1, 10, 80] }),
+      box({ fontSize: 40 }),
+      // Se sale por la derecha del canvas.
+      box({ toPixels: [1, 0, 0, 1, 960, 500] }),
+    ];
+    const full = buildGooeyScene(boxes, CANVAS);
+    const half = buildGooeyScene(boxes, CANVAS, 0.5);
+    expect(full!.resolution).toBe(1);
+    expect(half!.resolution).toBe(0.5);
+    // Esquinas, radios y alcances, a la mitad: la figura no cambia.
+    expect(Array.from(half!.corners)).toEqual(
+      Array.from(full!.corners).map((value, index) =>
+        // La dirección de cada lado (fila 1, x e y) no cambia; lo demás son
+        // posiciones y largos.
+        index >= half!.cornerCount * 4 && index % 4 < 2 ? value : value / 2
+      )
+    );
+    expect(half!.boxInfo[2]).toBe(full!.boxInfo[2] / 2);
+    expect(Array.from(half!.boxBounds)).toEqual(
+      Array.from(full!.boxBounds).map((value) => value / 2)
+    );
+    // El borde suave sigue siendo de medio píxel (de la escena).
+    expect(Array.from(half!.boxReaches)).toEqual([
+      0.5 + 10 / 4,
+      0.5 + 20 / 4,
+      0.5,
+    ]);
+    expect(half!.boxRects).toEqual([
+      { x: 1, y: 36, width: 58, height: 33 },
+      { x: 0, y: 0, width: 57, height: 32 },
+      // El canvas de la escena mide 500 × 500.
+      { x: 478, y: 248, width: 22, height: 29 },
+    ]);
+  });
+
   it("sin nada que pintar o con demasiadas esquinas, null", () => {
     expect(buildGooeyScene([], CANVAS)).toBeNull();
     expect(
