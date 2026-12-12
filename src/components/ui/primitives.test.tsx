@@ -419,6 +419,36 @@ describe("color", () => {
     );
   });
 
+  it("con minAlpha, la transparencia no baja del mínimo (barra y muestras)", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const Harness = () => {
+      const [color, setColor] = useState<Rgba>({ ...red, a: 0.6 });
+      return (
+        <ColorPicker
+          color={color}
+          onChange={(next) => {
+            onChange(next);
+            setColor(next);
+          }}
+          hasAlpha
+          minAlpha={0.5}
+          swatches={[{ r: 0, g: 0, b: 255, a: 0.2 }]}
+        />
+      );
+    };
+    render(<Harness />);
+    const alpha = screen.getByRole("slider", { name: "Alpha" });
+    for (let step = 0; step < 20; step++) {
+      fireEvent.keyDown(alpha, { key: "ArrowLeft", keyCode: 37 });
+    }
+    expect(onChange).toHaveBeenLastCalledWith({ r: 255, g: 0, b: 0, a: 0.5 });
+    expect(alpha).toHaveAttribute("aria-valuenow", "50");
+
+    await user.click(screen.getByRole("button", { name: "Color #0000ff" }));
+    expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 0.5 });
+  });
+
   it("el botón de color es un botón real que abre el selector", async () => {
     const user = userEvent.setup();
     render(

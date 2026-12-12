@@ -13,6 +13,7 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
+import { MIN_BOX_ALPHA } from "../../constants/textBackground";
 
 const percent = (value: number) => `${Math.round(value)} %`;
 
@@ -139,6 +140,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         <ColorField
           label="Color de la caja"
           color={background.color}
+          minAlpha={MIN_BOX_ALPHA}
           onChange={(color) =>
             edit({ background: { ...background, color } }, "backgroundColor")
           }

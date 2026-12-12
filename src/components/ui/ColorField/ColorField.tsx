@@ -9,6 +9,8 @@ interface ColorFieldProps {
   label: string;
   color: Rgba;
   onChange: (color: Rgba) => void;
+  /** Opacidad mínima que deja elegir (ver `ColorPicker`). */
+  minAlpha?: number;
 }
 
 /**
@@ -17,7 +19,12 @@ interface ColorFieldProps {
  * (`ColorPopover`). Igual en escritorio y en el móvil: otra hoja taparía lo
  * que se está editando.
  */
-export const ColorField = ({ label, color, onChange }: ColorFieldProps) => {
+export const ColorField = ({
+  label,
+  color,
+  onChange,
+  minAlpha,
+}: ColorFieldProps) => {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
 
   return (
@@ -44,6 +51,7 @@ export const ColorField = ({ label, color, onChange }: ColorFieldProps) => {
         onClose={() => setAnchor(null)}
         color={color}
         hasAlpha
+        minAlpha={minAlpha}
         onChange={onChange}
       />
     </div>

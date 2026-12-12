@@ -9,6 +9,11 @@ export interface ColorPickerProps {
   onChange: (color: Rgba) => void;
   /** Con control de transparencia (si no, el color siempre es opaco). */
   hasAlpha?: boolean;
+  /**
+   * Opacidad mínima (de 0 a 1) con `hasAlpha`: la barra de transparencia no
+   * baja de ahí (el punto se para en ella).
+   */
+  minAlpha?: number;
   /** Muestras rápidas debajo del selector. */
   swatches?: readonly Rgba[];
   /**
@@ -24,10 +29,15 @@ export function ColorPicker({
   color,
   onChange,
   hasAlpha = false,
+  minAlpha = 0,
   swatches = [],
   onDraggingChange,
 }: ColorPickerProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const withMinAlpha = (next: Rgba): Rgba => ({
+    ...next,
+    a: Math.max(minAlpha, next.a),
+  });
 
   // react-colorful no avisa de cuándo se suelta: se escucha en la ventana,
   // porque el dedo puede soltarse fuera del área. Al desmontarse a mitad de
@@ -60,7 +70,10 @@ export function ColorPicker({
         onPointerDown={onDraggingChange && (() => setIsDragging(true))}
       >
         {hasAlpha ? (
-          <RgbaColorPicker color={color} onChange={onChange} />
+          <RgbaColorPicker
+            color={color}
+            onChange={(next) => onChange(withMinAlpha(next))}
+          />
         ) : (
           <RgbColorPicker
             color={rgb}
@@ -94,7 +107,7 @@ export function ColorPicker({
               style={{ background: rgbaToCss(swatch) }}
               aria-label={`Color ${rgbaToHex(swatch)}`}
               onClick={() =>
-                onChange({ ...swatch, a: hasAlpha ? swatch.a : 1 })
+                onChange(hasAlpha ? withMinAlpha(swatch) : { ...swatch, a: 1 })
               }
             />
           ))}
