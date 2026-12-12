@@ -19,15 +19,17 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import TextGradientControl from "../TextGradientControl/TextGradientControl";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
  * Barra del modo Texto: fuente y estilo, grosor y alineación del texto
- * seleccionado. Solo sale con un texto seleccionado, como el slider de tamaño
- * (`FooterToolbar` no la muestra sin él). El color del texto no se elige: es
- * blanco o negro según su caja de fondo (ver `editElement` en el store); el
- * degradado se edita en «Fuente y estilo». Un texto nuevo se agrega con «Texto» del selector de modo
+ * seleccionado y, si tiene degradado, su círculo (`TextGradientControl`).
+ * Solo sale con un texto seleccionado, como el slider de tamaño
+ * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
+ * elige: es blanco o negro según su caja de fondo (ver `editElement` en el
+ * store). Un texto nuevo se agrega con «Texto» del selector de modo
  * (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar van en la barra de
  * debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
@@ -99,6 +101,12 @@ const TextToolbar = () => {
             }
           />
         </ToolbarButton>
+        {selectedText.gradient && (
+          <TextGradientControl
+            text={selectedText}
+            gradient={selectedText.gradient}
+          />
+        )}
         <Panel
           open={isTextPanelOpen}
           onOpenChange={setIsTextPanelOpen}

@@ -384,6 +384,35 @@ describe("TextToolbar", () => {
     expect(font).toHaveAccessibleName("Fuente: Sistema");
   });
 
+  it("el botón de color solo sale con «Degradado», y abre el editor del degradado", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(
+      screen.queryByRole("button", { name: "Color del texto" })
+    ).toBeNull();
+
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        gradient: DEFAULT_TEXT_GRADIENT,
+      });
+    });
+    await user.click(screen.getByRole("button", { name: "Color del texto" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color del texto",
+    });
+    expect(within(dialog).queryByLabelText("Hex")).toBeNull();
+    await user.click(within(dialog).getByRole("radio", { name: "Radial" }));
+    expect(text().gradient?.type).toBe("radial");
+
+    // Al quitarlo en "Fuente y estilo", el botón desaparece.
+    act(() => {
+      editorStore.getState().editElement(text().id, { gradient: null });
+    });
+    expect(
+      screen.queryByRole("button", { name: "Color del texto" })
+    ).toBeNull();
+  });
+
   it("un solo botón abre «Fuente y estilo»; ya no hay un botón aparte de estilo", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);

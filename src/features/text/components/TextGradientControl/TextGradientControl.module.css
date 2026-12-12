@@ -1,0 +1,6 @@
+/* El editor de degradado, con la misma separación que en "Fuente y estilo". */
+.gradientEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
