@@ -1121,3 +1121,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** el ⓘ se abre al tocarlo en el móvil y se cierra al tocar fuera,
   sin marcar la casilla.
 - **e2e:** el color propio sale igual en la imagen exportada.
+
+## «Color propio» y «Degradado» en un grupo
+
+- **unit:** `activeTextFill` da el degradado si un texto tuviera los dos.
+- **unit:** pasar de «Degradado» a «Color propio» recupera el último color
+  propio, y al volver, el último degradado (también el editado desde la barra).
+- **e2e (móvil):** el grupo cabe en la hoja y se usa con el dedo.

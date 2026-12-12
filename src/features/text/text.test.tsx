@@ -285,6 +285,41 @@ describe("TextStylePanel", () => {
     expect(paintedTextColor(text())).toEqual(pink);
   });
 
+  it("«Color propio» y «Degradado» van en un grupo: empiezan sin marcar y marcar uno desmarca el otro, en un solo paso", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    const group = screen.getByRole("group", { name: "Relleno del texto" });
+    const customColor = within(group).getByRole("checkbox", {
+      name: "Color propio",
+    });
+    const gradient = within(group).getByRole("checkbox", {
+      name: "Degradado",
+    });
+    expect(customColor).not.toBeChecked();
+    expect(gradient).not.toBeChecked();
+
+    await user.click(customColor);
+    refresh();
+    expect(customColor).toBeChecked();
+
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(gradient);
+    refresh();
+    expect(gradient).toBeChecked();
+    expect(customColor).not.toBeChecked();
+    expect(text().customColor).toBeNull();
+    expect(text().gradient).toEqual(DEFAULT_TEXT_GRADIENT);
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    // Desmarcar el activado deja los dos sin marcar.
+    await user.click(gradient);
+    refresh();
+    expect(gradient).not.toBeChecked();
+    expect(customColor).not.toBeChecked();
+    expect(text().gradient).toBeNull();
+  });
+
   it("degradado: lo cambiado fuera del panel (el botón de color) se conserva al desactivarlo y reactivarlo", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,

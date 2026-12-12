@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { classNames } from "../../../lib/classNames";
 import styles from "./ToggleSection.module.css";
 
 export interface ToggleSectionProps {
@@ -11,6 +12,11 @@ export interface ToggleSectionProps {
    * de la etiqueta de la casilla: tocarlo no la marca ni la desmarca.
    */
   titleAction?: ReactNode;
+  /**
+   * Dentro de un `ToggleSectionGroup`: sin fondo ni margen propios, los pone
+   * el grupo.
+   */
+  isGrouped?: boolean;
   /** Lo que se muestra mientras la sección está activada. */
   children: ReactNode;
 }
@@ -21,6 +27,7 @@ export const ToggleSection = ({
   isEnabled,
   onToggle,
   titleAction,
+  isGrouped = false,
   children,
 }: ToggleSectionProps) => {
   const header = (
@@ -35,7 +42,10 @@ export const ToggleSection = ({
   );
 
   return (
-    <section className={styles.section} aria-label={title}>
+    <section
+      className={classNames(styles.section, !isGrouped && styles.card)}
+      aria-label={title}
+    >
       {titleAction ? (
         <div className={styles.titleRow}>
           {header}

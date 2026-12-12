@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
+import { ToggleSectionGroup } from "../../../../components/ui/ToggleSectionGroup";
 import { ColorField } from "../../../../components/ui/ColorField";
 import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import { paintedTextColor } from "../../../../editor/elements/boxTextColor";
@@ -18,11 +19,12 @@ import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
+import { activeTextFill, type TextFill } from "../../utils/textFill";
 
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
- * Sección «Estilo» del texto seleccionado: interlineado, color propio,
+ * Sección «Estilo» del texto seleccionado: interlineado, color propio o
  * degradado, contorno, sombra y caja de fondo. Las medidas van en % del
  * tamaño de letra.
  *
@@ -49,18 +51,20 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       { background },
       mergeKey && `${mergeKey}:${text.id}`
     );
-  const toggleGradient = (isEnabled: boolean) => {
-    if (text.gradient) setLastGradient(text.gradient);
-    edit({ gradient: isEnabled ? lastGradient : null });
-  };
   // Igual con el color propio: al volver a activarlo sale el último elegido.
   // La primera vez, el que ya se ve, para que activarlo no cambie nada.
   const [lastCustomColor, setLastCustomColor] = useState<Rgba>(
     paintedTextColor(text)
   );
-  const toggleCustomColor = (isEnabled: boolean) => {
+  // «Color propio» y «Degradado» van en un grupo: solo uno a la vez (o
+  // ninguno). Cambiar de uno a otro es un solo paso del historial.
+  const changeFill = (fill: TextFill | null) => {
+    if (text.gradient) setLastGradient(text.gradient);
     if (text.customColor) setLastCustomColor(text.customColor);
-    edit({ customColor: isEnabled ? lastCustomColor : null });
+    edit({
+      customColor: fill === "customColor" ? lastCustomColor : null,
+      gradient: fill === "gradient" ? lastGradient : null,
+    });
   };
 
   const { stroke, shadow, background } = text;
@@ -77,39 +81,42 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         onChange={(value) => edit({ lineHeight: value / 100 }, "lineHeight")}
       />
 
-      <ToggleSection
-        title="Color propio"
-        isEnabled={text.customColor !== null}
-        onToggle={toggleCustomColor}
-        titleAction={
-          <InfoTooltip label="Sobre Color propio" side="top">
-            Al activarlo, se desactiva el contraste automático: el texto ya no
-            cambia solo a blanco o negro según el color de la caja de fondo.
-          </InfoTooltip>
-        }
-      >
-        {text.customColor && (
-          <ColorField
-            label="Color del texto"
-            color={text.customColor}
-            swatches={COLOR_PRESETS}
-            onChange={(customColor) => edit({ customColor }, "customColor")}
-          />
-        )}
-      </ToggleSection>
-
-      <ToggleSection
-        title="Degradado"
-        isEnabled={text.gradient !== null}
-        onToggle={toggleGradient}
-      >
-        {text.gradient && (
-          <TextGradientEditor
-            gradient={text.gradient}
-            onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
-          />
-        )}
-      </ToggleSection>
+      <ToggleSectionGroup
+        label="Relleno del texto"
+        activeId={activeTextFill(text)}
+        onChange={changeFill}
+        items={[
+          {
+            id: "customColor",
+            title: "Color propio",
+            titleAction: (
+              <InfoTooltip label="Sobre Color propio" side="top">
+                Al activarlo, se desactiva el contraste automático: el texto ya
+                no cambia solo a blanco o negro según el color de la caja de
+                fondo.
+              </InfoTooltip>
+            ),
+            content: text.customColor && (
+              <ColorField
+                label="Color del texto"
+                color={text.customColor}
+                swatches={COLOR_PRESETS}
+                onChange={(customColor) => edit({ customColor }, "customColor")}
+              />
+            ),
+          },
+          {
+            id: "gradient",
+            title: "Degradado",
+            content: text.gradient && (
+              <TextGradientEditor
+                gradient={text.gradient}
+                onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
+              />
+            ),
+          },
+        ]}
+      />
 
       <ToggleSection
         title="Contorno"
