@@ -44,6 +44,7 @@ import {
   GRADIENT_STOPS_HINT,
   GradientStopsBar,
   stopColorLabel,
+  useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
@@ -187,11 +188,7 @@ const BackdropPanel = () => {
   );
   const gradient = fill?.kind === "gradient" ? fill.gradient : lastGradient;
   const { selectedStop, selectStop } = useSelectedStop(gradient);
-  // La parada con el selector de color abierto, y su elemento (al que apunta).
-  const [openStop, setOpenStop] = useState<{
-    stopId: string;
-    element: HTMLElement;
-  } | null>(null);
+  const { openStop, anchorFor, closeStop } = useOpenStop(selectStop);
 
   // Con el foco en «Modo de fusión», el panel se aparta (como al arrastrar la
   // opacidad) y se ve el lienzo entero mientras se prueban los modos.
@@ -477,20 +474,14 @@ const BackdropPanel = () => {
             selectedId={selectedStop?.id ?? null}
             onSelect={selectStop}
             onChange={setGradient}
-            onStopClick={(stopId, element) => {
-              selectStop(stopId);
-              setOpenStop({ stopId, element });
-            }}
+            onStopClick={openStop}
           />
 
           {selectedStop && (
             <ColorPopover
               label={stopColorLabel(gradient.stops.indexOf(selectedStop))}
-              // Si la parada ya no existe (p. ej. al deshacer), se cierra.
-              anchor={
-                openStop?.stopId === selectedStop.id ? openStop.element : null
-              }
-              onClose={() => setOpenStop(null)}
+              anchor={anchorFor(selectedStop.id)}
+              onClose={closeStop}
               color={selectedStop.color}
               hasAlpha
               onChange={(color) =>

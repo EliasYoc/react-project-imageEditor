@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import {
   GRADIENT_STOPS_HINT,
   GradientStopsBar,
   stopColorLabel,
+  useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
@@ -38,12 +38,7 @@ const TextGradientEditor = ({
   onChange,
 }: TextGradientEditorProps) => {
   const { selectedStop, selectStop } = useSelectedStop(gradient);
-  // La parada con el selector de color abierto, y su elemento (al que apunta),
-  // como en el degradado de «Fondo».
-  const [openStop, setOpenStop] = useState<{
-    stopId: string;
-    element: HTMLElement;
-  } | null>(null);
+  const { openStop, anchorFor, closeStop } = useOpenStop(selectStop);
 
   return (
     <>
@@ -80,20 +75,14 @@ const TextGradientEditor = ({
         selectedId={selectedStop?.id ?? null}
         onSelect={selectStop}
         onChange={onChange}
-        onStopClick={(stopId, element) => {
-          selectStop(stopId);
-          setOpenStop({ stopId, element });
-        }}
+        onStopClick={openStop}
       />
 
       {selectedStop && (
         <ColorPopover
           label={stopColorLabel(gradient.stops.indexOf(selectedStop))}
-          // Si la parada ya no existe (p. ej. al deshacer), se cierra.
-          anchor={
-            openStop?.stopId === selectedStop.id ? openStop.element : null
-          }
-          onClose={() => setOpenStop(null)}
+          anchor={anchorFor(selectedStop.id)}
+          onClose={closeStop}
           color={selectedStop.color}
           hasAlpha
           onChange={(color) =>
