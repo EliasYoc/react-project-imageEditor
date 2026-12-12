@@ -7,7 +7,10 @@ import {
   type LogEntry,
   type StrokeEntry,
 } from "../model/types";
-import { splitStrokeLayers } from "../engine/brushes/layers";
+import {
+  isOnlyInHighlightLayer,
+  splitStrokeLayers,
+} from "../engine/brushes/layers";
 import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import { isAtStackEdge, type StackEdge } from "../model/stacking";
 import type { EditorStore } from "./editorStore";
@@ -63,6 +66,18 @@ export const selectStrokes = memoizeByLog<StrokeEntry[]>((log) =>
 export const selectStrokeLayers = memoizeByLog((log) =>
   splitStrokeLayers(log.filter(isStroke))
 );
+
+/** Si hay trazos en la capa del resaltador: sin ellos, la capa se oculta. */
+export const selectHasHighlightStrokes = (state: EditorStore) =>
+  selectStrokeLayers(state).highlight.length > 0;
+
+/**
+ * Si el lienzo necesita la capa del resaltador: con el resaltador elegido
+ * (así está lista antes del primer trazo) o con trazos suyos en el documento.
+ */
+export const selectNeedsHighlightLayer = (state: EditorStore) =>
+  isOnlyInHighlightLayer({ brush: state.brush.presetId }) ||
+  selectHasHighlightStrokes(state);
 
 export const selectSelectedElement = (
   state: EditorStore

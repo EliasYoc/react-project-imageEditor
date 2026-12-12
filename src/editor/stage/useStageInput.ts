@@ -137,10 +137,7 @@ export function useStageInput({
 
     const strokes = createStrokeSession({
       liveCanvas,
-      liveNodes: {
-        paint: liveNodeRef.current,
-        highlight: highlightLiveNodeRef.current,
-      },
+      liveNodes: { paint: liveNodeRef, highlight: highlightLiveNodeRef },
       requestDraw,
       liveBlur,
     });

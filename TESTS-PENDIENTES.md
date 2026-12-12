@@ -1134,3 +1134,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** al deshacer con el globo abierto y la parada ya quitada, el globo
   se cierra.
 - **e2e:** arrastrar en el selector del globo es un solo paso del historial.
+
+## Capa del resaltador solo cuando se usa
+
+- **e2e:** después de resaltar, elegir otro pincel y deshacer y rehacer
+  mantiene la capa (sigue habiendo 5 lienzos) y el trazo se ve.
+- **e2e:** un documento nuevo, con otro pincel elegido, vuelve a tener 4
+  lienzos; con el resaltador aún elegido, 5.
+- **e2e:** un borrador o un desenfoque sin resaltador antes no crean la capa.
+- **unit:** `selectNeedsHighlightLayer` es verdadero con el resaltador elegido
+  o con trazos suyos, y falso con un borrador sin resaltador antes.
+- **e2e:** quitar el relleno de Fondo (después de ponerlo) deja el fondo
+  limpio; sin relleno nunca, el lienzo del relleno no se pinta.

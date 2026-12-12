@@ -1,5 +1,5 @@
 import type { Layer as KonvaLayer } from "konva/lib/Layer";
-import { useCallback, useEffect, useMemo, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { createCanvas, get2dContext } from "../../lib/canvas";
 import { paintFill } from "../engine/fill/paintFill";
 import type { Fill, Size } from "../model/types";
@@ -23,12 +23,20 @@ export const useBackdropCanvas = (
 ) => {
   const fillCanvas = useMemo(() => createCanvas(canvasSize), [canvasSize]);
   const photo = useEditorStore((state) => state.photo.preview);
+  const paintedCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const paintFillAt = useCallback(
     (seconds: number) => {
+      // Un canvas nuevo ya está vacío, y limpiarlo le reservaría la memoria
+      // de sus píxeles (ancho × alto × 4 bytes): sin relleno, solo se limpia
+      // si ya se pintó en él.
+      if (!fill && paintedCanvasRef.current !== fillCanvas) return;
       const ctx = get2dContext(fillCanvas);
       ctx.clearRect(0, 0, fillCanvas.width, fillCanvas.height);
-      if (fill) paintFill(ctx, fill, canvasSize, seconds, photo, "canvas");
+      if (fill) {
+        paintFill(ctx, fill, canvasSize, seconds, photo, "canvas");
+        paintedCanvasRef.current = fillCanvas;
+      }
       backgroundLayerRef.current?.batchDraw();
     },
     [fillCanvas, fill, canvasSize, photo, backgroundLayerRef]

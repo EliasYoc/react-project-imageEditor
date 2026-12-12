@@ -98,7 +98,7 @@ Cada trazo se pinta primero en un **búfer** y luego se compone con su **opacida
 
 Los presets están en `presets.ts`: cambiar uno cambia cómo se ven los trazos ya hechos.
 
-El **resaltador** tiene su propia capa (`layers.ts`), entre el fondo y la pintura, que se **multiplica** con la foto (en el lienzo con `mix-blend-mode: multiply`; al exportar, con el mismo modo). Así tiñe la foto como un rotulador real en vez de verse como un color translúcido. Los borradores borran en todas las capas, y el resaltador queda siempre **debajo de la tinta**, aunque se pinte después (como al subrayar un texto impreso).
+El **resaltador** tiene su propia capa (`layers.ts`), entre el fondo y la pintura, que se **multiplica** con la foto (en el lienzo con `mix-blend-mode: multiply`; al exportar, con el mismo modo). Así tiñe la foto como un rotulador real en vez de verse como un color translúcido. Los borradores borran en todas las capas, y el resaltador queda siempre **debajo de la tinta**, aunque se pinte después (como al subrayar un texto impreso). Cada capa es un `<canvas>` del tamaño de la pantalla, que ocupa memoria aunque esté vacío (unos 7 MB en un portátil, más en un móvil): la del resaltador solo se crea al elegirlo y sigue hasta el siguiente documento (`HighlightLayer.tsx`).
 
 Tres de los pinceles de sellos tienen algo propio:
 
