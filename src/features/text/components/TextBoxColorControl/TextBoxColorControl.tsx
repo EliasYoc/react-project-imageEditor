@@ -6,9 +6,10 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import { BOX_COLOR_LABEL, MIN_BOX_ALPHA } from "../../constants/textBackground";
 
 /**
- * Círculo «Color de la caja» de la barra del texto: el mismo color que en
- * «Fuente y estilo» → «Caja de fondo», con colores rápidos. El texto pasa
- * solo a blanco o negro según la caja (ver `editElement` en el store).
+ * Botón «Color de la caja» de la barra del texto, un cuadrado redondeado:
+ * el mismo color que en «Fuente y estilo» → «Caja de fondo», con colores
+ * rápidos. El texto pasa solo a blanco o negro según la caja (ver
+ * `editElement` en el store).
  *
  * Sale aunque el texto no tenga caja: elegir un color la activa.
  * Arrastrar en el selector crea un solo paso del historial (la misma
@@ -38,6 +39,8 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
       label={BOX_COLOR_LABEL}
       isToolbarItem
       size="sm"
+      // Cuadrado: se distingue del círculo del degradado, que puede ir al lado.
+      shape="roundedSquare"
       color={background.color}
       hasAlpha
       minAlpha={MIN_BOX_ALPHA}

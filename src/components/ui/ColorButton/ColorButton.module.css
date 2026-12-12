@@ -55,3 +55,12 @@
   width: var(--size-icon-button-sm);
   height: var(--size-icon-button-sm);
 }
+
+.roundedSquare {
+  border-radius: var(--radius-sm);
+}
+
+/* Las esquinas de la muestra siguen a las del borde (su radio menos el borde). */
+.roundedSquare .swatch {
+  border-radius: calc(var(--radius-sm) - 3px);
+}

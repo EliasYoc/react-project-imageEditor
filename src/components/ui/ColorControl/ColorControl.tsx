@@ -12,6 +12,8 @@ export interface ColorControlProps extends ColorPickerProps {
   isToolbarItem?: boolean;
   /** Tamaño del botón (ver `ColorButton`). */
   size?: ColorButtonProps["size"];
+  /** Forma del botón (ver `ColorButton`). */
+  shape?: ColorButtonProps["shape"];
 }
 
 /**
@@ -23,6 +25,7 @@ export function ColorControl({
   disabled = false,
   isToolbarItem = false,
   size,
+  shape,
   ...pickerProps
 }: ColorControlProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,6 +33,7 @@ export function ColorControl({
     <ColorButton
       label={label}
       size={size}
+      shape={shape}
       color={disabled ? null : pickerProps.color}
       disabled={disabled}
     />
