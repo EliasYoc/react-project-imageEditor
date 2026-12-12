@@ -1,6 +1,6 @@
 /**
- * Textos de la barra de paradas, iguales en el degradado de «Fondo» y en el
- * del texto («Fuente y estilo»).
+ * Textos de la barra de paradas y de su globo, iguales en el degradado de
+ * «Fondo» y en el del texto («Fuente y estilo»).
  */
 
 /** Ayuda encima de la barra: cómo añadir una parada y cambiar su color. */

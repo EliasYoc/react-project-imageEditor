@@ -1,15 +1,13 @@
 import { AngleDial } from "../../../../components/ui/AngleDial";
-import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import {
   GRADIENT_STOPS_HINT,
   GradientStopsBar,
-  stopColorLabel,
+  StopColorPopover,
   useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { Segmented } from "../../../../components/ui/Segmented";
-import { setStopColor } from "../../../../editor/engine/fill/stops";
 import { textGradientCss } from "../../../../editor/elements/textGradient";
 import type { Gradient, GradientType } from "../../../../editor/model/types";
 import styles from "./TextGradientEditor.module.css";
@@ -79,18 +77,12 @@ const TextGradientEditor = ({
       />
 
       {selectedStop && (
-        <ColorPopover
-          label={stopColorLabel(gradient.stops.indexOf(selectedStop))}
+        <StopColorPopover
+          gradient={gradient}
+          stop={selectedStop}
           anchor={anchorFor(selectedStop.id)}
           onClose={closeStop}
-          color={selectedStop.color}
-          hasAlpha
-          onChange={(color) =>
-            onChange(
-              setStopColor(gradient, selectedStop.id, color),
-              `gradientStopColor:${selectedStop.id}`
-            )
-          }
+          onChange={onChange}
         />
       )}
 

@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
-import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
@@ -13,10 +12,7 @@ import {
   DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../../../editor/engine/fill/presets";
-import {
-  MAX_REPETITIONS,
-  setStopColor,
-} from "../../../../editor/engine/fill/stops";
+import { MAX_REPETITIONS } from "../../../../editor/engine/fill/stops";
 import type {
   Backdrop,
   BackdropBlend,
@@ -43,7 +39,7 @@ import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
   GRADIENT_STOPS_HINT,
   GradientStopsBar,
-  stopColorLabel,
+  StopColorPopover,
   useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
@@ -478,18 +474,12 @@ const BackdropPanel = () => {
           />
 
           {selectedStop && (
-            <ColorPopover
-              label={stopColorLabel(gradient.stops.indexOf(selectedStop))}
+            <StopColorPopover
+              gradient={gradient}
+              stop={selectedStop}
               anchor={anchorFor(selectedStop.id)}
               onClose={closeStop}
-              color={selectedStop.color}
-              hasAlpha
-              onChange={(color) =>
-                setGradient(
-                  setStopColor(gradient, selectedStop.id, color),
-                  `stopColor:${selectedStop.id}`
-                )
-              }
+              onChange={setGradient}
             />
           )}
 
