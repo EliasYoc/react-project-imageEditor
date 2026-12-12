@@ -572,12 +572,13 @@ test.describe("Fondo", () => {
     expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
-  // Los sliders que se llevan al máximo, para que siempre haya algo sobre la foto.
-  for (const { name: filterName, sliders } of [
-    { name: "Burbujas", sliders: ["Cantidad", "Tamaño"] },
-    { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"] },
-    { name: "Lluvia", sliders: ["Cantidad"] },
-    { name: "Nubes", sliders: ["Cantidad"] },
+  // Los ajustes que se llevan al máximo, para que siempre haya algo sobre la
+  // foto: con su slider o, en Nubes, con la última de sus opciones.
+  for (const { name: filterName, sliders, levels } of [
+    { name: "Burbujas", sliders: ["Cantidad", "Tamaño"], levels: [] },
+    { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"], levels: [] },
+    { name: "Lluvia", sliders: ["Cantidad"], levels: [] },
+    { name: "Nubes", sliders: [], levels: ["Cantidad"] },
   ]) {
     test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
       page,
@@ -606,6 +607,14 @@ test.describe("Fondo", () => {
           "aria-valuenow",
           (await slider.getAttribute("aria-valuemax")) ?? ""
         );
+      }
+      for (const name of levels) {
+        const highest = panel
+          .getByRole("radiogroup", { name })
+          .getByRole("radio")
+          .last();
+        await highest.click();
+        await expect(highest).toHaveAttribute("aria-checked", "true");
       }
       await closePanel();
 

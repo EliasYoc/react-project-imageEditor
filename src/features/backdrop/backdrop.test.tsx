@@ -783,6 +783,40 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().settings).toMatchObject({ position: "bottom" });
   });
 
+  it("Nubes: los números se eligen entre 5 niveles en %, cada toque un paso del historial; el viento dice hacia dónde", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Nubes, animado" })
+    );
+    expect(screen.queryByRole("slider")).toBeNull();
+
+    const amount = screen.getByRole("radiogroup", { name: "Cantidad" });
+    expect(
+      within(amount)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent)
+    ).toEqual(["10 %", "25 %", "50 %", "75 %", "100 %"]);
+    expect(within(amount).getByRole("radio", { name: "50 %" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    const pastLength = editorStore.getState().past.length;
+    await userEvent.click(within(amount).getByRole("radio", { name: "100 %" }));
+    expect(currentFilter().settings).toMatchObject({ density: 1 });
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+
+    const wind = screen.getByRole("radiogroup", { name: "Viento" });
+    expect(
+      within(wind).getByRole("radio", { name: "50 % a la derecha" })
+    ).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(
+      within(wind).getByRole("radio", { name: "100 % a la izquierda" })
+    );
+    expect(currentFilter().settings).toMatchObject({ wind: -1 });
+  });
+
   it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
     openPhoto();
     renderPanel();

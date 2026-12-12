@@ -1,4 +1,6 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Checkbox } from "../../../../components/ui/Checkbox";
+import type { SegmentedItem } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import {
@@ -7,6 +9,7 @@ import {
   readSetting,
   withSetting,
   type FilterControl,
+  type LevelUnit,
   type SettingValue,
 } from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter, Rgba } from "../../../../editor/model/types";
@@ -24,6 +27,9 @@ type SliderControl = Extract<FilterControl, { kind: "slider" }>;
 
 const isColorList = (value: SettingValue): value is readonly Rgba[] =>
   typeof value === "object";
+
+/** Una proporción en %, como «50 %». */
+const percentText = (value: number) => `${Math.round(value * 100)} %`;
 
 /** Un % hacia un lado, como «30 % a la izquierda» (0 % es recto). */
 const directionText = (shown: number) => {
@@ -45,7 +51,7 @@ const sliderProps = ({ range }: SliderControl, value: number) => {
         min: Math.round(range.min * 100),
         max: Math.round(range.max * 100),
         value: Math.round(value * 100),
-        valueText: `${Math.round(value * 100)} %`,
+        valueText: percentText(value),
         toValue: (shown: number) => shown / 100,
       };
     case "count":
@@ -75,9 +81,33 @@ const sliderProps = ({ range }: SliderControl, value: number) => {
   }
 };
 
+/** Las opciones de una elección: su valor y su texto, en el orden del panel. */
+const choiceItems = (
+  options: Readonly<Record<string, string>>
+): SegmentedItem<string>[] =>
+  Object.entries(options).map(([value, label]) => ({ value, label }));
+
+/**
+ * Una opción de unos niveles: su valor en %. Hacia un lado, con una flecha
+ * delante, y el lector de pantalla oye «50 % a la izquierda».
+ */
+const levelItem = (unit: LevelUnit, level: number): SegmentedItem<string> => {
+  const value = String(level);
+  if (unit === "percent") return { value, label: percentText(level) };
+  const shown = Math.round(level * 100);
+  const item = {
+    value,
+    label: percentText(Math.abs(level)),
+    accessibleLabel: directionText(shown),
+  };
+  if (shown < 0) return { ...item, icon: ArrowLeft };
+  if (shown > 0) return { ...item, icon: ArrowRight };
+  return item;
+};
+
 /**
  * Los ajustes del filtro, en el orden de su tabla (`PHOTO_FILTERS`): un
- * slider para cada número, una casilla para cada sí/no, unas opciones para
+ * slider o unos niveles para cada número, una casilla para cada sí/no, unas opciones para
  * cada elección y una fila de muestras para cada lista de colores. El
  * primero es el principal. Al
  * arrastrar un slider el panel se aparta y se ve la foto entera, como con la
@@ -105,9 +135,27 @@ const FilterSettings = ({ filter, onChange }: FilterSettingsProps) => (
             key={control.key}
             label={control.label}
             value={String(value)}
-            options={control.options}
+            items={choiceItems(control.options)}
             onChange={(choice) =>
               onChange(withSetting(filter, control.key, choice))
+            }
+          />
+        );
+      }
+      // Cada toque es un paso del historial, como en una elección.
+      if (control.kind === "levels") {
+        return (
+          <FilterChoice
+            key={control.key}
+            label={control.label}
+            value={String(value)}
+            items={control.values.map((level) =>
+              levelItem(control.unit, level)
+            )}
+            // Con flecha no caben cinco en un móvil si no van apretadas.
+            isCompact={control.unit === "direction"}
+            onChange={(level) =>
+              onChange(withSetting(filter, control.key, Number(level)))
             }
           />
         );

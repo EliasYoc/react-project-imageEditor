@@ -1146,3 +1146,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   o con trazos suyos, y falso con un borrador sin resaltador antes.
 - **e2e:** quitar el relleno de Fondo (después de ponerlo) deja el fondo
   limpio; sin relleno nunca, el lienzo del relleno no se pinta.
+
+## Nubes con niveles en vez de sliders (prueba)
+
+- **unit:** «Restablecer» vuelve los niveles de Nubes a los de partida
+  (50 %, 100 %, → 50 %, 0 %).
+- **unit:** con el foco en unos niveles, ← → cambian de opción y no de
+  filtro.
+- **unit:** `Segmented` usa `accessibleLabel` como nombre de la opción y,
+  con `isIconOnly`, sigue usando el texto.
+- **e2e (móvil):** las cinco opciones del Viento caben en la hoja a 320 px
+  sin salirse de su grupo.

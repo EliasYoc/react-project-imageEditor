@@ -24,9 +24,22 @@ export type SliderRange =
   | { unit: "multiplier"; steps: readonly number[] }
   | { unit: "direction"; min: number; max: number };
 
+/**
+ * Cómo se muestran las opciones de un ajuste por niveles: en % (`percent`)
+ * o en % hacia un lado (`direction`), como en su slider.
+ */
+export type LevelUnit = "percent" | "direction";
+
 /** El control de un ajuste de cualquier filtro. */
 export type FilterControl =
   | { kind: "slider"; key: string; label: string; range: SliderRange }
+  | {
+      kind: "levels";
+      key: string;
+      label: string;
+      unit: LevelUnit;
+      values: readonly number[];
+    }
   | { kind: "checkbox"; key: string; label: string }
   | { kind: "colors"; key: string; label: string }
   | {
@@ -43,7 +56,9 @@ export type FilterControl =
 export type SettingValue = number | boolean | string | readonly Rgba[];
 
 /**
- * Los controles de unos ajustes: un slider para cada número, una casilla
+ * Los controles de unos ajustes: un slider o unos niveles (`levels`: unas
+ * opciones con unos pocos valores, de menor a mayor; el primero y el último
+ * son el mínimo y el máximo) para cada número, una casilla
  * para cada sí/no, unas opciones para cada texto (con el de cada valor: el
  * compilador avisa si falta uno) y una fila de muestras para cada lista de
  * colores, con las claves de esos ajustes.
@@ -60,7 +75,14 @@ type ControlOf<Settings> = {
             label: string;
             options: ChoiceOptions<Settings[Key]>;
           }
-        : { kind: "slider"; key: Key; label: string; range: SliderRange };
+        : | { kind: "slider"; key: Key; label: string; range: SliderRange }
+          | {
+              kind: "levels";
+              key: Key;
+              label: string;
+              unit: LevelUnit;
+              values: readonly number[];
+            };
 }[keyof Settings & string];
 
 interface FilterDefinition<Id extends PhotoFilterId> {
@@ -407,25 +429,37 @@ export const PHOTO_FILTERS: {
       position: "top",
     },
     controls: [
+      // Prueba: en Nubes, los números se eligen entre 5 niveles en vez de
+      // con un slider. Van del mínimo al máximo que tenía su slider y
+      // pasan por el valor de partida.
       {
-        kind: "slider",
+        kind: "levels",
         key: "density",
         label: "Cantidad",
-        range: { unit: "percent", min: 0.1, max: 1 },
+        unit: "percent",
+        values: [0.1, 0.25, 0.5, 0.75, 1],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "speed",
         label: "Velocidad",
-        range: { unit: "percent", min: 0.1, max: 2 },
+        unit: "percent",
+        values: [0.1, 0.5, 1, 1.5, 2],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "wind",
         label: "Viento",
-        range: { unit: "direction", min: -1, max: 1 },
+        unit: "direction",
+        values: [-1, -0.5, 0, 0.5, 1],
       },
-      { kind: "slider", key: "storm", label: "Tormenta", range: PERCENT },
+      {
+        kind: "levels",
+        key: "storm",
+        label: "Tormenta",
+        unit: "percent",
+        values: [0, 0.25, 0.5, 0.75, 1],
+      },
       {
         kind: "choice",
         key: "position",

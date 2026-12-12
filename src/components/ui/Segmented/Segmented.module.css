@@ -83,6 +83,17 @@
   font-size: var(--font-size-md);
 }
 
+/* Apretadas (`isCompact`): va después de los tamaños, para ganarles. */
+.compact .item {
+  gap: 2px;
+  padding: 0 var(--space-1);
+}
+
+.compact .item svg {
+  width: 0.875em;
+  height: 0.875em;
+}
+
 /* Una opción debajo de otra: en píldora quedaría casi un óvalo. */
 .vertical {
   flex-direction: column;
