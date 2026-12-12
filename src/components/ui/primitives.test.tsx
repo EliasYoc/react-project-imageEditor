@@ -388,6 +388,15 @@ describe("color", () => {
     expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 1 });
   });
 
+  it("el campo «Hex» sale por defecto y se oculta con hasHexInput={false}", () => {
+    const { rerender } = render(<ColorPicker color={red} onChange={vi.fn()} />);
+    expect(screen.getByLabelText("Hex")).toBeInTheDocument();
+    rerender(
+      <ColorPicker color={red} onChange={vi.fn()} hasHexInput={false} />
+    );
+    expect(screen.queryByLabelText("Hex")).toBeNull();
+  });
+
   it("sin transparencia, el color elegido siempre es opaco", () => {
     const onChange = vi.fn();
     render(<ColorPicker color={red} onChange={onChange} />);

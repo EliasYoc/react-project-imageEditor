@@ -14,6 +14,8 @@ export interface ColorPickerProps {
    * baja de ahí (el punto se para en ella).
    */
   minAlpha?: number;
+  /** Con el campo «Hex» para escribir el código del color (por defecto, sí). */
+  hasHexInput?: boolean;
   /** Muestras rápidas debajo del selector. */
   swatches?: readonly Rgba[];
   /**
@@ -30,6 +32,7 @@ export function ColorPicker({
   onChange,
   hasAlpha = false,
   minAlpha = 0,
+  hasHexInput = true,
   swatches = [],
   onDraggingChange,
 }: ColorPickerProps) {
@@ -81,18 +84,20 @@ export function ColorPicker({
           />
         )}
       </div>
-      <label className={styles.hexField}>
-        <span>Hex</span>
-        <HexColorInput
-          className={styles.hex}
-          color={rgbaToHex(color)}
-          prefixed
-          onChange={(hex) => {
-            const rgb = hexToRgb(hex);
-            if (rgb) onChange({ ...rgb, a: hasAlpha ? color.a : 1 });
-          }}
-        />
-      </label>
+      {hasHexInput && (
+        <label className={styles.hexField}>
+          <span>Hex</span>
+          <HexColorInput
+            className={styles.hex}
+            color={rgbaToHex(color)}
+            prefixed
+            onChange={(hex) => {
+              const rgb = hexToRgb(hex);
+              if (rgb) onChange({ ...rgb, a: hasAlpha ? color.a : 1 });
+            }}
+          />
+        </label>
+      )}
       {swatches.length > 0 && (
         <div
           className={styles.swatches}
