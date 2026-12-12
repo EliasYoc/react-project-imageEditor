@@ -1096,3 +1096,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   color para cuando se quite el degradado.
 - **e2e (móvil):** con la barra del texto sin el círculo de color, la barra
   sigue cabiendo en una fila con la pantalla más estrecha.
+
+## «Color de la caja» en la barra del texto
+
+- **unit:** con la caja ya activada, arrastrar en el selector de la barra es
+  un solo paso del historial, y se junta con el mismo ajuste del panel.
+- **e2e:** elegir un color en la barra mientras se escribe el texto no
+  termina la edición.
+- **e2e (móvil):** con degradado, la barra cabe en una fila a 320 px (se
+  midió a mano: 247 px).

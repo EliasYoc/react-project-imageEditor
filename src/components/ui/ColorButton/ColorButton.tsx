@@ -14,6 +14,8 @@ export interface ColorButtonProps extends Omit<
   color: Rgba | null;
   /** Un degradado en CSS: si lo hay, el círculo lo muestra en vez del color. */
   gradientCss?: string;
+  /** "sm": del tamaño de un IconButton "sm", para barras compactas. */
+  size?: "sm" | "md";
 }
 
 /**
@@ -24,6 +26,7 @@ export function ColorButton({
   label,
   color,
   gradientCss,
+  size = "md",
   className,
   ...props
 }: ColorButtonProps) {
@@ -34,7 +37,11 @@ export function ColorButton({
       <button
         type="button"
         aria-label={label}
-        className={classNames(styles.button, className)}
+        className={classNames(
+          styles.button,
+          size === "sm" && styles.sm,
+          className
+        )}
         {...props}
       >
         <span className={styles.swatch} style={{ background: swatch }} />

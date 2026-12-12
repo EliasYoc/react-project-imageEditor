@@ -19,13 +19,15 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
 import TextGradientControl from "../TextGradientControl/TextGradientControl";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: fuente y estilo, grosor y alineación del texto
- * seleccionado y, si tiene degradado, su círculo (`TextGradientControl`).
+ * Barra del modo Texto: fuente y estilo, grosor, alineación y color de la caja
+ * de fondo (`TextBoxColorControl`) del texto seleccionado y, si tiene
+ * degradado, su círculo (`TextGradientControl`).
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
  * elige: es blanco o negro según su caja de fondo (ver `editElement` en el
@@ -101,6 +103,7 @@ const TextToolbar = () => {
             }
           />
         </ToolbarButton>
+        <TextBoxColorControl text={selectedText} />
         {selectedText.gradient && (
           <TextGradientControl
             text={selectedText}

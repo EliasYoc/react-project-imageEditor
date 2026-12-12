@@ -49,3 +49,9 @@
   border-radius: 50%;
   transition: background 0.2s ease;
 }
+
+/* Del tamaño de un IconButton "sm" (barras compactas). */
+.sm {
+  width: var(--size-icon-button-sm);
+  height: var(--size-icon-button-sm);
+}

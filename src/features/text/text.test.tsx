@@ -384,6 +384,34 @@ describe("TextToolbar", () => {
     expect(font).toHaveAccessibleName("Fuente: Sistema");
   });
 
+  it("«Color de la caja» de la barra pone la caja si no la tiene, y el texto pasa a blanco, en un solo paso", async () => {
+    const user = userEvent.setup();
+    const { background } = text();
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        background: { ...background, isEnabled: false },
+      });
+    });
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color de la caja",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Color #000000" })
+    );
+    expect(text().background).toMatchObject({
+      isEnabled: true,
+      color: { r: 0, g: 0, b: 0, a: 1 },
+    });
+    expect(text().color).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+
+    act(() => editorStore.getState().undo());
+    expect(text().background.isEnabled).toBe(false);
+    expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+  });
+
   it("el botón de color solo sale con «Degradado», y abre el editor del degradado", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
