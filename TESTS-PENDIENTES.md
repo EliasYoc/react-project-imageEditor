@@ -809,6 +809,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   coincide con el lienzo en el mismo segundo.
 - **e2e (móvil, 320 px):** las tres opciones de «Dónde pasan» caben sin
   cortarse.
+- **e2e:** después de Nubes, otro filtro (Mojado) se ve igual que antes de
+  elegirla: la textura de las nubes (unidad 1) no se mezcla con la de la
+  foto. Se comprobó a mano con `paintFilterWithWebGl` en Edge.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

@@ -15,6 +15,7 @@ import {
 import { paintFilterWithWebGl } from "./filterWebGl";
 import {
   BOKEH_COLOR_COUNT,
+  CLOUD_LAYERS_MODE,
   CLOUD_POSITION_CODES,
   BOKEH_MAX_CELL_SHARE,
   SHADER_MODES,
@@ -153,6 +154,10 @@ describe("toShaderParams", () => {
       amount: 0.3,
       options: [1.5, -0.4, 0.2, 1],
     });
+  });
+
+  it("el primer paso de Nubes tiene una rama propia, que no es la de ningún filtro", () => {
+    expect(Object.values(SHADER_MODES)).not.toContain(CLOUD_LAYERS_MODE);
   });
 
   it("Nubes pasa por dónde van con el número que espera su rama", () => {

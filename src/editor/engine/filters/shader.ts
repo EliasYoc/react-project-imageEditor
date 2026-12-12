@@ -1,6 +1,7 @@
 import { CLEAR_HUE } from "./bubbles";
 import {
   BOKEH_COLOR_COUNT,
+  CLOUD_LAYERS_MODE,
   CLOUD_POSITION_CODES,
   FILTER_UNIT_WIDTH,
   MAX_BUBBLES,
@@ -20,6 +21,8 @@ import {
  *   lienzo, la exportación a la resolución de la foto y las miniaturas se
  *   ven igual.
  * - `bubbles`: solo en Burbujas, dónde está cada una (ver `placeBubbles`).
+ * - `cloudLayers`: solo en Nubes, la textura con las nubes que pinta antes
+ *   su primer paso, más pequeña (ver `paintCloudLayers`).
  *
  * Diferencias con el ejemplo: la comparación con la original no está aquí
  * (la hace el lienzo, que recorta la capa) y se conserva la transparencia
@@ -51,6 +54,7 @@ uniform vec4 options;
 uniform int mode;
 uniform vec4 bubbles[${MAX_BUBBLES}];
 uniform vec3 bokehColors[${BOKEH_COLOR_COUNT}];
+uniform sampler2D cloudLayers;
 
 vec3 photoAt(vec2 point) {
   return texture2D(photo, clamp(point, 0.0, 1.0)).rgb;
@@ -615,25 +619,40 @@ vec2 cloudLayer(vec2 scaled, float size, float lanes, float drift, float seed) {
   return vec2(alpha, clamp(light, 0.0, 1.0));
 }
 
-// Nubes: dos capas de cúmulos (las del fondo, más pequeñas, lentas y algo
-// transparentes; las de delante, más grandes y rápidas). amount = cantidad;
-// options: x = velocidad, y = viento (de -1 a 1), z = tormenta, w = por
-// dónde pasan.
-vec3 clouds(vec3 original, vec2 scaled) {
+// El primer paso de Nubes (CLOUD_LAYERS_MODE): las dos capas de cúmulos, sin
+// la foto, en una textura pequeña. x e y: cuánto cubren y cuánta luz tienen
+// las del fondo (más pequeñas, lentas y algo transparentes); z y w, las de
+// delante (más grandes y rápidas). amount = cantidad; options: x =
+// velocidad, y = viento (de -1 a 1), w = por dónde pasan.
+vec4 cloudLayersAt(vec2 scaled) {
   float drift = time * options.x * options.y * 40.0;
+  return vec4(
+    cloudLayer(scaled, 240.0, 2.0, drift * 0.5, 1.0),
+    cloudLayer(scaled, 420.0, 3.0, drift, 0.0)
+  );
+}
+
+// El segundo paso de Nubes: la textura del primero, estirada suavizada,
+// sobre la foto entera. options.z = tormenta.
+vec3 clouds(vec3 original) {
+  // La fila 0 de la textura es la de abajo, al revés que la de la foto.
+  vec4 layers = texture2D(cloudLayers, vec2(uv.x, 1.0 - uv.y));
   vec3 lit = mix(vec3(1.0), vec3(0.55, 0.57, 0.62), options.z);
   vec3 shadow = mix(vec3(0.62, 0.67, 0.76), vec3(0.2, 0.21, 0.25), options.z);
   vec3 color = original * (1.0 - 0.3 * options.z);
-  vec2 far = cloudLayer(scaled, 240.0, 2.0, drift * 0.5, 1.0);
-  color = mix(color, mix(shadow, lit, far.y) * vec3(0.94, 0.96, 1.0), far.x * 0.8);
-  vec2 near = cloudLayer(scaled, 420.0, 3.0, drift, 0.0);
-  return mix(color, mix(shadow, lit, near.y), near.x * 0.96);
+  vec3 far = mix(shadow, lit, layers.y) * vec3(0.94, 0.96, 1.0);
+  color = mix(color, far, layers.x * 0.8);
+  return mix(color, mix(shadow, lit, layers.w), layers.z * 0.96);
 }
 
 void main() {
-  vec4 pixel = texture2D(photo, uv);
   float unit = resolution.x / ${FILTER_UNIT_WIDTH}.0;
   vec2 scaled = uv * resolution / unit;
+  if (mode == ${CLOUD_LAYERS_MODE}) {
+    gl_FragColor = cloudLayersAt(scaled);
+    return;
+  }
+  vec4 pixel = texture2D(photo, uv);
   vec3 color = pixel.rgb;
   if (mode == ${MODE.drawing}) color = drawing(pixel.rgb, unit);
   else if (mode == ${MODE.pencil}) color = pencil(pixel.rgb, scaled, unit);
@@ -645,7 +664,7 @@ void main() {
   else if (mode == ${MODE.bubbles}) color = soapBubbles(scaled, unit);
   else if (mode == ${MODE.bokeh}) color = bokeh(pixel.rgb, scaled, unit);
   else if (mode == ${MODE.rain}) color = rain(pixel.rgb, scaled, unit);
-  else if (mode == ${MODE.clouds}) color = clouds(pixel.rgb, scaled);
+  else if (mode == ${MODE.clouds}) color = clouds(pixel.rgb);
   // Con el alfa premultiplicado, como lo espera el canvas.
   gl_FragColor = vec4(clamp(color, 0.0, 1.0) * pixel.a, pixel.a);
 }`;

@@ -34,6 +34,13 @@ export const SHADER_MODES: Record<PhotoFilterId, number> = {
 };
 
 /**
+ * La rama del primer paso de Nubes, que pinta solo las nubes en una textura
+ * pequeña (ver `paintCloudLayers`). No es un filtro: un número lejos de
+ * los suyos.
+ */
+export const CLOUD_LAYERS_MODE = 99;
+
+/**
  * Cómo le llega al shader por dónde pasan las nubes (`options.w` en
  * `clouds`): la rama compara con estos mismos números.
  */
