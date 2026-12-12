@@ -1,12 +1,16 @@
 import { isDeepEqual } from "../../../lib/isDeepEqual";
 import type {
   BokehColors,
+  CloudPosition,
   PhotoFilter,
   PhotoFilterId,
   PhotoFilterSettings,
   Rgba,
 } from "../../model/types";
 import { MAX_BUBBLES } from "./shaderParams";
+
+/** Las opciones de un ajuste con varias excluyentes: su valor y su texto. */
+type ChoiceOptions<Value extends string> = Readonly<Record<Value, string>>;
 
 /**
  * Cómo se muestra un slider: una proporción entre `min` y `max` en %
@@ -24,22 +28,39 @@ export type SliderRange =
 export type FilterControl =
   | { kind: "slider"; key: string; label: string; range: SliderRange }
   | { kind: "checkbox"; key: string; label: string }
-  | { kind: "colors"; key: string; label: string };
+  | { kind: "colors"; key: string; label: string }
+  | {
+      kind: "choice";
+      key: string;
+      label: string;
+      options: ChoiceOptions<string>;
+    };
 
-/** El valor de un ajuste: un número, un sí/no o una lista de colores. */
-export type SettingValue = number | boolean | readonly Rgba[];
+/**
+ * El valor de un ajuste: un número, un sí/no, una de varias opciones o una
+ * lista de colores.
+ */
+export type SettingValue = number | boolean | string | readonly Rgba[];
 
 /**
  * Los controles de unos ajustes: un slider para cada número, una casilla
- * para cada sí/no y una fila de muestras para cada lista de colores, con las
- * claves de esos ajustes.
+ * para cada sí/no, unas opciones para cada texto (con el de cada valor: el
+ * compilador avisa si falta uno) y una fila de muestras para cada lista de
+ * colores, con las claves de esos ajustes.
  */
 type ControlOf<Settings> = {
   [Key in keyof Settings & string]: Settings[Key] extends boolean
     ? { kind: "checkbox"; key: Key; label: string }
     : Settings[Key] extends readonly Rgba[]
       ? { kind: "colors"; key: Key; label: string }
-      : { kind: "slider"; key: Key; label: string; range: SliderRange };
+      : Settings[Key] extends string
+        ? {
+            kind: "choice";
+            key: Key;
+            label: string;
+            options: ChoiceOptions<Settings[Key]>;
+          }
+        : { kind: "slider"; key: Key; label: string; range: SliderRange };
 }[keyof Settings & string];
 
 interface FilterDefinition<Id extends PhotoFilterId> {
@@ -79,11 +100,18 @@ const BOKEH_COLORS: BokehColors = [
   { r: 214, g: 56, b: 105, a: 1 },
 ];
 
+/** Por dónde pasan las nubes, en el orden del panel. */
+const CLOUD_POSITIONS: ChoiceOptions<CloudPosition> = {
+  top: "Arriba",
+  bottom: "Abajo",
+  both: "Arriba y abajo",
+};
+
 /**
- * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9 y 0.
- * Con los ajustes de partida se ven como en el ejemplo del que salen; los
- * demás ajustes (tonos, rayado, tramado…), Burbujas, Luces difusas y Lluvia
- * son nuevos.
+ * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9 y 0
+ * (Nubes, el 11.º, ya no tiene tecla). Con los ajustes de partida se ven
+ * como en el ejemplo del que salen; los demás ajustes (tonos, rayado,
+ * tramado…), Burbujas, Luces difusas, Lluvia y Nubes son nuevos.
  */
 export const PHOTO_FILTERS: {
   [Id in PhotoFilterId]: FilterDefinition<Id>;
@@ -364,6 +392,46 @@ export const PHOTO_FILTERS: {
         range: PERCENT,
       },
       { kind: "checkbox", key: "hasLightning", label: "Relámpagos" },
+    ],
+  },
+  clouds: {
+    name: "Nubes",
+    description:
+      "Cúmulos de algodón: cada nube es un grupo de bolas sobre una base plana, con los bordes deshilachados con ruido. Van en dos alturas: las del fondo, más pequeñas, lentas y algo transparentes; las de delante, más grandes y rápidas. Les da la luz desde arriba: por arriba son más blancas y cerca de la base, más grises. Pasan con el viento y, mientras, se hinchan y deshinchan un poco. Con «Tormenta» se vuelven grises oscuras y la foto se apaga un poco.",
+    hasBlendMode: true,
+    defaults: {
+      density: 0.5,
+      speed: 1,
+      wind: 0.5,
+      storm: 0,
+      position: "top",
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "density",
+        label: "Cantidad",
+        range: { unit: "percent", min: 0.1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "speed",
+        label: "Velocidad",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      {
+        kind: "slider",
+        key: "wind",
+        label: "Viento",
+        range: { unit: "direction", min: -1, max: 1 },
+      },
+      { kind: "slider", key: "storm", label: "Tormenta", range: PERCENT },
+      {
+        kind: "choice",
+        key: "position",
+        label: "Dónde pasan",
+        options: CLOUD_POSITIONS,
+      },
     ],
   },
 };

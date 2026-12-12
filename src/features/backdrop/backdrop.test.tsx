@@ -686,6 +686,22 @@ describe("BackdropPanel: filtros", () => {
     expect(editorStore.getState().past).toHaveLength(stepsBefore + 1);
   });
 
+  it("Nubes: «Dónde pasan» elige por dónde van las nubes", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Nubes, animado" })
+    );
+
+    const where = screen.getByRole("radiogroup", { name: "Dónde pasan" });
+    expect(
+      within(where).getByRole("radio", { name: "Arriba" })
+    ).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(within(where).getByRole("radio", { name: "Abajo" }));
+    expect(currentFilter().settings).toMatchObject({ position: "bottom" });
+  });
+
   it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
     openPhoto();
     renderPanel();

@@ -26,8 +26,8 @@ describe("getFilterShortcut", () => {
 
   it("las flechas recorren los filtros y dan la vuelta", () => {
     expect(neighborFilter("drawing", 1)).toBe("pencil");
-    expect(neighborFilter("drawing", -1)).toBe("rain");
-    expect(neighborFilter("bokeh", 1)).toBe("rain");
-    expect(neighborFilter("rain", 1)).toBe("drawing");
+    expect(neighborFilter("drawing", -1)).toBe("clouds");
+    expect(neighborFilter("rain", 1)).toBe("clouds");
+    expect(neighborFilter("clouds", 1)).toBe("drawing");
   });
 });

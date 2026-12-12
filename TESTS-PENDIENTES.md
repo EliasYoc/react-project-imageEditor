@@ -794,6 +794,22 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** «Lluvia» se exporta como video y el fotograma del principio
   coincide con el lienzo en el mismo segundo.
 
+## Filtro «Nubes» (`clouds` en `editor/engine/filters/shader.ts`)
+
+- **unit (panel):** con teclado y ratón, la tarjeta de Nubes (la 11.ª) no
+  lleva número y las de antes sí (la de Lluvia, el «0»).
+- **unit (panel):** ← desde Dibujo lleva a Nubes, y → desde Nubes, a Dibujo.
+- **unit (`FilterChoice`):** las flechas cambian de opción en «Dónde
+  pasan», y Restablecer vuelve a «Arriba».
+- **e2e:** con «Arriba», la mitad de abajo de una foto apaisada queda igual
+  que sin filtro; con «Abajo», la de arriba.
+- **e2e:** con Viento al 0 %, las nubes no avanzan (su centro de masa no se
+  mueve de lado), pero el lienzo sí cambia.
+- **e2e:** «Nubes» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+- **e2e (móvil, 320 px):** las tres opciones de «Dónde pasan» caben sin
+  cortarse.
+
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 
 - **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la

@@ -577,6 +577,7 @@ test.describe("Fondo", () => {
     { name: "Burbujas", sliders: ["Cantidad", "Tamaño"] },
     { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"] },
     { name: "Lluvia", sliders: ["Cantidad"] },
+    { name: "Nubes", sliders: ["Cantidad"] },
   ]) {
     test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
       page,

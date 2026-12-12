@@ -1,5 +1,6 @@
 import type {
   BokehColors,
+  CloudPosition,
   PhotoFilter,
   PhotoFilterId,
 } from "../../model/types";
@@ -29,6 +30,17 @@ export const SHADER_MODES: Record<PhotoFilterId, number> = {
   bubbles: 8,
   bokeh: 9,
   rain: 10,
+  clouds: 11,
+};
+
+/**
+ * Cómo le llega al shader por dónde pasan las nubes (`options.w` en
+ * `clouds`): la rama compara con estos mismos números.
+ */
+export const CLOUD_POSITION_CODES: Record<CloudPosition, number> = {
+  top: 0,
+  bottom: 1,
+  both: 2,
 };
 
 /**
@@ -126,6 +138,13 @@ const shaderValues = (
       return {
         amount: density,
         options: [speed, wind, darkening, flag(hasLightning)],
+      };
+    }
+    case "clouds": {
+      const { density, speed, wind, storm, position } = filter.settings;
+      return {
+        amount: density,
+        options: [speed, wind, storm, CLOUD_POSITION_CODES[position]],
       };
     }
   }

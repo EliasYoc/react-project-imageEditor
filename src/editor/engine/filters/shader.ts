@@ -1,6 +1,7 @@
 import { CLEAR_HUE } from "./bubbles";
 import {
   BOKEH_COLOR_COUNT,
+  CLOUD_POSITION_CODES,
   FILTER_UNIT_WIDTH,
   MAX_BUBBLES,
   SHADER_MODES as MODE,
@@ -478,6 +479,157 @@ vec3 rain(vec3 original, vec2 scaled, float unit) {
   return color;
 }
 
+// Un número al azar entre 0 y 1 para un punto. Sin senos, como hash4: el
+// ruido de los bordes de las nubes avanza con el viento y, en un video
+// largo, llega a coordenadas de miles; ahí el seno pierde precisión en
+// algunos móviles y el ruido sale a cuadros.
+float hash1(vec2 point) {
+  vec3 mixed = fract(point.xyx * 0.1031);
+  mixed += dot(mixed, mixed.yzx + 33.33);
+  return fract((mixed.x + mixed.y) * mixed.z);
+}
+
+// Ruido suave de 0 a 1 (como noise, pero con hash1).
+float cloudNoise(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 inside = fract(point);
+  inside = inside * inside * (3.0 - 2.0 * inside);
+  return mix(
+    mix(hash1(cell), hash1(cell + vec2(1.0, 0.0)), inside.x),
+    mix(hash1(cell + vec2(0.0, 1.0)), hash1(cell + vec2(1.0, 1.0)), inside.x),
+    inside.y
+  );
+}
+
+// El carril lane de una capa de nubes: x = su línea de base (en unidades,
+// hacia abajo) e y = su orden desde el borde (0 el más cercano); y < 0 si
+// no hay (cada borde tiene hasta lanes carriles). Van paralelos al borde
+// por el que pasan las nubes (options.w, ver CLOUD_POSITION_CODES); con los
+// dos bordes, se alternan.
+vec2 cloudLane(int lane, float height, float size, float lanes) {
+  bool isBoth = abs(options.w - ${CLOUD_POSITION_CODES.both}.0) < 0.5;
+  bool fromBottom = isBoth
+    ? mod(float(lane), 2.0) > 0.5
+    : abs(options.w - ${CLOUD_POSITION_CODES.bottom}.0) < 0.5;
+  float order = isBoth ? floor(float(lane) / 2.0) : float(lane);
+  if (order >= lanes) return vec2(0.0, -1.0);
+  // Abajo, el primer carril queda por debajo del borde: solo asoman las
+  // cimas, como un banco de nubes.
+  float fromEdge = (fromBottom ? -0.05 : 0.4) * size + order * 0.32 * size;
+  return vec2(fromBottom ? height - fromEdge : fromEdge, order);
+}
+
+// Una capa de nubes: x = cuánto cubre el punto (de 0 a 1) e y = cuánta luz
+// le da (0 en la sombra, 1 donde da el sol, que viene de arriba). Cada nube
+// es un cúmulo: seis bolas sobre una base plana, más grandes hacia su cima.
+// Cada carril se divide en celdas de size unidades con una nube como mucho, y
+// el píxel mira su celda y las de al lado, porque una nube puede salirse de
+// la suya.
+vec2 cloudLayer(vec2 scaled, float size, float lanes, float drift, float seed) {
+  float height = resolution.y / resolution.x * ${FILTER_UNIT_WIDTH}.0;
+  // Lo que cubre la bola más cubierta. Fuera de las bolas, lo lejos que
+  // queda la más cercana.
+  float best = -1.0;
+  // La luz es la media de la de cada bola, pesando más las que cubren más:
+  // así no se ven cortes donde se tocan dos.
+  float lightSum = 0.0;
+  float weightSum = 0.0001;
+  for (int lane = 0; lane < 4; lane++) {
+    vec2 place = cloudLane(lane, height, size, lanes);
+    if (place.y < 0.0) continue;
+    // Lo que puede ocupar una nube del carril, de arriba abajo: si el punto
+    // queda fuera, no hace falta mirarlas.
+    if (scaled.y > place.x + size * 0.3 || scaled.y < place.x - size * 1.6) continue;
+    // Con más cantidad hay más nubes, y más lejos del borde.
+    float chance = mix(0.3, 1.0, amount) - place.y * mix(0.25, 0.2, amount);
+    float along = scaled.x - drift * (1.0 + 0.12 * place.y);
+    float cell = floor(along / size);
+    for (int k = -1; k <= 1; k++) {
+      float column = cell + float(k);
+      vec4 cloud = hash4(vec2(column, float(lane) + seed * 11.0));
+      if (cloud.x >= chance) continue;
+      // Una nube no es igual a otra: ancho, alto, sitio en la celda, altura
+      // y dónde queda su cima salen al azar. Con estos límites, ni la más
+      // grande pasa de la celda de al lado (llega a 1,2 celdas de su centro,
+      // que se aparta 0,2 como mucho): el píxel la ve desde las tres celdas
+      // que mira, y no se corta.
+      vec4 shape = fract(cloud.wxyz * 13.7 + cloud.zwxy * 5.3);
+      float width = size * mix(0.6, 1.15, cloud.y);
+      float tall = width * mix(0.32, 0.48, cloud.z);
+      float peak = mix(0.3, 0.7, shape.x);
+      float base = place.x + (shape.y - 0.5) * 0.3 * size;
+      vec2 local = vec2(
+        along - (column + 0.5 + (cloud.w - 0.5) * 0.4) * size,
+        scaled.y - base
+      );
+      // Fuera de lo que puede ocupar esta nube, no hace falta mirar sus bolas.
+      if (
+        abs(local.x) > width * 0.5 + tall * 1.3 ||
+        local.y > size * 0.12 ||
+        local.y < -tall * 2.3
+      ) continue;
+      for (int i = 0; i < 6; i++) {
+        // Cuatro números al azar para la bola, sacados de los de la nube.
+        vec4 puff = fract(cloud.yzwx * (7.31 * float(i + 1)) + shape * 3.7);
+        float t = (float(i) + 0.5) / 6.0;
+        float fromPeak = (t - peak) / max(peak, 1.0 - peak);
+        // Las bolas crecen y menguan un poco: la nube parece que hierve.
+        float radius = tall * mix(0.5, 0.85, 1.0 - fromPeak * fromPeak)
+          * mix(0.75, 1.2, puff.x)
+          * (1.0 + 0.06 * sin(time * options.x * 0.7 + puff.y * 6.28));
+        vec2 center = vec2(
+          (t - 0.5 + (puff.z - 0.5) * 0.15) * width * 0.85,
+          -radius * mix(0.4, 0.9, puff.w)
+        );
+        vec2 away = (local - center) / radius;
+        // Dentro de la bola y por encima de la base plana de la nube.
+        float inside = min(
+          1.0 - length(away),
+          (size * 0.03 - local.y) / (size * 0.08)
+        );
+        best = max(best, inside);
+        // Cada bola, más clara por arriba; y la nube, más gris en la base.
+        float puffLight = mix(
+          0.5 - 0.5 * away.y,
+          clamp(-local.y / tall, 0.0, 1.0),
+          0.45
+        );
+        // Pesa mucho más la que más cubre (como una potencia 8, más barata
+        // que una exponencial).
+        float weight = clamp(inside + 0.6, 0.0, 1.0);
+        weight *= weight;
+        weight *= weight;
+        weight *= weight;
+        lightSum += puffLight * weight;
+        weightSum += weight;
+      }
+    }
+  }
+  if (best < -0.4) return vec2(0.0, 1.0);
+  // Bordes de algodón: el ruido empuja el borde hacia dentro y hacia fuera.
+  vec2 fluff = vec2(scaled.x - drift, scaled.y) + time * options.x * 3.0;
+  float wisp = cloudNoise(fluff / 45.0 + seed) * 0.65
+    + cloudNoise(fluff / 18.0 + seed) * 0.35;
+  float alpha = smoothstep(0.0, 0.2, best + (wisp - 0.5) * 0.35);
+  float light = lightSum / weightSum * 1.15 + (wisp - 0.5) * 0.25;
+  return vec2(alpha, clamp(light, 0.0, 1.0));
+}
+
+// Nubes: dos capas de cúmulos (las del fondo, más pequeñas, lentas y algo
+// transparentes; las de delante, más grandes y rápidas). amount = cantidad;
+// options: x = velocidad, y = viento (de -1 a 1), z = tormenta, w = por
+// dónde pasan.
+vec3 clouds(vec3 original, vec2 scaled) {
+  float drift = time * options.x * options.y * 40.0;
+  vec3 lit = mix(vec3(1.0), vec3(0.55, 0.57, 0.62), options.z);
+  vec3 shadow = mix(vec3(0.62, 0.67, 0.76), vec3(0.2, 0.21, 0.25), options.z);
+  vec3 color = original * (1.0 - 0.3 * options.z);
+  vec2 far = cloudLayer(scaled, 240.0, 2.0, drift * 0.5, 1.0);
+  color = mix(color, mix(shadow, lit, far.y) * vec3(0.94, 0.96, 1.0), far.x * 0.8);
+  vec2 near = cloudLayer(scaled, 420.0, 3.0, drift, 0.0);
+  return mix(color, mix(shadow, lit, near.y), near.x * 0.96);
+}
+
 void main() {
   vec4 pixel = texture2D(photo, uv);
   float unit = resolution.x / ${FILTER_UNIT_WIDTH}.0;
@@ -493,6 +645,7 @@ void main() {
   else if (mode == ${MODE.bubbles}) color = soapBubbles(scaled, unit);
   else if (mode == ${MODE.bokeh}) color = bokeh(pixel.rgb, scaled, unit);
   else if (mode == ${MODE.rain}) color = rain(pixel.rgb, scaled, unit);
+  else if (mode == ${MODE.clouds}) color = clouds(pixel.rgb, scaled);
   // Con el alfa premultiplicado, como lo espera el canvas.
   gl_FragColor = vec4(clamp(color, 0.0, 1.0) * pixel.a, pixel.a);
 }`;

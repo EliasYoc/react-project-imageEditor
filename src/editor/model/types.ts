@@ -412,8 +412,8 @@ export interface MeshGradient {
 /**
  * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
  * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
- * número de tonos que se ve. Burbujas, Luces difusas y Lluvia tienen sus
- * propias medidas.
+ * número de tonos que se ve. Burbujas, Luces difusas, Lluvia y Nubes tienen
+ * sus propias medidas.
  */
 export interface PhotoFilterSettings {
   drawing: { inkWidth: number; colorLevels: number; detail: number };
@@ -483,7 +483,25 @@ export interface PhotoFilterSettings {
     /** Si de vez en cuando un relámpago ilumina la foto. */
     hasLightning: boolean;
   };
+  clouds: {
+    /** Cuántas nubes, de 0 a 1: de unas pocas sueltas a casi cubierto. */
+    density: number;
+    /** Lo rápido que pasan y cambian de forma: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Hacia dónde van y con qué fuerza: de -1 (a la izquierda) a 1 (a la
+     * derecha); con 0 no avanzan, solo cambian de forma.
+     */
+    wind: number;
+    /** De 0 (nubes blancas) a 1 (grises oscuras, de tormenta). */
+    storm: number;
+    /** Por qué parte de la foto pasan. */
+    position: CloudPosition;
+  };
 }
+
+/** Por dónde pasan las nubes: por arriba, por abajo o por los dos lados. */
+export type CloudPosition = "top" | "bottom" | "both";
 
 /** Los cuatro colores de «Luces difusas» (ver `BOKEH_COLOR_COUNT`). */
 export type BokehColors = readonly [Rgba, Rgba, Rgba, Rgba];

@@ -47,6 +47,7 @@ const MOVING_REDUCE_ABOVE_PIXELS: Record<PhotoFilterId, number> = {
   bubbles: FULL_HD_PIXELS,
   bokeh: FULL_HD_PIXELS,
   rain: FULL_HD_PIXELS,
+  clouds: FULL_HD_PIXELS,
 };
 
 /** Por cuánto se multiplican el ancho y el alto al pintar (1 = completa). */

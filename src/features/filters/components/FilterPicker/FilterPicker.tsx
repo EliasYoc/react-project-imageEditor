@@ -66,7 +66,8 @@ const FilterPicker = ({
               className={styles.thumbnail}
             />
             <span>
-              {hasShortcutNumbers && (
+              {/* Del 11.º en adelante ya no hay tecla. */}
+              {hasShortcutNumbers && index < FILTER_KEYS.length && (
                 <span className={styles.shortcut}>{FILTER_KEYS[index]} </span>
               )}
               {name}

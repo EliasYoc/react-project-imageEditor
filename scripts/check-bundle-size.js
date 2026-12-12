@@ -152,12 +152,18 @@
 //   shader (con sus comentarios), la entrada del catálogo, el slider de
 //   dirección (Viento) y la tecla 0. El inicio no cambia (122,0). No hay
 //   imports nuevos.
+// - 123 / 227 / Video 119 / Stickers 59: el filtro «Nubes» (el editor mide
+//   225,7; antes 222,9, +2,8): su rama del shader (los comentarios del GLSL
+//   van dentro del texto, así que también cuentan), la entrada del catálogo
+//   y el control de opciones «Dónde pasan» (`FilterChoice`, con el
+//   `Segmented` que el editor ya tenía). El inicio no cambia (122,0). No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 123, Editor: 224, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 123, Editor: 227, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

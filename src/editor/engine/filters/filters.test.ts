@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PhotoFilter } from "../../model/types";
+import type { CloudPosition, PhotoFilter } from "../../model/types";
 import { isFillAnimated } from "../fill/isFillAnimated";
 import { isAnimatedFilter } from "./animatedFilters";
 import { paintFill } from "../fill/paintFill";
@@ -15,6 +15,7 @@ import {
 import { paintFilterWithWebGl } from "./filterWebGl";
 import {
   BOKEH_COLOR_COUNT,
+  CLOUD_POSITION_CODES,
   BOKEH_MAX_CELL_SHARE,
   SHADER_MODES,
   toBokehColorUniform,
@@ -40,6 +41,10 @@ describe("catálogo de filtros", () => {
         }
         if (control.kind === "colors") {
           expect(value).toHaveLength(BOKEH_COLOR_COUNT);
+          continue;
+        }
+        if (control.kind === "choice") {
+          expect(Object.keys(control.options)).toContain(value);
           continue;
         }
         expect(typeof value).toBe("number");
@@ -150,6 +155,24 @@ describe("toShaderParams", () => {
     });
   });
 
+  it("Nubes pasa por dónde van con el número que espera su rama", () => {
+    const at = (position: CloudPosition): PhotoFilter => ({
+      id: "clouds",
+      settings: { density: 0.7, speed: 1.2, wind: -0.3, storm: 0.4, position },
+      pausedAt: null,
+    });
+    expect(toShaderParams(at("bottom"))).toEqual({
+      mode: SHADER_MODES.clouds,
+      amount: 0.7,
+      options: [1.2, -0.3, 0.4, CLOUD_POSITION_CODES.bottom],
+    });
+    // Un número distinto para cada opción, o la rama las confundiría.
+    const codes = (["top", "bottom", "both"] as const).map(
+      (position) => toShaderParams(at(position)).options[3]
+    );
+    expect(new Set(codes).size).toBe(3);
+  });
+
   it("los colores de Luces difusas van al shader de 0 a 1, seguidos", () => {
     const black = { r: 0, g: 0, b: 0, a: 1 };
     const uniform = toBokehColorUniform([
@@ -169,8 +192,9 @@ describe("toShaderParams", () => {
 describe("filtros animados", () => {
   const fillOf = (filter: PhotoFilter) => ({ kind: "filter" as const, filter });
 
-  it("Tele, Vidriera, Mojado, Burbujas, Luces difusas y Lluvia se mueven; en pausa, no", () => {
+  it("Tele, Vidriera, Mojado, Burbujas, Luces difusas, Lluvia y Nubes se mueven; en pausa, no", () => {
     expect(isFillAnimated(fillOf(createPhotoFilter("tv")))).toBe(true);
+    expect(isFillAnimated(fillOf(createPhotoFilter("clouds")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("rain")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("bubbles")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("bokeh")))).toBe(true);

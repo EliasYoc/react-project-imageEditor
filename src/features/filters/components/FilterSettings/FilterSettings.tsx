@@ -10,6 +10,7 @@ import {
   type SettingValue,
 } from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter, Rgba } from "../../../../editor/model/types";
+import FilterChoice from "../FilterChoice/FilterChoice";
 import FilterColors from "../FilterColors/FilterColors";
 import styles from "./FilterSettings.module.css";
 
@@ -76,8 +77,9 @@ const sliderProps = ({ range }: SliderControl, value: number) => {
 
 /**
  * Los ajustes del filtro, en el orden de su tabla (`PHOTO_FILTERS`): un
- * slider para cada número, una casilla para cada sí/no y una fila de
- * muestras para cada lista de colores. El primero es el principal. Al
+ * slider para cada número, una casilla para cada sí/no, unas opciones para
+ * cada elección y una fila de muestras para cada lista de colores. El
+ * primero es el principal. Al
  * arrastrar un slider el panel se aparta y se ve la foto entera, como con la
  * opacidad.
  */
@@ -93,6 +95,19 @@ const FilterSettings = ({ filter, onChange }: FilterSettingsProps) => (
             isChecked={value === true}
             onChange={(isChecked) =>
               onChange(withSetting(filter, control.key, isChecked))
+            }
+          />
+        );
+      }
+      if (control.kind === "choice") {
+        return (
+          <FilterChoice
+            key={control.key}
+            label={control.label}
+            value={String(value)}
+            options={control.options}
+            onChange={(choice) =>
+              onChange(withSetting(filter, control.key, choice))
             }
           />
         );

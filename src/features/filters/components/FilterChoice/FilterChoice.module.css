@@ -1,0 +1,16 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Como la etiqueta de un slider (`Slider`). */
+.label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+/* A todo el ancho: las opciones se reparten el espacio. */
+.options {
+  align-self: stretch;
+}
