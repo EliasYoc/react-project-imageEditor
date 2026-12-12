@@ -2,6 +2,7 @@ import { useStore } from "zustand";
 import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
+import { textColorForBoxChange } from "../elements/boxTextColor";
 import { getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
@@ -16,6 +17,7 @@ import {
   isGooeyLimitReached,
   isGooeyText,
   isStroke,
+  isTextElement,
   type Backdrop,
   type BrushPresetId,
   type BrushState,
@@ -138,7 +140,8 @@ export interface EditorActions {
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
    * cambios seguidos con la misma clave se juntan en un solo paso mientras
-   * dura el gesto.
+   * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
+   * color, el texto pasa a blanco o negro, el que mejor se lea sobre ella.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -275,6 +278,28 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
+
+/**
+ * `patch` con el color del texto que se lee sobre su caja de fondo, si el
+ * cambio la activa o le cambia el color (ver `textColorForBoxChange`). Va en
+ * el mismo cambio: un solo paso del historial.
+ */
+const withBoxTextColor = (
+  log: LogEntry[],
+  id: string,
+  patch: ElementPatch
+): ElementPatch => {
+  const element = findElement(log, id);
+  if (
+    !isTextElement(element) ||
+    !("background" in patch) ||
+    !patch.background
+  ) {
+    return patch;
+  }
+  const color = textColorForBoxChange(element.background, patch.background);
+  return color ? { ...patch, color } : patch;
+};
 
 /**
  * `log` con el texto `id` sin «Fondo líquido» si con él habría más de
@@ -592,7 +617,11 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               (state) => {
                 if (!hasElement(state.log, id)) return {};
                 const log = limitGooeyText(
-                  patchElement(state.log, id, patch),
+                  patchElement(
+                    state.log,
+                    id,
+                    withBoxTextColor(state.log, id, patch)
+                  ),
                   id
                 );
                 // Mismo cambio que el anterior (p. ej. arrastrando un slider):

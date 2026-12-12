@@ -687,45 +687,36 @@ test.describe("Texto", () => {
       .toBeGreaterThan(50);
   });
 
-  test("con «Degradado», el botón de color lo muestra y abre su editor; sin él, el selector", async ({
+  test("sin botón de color: con una caja oscura, el texto pasa a blanco", async ({
     page,
     isMobile,
   }) => {
     const doc = await documentRect(page);
     const area = await addText(page, doc, isMobile);
-    await tapAt(page, centerOf(area), isMobile);
-    const colorButton = page.getByRole("button", { name: "Color del texto" });
-    const fontButton = page.getByRole("button", { name: /^Fuente:/ });
-    const stylePanel = page.getByRole("dialog", { name: "Fuente y estilo" });
-    const colorMenu = page.getByRole("dialog", { name: "Color del texto" });
-    const gradientShapes = colorMenu.getByRole("radiogroup", {
-      name: "Forma del degradado",
-    });
-    const setGradient = async (isEnabled: boolean) => {
-      await fontButton.click();
-      await stylePanel
-        .getByRole("checkbox", { name: "Degradado" })
-        .setChecked(isEnabled);
-      await stylePanel.getByRole("button", { name: "Cerrar" }).click();
-      await expect(stylePanel).toBeHidden();
-    };
-
-    await setGradient(true);
-    // El círculo del botón pasa del negro del texto al degradado.
-    const buttonBox = (await colorButton.boundingBox()) as Rect;
     await expect
-      .poll(() => countPixels(page, buttonBox, isColorful))
+      .poll(() => countPixels(page, area, isDark))
       .toBeGreaterThan(50);
-    await colorButton.click();
-    await expect(gradientShapes).toBeVisible();
-    await expect(colorMenu.getByLabel("Hex")).toBeHidden();
-    await page.keyboard.press("Escape");
-    await expect(colorMenu).toBeHidden();
 
-    await setGradient(false);
-    await colorButton.click();
-    await expect(colorMenu.getByLabel("Hex")).toBeVisible();
-    await expect(gradientShapes).toBeHidden();
+    await tapAt(page, centerOf(area), isMobile);
+    await expect(
+      page.getByRole("button", { name: "Color del texto" })
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    const boxColor = panel.getByRole("button", { name: "Color de la caja" });
+    await boxColor.scrollIntoViewIfNeeded();
+    await boxColor.click();
+    const popover = page.getByRole("dialog", { name: "Color de la caja" });
+    await popover.getByLabel("Hex").fill("1e2878");
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+
+    // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
+    // negras, quedarían píxeles oscuros.
+    await expect.poll(() => countPixels(page, area, isDark)).toBeLessThan(10);
   });
 
   test("en «Fuente y estilo», el color del contorno se abre en un globo junto a su botón", async ({

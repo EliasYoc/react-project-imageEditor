@@ -1,4 +1,4 @@
-import { relativeLuminance } from "../model/color";
+import { contrastRatio, relativeLuminance } from "../model/color";
 import type { Rgba, TextStyle } from "../model/types";
 
 /**
@@ -35,10 +35,6 @@ const paintedLuminances = ({
   return stroke.isEnabled ? [fill, relativeLuminance(stroke.color)] : [fill];
 };
 
-/** Contraste de WCAG entre dos luminosidades (de 1 a 21). */
-const contrast = (a: number, b: number) =>
-  (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-
 /**
  * Fondo sobre el que se lee bien un texto: blanco, salvo que los colores del texto se vean
  * mejor sobre gris oscuro. Gana el fondo donde el color peor visto tiene más
@@ -51,7 +47,7 @@ export const readableBackdrop = (style: PaintedStyle): Rgba => {
   const worstContrast = (backdrop: Rgba) =>
     Math.min(
       ...luminances.map((luminance) =>
-        contrast(luminance, relativeLuminance(backdrop))
+        contrastRatio(luminance, relativeLuminance(backdrop))
       )
     );
   return worstContrast(LIGHT_BACKDROP) >= worstContrast(DARK_BACKDROP)

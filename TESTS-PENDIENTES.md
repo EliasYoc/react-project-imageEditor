@@ -1084,3 +1084,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `paintGooeyScene` estira una escena de media resolución al
   doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
   al atlas (con un WebGL de mentira).
+
+## Color del texto según la caja de fondo
+
+- **unit:** `readableTextColor` da negro con la caja blanca por defecto y
+  blanco con una caja de luminosidad justo por debajo del cruce (~0,18).
+- **unit:** activar «Fondo líquido» en un texto sin caja (la activa) pone el
+  texto blanco o negro según su caja.
+- **unit:** cambiar solo la transparencia de la caja no cambia el color
+  elegido (la transparencia no cuenta), y un texto con degradado guarda el
+  color para cuando se quite el degradado.
+- **e2e (móvil):** con la barra del texto sin el círculo de color, la barra
+  sigue cabiendo en una fila con la pantalla más estrecha.
