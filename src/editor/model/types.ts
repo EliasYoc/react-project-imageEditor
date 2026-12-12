@@ -414,6 +414,11 @@ export interface MeshGradient {
   /** Cantidad de grano, de 0 a 1. */
   grain: number;
   motion: MeshMotion;
+  /**
+   * El id del preset del que salió, para que «Restablecer» vuelva a él aunque
+   * se hayan cambiado sus manchas (sin él, al primer preset).
+   */
+  presetId?: string;
 }
 
 // ---------------------------------------------------------------- filtros de foto

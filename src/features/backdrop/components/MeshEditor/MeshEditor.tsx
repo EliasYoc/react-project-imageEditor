@@ -238,14 +238,18 @@ const MeshEditor = ({
   };
 
   /**
-   * Vuelve a las manchas de partida, con la velocidad y el recorrido de
-   * todas al 50 %. Si se animaban, se siguen animando: es una elección
-   * aparte, como al elegir un preset.
+   * A lo que vuelve «Restablecer»: el preset elegido como es, con la
+   * velocidad y el recorrido de todas al 50 %. Sin preset elegido, el
+   * primero. Si se animaban, se siguen animando: es una elección aparte,
+   * como al elegir un preset.
    */
-  // Si se animaban, siguen animadas al restablecer.
+  const chosenPreset = MESH_PRESETS.find(
+    (preset) => preset.id === mesh.presetId
+  );
   const meshAtStart: MeshGradient = {
-    ...DEFAULT_MESH,
+    ...(chosenPreset?.mesh ?? DEFAULT_MESH),
     motion: { ...STILL_MOTION, isAnimated },
+    presetId: mesh.presetId,
   };
   const isAtStart = isLayerAtStart && isDeepEqual(mesh, meshAtStart);
 
@@ -285,7 +289,11 @@ const MeshEditor = ({
         isScrollable
         onSelect={(preset) => {
           // Un preset cambia las manchas, no si se mueven ni cuánto.
-          onChange({ ...preset.mesh, motion: mesh.motion });
+          onChange({
+            ...preset.mesh,
+            motion: mesh.motion,
+            presetId: preset.id,
+          });
           setSelectedId(preset.mesh.blobs[0].id);
         }}
       />

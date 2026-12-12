@@ -22,7 +22,7 @@ import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
 import { mockMediaQueries } from "../../test/media";
 import BackdropHelp from "./components/BackdropHelp/BackdropHelp";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
-import { DEFAULT_MESH } from "./constants/meshPresets";
+import { DEFAULT_MESH, MESH_PRESETS } from "./constants/meshPresets";
 
 /** Toca «Restablecer» y responde al diálogo que pregunta si se está seguro. */
 const resetAndAnswer = async (
@@ -556,6 +556,20 @@ describe("BackdropPanel: manchas", () => {
       ...DEFAULT_MESH,
       motion: { ...STILL_MOTION, isAnimated: true },
     });
+  });
+
+  it("«Restablecer» deja el preset de manchas elegido, como es; recién elegido, está desactivado", async () => {
+    await chooseMesh();
+    const resetButton = screen.getByRole("button", { name: "Restablecer" });
+    await userEvent.click(screen.getByRole("button", { name: "Neón" }));
+    expect(resetButton).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Mezclar" }));
+    expect(resetButton).toBeEnabled();
+    await resetAndAnswer("¿Restablecer las manchas?", "Restablecer");
+    const neon = MESH_PRESETS.find(({ id }) => id === "neon");
+    expect(currentMesh()).toEqual({ ...neon?.mesh, presetId: "neon" });
+    expect(resetButton).toBeDisabled();
   });
 
   it("tocar una muestra de la fila de colores abre su color en un globo", async () => {
