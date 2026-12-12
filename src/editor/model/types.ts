@@ -465,8 +465,13 @@ export interface PhotoFilterSettings {
     blur: number;
     /** Cuánto se oscurece la foto bajo las luces: 0 = nada, 1 = negra. */
     darkening: number;
+    /** Los colores de las luces: cada una sale de uno de los cuatro, al azar. */
+    colors: BokehColors;
   };
 }
+
+/** Los cuatro colores de «Luces difusas» (ver `BOKEH_COLOR_COUNT`). */
+export type BokehColors = readonly [Rgba, Rgba, Rgba, Rgba];
 
 export type PhotoFilterId = keyof PhotoFilterSettings;
 

@@ -1,7 +1,10 @@
+import { isDeepEqual } from "../../../lib/isDeepEqual";
 import type {
+  BokehColors,
   PhotoFilter,
   PhotoFilterId,
   PhotoFilterSettings,
+  Rgba,
 } from "../../model/types";
 import { MAX_BUBBLES } from "./shaderParams";
 
@@ -18,16 +21,23 @@ export type SliderRange =
 /** El control de un ajuste de cualquier filtro. */
 export type FilterControl =
   | { kind: "slider"; key: string; label: string; range: SliderRange }
-  | { kind: "checkbox"; key: string; label: string };
+  | { kind: "checkbox"; key: string; label: string }
+  | { kind: "colors"; key: string; label: string };
+
+/** El valor de un ajuste: un número, un sí/no o una lista de colores. */
+export type SettingValue = number | boolean | readonly Rgba[];
 
 /**
- * Los controles de unos ajustes: un slider para cada número y una casilla
- * para cada sí/no, con las claves de esos ajustes.
+ * Los controles de unos ajustes: un slider para cada número, una casilla
+ * para cada sí/no y una fila de muestras para cada lista de colores, con las
+ * claves de esos ajustes.
  */
 type ControlOf<Settings> = {
   [Key in keyof Settings & string]: Settings[Key] extends boolean
     ? { kind: "checkbox"; key: Key; label: string }
-    : { kind: "slider"; key: Key; label: string; range: SliderRange };
+    : Settings[Key] extends readonly Rgba[]
+      ? { kind: "colors"; key: Key; label: string }
+      : { kind: "slider"; key: Key; label: string; range: SliderRange };
 }[keyof Settings & string];
 
 interface FilterDefinition<Id extends PhotoFilterId> {
@@ -55,6 +65,17 @@ const BUBBLE_SIZES = [1, 1.2, 1.5, 1.8, 2, 2.2, 2.5, 2.8, 3];
  * saldría de las celdas que mira el shader y se vería cortada.
  */
 const BOKEH_SIZES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/**
+ * Los colores de partida de «Luces difusas», medidos en el video de
+ * ejemplo: verde, magenta, azul y rojo.
+ */
+const BOKEH_COLORS: BokehColors = [
+  { r: 20, g: 235, b: 150, a: 1 },
+  { r: 227, g: 82, b: 240, a: 1 },
+  { r: 33, g: 46, b: 212, a: 1 },
+  { r: 214, g: 56, b: 105, a: 1 },
+];
 
 /**
  * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9. Con
@@ -264,7 +285,7 @@ export const PHOTO_FILTERS: {
   bokeh: {
     name: "Luces difusas",
     description:
-      "Luces fuera de foco, como el bokeh de una cámara, en cuatro colores: verde, magenta, azul y rojo. Son discos de tamaños al azar (los grandes, más tenues) que aclaran la foto como el modo «Trama» y brillan más donde se cruzan. No se mueven: cada una se apaga despacio y vuelve a encenderse a su ritmo.",
+      "Luces fuera de foco, como el bokeh de una cámara, en cuatro colores que se pueden cambiar (de partida, verde, magenta, azul y rojo). Son discos de tamaños al azar (los grandes, más tenues) que aclaran la foto como el modo «Trama» y brillan más donde se cruzan. No se mueven: cada una se apaga despacio y vuelve a encenderse a su ritmo.",
     hasBlendMode: true,
     defaults: {
       density: 0.7,
@@ -272,6 +293,7 @@ export const PHOTO_FILTERS: {
       glowSpeed: 1,
       blur: 0.25,
       darkening: 0.4,
+      colors: BOKEH_COLORS,
     },
     controls: [
       {
@@ -280,6 +302,7 @@ export const PHOTO_FILTERS: {
         label: "Cantidad",
         range: { unit: "percent", min: 0.1, max: 1 },
       },
+      { kind: "colors", key: "colors", label: "Colores" },
       {
         kind: "slider",
         key: "size",
@@ -330,15 +353,15 @@ export const controlsOf = (filter: PhotoFilter): readonly FilterControl[] =>
 
 /** El valor de un ajuste del filtro. */
 export const readSetting = (filter: PhotoFilter, key: string) => {
-  const settings: Readonly<Record<string, number | boolean>> = filter.settings;
+  const settings: Readonly<Record<string, SettingValue>> = filter.settings;
   return settings[key];
 };
 
 /** Si el filtro tiene sus ajustes de partida (restablecerlo no cambia nada). */
 export const hasDefaultSettings = (filter: PhotoFilter) => {
   const defaults = createPhotoFilter(filter.id);
-  return controlsOf(filter).every(
-    ({ key }) => readSetting(filter, key) === readSetting(defaults, key)
+  return controlsOf(filter).every(({ key }) =>
+    isDeepEqual(readSetting(filter, key), readSetting(defaults, key))
   );
 };
 
@@ -346,7 +369,7 @@ export const hasDefaultSettings = (filter: PhotoFilter) => {
 export const withSetting = (
   filter: PhotoFilter,
   key: string,
-  value: number | boolean
+  value: SettingValue
 ) =>
   ({
     ...filter,

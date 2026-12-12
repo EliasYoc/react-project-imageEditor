@@ -775,6 +775,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   principio coincide con el lienzo en el mismo segundo.
 - **e2e (móvil):** al arrastrar Cantidad, Tamaño o Desenfoque la hoja se
   aparta y se ven las luces cambiar.
+- **unit (panel):** los colores rápidos del selector son los cuatro de
+  partida y tocar uno lo pone en esa muestra; Restablecer devuelve los cuatro
+  colores; Escape cierra el globo y el foco vuelve a la muestra.
+- **e2e:** la miniatura de «Luces difusas» se pinta con los colores
+  elegidos, y la imagen exportada también.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

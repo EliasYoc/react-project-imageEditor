@@ -3,7 +3,7 @@ import { fitToMaxSide } from "../../../lib/helper";
 import type { PhotoFilter, Size } from "../../model/types";
 import { placeBubbles } from "./bubbles";
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shader";
-import { toShaderParams } from "./shaderParams";
+import { toBokehColorUniform, toShaderParams } from "./shaderParams";
 
 /** La foto que se filtra: la copia del lienzo, la de la exportación… */
 export type FilterPhoto = HTMLImageElement | HTMLCanvasElement;
@@ -22,7 +22,13 @@ interface FilterRenderer {
   /** La foto que hay ahora en la textura: si llega otra, se sube de nuevo. */
   photo: FilterPhoto | null;
   uniforms: Record<
-    "resolution" | "time" | "amount" | "options" | "mode" | "bubbles",
+    | "resolution"
+    | "time"
+    | "amount"
+    | "options"
+    | "mode"
+    | "bubbles"
+    | "bokehColors",
     WebGLUniformLocation | null
   >;
 }
@@ -121,6 +127,7 @@ const createFilterRenderer = (): FilterRenderer | null => {
       options: location("options"),
       mode: location("mode"),
       bubbles: location("bubbles"),
+      bokehColors: location("bokehColors"),
     },
   };
 };
@@ -211,6 +218,12 @@ const uploadFilter = (
     gl.uniform4fv(
       uniforms.bubbles,
       placeBubbles(filter.settings, seconds, { width, height })
+    );
+  }
+  if (filter.id === "bokeh") {
+    gl.uniform3fv(
+      uniforms.bokehColors,
+      toBokehColorUniform(filter.settings.colors)
     );
   }
 };

@@ -3,11 +3,14 @@ import { Slider } from "../../../../components/ui/Slider";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import {
   controlsOf,
+  createPhotoFilter,
   readSetting,
   withSetting,
   type FilterControl,
+  type SettingValue,
 } from "../../../../editor/engine/filters/definitions";
-import type { PhotoFilter } from "../../../../editor/model/types";
+import type { PhotoFilter, Rgba } from "../../../../editor/model/types";
+import FilterColors from "../FilterColors/FilterColors";
 import styles from "./FilterSettings.module.css";
 
 interface FilterSettingsProps {
@@ -17,6 +20,9 @@ interface FilterSettingsProps {
 }
 
 type SliderControl = Extract<FilterControl, { kind: "slider" }>;
+
+const isColorList = (value: SettingValue): value is readonly Rgba[] =>
+  typeof value === "object";
 
 /**
  * Lo que muestra un slider: el valor en %, tal cual o, en un multiplicador,
@@ -54,9 +60,10 @@ const sliderProps = ({ range }: SliderControl, value: number) => {
 
 /**
  * Los ajustes del filtro, en el orden de su tabla (`PHOTO_FILTERS`): un
- * slider para cada número y una casilla para cada sí/no. El primero es el
- * principal. Al arrastrar un slider el panel se aparta y se ve la foto
- * entera, como con la opacidad.
+ * slider para cada número, una casilla para cada sí/no y una fila de
+ * muestras para cada lista de colores. El primero es el principal. Al
+ * arrastrar un slider el panel se aparta y se ve la foto entera, como con la
+ * opacidad.
  */
 const FilterSettings = ({ filter, onChange }: FilterSettingsProps) => (
   <div className={styles.settings}>
@@ -70,6 +77,24 @@ const FilterSettings = ({ filter, onChange }: FilterSettingsProps) => (
             isChecked={value === true}
             onChange={(isChecked) =>
               onChange(withSetting(filter, control.key, isChecked))
+            }
+          />
+        );
+      }
+      if (control.kind === "colors") {
+        const defaults = readSetting(createPhotoFilter(filter.id), control.key);
+        return (
+          <FilterColors
+            key={control.key}
+            label={control.label}
+            colors={isColorList(value) ? value : []}
+            defaultColors={isColorList(defaults) ? defaults : []}
+            // Los cambios seguidos de un mismo color son un solo paso.
+            onChange={(colors, index) =>
+              onChange(
+                withSetting(filter, control.key, colors),
+                `filter:${filter.id}:${control.key}:${index}`
+              )
             }
           />
         );

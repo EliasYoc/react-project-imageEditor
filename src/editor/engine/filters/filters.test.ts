@@ -7,13 +7,16 @@ import {
   PHOTO_FILTER_IDS,
   controlsOf,
   createPhotoFilter,
+  hasDefaultSettings,
   readSetting,
   withSetting,
 } from "./definitions";
 import { paintFilterWithWebGl } from "./filterWebGl";
 import {
+  BOKEH_COLOR_COUNT,
   BOKEH_MAX_CELL_SHARE,
   SHADER_MODES,
+  toBokehColorUniform,
   toShaderParams,
 } from "./shaderParams";
 
@@ -34,6 +37,10 @@ describe("catálogo de filtros", () => {
           expect(typeof value).toBe("boolean");
           continue;
         }
+        if (control.kind === "colors") {
+          expect(value).toHaveLength(BOKEH_COLOR_COUNT);
+          continue;
+        }
         expect(typeof value).toBe("number");
         if (control.range.unit === "multiplier") {
           expect(control.range.steps).toContain(value);
@@ -51,6 +58,23 @@ describe("catálogo de filtros", () => {
     expect(readSetting(changed, "pixelSize")).toBe(0.9);
     expect(readSetting(createPhotoFilter("retro"), "pixelSize")).toBe(0.45);
     expect(changed.pausedAt).toBeNull();
+  });
+
+  it("un color cambiado cuenta como ajuste cambiado, aunque sea otra lista con los mismos colores", () => {
+    const filter = createPhotoFilter("bokeh");
+    const colors = readSetting(filter, "colors");
+    if (typeof colors !== "object") throw new Error("Sin colores");
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+
+    const changed = withSetting(filter, "colors", [white, ...colors.slice(1)]);
+    expect(hasDefaultSettings(changed)).toBe(false);
+    // Otra lista con los colores de partida: Restablecer no tiene nada que hacer.
+    const copy = withSetting(
+      changed,
+      "colors",
+      colors.map((c) => ({ ...c }))
+    );
+    expect(hasDefaultSettings(copy)).toBe(true);
   });
 });
 
@@ -94,6 +118,7 @@ describe("toShaderParams", () => {
         glowSpeed: 2,
         blur: 0.8,
         darkening: 0.1,
+        colors: PHOTO_FILTERS.bokeh.defaults.colors,
       },
       pausedAt: null,
     };
@@ -103,6 +128,21 @@ describe("toShaderParams", () => {
       amount: 0.3 * BOKEH_MAX_CELL_SHARE,
       options: [1.5, 2, 0.8, 0.1],
     });
+  });
+
+  it("los colores de Luces difusas van al shader de 0 a 1, seguidos", () => {
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const uniform = toBokehColorUniform([
+      { r: 255, g: 0, b: 51, a: 1 },
+      black,
+      black,
+      { r: 0, g: 102, b: 255, a: 1 },
+    ]);
+    expect([...uniform]).toEqual(
+      [1, 0, 0.2, 0, 0, 0, 0, 0, 0, 0, 0.4, 1].map((channel) =>
+        expect.closeTo(channel, 6)
+      )
+    );
   });
 });
 

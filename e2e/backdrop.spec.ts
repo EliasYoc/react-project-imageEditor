@@ -620,6 +620,50 @@ test.describe("Fondo", () => {
     });
   }
 
+  test("filtros: «Luces difusas» pinta las luces con los colores elegidos", async ({
+    page,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel.getByRole("radio", { name: "Luces difusas" }).click();
+    // Muchas, grandes y sobre negro: solo se ve el color de las luces.
+    for (const name of ["Cantidad", "Tamaño", "Oscurecer la foto"]) {
+      await panel.getByRole("slider", { name }).press("End");
+    }
+    for (const index of [1, 2, 3, 4]) {
+      await panel.getByRole("button", { name: `Color ${index}` }).click();
+      const popover = page.getByRole("dialog", { name: `Color ${index}` });
+      await popover.getByLabel("Hex").fill("ff0000");
+      await page.keyboard.press("Escape");
+      await expect(popover).toBeHidden();
+    }
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // Las barras de la app (grises) pueden quedar encima de la foto: solo
+    // cuentan los píxeles con color.
+    const countColors = async () => {
+      const pixels = await screenPixels(page, photo);
+      let red = 0;
+      let other = 0;
+      for (let y = 0; y < pixels.height; y++) {
+        for (let x = 0; x < pixels.width; x++) {
+          const { r, g, b } = pixels.at(x, y);
+          if (r > g + 80 && r > b + 80) red++;
+          else if (g > r + 40 || b > r + 40) other++;
+        }
+      }
+      return { hasRed: red > 0, other };
+    };
+    await expect.poll(countColors).toEqual({ hasRed: true, other: 0 });
+  });
+
   test("filtros: «Comparar» muestra la foto original a la izquierda de la línea, que se arrastra", async ({
     page,
     isMobile,

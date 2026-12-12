@@ -1,5 +1,6 @@
 import { CLEAR_HUE } from "./bubbles";
 import {
+  BOKEH_COLOR_COUNT,
   FILTER_UNIT_WIDTH,
   MAX_BUBBLES,
   SHADER_MODES as MODE,
@@ -48,6 +49,7 @@ uniform float amount;
 uniform vec4 options;
 uniform int mode;
 uniform vec4 bubbles[${MAX_BUBBLES}];
+uniform vec3 bokehColors[${BOKEH_COLOR_COUNT}];
 
 vec3 photoAt(vec2 point) {
   return texture2D(photo, clamp(point, 0.0, 1.0)).rgb;
@@ -336,13 +338,15 @@ vec4 hash4(vec2 point) {
   return fract((mixed.xxyz + mixed.yzzw) * mixed.zywx);
 }
 
-// Los cuatro colores de las luces, medidos en el video de ejemplo: verde,
-// magenta, azul y rojo.
+// Uno de los colores de las luces (los del panel), según pick, de 0 a 1.
+// WebGL 1 solo garantiza leer un array de uniforms con el índice de un
+// bucle: por eso se busca así y no con bokehColors[int(...)].
 vec3 bokehColor(float pick) {
-  if (pick < 0.25) return vec3(0.08, 0.92, 0.59);
-  if (pick < 0.5) return vec3(0.89, 0.32, 0.94);
-  if (pick < 0.75) return vec3(0.13, 0.18, 0.83);
-  return vec3(0.84, 0.22, 0.41);
+  float index = floor(pick * ${BOKEH_COLOR_COUNT}.0);
+  for (int k = 0; k < ${BOKEH_COLOR_COUNT}; k++) {
+    if (float(k) == index) return bokehColors[k];
+  }
+  return bokehColors[0];
 }
 
 // Una capa de luces. La imagen se divide en celdas de cellSize unidades con

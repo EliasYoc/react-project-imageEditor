@@ -1,4 +1,8 @@
-import type { PhotoFilter, PhotoFilterId } from "../../model/types";
+import type {
+  BokehColors,
+  PhotoFilter,
+  PhotoFilterId,
+} from "../../model/types";
 
 /** Lo que el shader necesita de un filtro (ver `shader.ts`). */
 export interface FilterShaderParams {
@@ -45,6 +49,18 @@ export const MAX_BUBBLES = 25;
  * la Cantidad al 100 %. Con todas encendidas había demasiadas luces.
  */
 export const BOKEH_MAX_CELL_SHARE = 0.4;
+
+/** Cuántos colores tiene «Luces difusas», como el tipo `BokehColors`. */
+export const BOKEH_COLOR_COUNT = 4;
+
+/**
+ * Los colores de «Luces difusas» para el uniform `bokehColors` del shader:
+ * rojo, verde y azul de cada uno, de 0 a 1, seguidos.
+ */
+export const toBokehColorUniform = (colors: BokehColors) =>
+  new Float32Array(
+    colors.flatMap(({ r, g, b }) => [r / 255, g / 255, b / 255])
+  );
 
 /** Una casilla, como número para el shader. */
 const flag = (isOn: boolean) => (isOn ? 1 : 0);

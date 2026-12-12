@@ -7,6 +7,7 @@ import {
   DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../editor/engine/fill/presets";
+import { PHOTO_FILTERS } from "../../editor/engine/filters/definitions";
 import type { Backdrop, Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
@@ -655,6 +656,34 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().settings).toMatchObject({ inkWidth: 0.72 });
     // «Filtros» y el slider.
     expect(editorStore.getState().past).toHaveLength(2);
+  });
+
+  it("Luces difusas: tocar un color abre su selector; cambiarlo varias veces es un solo paso del historial", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Luces difusas, animado" })
+    );
+    const stepsBefore = editorStore.getState().past.length;
+
+    await userEvent.click(screen.getByRole("button", { name: "Color 2" }));
+    const hex = within(
+      screen.getByRole("dialog", { name: "Color 2" })
+    ).getByLabelText("Hex");
+    fireEvent.change(hex, { target: { value: "ffff00" } });
+    fireEvent.change(hex, { target: { value: "ffffff" } });
+
+    const { colors } = PHOTO_FILTERS.bokeh.defaults;
+    expect(currentFilter().settings).toMatchObject({
+      colors: [
+        colors[0],
+        { r: 255, g: 255, b: 255, a: 1 },
+        colors[2],
+        colors[3],
+      ],
+    });
+    expect(editorStore.getState().past).toHaveLength(stepsBefore + 1);
   });
 
   it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
