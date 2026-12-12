@@ -29,7 +29,6 @@ import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
 import { isSameGradient } from "../../../../editor/engine/fill/compare";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
-import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
 import { DEFAULT_MESH } from "../../constants/meshPresets";
 import { ResetButton } from "../../../../components/ui/ResetButton";
@@ -37,7 +36,7 @@ import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
-  GRADIENT_STOPS_HINT,
+  GradientStopsHint,
   GradientStopsBar,
   StopColorPopover,
   useOpenStop,
@@ -462,9 +461,7 @@ const BackdropPanel = () => {
             />
           </div>
 
-          <p className={classNames(styles.hint, styles.stopsHint)}>
-            {GRADIENT_STOPS_HINT}
-          </p>
+          <GradientStopsHint className={styles.stopsHint} />
           <GradientStopsBar
             gradient={gradient}
             selectedId={selectedStop?.id ?? null}

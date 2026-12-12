@@ -1,6 +1,6 @@
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
-  GRADIENT_STOPS_HINT,
+  GradientStopsHint,
   GradientStopsBar,
   StopColorPopover,
   useOpenStop,
@@ -67,7 +67,7 @@ const TextGradientEditor = ({
         )}
       </div>
 
-      <p className={styles.stopsHint}>{GRADIENT_STOPS_HINT}</p>
+      <GradientStopsHint />
       <GradientStopsBar
         gradient={gradient}
         selectedId={selectedStop?.id ?? null}

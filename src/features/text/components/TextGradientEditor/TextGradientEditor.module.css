@@ -1,4 +1,4 @@
-/* Degradado del texto: muestra con letras, dial, ayuda, paradas y presets. */
+/* Degradado del texto: muestra con letras, dial, paradas y presets. */
 .gradientRow {
   display: flex;
   align-items: center;
@@ -13,12 +13,4 @@
   color: transparent;
   background-clip: text;
   -webkit-background-clip: text;
-}
-
-/* Ayuda encima de la barra de paradas, como en el degradado de «Fondo». */
-.stopsHint {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  text-align: center;
 }
