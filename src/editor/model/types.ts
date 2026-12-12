@@ -449,7 +449,10 @@ export interface PhotoFilterSettings {
     canFall: boolean;
   };
   bokeh: {
-    /** La parte de los huecos de la imagen que tienen una luz, de 0 a 1. */
+    /**
+     * Cuántas luces hay, de 0 a 1. Con 1 tienen luz las celdas de
+     * `BOKEH_MAX_CELL_SHARE` (ver `shaderParams.ts`).
+     */
     density: number;
     /** Por cuánto se multiplica el tamaño de todas (de 0,5 a 2). */
     size: number;

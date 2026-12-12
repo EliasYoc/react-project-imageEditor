@@ -40,6 +40,12 @@ export const FILTER_UNIT_WIDTH = 1200;
  */
 export const MAX_BUBBLES = 25;
 
+/**
+ * En «Luces difusas», la parte de las celdas del shader que tienen luz con
+ * la Cantidad al 100 %. Con todas encendidas había demasiadas luces.
+ */
+export const BOKEH_MAX_CELL_SHARE = 0.4;
+
 /** Una casilla, como número para el shader. */
 const flag = (isOn: boolean) => (isOn ? 1 : 0);
 
@@ -93,7 +99,10 @@ const shaderValues = (
       return { amount: filter.settings.count, options: [0, 0, 0, 0] };
     case "bokeh": {
       const { density, size, glowSpeed, blur, darkening } = filter.settings;
-      return { amount: density, options: [size, glowSpeed, blur, darkening] };
+      return {
+        amount: density * BOKEH_MAX_CELL_SHARE,
+        options: [size, glowSpeed, blur, darkening],
+      };
     }
   }
 };

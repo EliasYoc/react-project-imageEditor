@@ -11,7 +11,11 @@ import {
   withSetting,
 } from "./definitions";
 import { paintFilterWithWebGl } from "./filterWebGl";
-import { SHADER_MODES, toShaderParams } from "./shaderParams";
+import {
+  BOKEH_MAX_CELL_SHARE,
+  SHADER_MODES,
+  toShaderParams,
+} from "./shaderParams";
 
 // En jsdom no hay WebGL: el pintor se sustituye y cada test dice qué pinta.
 vi.mock("./filterWebGl", () => ({ paintFilterWithWebGl: vi.fn() }));
@@ -95,7 +99,8 @@ describe("toShaderParams", () => {
     };
     expect(toShaderParams(filter)).toEqual({
       mode: SHADER_MODES.bokeh,
-      amount: 0.3,
+      // Al 100 %, solo una parte de las celdas tiene luz.
+      amount: 0.3 * BOKEH_MAX_CELL_SHARE,
       options: [1.5, 2, 0.8, 0.1],
     });
   });
