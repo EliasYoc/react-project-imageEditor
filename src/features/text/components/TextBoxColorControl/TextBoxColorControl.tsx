@@ -3,17 +3,19 @@ import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import type { Rgba, TextElement } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
-import { BOX_COLOR_LABEL, MIN_BOX_ALPHA } from "../../constants/textBackground";
+import { MIN_BOX_ALPHA } from "../../constants/textBackground";
+
+const LABEL = "Color de la caja";
 
 /**
- * Botón «Color de la caja» de la barra del texto, un cuadrado redondeado:
- * el mismo color que en «Fuente y estilo» → «Caja de fondo», con colores
- * rápidos. El texto pasa solo a blanco o negro según la caja (ver
+ * Botón «Color de la caja» de la barra del texto, un cuadrado redondeado,
+ * con colores rápidos: el único sitio donde se elige el color de la caja de
+ * fondo. El texto pasa solo a blanco o negro según la caja (ver
  * `editElement` en el store).
  *
  * Sale aunque el texto no tenga caja: elegir un color la activa.
- * Arrastrar en el selector crea un solo paso del historial (la misma
- * mergeKey que en «Fuente y estilo»).
+ * Arrastrar en el selector crea un solo paso del historial (con una
+ * mergeKey).
  */
 const TextBoxColorControl = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
@@ -36,7 +38,7 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
 
   return (
     <ColorControl
-      label={BOX_COLOR_LABEL}
+      label={LABEL}
       isToolbarItem
       size="sm"
       // Cuadrado: se distingue del círculo del degradado, que puede ir al lado.

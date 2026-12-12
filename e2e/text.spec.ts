@@ -723,7 +723,7 @@ test.describe("Texto", () => {
     await expect(colorButton).toHaveCount(0);
   });
 
-  test("sin botón de color: con una caja oscura, el texto pasa a blanco", async ({
+  test("sin botón de color del texto: con una caja oscura (desde la barra), el texto pasa a blanco", async ({
     page,
     isMobile,
   }) => {
@@ -737,17 +737,11 @@ test.describe("Texto", () => {
     await expect(
       page.getByRole("button", { name: "Color del texto" })
     ).toHaveCount(0);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
-    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
-    const boxColor = panel.getByRole("button", { name: "Color de la caja" });
-    await boxColor.scrollIntoViewIfNeeded();
-    await boxColor.click();
-    const popover = page.getByRole("dialog", { name: "Color de la caja" });
-    await popover.getByLabel("Hex").fill("1e2878");
+    await page.getByRole("button", { name: "Color de la caja" }).click();
+    const picker = page.getByRole("dialog", { name: "Color de la caja" });
+    await picker.getByLabel("Hex").fill("1e2878");
     await page.keyboard.press("Escape");
-    await expect(popover).toBeHidden();
-    await panel.getByRole("button", { name: "Cerrar" }).click();
-    await expect(panel).toBeHidden();
+    await expect(picker).toBeHidden();
     await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
 
     // La caja es translúcida sobre el lienzo blanco: si las letras siguieran

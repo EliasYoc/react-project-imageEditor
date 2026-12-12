@@ -13,7 +13,6 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
-import { BOX_COLOR_LABEL, MIN_BOX_ALPHA } from "../../constants/textBackground";
 
 const percent = (value: number) => `${Math.round(value)} %`;
 
@@ -36,8 +35,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   const edit = (patch: Partial<TextStyle>, mergeKey?: string) =>
     editElement(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
   // El margen de la caja de fondo y activarla o quitarla cambian el tamaño de
-  // la caja del texto: se hace sin mover su centro. El color y las esquinas no
-  // lo cambian, y van por `edit`.
+  // la caja del texto: se hace sin mover su centro. Las esquinas no lo
+  // cambian, y van por `edit`.
   const editBox = (background: TextBackground, mergeKey?: string) =>
     editTextStyle(
       text.id,
@@ -139,14 +138,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
       >
-        <ColorField
-          label={BOX_COLOR_LABEL}
-          color={background.color}
-          minAlpha={MIN_BOX_ALPHA}
-          onChange={(color) =>
-            edit({ background: { ...background, color } }, "backgroundColor")
-          }
-        />
+        {/* El color de la caja va en la barra del texto (`TextBoxColorControl`). */}
         <Slider
           label="Margen"
           min={15}
