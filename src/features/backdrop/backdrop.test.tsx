@@ -7,11 +7,13 @@ import {
   DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../editor/engine/fill/presets";
+import { PHOTO_FILTERS } from "../../editor/engine/filters/definitions";
 import type { Backdrop, Gradient, PhotoFilter } from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { currentAnimationTime } from "../../editor/stage/animationClock";
 import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { TooltipProvider } from "../../components/ui/Tooltip";
@@ -657,6 +659,83 @@ describe("BackdropPanel: filtros", () => {
     expect(editorStore.getState().past).toHaveLength(2);
   });
 
+  it("Luces difusas: tocar un color abre su selector; cambiarlo varias veces es un solo paso del historial", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Luces difusas, animado" })
+    );
+    const stepsBefore = editorStore.getState().past.length;
+
+    await userEvent.click(screen.getByRole("button", { name: "Color 2" }));
+    const hex = within(
+      screen.getByRole("dialog", { name: "Color 2" })
+    ).getByLabelText("Hex");
+    fireEvent.change(hex, { target: { value: "ffff00" } });
+    fireEvent.change(hex, { target: { value: "ffffff" } });
+
+    const { colors } = PHOTO_FILTERS.bokeh.defaults;
+    expect(currentFilter().settings).toMatchObject({
+      colors: [
+        colors[0],
+        { r: 255, g: 255, b: 255, a: 1 },
+        colors[2],
+        colors[3],
+      ],
+    });
+    expect(editorStore.getState().past).toHaveLength(stepsBefore + 1);
+  });
+
+  it("en el móvil, un filtro animado se queda quieto con el panel abierto y sigue al cerrarlo; en escritorio se mueve", async () => {
+    openPhoto();
+    const chooseBubbles = async () => {
+      await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+      await userEvent.click(
+        screen.getByRole("radio", { name: "Burbujas, animado" })
+      );
+    };
+    const now = vi.spyOn(performance, "now");
+
+    mockMediaQueries(() => false);
+    const { unmount } = renderPanel();
+    await chooseBubbles();
+    // Sin pausa en el documento: el botón sigue en «Pausar».
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    now.mockReturnValue(1_000_000);
+    const frozen = currentAnimationTime(null);
+    now.mockReturnValue(1_005_000);
+    expect(currentAnimationTime(null)).toBe(frozen);
+    // La hoja termina de cerrarse: sigue desde el mismo fotograma.
+    unmount();
+    now.mockReturnValue(1_006_000);
+    expect(currentAnimationTime(null)).toBeCloseTo(frozen + 1, 6);
+
+    mockMediaQueries((query) => query === DESKTOP_QUERY);
+    renderPanel();
+    await chooseBubbles();
+    const running = currentAnimationTime(null);
+    now.mockReturnValue(1_008_000);
+    expect(currentAnimationTime(null)).toBeCloseTo(running + 2, 6);
+    now.mockRestore();
+  });
+
+  it("Nubes: «Dónde pasan» elige por dónde van las nubes", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Nubes, animado" })
+    );
+
+    const where = screen.getByRole("radiogroup", { name: "Dónde pasan" });
+    expect(
+      within(where).getByRole("radio", { name: "Arriba" })
+    ).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(within(where).getByRole("radio", { name: "Abajo" }));
+    expect(currentFilter().settings).toMatchObject({ position: "bottom" });
+  });
+
   it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
     openPhoto();
     renderPanel();
@@ -760,6 +839,9 @@ describe("BackdropPanel: filtros", () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    // El décimo filtro va con el 0, como en la fila de números.
+    await userEvent.keyboard("0");
+    expect(currentFilter().id).toBe("rain");
     await userEvent.keyboard("3");
     expect(currentFilter().id).toBe("retro");
 

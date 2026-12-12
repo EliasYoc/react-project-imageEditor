@@ -1,8 +1,14 @@
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitToMaxSide } from "../../../lib/helper";
 import type { PhotoFilter, Size } from "../../model/types";
+import { placeBubbles } from "./bubbles";
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shader";
-import { toShaderParams } from "./shaderParams";
+import {
+  CLOUD_LAYERS_MODE,
+  SHADER_MODES,
+  toBokehColorUniform,
+  toShaderParams,
+} from "./shaderParams";
 
 /** La foto que se filtra: la copia del lienzo, la de la exportación… */
 export type FilterPhoto = HTMLImageElement | HTMLCanvasElement;
@@ -13,6 +19,28 @@ export type FilterPhoto = HTMLImageElement | HTMLCanvasElement;
  */
 const MAX_FILTER_SIDE = 4096;
 
+/**
+ * El ancho de la textura en la que Nubes pinta sus nubes antes de ponerlas
+ * sobre la foto: un píxel cada 2 unidades del shader (`FILTER_UNIT_WIDTH`).
+ * Las nubes son blandas y apenas lo notan (los bordes, una pizca más
+ * suaves), y la foto sigue entera. Calculadas en cada píxel de una foto Full
+ * HD costaban unas 5 veces lo de Burbujas, y en un móvil de gama baja
+ * (Oukitel) no dejaban moverse por la app. Es igual en el lienzo, en pausa y
+ * al exportar, así que salen iguales.
+ */
+const CLOUD_LAYERS_WIDTH = 600;
+
+/**
+ * La textura de las nubes y el framebuffer para pintar en ella. Se lee desde
+ * la unidad de textura 1 (la foto está en la 0).
+ */
+interface CloudLayersTarget {
+  texture: WebGLTexture;
+  framebuffer: WebGLFramebuffer;
+  /** Su tamaño ahora: si hace falta otro, se vuelve a reservar. */
+  size: Size;
+}
+
 interface FilterRenderer {
   canvas: HTMLCanvasElement;
   gl: WebGLRenderingContext;
@@ -20,8 +48,16 @@ interface FilterRenderer {
   maxSide: number;
   /** La foto que hay ahora en la textura: si llega otra, se sube de nuevo. */
   photo: FilterPhoto | null;
+  /** Para Nubes, la primera vez que se pinta. */
+  cloudLayers: CloudLayersTarget | null;
   uniforms: Record<
-    "resolution" | "time" | "amount" | "options" | "mode",
+    | "resolution"
+    | "time"
+    | "amount"
+    | "options"
+    | "mode"
+    | "bubbles"
+    | "bokehColors",
     WebGLUniformLocation | null
   >;
 }
@@ -108,17 +144,21 @@ const createFilterRenderer = (): FilterRenderer | null => {
   bindFullScreenTriangle(gl, program);
   bindPhotoTexture(gl);
   const location = (name: string) => gl.getUniformLocation(program, name);
+  gl.uniform1i(location("cloudLayers"), 1);
   return {
     canvas,
     gl,
     maxSide: readMaxSide(gl),
     photo: null,
+    cloudLayers: null,
     uniforms: {
       resolution: location("resolution"),
       time: location("time"),
       amount: location("amount"),
       options: location("options"),
       mode: location("mode"),
+      bubbles: location("bubbles"),
+      bokehColors: location("bokehColors"),
     },
   };
 };
@@ -205,6 +245,107 @@ const uploadFilter = (
   gl.uniform1f(uniforms.amount, amount);
   gl.uniform4fv(uniforms.options, options);
   gl.uniform1i(uniforms.mode, mode);
+  if (filter.id === "bubbles") {
+    gl.uniform4fv(
+      uniforms.bubbles,
+      placeBubbles(filter.settings, seconds, { width, height })
+    );
+  }
+  if (filter.id === "bokeh") {
+    gl.uniform3fv(
+      uniforms.bokehColors,
+      toBokehColorUniform(filter.settings.colors)
+    );
+  }
+};
+
+/**
+ * El tamaño de la textura de las nubes para pintar a `size`: con sus
+ * proporciones y, como mucho, `CLOUD_LAYERS_WIDTH` de ancho.
+ */
+export const cloudLayersSize = (size: Size): Size => {
+  const width = Math.min(size.width, CLOUD_LAYERS_WIDTH);
+  return {
+    width,
+    height: Math.max(1, Math.round((size.height * width) / size.width)),
+  };
+};
+
+/**
+ * Crea la textura de las nubes, sin reservar aún su tamaño, y el
+ * framebuffer que pinta en ella. WebGL 1 garantiza que se puede pintar en
+ * una textura RGBA de 8 bits.
+ */
+const createCloudLayersTarget = (
+  gl: WebGLRenderingContext
+): CloudLayersTarget => {
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE0);
+  const framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    texture,
+    0
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { texture, framebuffer, size: { width: 0, height: 0 } };
+};
+
+/**
+ * El primer paso de Nubes, con los uniforms del filtro ya puestos: pinta
+ * solo las nubes en su textura pequeña. El segundo, el de siempre, la lee
+ * estirada y suavizada y la pone sobre la foto.
+ */
+const paintCloudLayers = (renderer: FilterRenderer, size: Size) => {
+  const { gl, uniforms, canvas } = renderer;
+  renderer.cloudLayers ??= createCloudLayersTarget(gl);
+  const target = renderer.cloudLayers;
+  const layersSize = cloudLayersSize(size);
+
+  // Mientras se pinta en ella, la textura no puede estar en la unidad que
+  // lee el shader (WebGL no lo permite): se quita y se vuelve a poner.
+  gl.activeTexture(gl.TEXTURE1);
+  if (
+    target.size.width !== layersSize.width ||
+    target.size.height !== layersSize.height
+  ) {
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      layersSize.width,
+      layersSize.height,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      null
+    );
+    target.size = layersSize;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.activeTexture(gl.TEXTURE0);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+  gl.viewport(0, 0, layersSize.width, layersSize.height);
+  gl.uniform1i(uniforms.mode, CLOUD_LAYERS_MODE);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.uniform1i(uniforms.mode, SHADER_MODES.clouds);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, target.texture);
+  gl.activeTexture(gl.TEXTURE0);
 };
 
 /**
@@ -229,6 +370,7 @@ export const paintFilterWithWebGl = (
   uploadPhoto(renderer, photo);
   resizeCanvas(renderer, fitted);
   uploadFilter(renderer, filter, fitted, seconds);
+  if (filter.id === "clouds") paintCloudLayers(renderer, fitted);
   renderer.gl.drawArrays(renderer.gl.TRIANGLES, 0, 3);
   return renderer.canvas;
 };

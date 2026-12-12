@@ -109,15 +109,21 @@ describe("parseLottie", () => {
     ).toMatchObject({ isValid: true });
   });
 
-  it("corta un .tgs que al descomprimirse pasa de 20 MB", async () => {
-    // 21 MB de espacios comprimen a unos pocos KB: una "bomba" pequeña.
-    const bomb = await gzip(new Uint8Array(21 * 1024 * 1024).fill(32));
-    expect(bomb.length).toBeLessThan(100_000);
-    expect(await parseLottie(bomb)).toEqual({
-      isValid: false,
-      message: "El sticker es demasiado grande",
-    });
-  });
+  // Comprimir y descomprimir 21 MB tarda: con toda la suite a la vez, a
+  // veces pasaba de los 5 s por defecto.
+  it(
+    "corta un .tgs que al descomprimirse pasa de 20 MB",
+    { timeout: 20_000 },
+    async () => {
+      // 21 MB de espacios comprimen a unos pocos KB: una "bomba" pequeña.
+      const bomb = await gzip(new Uint8Array(21 * 1024 * 1024).fill(32));
+      expect(bomb.length).toBeLessThan(100_000);
+      expect(await parseLottie(bomb)).toEqual({
+        isValid: false,
+        message: "El sticker es demasiado grande",
+      });
+    }
+  );
 });
 
 describe("hasTrackMattes", () => {

@@ -3,18 +3,29 @@ import {
   isAnimatedFilter,
   isFilterMoving,
 } from "../../../../editor/engine/filters/animatedFilters";
-import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import {
+  PHOTO_FILTERS,
+  PHOTO_FILTER_IDS,
+} from "../../../../editor/engine/filters/definitions";
 import { canPaintFilters } from "../../../../editor/engine/filters/filterWebGl";
-import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
+import {
+  keepAnimationsRunning,
+  pauseAnimations,
+} from "../../../../editor/stage/animationClock";
 import type {
   PhotoFilter,
   PhotoFilterId,
 } from "../../../../editor/model/types";
 import { Kbd } from "../../../../components/ui/Kbd";
-import { HOVER_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
+import {
+  DESKTOP_QUERY,
+  HOVER_QUERY,
+  useMediaQuery,
+} from "../../../../hooks/useMediaQuery";
 import { NO_WEBGL_MESSAGE } from "../../constants/filters";
 import { useComparison } from "../../hooks/useComparison";
 import { useFilterShortcuts } from "../../hooks/useFilterShortcuts";
+import { FILTER_KEYS } from "../../utils/getFilterShortcut";
 import { togglePaused } from "../../utils/togglePaused";
 import ComparisonOverlay from "../ComparisonOverlay/ComparisonOverlay";
 import FilterActions from "../FilterActions/FilterActions";
@@ -35,6 +46,23 @@ interface FilterEditorProps {
   /** La capa (opacidad y modo de fusión) está como empieza. */
   isLayerAtStart: boolean;
 }
+
+/** Las teclas que eligen filtro, como «1 a 9 y 0» (ver `FILTER_KEYS`). */
+const FilterKeysText = () => {
+  const keys = FILTER_KEYS.slice(0, PHOTO_FILTER_IDS.length);
+  const lastDigit = keys.at(-1) === "0" ? keys.at(-2) : keys.at(-1);
+  return (
+    <>
+      <Kbd>1</Kbd> a <Kbd>{lastDigit}</Kbd>
+      {keys.includes("0") && (
+        <>
+          {" "}
+          y <Kbd>0</Kbd>
+        </>
+      )}
+    </>
+  );
+};
 
 /**
  * La pestaña Filtros del panel Fondo: la rejilla de filtros, sus botones
@@ -57,12 +85,18 @@ const FilterEditor = ({
   // Los números de los atajos, solo con teclado y ratón (no en el móvil).
   const hasKeyboard = useMediaQuery(HOVER_QUERY);
 
-  // Con un panel abierto, las animaciones se pausan; un filtro animado no:
-  // hay que verlo moverse mientras se ajusta.
+  // Con un panel abierto, las animaciones se pausan. En escritorio, un
+  // filtro animado no: hay que verlo moverse mientras se ajusta. En el
+  // móvil, sí, aunque el botón siga en «Pausar»: moviéndose, la app iba
+  // lenta con el panel abierto. Sigue en cuanto la hoja termina de cerrarse,
+  // que es cuando se desmonta este componente (después de su animación de
+  // salida), y desde el fotograma en que se quedó.
   const isMoving = isFilterMoving(filter);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   useEffect(() => {
-    if (isMoving) return keepAnimationsRunning();
-  }, [isMoving]);
+    if (!isMoving) return;
+    return isDesktop ? keepAnimationsRunning() : pauseAnimations();
+  }, [isMoving, isDesktop]);
 
   // Al cambiar de filtro sigue la pausa: la del ejemplo es de todos.
   const chooseFilter = (id: PhotoFilterId) =>
@@ -111,8 +145,8 @@ const FilterEditor = ({
       </section>
       {hasKeyboard && (
         <p className={styles.shortcuts}>
-          Atajos: <Kbd>1</Kbd> a <Kbd>7</Kbd> eligen filtro, <Kbd>←</Kbd>{" "}
-          <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
+          Atajos: <FilterKeysText /> eligen filtro, <Kbd>←</Kbd> <Kbd>→</Kbd>{" "}
+          los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
         </p>
       )}
       <FilterSettings filter={filter} onChange={onChange} />

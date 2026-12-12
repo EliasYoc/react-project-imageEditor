@@ -412,7 +412,8 @@ export interface MeshGradient {
 /**
  * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
  * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
- * número de tonos que se ve.
+ * número de tonos que se ve. Burbujas, Luces difusas, Lluvia y Nubes tienen
+ * sus propias medidas.
  */
 export interface PhotoFilterSettings {
   drawing: { inkWidth: number; colorLevels: number; detail: number };
@@ -432,7 +433,78 @@ export interface PhotoFilterSettings {
     hasDrops: boolean;
     isCold: boolean;
   };
+  bubbles: {
+    /** Cuántas burbujas hay. */
+    count: number;
+    /** Por cuánto se multiplica el tamaño de todas (de 1 a 3). */
+    size: number;
+    /** La velocidad de todas: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Lo rápido que se balancean de lado a lado, sobre `speed`: 1 = lo de
+     * partida, 0 = suben rectas.
+     */
+    swaySpeed: number;
+    /** Si unas suben y otras caen; si no, todas suben. */
+    canFall: boolean;
+  };
+  bokeh: {
+    /**
+     * Cuántas luces hay, de 0 a 1. Con 1 tienen luz las celdas de
+     * `BOKEH_MAX_CELL_SHARE` (ver `shaderParams.ts`).
+     */
+    density: number;
+    /** Por cuánto se multiplica el tamaño de todas (de 0,5 a 2). */
+    size: number;
+    /**
+     * Lo rápido que se apagan y vuelven a encenderse: 1 = la de partida (el
+     * panel la muestra en %).
+     */
+    glowSpeed: number;
+    /** De 0 (borde nítido) a 1 (borde muy difuminado). */
+    blur: number;
+    /** Cuánto se oscurece la foto bajo las luces: 0 = nada, 1 = negra. */
+    darkening: number;
+    /** Los colores de las luces: cada una sale de uno de los cuatro, al azar. */
+    colors: BokehColors;
+  };
+  rain: {
+    /** Cuánta lluvia, de 0 a 1: de llovizna a tormenta. */
+    density: number;
+    /** La velocidad de las gotas: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Hacia dónde cae: de -1 (45° hacia la izquierda) a 1 (45° hacia la
+     * derecha); 0 = recta.
+     */
+    wind: number;
+    /** Cuánto se oscurece la foto: 0 = nada, 1 = negra. */
+    darkening: number;
+    /** Si de vez en cuando un relámpago ilumina la foto. */
+    hasLightning: boolean;
+  };
+  clouds: {
+    /** Cuántas nubes, de 0 a 1: de unas pocas sueltas a casi cubierto. */
+    density: number;
+    /** Lo rápido que pasan y cambian de forma: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Hacia dónde van y con qué fuerza: de -1 (a la izquierda) a 1 (a la
+     * derecha); con 0 no avanzan, solo cambian de forma.
+     */
+    wind: number;
+    /** De 0 (nubes blancas) a 1 (grises oscuras, de tormenta). */
+    storm: number;
+    /** Por qué parte de la foto pasan. */
+    position: CloudPosition;
+  };
 }
+
+/** Por dónde pasan las nubes: por arriba, por abajo o por los dos lados. */
+export type CloudPosition = "top" | "bottom" | "both";
+
+/** Los cuatro colores de «Luces difusas» (ver `BOKEH_COLOR_COUNT`). */
+export type BokehColors = readonly [Rgba, Rgba, Rgba, Rgba];
 
 export type PhotoFilterId = keyof PhotoFilterSettings;
 

@@ -572,6 +572,140 @@ test.describe("Fondo", () => {
     expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
+  // Los sliders que se llevan al máximo, para que siempre haya algo sobre la foto.
+  for (const { name: filterName, sliders } of [
+    { name: "Burbujas", sliders: ["Cantidad", "Tamaño"] },
+    { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"] },
+    { name: "Lluvia", sliders: ["Cantidad"] },
+    { name: "Nubes", sliders: ["Cantidad"] },
+  ]) {
+    test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
+      page,
+    }) => {
+      await openPhoto(page);
+      const photo = await photoRect(page);
+      const panel = page.getByRole("dialog", { name: "Fondo" });
+      const openFilters = async () => {
+        await page.getByRole("button", { name: "Fondo" }).click();
+        await panel
+          .getByRole("radiogroup", { name: "Tipo de fondo" })
+          .getByRole("radio", { name: "Filtros" })
+          .click();
+      };
+      const closePanel = async () => {
+        await panel.getByRole("button", { name: "Cerrar" }).click();
+        await expect(panel).toBeHidden();
+      };
+
+      await openFilters();
+      await panel.getByRole("radio", { name: filterName }).click();
+      for (const name of sliders) {
+        const slider = panel.getByRole("slider", { name });
+        await slider.press("End");
+        await expect(slider).toHaveAttribute(
+          "aria-valuenow",
+          (await slider.getAttribute("aria-valuemax")) ?? ""
+        );
+      }
+      await closePanel();
+
+      const first = await screenPixels(page, photo);
+      await expect
+        .poll(async () => pixelsDiffer(first, await screenPixels(page, photo)))
+        .toBe(true);
+
+      await openFilters();
+      await panel.getByRole("button", { name: "Pausar", exact: true }).click();
+      await closePanel();
+      const paused = await screenPixels(page, photo);
+      await page.waitForTimeout(500);
+      expect(pixelsDiffer(paused, await screenPixels(page, photo))).toBe(false);
+    });
+  }
+
+  test("filtros (móvil): con la hoja abierta, un filtro animado se queda quieto; al cerrarla, se mueve", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "En escritorio se mueve con el panel abierto");
+    await openPhoto(page);
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel.getByRole("radio", { name: "Burbujas, animado" }).click();
+    await panel.getByRole("slider", { name: "Cantidad" }).press("End");
+    // No está en pausa: el botón sigue en «Pausar».
+    await expect(
+      panel.getByRole("button", { name: "Pausar", exact: true })
+    ).toBeVisible();
+    // La hoja tapa casi todo el lienzo: se leen los píxeles de la capa de
+    // fondo (la primera del lienzo de Konva), no los de la pantalla.
+    const backdropSample = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          ".konvajs-content canvas"
+        );
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) throw new Error("Sin lienzo");
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        return Array.from(data.filter((_, index) => index % 97 === 0));
+      });
+    const whileOpen = await backdropSample();
+    await page.waitForTimeout(1000);
+    expect(await backdropSample()).toEqual(whileOpen);
+
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect.poll(backdropSample).not.toEqual(whileOpen);
+  });
+
+  test("filtros: «Luces difusas» pinta las luces con los colores elegidos", async ({
+    page,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel.getByRole("radio", { name: "Luces difusas" }).click();
+    // Muchas, grandes y sobre negro: solo se ve el color de las luces.
+    for (const name of ["Cantidad", "Tamaño", "Oscurecer la foto"]) {
+      await panel.getByRole("slider", { name }).press("End");
+    }
+    for (const index of [1, 2, 3, 4]) {
+      await panel.getByRole("button", { name: `Color ${index}` }).click();
+      const popover = page.getByRole("dialog", { name: `Color ${index}` });
+      await popover.getByLabel("Hex").fill("ff0000");
+      await page.keyboard.press("Escape");
+      await expect(popover).toBeHidden();
+    }
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // Las barras de la app (grises) pueden quedar encima de la foto: solo
+    // cuentan los píxeles con color.
+    const countColors = async () => {
+      const pixels = await screenPixels(page, photo);
+      let red = 0;
+      let other = 0;
+      for (let y = 0; y < pixels.height; y++) {
+        for (let x = 0; x < pixels.width; x++) {
+          const { r, g, b } = pixels.at(x, y);
+          if (r > g + 80 && r > b + 80) red++;
+          else if (g > r + 40 || b > r + 40) other++;
+        }
+      }
+      return { hasRed: red > 0, other };
+    };
+    await expect.poll(countColors).toEqual({ hasRed: true, other: 0 });
+  });
+
   test("filtros: «Comparar» muestra la foto original a la izquierda de la línea, que se arrastra", async ({
     page,
     isMobile,

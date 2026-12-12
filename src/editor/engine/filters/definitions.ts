@@ -1,29 +1,66 @@
+import { isDeepEqual } from "../../../lib/isDeepEqual";
 import type {
+  BokehColors,
+  CloudPosition,
   PhotoFilter,
   PhotoFilterId,
   PhotoFilterSettings,
+  Rgba,
 } from "../../model/types";
+import { MAX_BUBBLES } from "./shaderParams";
+
+/** Las opciones de un ajuste con varias excluyentes: su valor y su texto. */
+type ChoiceOptions<Value extends string> = Readonly<Record<Value, string>>;
 
 /**
- * Cómo se muestra un slider: de 0 a 1 en % (`percent`), o un número entero
- * entre `min` y `max` (`count`).
+ * Cómo se muestra un slider: una proporción entre `min` y `max` en %
+ * (`percent`), un número entero entre `min` y `max` (`count`), uno de los
+ * `steps`, como «×1.5» (`multiplier`), o una proporción hacia un lado, en %:
+ * negativa a la izquierda y positiva a la derecha (`direction`).
  */
 export type SliderRange =
-  { unit: "percent" } | { unit: "count"; min: number; max: number };
+  | { unit: "percent"; min: number; max: number }
+  | { unit: "count"; min: number; max: number }
+  | { unit: "multiplier"; steps: readonly number[] }
+  | { unit: "direction"; min: number; max: number };
 
 /** El control de un ajuste de cualquier filtro. */
 export type FilterControl =
   | { kind: "slider"; key: string; label: string; range: SliderRange }
-  | { kind: "checkbox"; key: string; label: string };
+  | { kind: "checkbox"; key: string; label: string }
+  | { kind: "colors"; key: string; label: string }
+  | {
+      kind: "choice";
+      key: string;
+      label: string;
+      options: ChoiceOptions<string>;
+    };
 
 /**
- * Los controles de unos ajustes: un slider para cada número y una casilla
- * para cada sí/no, con las claves de esos ajustes.
+ * El valor de un ajuste: un número, un sí/no, una de varias opciones o una
+ * lista de colores.
+ */
+export type SettingValue = number | boolean | string | readonly Rgba[];
+
+/**
+ * Los controles de unos ajustes: un slider para cada número, una casilla
+ * para cada sí/no, unas opciones para cada texto (con el de cada valor: el
+ * compilador avisa si falta uno) y una fila de muestras para cada lista de
+ * colores, con las claves de esos ajustes.
  */
 type ControlOf<Settings> = {
   [Key in keyof Settings & string]: Settings[Key] extends boolean
     ? { kind: "checkbox"; key: Key; label: string }
-    : { kind: "slider"; key: Key; label: string; range: SliderRange };
+    : Settings[Key] extends readonly Rgba[]
+      ? { kind: "colors"; key: Key; label: string }
+      : Settings[Key] extends string
+        ? {
+            kind: "choice";
+            key: Key;
+            label: string;
+            options: ChoiceOptions<Settings[Key]>;
+          }
+        : { kind: "slider"; key: Key; label: string; range: SliderRange };
 }[keyof Settings & string];
 
 interface FilterDefinition<Id extends PhotoFilterId> {
@@ -41,12 +78,40 @@ interface FilterDefinition<Id extends PhotoFilterId> {
   controls: readonly ControlOf<PhotoFilterSettings[Id]>[];
 }
 
-const PERCENT: SliderRange = { unit: "percent" };
+const PERCENT: SliderRange = { unit: "percent", min: 0, max: 1 };
+
+/** Los tamaños de «Burbujas», que multiplican el de cada burbuja. */
+const BUBBLE_SIZES = [1, 1.2, 1.5, 1.8, 2, 2.2, 2.5, 2.8, 3];
 
 /**
- * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 7. Con
- * los ajustes de partida se ven como en el ejemplo del que salen; los demás
- * ajustes (tonos, rayado, tramado…) son nuevos.
+ * Los tamaños de «Luces difusas». No pasan de ×2: con más, una luz
+ * saldría de las celdas que mira el shader y se vería cortada.
+ */
+const BOKEH_SIZES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/**
+ * Los colores de partida de «Luces difusas», medidos en el video de
+ * ejemplo: verde, magenta, azul y rojo.
+ */
+const BOKEH_COLORS: BokehColors = [
+  { r: 20, g: 235, b: 150, a: 1 },
+  { r: 227, g: 82, b: 240, a: 1 },
+  { r: 33, g: 46, b: 212, a: 1 },
+  { r: 214, g: 56, b: 105, a: 1 },
+];
+
+/** Por dónde pasan las nubes, en el orden del panel. */
+const CLOUD_POSITIONS: ChoiceOptions<CloudPosition> = {
+  top: "Arriba",
+  bottom: "Abajo",
+  both: "Arriba y abajo",
+};
+
+/**
+ * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9 y 0
+ * (Nubes, el 11.º, ya no tiene tecla). Con los ajustes de partida se ven
+ * como en el ejemplo del que salen; los demás ajustes (tonos, rayado,
+ * tramado…), Burbujas, Luces difusas, Lluvia y Nubes son nuevos.
  */
 export const PHOTO_FILTERS: {
   [Id in PhotoFilterId]: FilterDefinition<Id>;
@@ -134,7 +199,7 @@ export const PHOTO_FILTERS: {
         kind: "slider",
         key: "interference",
         label: "Interferencia",
-        range: PERCENT,
+        range: { unit: "percent", min: 0.15, max: 1 },
       },
       { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
       { kind: "checkbox", key: "isBlackAndWhite", label: "Blanco y negro" },
@@ -159,7 +224,12 @@ export const PHOTO_FILTERS: {
         label: "Grosor del plomo",
         range: PERCENT,
       },
-      { kind: "slider", key: "flicker", label: "Titileo", range: PERCENT },
+      {
+        kind: "slider",
+        key: "flicker",
+        label: "Titileo",
+        range: { unit: "percent", min: 0.3, max: 1 },
+      },
     ],
   },
   fisheye: {
@@ -195,11 +265,173 @@ export const PHOTO_FILTERS: {
         kind: "slider",
         key: "waveStrength",
         label: "Fuerza de las ondas",
-        range: PERCENT,
+        range: { unit: "percent", min: 0.15, max: 1 },
       },
       { kind: "slider", key: "highlights", label: "Reflejos", range: PERCENT },
       { kind: "checkbox", key: "hasDrops", label: "Gotas" },
       { kind: "checkbox", key: "isCold", label: "Tinte frío" },
+    ],
+  },
+  bubbles: {
+    name: "Burbujas",
+    description:
+      "Burbujas de jabón de tamaños al azar que suben balanceándose y, al salir, vuelven a entrar por el otro borde. Unas son transparentes y otras tornasol: la película brilla más en el borde y ahí dobla un poco la foto de detrás.",
+    hasBlendMode: true,
+    defaults: {
+      count: 10,
+      size: 1.5,
+      speed: 1,
+      swaySpeed: 0.8,
+      canFall: false,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "count",
+        label: "Cantidad",
+        range: { unit: "count", min: 3, max: MAX_BUBBLES },
+      },
+      {
+        kind: "slider",
+        key: "size",
+        label: "Tamaño",
+        range: { unit: "multiplier", steps: BUBBLE_SIZES },
+      },
+      {
+        kind: "slider",
+        key: "speed",
+        label: "Velocidad",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      {
+        kind: "slider",
+        key: "swaySpeed",
+        label: "Velocidad del balanceo",
+        range: { unit: "percent", min: 0, max: 0.8 },
+      },
+      { kind: "checkbox", key: "canFall", label: "Arriba y abajo" },
+    ],
+  },
+  bokeh: {
+    name: "Luces difusas",
+    description:
+      "Luces fuera de foco, como el bokeh de una cámara, en cuatro colores que se pueden cambiar (de partida, verde, magenta, azul y rojo). Son discos de tamaños al azar (los grandes, más tenues) que aclaran la foto como el modo «Trama» y brillan más donde se cruzan. No se mueven: cada una se apaga despacio y vuelve a encenderse a su ritmo.",
+    hasBlendMode: true,
+    defaults: {
+      density: 0.7,
+      size: 1,
+      glowSpeed: 1,
+      blur: 0.25,
+      darkening: 0.4,
+      colors: BOKEH_COLORS,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "density",
+        label: "Cantidad",
+        range: { unit: "percent", min: 0.1, max: 1 },
+      },
+      { kind: "colors", key: "colors", label: "Colores" },
+      {
+        kind: "slider",
+        key: "size",
+        label: "Tamaño",
+        range: { unit: "multiplier", steps: BOKEH_SIZES },
+      },
+      {
+        kind: "slider",
+        key: "glowSpeed",
+        label: "Velocidad del brillo",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      { kind: "slider", key: "blur", label: "Desenfoque", range: PERCENT },
+      {
+        kind: "slider",
+        key: "darkening",
+        label: "Oscurecer la foto",
+        range: PERCENT,
+      },
+    ],
+  },
+  rain: {
+    name: "Lluvia",
+    description:
+      "Gotas que caen en tres capas: las lejanas, cortas, finas y lentas; las cercanas, largas, rápidas y borrosas. Cada raya brilla más abajo, en la gota, y se apaga hacia arriba. Con viento caen en diagonal. La foto se oscurece y se enfría un poco, como en un día de lluvia, y con «Relámpagos», de vez en cuando, un destello la ilumina.",
+    hasBlendMode: true,
+    defaults: {
+      density: 0.5,
+      speed: 1,
+      wind: 0,
+      darkening: 0.3,
+      hasLightning: false,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "density",
+        label: "Cantidad",
+        range: { unit: "percent", min: 0.1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "speed",
+        label: "Velocidad",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      {
+        kind: "slider",
+        key: "wind",
+        label: "Viento",
+        range: { unit: "direction", min: -1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "darkening",
+        label: "Oscurecer la foto",
+        range: PERCENT,
+      },
+      { kind: "checkbox", key: "hasLightning", label: "Relámpagos" },
+    ],
+  },
+  clouds: {
+    name: "Nubes",
+    description:
+      "Cúmulos de algodón: cada nube es un grupo de bolas sobre una base plana, con los bordes deshilachados con ruido. Van en dos alturas: las del fondo, más pequeñas, lentas y algo transparentes; las de delante, más grandes y rápidas. Les da la luz desde arriba: por arriba son más blancas y cerca de la base, más grises. Pasan con el viento y, mientras, se hinchan y deshinchan un poco. Con «Tormenta» se vuelven grises oscuras y la foto se apaga un poco.",
+    hasBlendMode: true,
+    defaults: {
+      density: 0.5,
+      speed: 1,
+      wind: 0.5,
+      storm: 0,
+      position: "top",
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "density",
+        label: "Cantidad",
+        range: { unit: "percent", min: 0.1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "speed",
+        label: "Velocidad",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      {
+        kind: "slider",
+        key: "wind",
+        label: "Viento",
+        range: { unit: "direction", min: -1, max: 1 },
+      },
+      { kind: "slider", key: "storm", label: "Tormenta", range: PERCENT },
+      {
+        kind: "choice",
+        key: "position",
+        label: "Dónde pasan",
+        options: CLOUD_POSITIONS,
+      },
     ],
   },
 };
@@ -231,15 +463,15 @@ export const controlsOf = (filter: PhotoFilter): readonly FilterControl[] =>
 
 /** El valor de un ajuste del filtro. */
 export const readSetting = (filter: PhotoFilter, key: string) => {
-  const settings: Readonly<Record<string, number | boolean>> = filter.settings;
+  const settings: Readonly<Record<string, SettingValue>> = filter.settings;
   return settings[key];
 };
 
 /** Si el filtro tiene sus ajustes de partida (restablecerlo no cambia nada). */
 export const hasDefaultSettings = (filter: PhotoFilter) => {
   const defaults = createPhotoFilter(filter.id);
-  return controlsOf(filter).every(
-    ({ key }) => readSetting(filter, key) === readSetting(defaults, key)
+  return controlsOf(filter).every(({ key }) =>
+    isDeepEqual(readSetting(filter, key), readSetting(defaults, key))
   );
 };
 
@@ -247,7 +479,7 @@ export const hasDefaultSettings = (filter: PhotoFilter) => {
 export const withSetting = (
   filter: PhotoFilter,
   key: string,
-  value: number | boolean
+  value: SettingValue
 ) =>
   ({
     ...filter,

@@ -28,7 +28,7 @@ export const useBackdropCanvas = (
     (seconds: number) => {
       const ctx = get2dContext(fillCanvas);
       ctx.clearRect(0, 0, fillCanvas.width, fillCanvas.height);
-      if (fill) paintFill(ctx, fill, canvasSize, seconds, photo);
+      if (fill) paintFill(ctx, fill, canvasSize, seconds, photo, "canvas");
       backgroundLayerRef.current?.batchDraw();
     },
     [fillCanvas, fill, canvasSize, photo, backgroundLayerRef]

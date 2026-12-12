@@ -9,6 +9,7 @@ import type {
   PhotoFilterId,
 } from "../../../../editor/model/types";
 import { useThumbnailPhoto } from "../../hooks/useThumbnailPhoto";
+import { FILTER_KEYS } from "../../utils/getFilterShortcut";
 import FilterThumbnail from "../FilterThumbnail/FilterThumbnail";
 import styles from "./FilterPicker.module.css";
 
@@ -65,8 +66,9 @@ const FilterPicker = ({
               className={styles.thumbnail}
             />
             <span>
-              {hasShortcutNumbers && (
-                <span className={styles.shortcut}>{index + 1} </span>
+              {/* Del 11.º en adelante ya no hay tecla. */}
+              {hasShortcutNumbers && index < FILTER_KEYS.length && (
+                <span className={styles.shortcut}>{FILTER_KEYS[index]} </span>
               )}
               {name}
             </span>

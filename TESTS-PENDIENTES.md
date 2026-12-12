@@ -734,11 +734,93 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   dejar de comparar vuelve la hoja entera.
 - **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
   quedan debajo de la cabecera.
-- **e2e:** los atajos 1 a 7, ← → y C con el panel abierto en escritorio.
+- **e2e:** los atajos 1 a 9 y 0, ← → y C con el panel abierto en escritorio.
 - **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
   Escape y un clic fuera lo cierran sin cerrar el panel.
 - **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
   fuera lo cierra; la hoja sigue abierta.
+
+## Filtro «Burbujas» (`editor/engine/filters/bubbles.ts`)
+
+- **unit (`FilterSettings`):** el slider de Tamaño va de ×1 a ×3 en 9 pasos
+  y cada paso guarda su multiplicador (×1.2, ×1.5…); Velocidad muestra de
+  10 % a 200 %.
+- **unit:** Restablecer vuelve a 10 burbujas, ×1.5, velocidad al 100 %,
+  balanceo al 80 % y solo hacia arriba.
+- **unit (`placeBubble`):** la velocidad general también acelera el balanceo
+  (con el balanceo al 200 % y la velocidad al 50 %, se balancea como con los
+  dos al 100 %).
+- **unit (`placeBubble`):** en cada vuelta entra por otro sitio (la x cambia
+  al cruzar el borde); con «Arriba y abajo», las que caen entran por arriba.
+- **e2e:** «Burbujas» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+- **e2e (móvil):** al arrastrar Cantidad, Tamaño o Velocidad la hoja se
+  aparta y se ven las burbujas cambiar.
+- **e2e:** con Burbujas moviéndose y una foto de más de Full HD (reducida
+  en el lienzo), la imagen
+  exportada sale a la resolución completa: el borde de una burbuja es igual
+  de nítido que con el filtro en pausa.
+- **unit (`useBackdropCanvas`):** pinta la capa con `target: "canvas"` (y la
+  exportación, con `"export"`).
+
+## Filtro «Luces difusas» (`bokeh` en `editor/engine/filters/shader.ts`)
+
+- **unit (`FilterSettings`):** Tamaño va de ×0.5 a ×2 en 7 pasos;
+  Restablecer vuelve a 70 %, ×1, 100 %, 25 % y 40 %.
+- **e2e:** con Cantidad al 10 % hay menos luces que al 100 %, y las que se
+  ven al 10 % siguen en el mismo sitio al 100 % (con el filtro en pausa).
+- **e2e:** con «Oscurecer la foto» al 100 %, fuera de las luces la foto sale
+  negra; al 0 %, igual que la original.
+- **e2e:** «Luces difusas» se exporta como video y el fotograma del
+  principio coincide con el lienzo en el mismo segundo.
+- **e2e (móvil):** al arrastrar Cantidad, Tamaño o Desenfoque la hoja se
+  aparta y se ven las luces cambiar.
+- **unit (panel):** los colores rápidos del selector son los cuatro de
+  partida y tocar uno lo pone en esa muestra; Restablecer devuelve los cuatro
+  colores; Escape cierra el globo y el foco vuelve a la muestra.
+- **e2e:** la miniatura de «Luces difusas» se pinta con los colores
+  elegidos, y la imagen exportada también.
+
+## Filtro «Lluvia» (`rain` en `editor/engine/filters/shader.ts`)
+
+- **unit (`FilterSettings`):** Viento muestra «30 % a la izquierda», «0 %» y
+  «30 % a la derecha», y guarda de -1 a 1.
+- **unit (panel):** con teclado y ratón, la tarjeta de Lluvia lleva el «0» y
+  la línea de atajos dice «1 a 9 y 0».
+- **e2e:** con Viento al 100 % a la derecha, las rayas bajan hacia la
+  derecha (un punto brillante y, más abajo, otro desplazado a la derecha).
+- **e2e:** con Relámpagos, en algún momento de los primeros 10 s la foto
+  entera se aclara; en pausa, no.
+- **e2e:** «Lluvia» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+
+## Filtro «Nubes» (`clouds` en `editor/engine/filters/shader.ts`)
+
+- **unit (panel):** con teclado y ratón, la tarjeta de Nubes (la 11.ª) no
+  lleva número y las de antes sí (la de Lluvia, el «0»).
+- **unit (panel):** ← desde Dibujo lleva a Nubes, y → desde Nubes, a Dibujo.
+- **unit (`FilterChoice`):** las flechas cambian de opción en «Dónde
+  pasan», y Restablecer vuelve a «Arriba».
+- **e2e:** con «Arriba», la mitad de abajo de una foto apaisada queda igual
+  que sin filtro; con «Abajo», la de arriba.
+- **e2e:** con Viento al 0 %, las nubes no avanzan (su centro de masa no se
+  mueve de lado), pero el lienzo sí cambia.
+- **e2e:** «Nubes» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+- **e2e (móvil, 320 px):** las tres opciones de «Dónde pasan» caben sin
+  cortarse.
+- **e2e:** después de Nubes, otro filtro (Mojado) se ve igual que antes de
+  elegirla: la textura de las nubes (unidad 1) no se mezcla con la de la
+  foto. Se comprobó a mano con `paintFilterWithWebGl` en Edge.
+
+## Filtro animado quieto con la hoja abierta en el móvil (`FilterEditor`)
+
+- **e2e (móvil):** con la hoja abierta, pausar y reanudar no mueve el
+  filtro; al cerrarla, si se dejó en pausa, sigue quieto.
+- **e2e (móvil):** con un GIF o un sticker en el lienzo, también quedan
+  quietos con la hoja abierta y siguen al cerrarla.
+- **e2e (escritorio):** con el panel abierto, un filtro animado se sigue
+  moviendo en el lienzo.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

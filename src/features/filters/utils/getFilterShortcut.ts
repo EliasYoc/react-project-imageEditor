@@ -10,9 +10,15 @@ export type FilterShortcut =
 type KeyInfo = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">;
 
 /**
+ * Las teclas que eligen filtro, en el orden de la rejilla: del 1 al 9 y,
+ * para el décimo, el 0, como en la fila de números del teclado.
+ */
+export const FILTER_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+
+/**
  * Qué hace una tecla con la pestaña Filtros a la vista (null = nada), como
  * en el ejemplo:
- * - 1 a 7: elige ese filtro · ← →: el anterior o el siguiente
+ * - 1 a 9 y 0: elige ese filtro · ← →: el anterior o el siguiente
  * - C: comparar · P: pausar o reanudar
  *
  * Con Ctrl, ⌘ o Alt no hace nada: esas combinaciones son de otros atajos o
@@ -25,9 +31,9 @@ export const getFilterShortcut = ({
   altKey,
 }: KeyInfo): FilterShortcut | null => {
   if (ctrlKey || metaKey || altKey) return null;
-  const position = /^[1-9]$/.test(key) ? Number(key) : 0;
-  if (position >= 1 && position <= PHOTO_FILTER_IDS.length) {
-    return { type: "choose", id: PHOTO_FILTER_IDS[position - 1] };
+  const index = FILTER_KEYS.indexOf(key);
+  if (index >= 0 && index < PHOTO_FILTER_IDS.length) {
+    return { type: "choose", id: PHOTO_FILTER_IDS[index] };
   }
   if (key === "ArrowLeft") return { type: "step", direction: -1 };
   if (key === "ArrowRight") return { type: "step", direction: 1 };
