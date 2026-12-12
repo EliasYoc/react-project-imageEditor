@@ -734,7 +734,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   dejar de comparar vuelve la hoja entera.
 - **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
   quedan debajo de la cabecera.
-- **e2e:** los atajos 1 a 9, ← → y C con el panel abierto en escritorio.
+- **e2e:** los atajos 1 a 9 y 0, ← → y C con el panel abierto en escritorio.
 - **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
   Escape y un clic fuera lo cierran sin cerrar el panel.
 - **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
@@ -780,6 +780,19 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   colores; Escape cierra el globo y el foco vuelve a la muestra.
 - **e2e:** la miniatura de «Luces difusas» se pinta con los colores
   elegidos, y la imagen exportada también.
+
+## Filtro «Lluvia» (`rain` en `editor/engine/filters/shader.ts`)
+
+- **unit (`FilterSettings`):** Viento muestra «30 % a la izquierda», «0 %» y
+  «30 % a la derecha», y guarda de -1 a 1.
+- **unit (panel):** con teclado y ratón, la tarjeta de Lluvia lleva el «0» y
+  la línea de atajos dice «1 a 9 y 0».
+- **e2e:** con Viento al 100 % a la derecha, las rayas bajan hacia la
+  derecha (un punto brillante y, más abajo, otro desplazado a la derecha).
+- **e2e:** con Relámpagos, en algún momento de los primeros 10 s la foto
+  entera se aclara; en pausa, no.
+- **e2e:** «Lluvia» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

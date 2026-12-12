@@ -130,6 +130,25 @@ describe("toShaderParams", () => {
     });
   });
 
+  it("Lluvia pasa sus ajustes en el orden en que los lee su rama", () => {
+    const filter: PhotoFilter = {
+      id: "rain",
+      settings: {
+        density: 0.3,
+        speed: 1.5,
+        wind: -0.4,
+        darkening: 0.2,
+        hasLightning: true,
+      },
+      pausedAt: null,
+    };
+    expect(toShaderParams(filter)).toEqual({
+      mode: SHADER_MODES.rain,
+      amount: 0.3,
+      options: [1.5, -0.4, 0.2, 1],
+    });
+  });
+
   it("los colores de Luces difusas van al shader de 0 a 1, seguidos", () => {
     const black = { r: 0, g: 0, b: 0, a: 1 };
     const uniform = toBokehColorUniform([
@@ -149,8 +168,9 @@ describe("toShaderParams", () => {
 describe("filtros animados", () => {
   const fillOf = (filter: PhotoFilter) => ({ kind: "filter" as const, filter });
 
-  it("Tele, Vidriera, Mojado, Burbujas y Luces difusas se mueven; en pausa, no", () => {
+  it("Tele, Vidriera, Mojado, Burbujas, Luces difusas y Lluvia se mueven; en pausa, no", () => {
     expect(isFillAnimated(fillOf(createPhotoFilter("tv")))).toBe(true);
+    expect(isFillAnimated(fillOf(createPhotoFilter("rain")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("bubbles")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("bokeh")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("bokeh", 2)))).toBe(false);

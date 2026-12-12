@@ -412,7 +412,7 @@ export interface MeshGradient {
 /**
  * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
  * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
- * número de tonos que se ve. Burbujas y Luces difusas tienen sus
+ * número de tonos que se ve. Burbujas, Luces difusas y Lluvia tienen sus
  * propias medidas.
  */
 export interface PhotoFilterSettings {
@@ -467,6 +467,21 @@ export interface PhotoFilterSettings {
     darkening: number;
     /** Los colores de las luces: cada una sale de uno de los cuatro, al azar. */
     colors: BokehColors;
+  };
+  rain: {
+    /** Cuánta lluvia, de 0 a 1: de llovizna a tormenta. */
+    density: number;
+    /** La velocidad de las gotas: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Hacia dónde cae: de -1 (45° hacia la izquierda) a 1 (45° hacia la
+     * derecha); 0 = recta.
+     */
+    wind: number;
+    /** Cuánto se oscurece la foto: 0 = nada, 1 = negra. */
+    darkening: number;
+    /** Si de vez en cuando un relámpago ilumina la foto. */
+    hasLightning: boolean;
   };
 }
 

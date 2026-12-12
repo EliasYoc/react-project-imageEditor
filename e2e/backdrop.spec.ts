@@ -572,10 +572,11 @@ test.describe("Fondo", () => {
     expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
-  // El tamaño más grande de cada uno, para comprobar que el slider llegó al final.
-  for (const { name: filterName, largestSize } of [
-    { name: "Burbujas", largestSize: "×3" },
-    { name: "Luces difusas", largestSize: "×2" },
+  // Los sliders que se llevan al máximo, para que siempre haya algo sobre la foto.
+  for (const { name: filterName, sliders } of [
+    { name: "Burbujas", sliders: ["Cantidad", "Tamaño"] },
+    { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"] },
+    { name: "Lluvia", sliders: ["Cantidad"] },
   ]) {
     test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
       page,
@@ -597,13 +598,14 @@ test.describe("Fondo", () => {
 
       await openFilters();
       await panel.getByRole("radio", { name: filterName }).click();
-      // Muchas y grandes, para que siempre haya alguna sobre la foto.
-      for (const name of ["Cantidad", "Tamaño"]) {
-        await panel.getByRole("slider", { name }).press("End");
+      for (const name of sliders) {
+        const slider = panel.getByRole("slider", { name });
+        await slider.press("End");
+        await expect(slider).toHaveAttribute(
+          "aria-valuenow",
+          (await slider.getAttribute("aria-valuemax")) ?? ""
+        );
       }
-      await expect(
-        panel.getByRole("slider", { name: "Tamaño" })
-      ).toHaveAttribute("aria-valuetext", largestSize);
       await closePanel();
 
       const first = await screenPixels(page, photo);

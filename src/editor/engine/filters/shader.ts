@@ -331,7 +331,7 @@ vec3 soapBubbles(vec2 scaled, float unit) {
 
 // Cuatro números al azar entre 0 y 1 para un punto. Sin senos (el «hash
 // without sine» de Dave Hoskins), más barato: Luces difusas lo llama
-// hasta 36 veces por píxel.
+// hasta 36 veces por píxel, y Lluvia, 6.
 vec4 hash4(vec2 point) {
   vec4 mixed = fract(point.xyxy * vec4(0.1031, 0.103, 0.0973, 0.1099));
   mixed += dot(mixed, mixed.wzxy + 33.33);
@@ -405,6 +405,79 @@ vec3 bokeh(vec3 original, vec2 scaled, float unit) {
   return 1.0 - (1.0 - original * (1.0 - options.w)) * through;
 }
 
+// Una capa de gotas de lluvia: lo que brilla el punto, de 0 a 1. fall es el
+// punto en unidades, girado con el viento: x cruza la lluvia e y va en el
+// sentido de la caída. La capa se divide en columnas de spacing unidades y
+// cada columna en celdas de cellHeight, con una gota como mucho en cada una:
+// cada píxel mira solo su celda. La raya (de lengths.x a lengths.y de largo)
+// cabe entera en su celda; brilla más abajo, en la gota, y se apaga hacia
+// arriba. Cada columna baja a su velocidad, para que las gotas no caigan en
+// filas.
+float rainLayer(
+  vec2 fall,
+  float unit,
+  float spacing,
+  float cellHeight,
+  vec2 lengths,
+  float width,
+  float speed,
+  float seed
+) {
+  float column = floor(fall.x / spacing);
+  vec4 track = hash4(vec2(column, seed));
+  float along = fall.y
+    - time * speed * options.x * mix(0.85, 1.15, track.x)
+    + track.y * cellHeight;
+  float row = floor(along / cellHeight);
+  vec4 drop = hash4(vec2(column, row) + seed * 53.0);
+  // Con más cantidad caen más gotas; las que ya caían siguen igual.
+  if (drop.x >= amount) return 0.0;
+  float streak = mix(lengths.x, lengths.y, drop.y);
+  float head = streak + drop.z * (cellHeight - streak);
+  // 0 en la gota y 1 al final de la cola.
+  float tail = (head - (along - row * cellHeight)) / streak;
+  if (tail < 0.0 || tail > 1.0) return 0.0;
+  float center = (0.2 + 0.6 * drop.w) * spacing;
+  float across = abs(fall.x - column * spacing - center);
+  // Como poco un píxel de ancho, para que la raya no parpadee.
+  float halfWidth = max(width * 0.5, 1.0 / unit);
+  return (1.0 - smoothstep(0.0, halfWidth, across)) * (1.0 - tail) * (1.0 - tail);
+}
+
+// El destello de los relámpagos, de 0 a 1. Cada tramo de 6 s tiene uno a
+// veces, en un momento al azar, con un segundo destello poco después.
+float lightning() {
+  float slot = floor(time / 6.0);
+  vec4 chance = hash4(vec2(slot, 7.0));
+  if (chance.x > 0.6) return 0.0;
+  float since = time - slot * 6.0 - chance.y * 4.5;
+  if (since < 0.0) return 0.0;
+  return exp(-since * 9.0)
+    + 0.6 * step(0.18, since) * exp(-(since - 0.18) * 7.0);
+}
+
+// Lluvia: tres capas de gotas (lejanas, cortas y tenues; medias; y pocas
+// cercanas, largas y borrosas) sobre la foto oscurecida y algo más fría.
+// amount = cantidad; options: x = velocidad, y = viento (de -1 a 1, hasta
+// 45° a cada lado), z = oscurecer la foto, w = relámpagos.
+vec3 rain(vec3 original, vec2 scaled, float unit) {
+  float angle = options.y * 0.785;
+  vec2 down = vec2(sin(angle), cos(angle));
+  vec2 fall = vec2(dot(scaled, vec2(down.y, -down.x)), dot(scaled, down));
+  float drops = rainLayer(fall, unit, 14.0, 200.0, vec2(30.0, 60.0), 1.5, 900.0, 0.0) * 0.45
+    + rainLayer(fall, unit, 28.0, 340.0, vec2(90.0, 180.0), 3.0, 1500.0, 1.0) * 0.75
+    + rainLayer(fall, unit, 150.0, 800.0, vec2(220.0, 380.0), 16.0, 2400.0, 2.0) * 0.3;
+  vec3 cold = vec3(0.9, 0.97, 1.06);
+  vec3 base = original * mix(vec3(1.0), cold, min(options.z * 3.0, 1.0))
+    * (1.0 - options.z);
+  // Las gotas aclaran lo de detrás, como el modo «Trama» (screen).
+  vec3 color = 1.0 - (1.0 - base) * (1.0 - vec3(0.85, 0.9, 1.0) * min(drops, 1.0));
+  if (options.w > 0.5) {
+    color += lightning() * 0.6 * mix(vec3(0.85, 0.9, 1.0), original, 0.5);
+  }
+  return color;
+}
+
 void main() {
   vec4 pixel = texture2D(photo, uv);
   float unit = resolution.x / ${FILTER_UNIT_WIDTH}.0;
@@ -419,6 +492,7 @@ void main() {
   else if (mode == ${MODE.wet}) color = wet(scaled, unit);
   else if (mode == ${MODE.bubbles}) color = soapBubbles(scaled, unit);
   else if (mode == ${MODE.bokeh}) color = bokeh(pixel.rgb, scaled, unit);
+  else if (mode == ${MODE.rain}) color = rain(pixel.rgb, scaled, unit);
   // Con el alfa premultiplicado, como lo espera el canvas.
   gl_FragColor = vec4(clamp(color, 0.0, 1.0) * pixel.a, pixel.a);
 }`;

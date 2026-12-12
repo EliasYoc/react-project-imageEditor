@@ -15,6 +15,7 @@ const IS_ANIMATED: Record<PhotoFilterId, boolean> = {
   wet: true,
   bubbles: true,
   bokeh: true,
+  rain: true,
 };
 
 export const isAnimatedFilter = (id: PhotoFilterId) => IS_ANIMATED[id];

@@ -789,6 +789,9 @@ describe("BackdropPanel: filtros", () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    // El décimo filtro va con el 0, como en la fila de números.
+    await userEvent.keyboard("0");
+    expect(currentFilter().id).toBe("rain");
     await userEvent.keyboard("3");
     expect(currentFilter().id).toBe("retro");
 

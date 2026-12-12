@@ -28,6 +28,7 @@ export const SHADER_MODES: Record<PhotoFilterId, number> = {
   wet: 7,
   bubbles: 8,
   bokeh: 9,
+  rain: 10,
 };
 
 /**
@@ -118,6 +119,13 @@ const shaderValues = (
       return {
         amount: density * BOKEH_MAX_CELL_SHARE,
         options: [size, glowSpeed, blur, darkening],
+      };
+    }
+    case "rain": {
+      const { density, speed, wind, darkening, hasLightning } = filter.settings;
+      return {
+        amount: density,
+        options: [speed, wind, darkening, flag(hasLightning)],
       };
     }
   }

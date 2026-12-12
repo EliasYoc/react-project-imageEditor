@@ -18,6 +18,7 @@ import { HOVER_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { NO_WEBGL_MESSAGE } from "../../constants/filters";
 import { useComparison } from "../../hooks/useComparison";
 import { useFilterShortcuts } from "../../hooks/useFilterShortcuts";
+import { FILTER_KEYS } from "../../utils/getFilterShortcut";
 import { togglePaused } from "../../utils/togglePaused";
 import ComparisonOverlay from "../ComparisonOverlay/ComparisonOverlay";
 import FilterActions from "../FilterActions/FilterActions";
@@ -38,6 +39,23 @@ interface FilterEditorProps {
   /** La capa (opacidad y modo de fusión) está como empieza. */
   isLayerAtStart: boolean;
 }
+
+/** Las teclas que eligen filtro, como «1 a 9 y 0» (ver `FILTER_KEYS`). */
+const FilterKeysText = () => {
+  const keys = FILTER_KEYS.slice(0, PHOTO_FILTER_IDS.length);
+  const lastDigit = keys.at(-1) === "0" ? keys.at(-2) : keys.at(-1);
+  return (
+    <>
+      <Kbd>1</Kbd> a <Kbd>{lastDigit}</Kbd>
+      {keys.includes("0") && (
+        <>
+          {" "}
+          y <Kbd>0</Kbd>
+        </>
+      )}
+    </>
+  );
+};
 
 /**
  * La pestaña Filtros del panel Fondo: la rejilla de filtros, sus botones
@@ -114,9 +132,8 @@ const FilterEditor = ({
       </section>
       {hasKeyboard && (
         <p className={styles.shortcuts}>
-          Atajos: <Kbd>1</Kbd> a <Kbd>{PHOTO_FILTER_IDS.length}</Kbd> eligen
-          filtro, <Kbd>←</Kbd> <Kbd>→</Kbd> los recorren, <Kbd>C</Kbd> compara y{" "}
-          <Kbd>P</Kbd> pausa.
+          Atajos: <FilterKeysText /> eligen filtro, <Kbd>←</Kbd> <Kbd>→</Kbd>{" "}
+          los recorren, <Kbd>C</Kbd> compara y <Kbd>P</Kbd> pausa.
         </p>
       )}
       <FilterSettings filter={filter} onChange={onChange} />

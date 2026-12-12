@@ -24,10 +24,18 @@ type SliderControl = Extract<FilterControl, { kind: "slider" }>;
 const isColorList = (value: SettingValue): value is readonly Rgba[] =>
   typeof value === "object";
 
+/** Un % hacia un lado, como «30 % a la izquierda» (0 % es recto). */
+const directionText = (shown: number) => {
+  if (shown === 0) return "0 %";
+  const side = shown < 0 ? "izquierda" : "derecha";
+  return `${Math.abs(shown)} % a la ${side}`;
+};
+
 /**
- * Lo que muestra un slider: el valor en %, tal cual o, en un multiplicador,
- * la posición de su paso (la barra avanza lo mismo entre dos pasos
- * cualesquiera, aunque no estén a la misma distancia).
+ * Lo que muestra un slider: el valor en % (hacia un lado, en `direction`),
+ * tal cual o, en un multiplicador, la posición de su paso (la barra avanza
+ * lo mismo entre dos pasos cualesquiera, aunque no estén a la misma
+ * distancia).
  */
 const sliderProps = ({ range }: SliderControl, value: number) => {
   switch (range.unit) {
@@ -46,6 +54,14 @@ const sliderProps = ({ range }: SliderControl, value: number) => {
         value,
         valueText: String(value),
         toValue: (shown: number) => shown,
+      };
+    case "direction":
+      return {
+        min: Math.round(range.min * 100),
+        max: Math.round(range.max * 100),
+        value: Math.round(value * 100),
+        valueText: directionText(Math.round(value * 100)),
+        toValue: (shown: number) => shown / 100,
       };
     case "multiplier":
       return {

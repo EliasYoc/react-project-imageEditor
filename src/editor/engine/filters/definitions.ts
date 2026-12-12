@@ -10,13 +10,15 @@ import { MAX_BUBBLES } from "./shaderParams";
 
 /**
  * Cómo se muestra un slider: una proporción entre `min` y `max` en %
- * (`percent`), un número entero entre `min` y `max` (`count`) o uno de los
- * `steps`, como «×1.5» (`multiplier`).
+ * (`percent`), un número entero entre `min` y `max` (`count`), uno de los
+ * `steps`, como «×1.5» (`multiplier`), o una proporción hacia un lado, en %:
+ * negativa a la izquierda y positiva a la derecha (`direction`).
  */
 export type SliderRange =
   | { unit: "percent"; min: number; max: number }
   | { unit: "count"; min: number; max: number }
-  | { unit: "multiplier"; steps: readonly number[] };
+  | { unit: "multiplier"; steps: readonly number[] }
+  | { unit: "direction"; min: number; max: number };
 
 /** El control de un ajuste de cualquier filtro. */
 export type FilterControl =
@@ -78,10 +80,10 @@ const BOKEH_COLORS: BokehColors = [
 ];
 
 /**
- * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9. Con
- * los ajustes de partida se ven como en el ejemplo del que salen; los demás
- * ajustes (tonos, rayado, tramado…), Burbujas y Luces difusas son
- * nuevos.
+ * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9 y 0.
+ * Con los ajustes de partida se ven como en el ejemplo del que salen; los
+ * demás ajustes (tonos, rayado, tramado…), Burbujas, Luces difusas y Lluvia
+ * son nuevos.
  */
 export const PHOTO_FILTERS: {
   [Id in PhotoFilterId]: FilterDefinition<Id>;
@@ -322,6 +324,46 @@ export const PHOTO_FILTERS: {
         label: "Oscurecer la foto",
         range: PERCENT,
       },
+    ],
+  },
+  rain: {
+    name: "Lluvia",
+    description:
+      "Gotas que caen en tres capas: las lejanas, cortas, finas y lentas; las cercanas, largas, rápidas y borrosas. Cada raya brilla más abajo, en la gota, y se apaga hacia arriba. Con viento caen en diagonal. La foto se oscurece y se enfría un poco, como en un día de lluvia, y con «Relámpagos», de vez en cuando, un destello la ilumina.",
+    hasBlendMode: true,
+    defaults: {
+      density: 0.5,
+      speed: 1,
+      wind: 0,
+      darkening: 0.3,
+      hasLightning: false,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "density",
+        label: "Cantidad",
+        range: { unit: "percent", min: 0.1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "speed",
+        label: "Velocidad",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      {
+        kind: "slider",
+        key: "wind",
+        label: "Viento",
+        range: { unit: "direction", min: -1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "darkening",
+        label: "Oscurecer la foto",
+        range: PERCENT,
+      },
+      { kind: "checkbox", key: "hasLightning", label: "Relámpagos" },
     ],
   },
 };
