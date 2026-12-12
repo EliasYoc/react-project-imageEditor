@@ -47,7 +47,11 @@ import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
 import { DEFAULT_MESH, MESH_PRESETS } from "../../constants/meshPresets";
 import { ResetButton } from "../../../../components/ui/ResetButton";
-import { STILL_MOTION } from "../../../../editor/engine/fill/meshMotion";
+import {
+  MIN_MOTION_SPEED,
+  MIN_MOTION_TRAVEL,
+  STILL_MOTION,
+} from "../../../../editor/engine/fill/meshMotion";
 import { isDeepEqual } from "../../../../lib/isDeepEqual";
 import MeshMotionHelp from "../MeshMotionHelp/MeshMotionHelp";
 import MeshPreview from "../MeshPreview/MeshPreview";
@@ -430,7 +434,7 @@ const MeshEditor = ({
             <>
               <Slider
                 label="Velocidad"
-                min={0}
+                min={percent(MIN_MOTION_SPEED)}
                 max={100}
                 value={percent(selectedBlob.speed)}
                 valueText={`${percent(selectedBlob.speed)} %`}
@@ -447,7 +451,7 @@ const MeshEditor = ({
               />
               <Slider
                 label="Recorrido"
-                min={0}
+                min={percent(MIN_MOTION_TRAVEL)}
                 max={100}
                 value={percent(selectedBlob.travel)}
                 valueText={`${percent(selectedBlob.travel)} %`}
@@ -499,7 +503,7 @@ const MeshEditor = ({
           <>
             <Slider
               label="Velocidad"
-              min={0}
+              min={percent(MIN_MOTION_SPEED)}
               max={100}
               value={percent(mesh.motion.speed)}
               valueText={`${percent(mesh.motion.speed)} %`}
@@ -510,7 +514,7 @@ const MeshEditor = ({
             />
             <Slider
               label="Recorrido"
-              min={0}
+              min={percent(MIN_MOTION_TRAVEL)}
               max={100}
               value={percent(mesh.motion.travel)}
               valueText={`${percent(mesh.motion.travel)} %`}
