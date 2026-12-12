@@ -734,6 +734,39 @@ describe("BackdropPanel: filtros", () => {
     now.mockRestore();
   });
 
+  it("en el móvil, mientras un filtro animado se mueve, un aviso junto a Pausar dice que hay que cerrar el panel; en pausa o en escritorio, no", async () => {
+    openPhoto();
+    const hint = "Para ver el filtro en movimiento tendrás que cerrar el panel";
+    // En jsdom no hay medidas: Radix lo cree fuera de la vista y lo oculta
+    // (`hideWhenDetached`). Lo que cuenta aquí es si está o no.
+    const getHint = () => screen.getByRole("tooltip", { hidden: true });
+    const chooseBubbles = async () => {
+      await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+      await userEvent.click(
+        screen.getByRole("radio", { name: "Burbujas, animado" })
+      );
+    };
+
+    mockMediaQueries(() => false);
+    const { unmount } = renderPanel();
+    await chooseBubbles();
+    expect(getHint()).toHaveTextContent(hint);
+    expect(
+      screen.getByRole("button", { name: "Pausar" })
+    ).toHaveAccessibleDescription(hint);
+
+    await userEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reanudar" }));
+    expect(getHint()).toHaveTextContent(hint);
+    unmount();
+
+    mockMediaQueries((query) => query === DESKTOP_QUERY);
+    renderPanel();
+    await chooseBubbles();
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+  });
+
   it("Nubes: «Dónde pasan» elige por dónde van las nubes", async () => {
     openPhoto();
     renderPanel();

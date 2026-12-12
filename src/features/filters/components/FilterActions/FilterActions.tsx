@@ -1,7 +1,7 @@
 import { Columns2, Pause, Play } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
 import { ResetButton } from "../../../../components/ui/ResetButton";
-import { InfoTooltip } from "../../../../components/ui/Tooltip";
+import { InfoTooltip, PinnedTooltip } from "../../../../components/ui/Tooltip";
 import { isAnimatedFilter } from "../../../../editor/engine/filters/animatedFilters";
 import {
   createPhotoFilter,
@@ -22,6 +22,11 @@ interface FilterActionsProps {
   onTogglePause: () => void;
   /** En el móvil, mientras se compara, el panel se aparta (`useComparison`). */
   isPanelAside: boolean;
+  /**
+   * Abre, junto a Pausar, el aviso de que el filtro solo se mueve con el
+   * panel cerrado (en el móvil, mientras se mueve; ver `FilterEditor`).
+   */
+  hasMovingHint: boolean;
 }
 
 /**
@@ -29,6 +34,8 @@ interface FilterActionsProps {
  * Restablecer, y un icono de información que explica cómo se descarga un
  * filtro en pausa.
  *
+ * - Con `hasMovingHint`, Pausar lleva un aviso siempre abierto: con el panel
+ *   abierto, en el móvil, el filtro está quieto aunque no esté en pausa.
  * - Pausar queda en el documento: se ve y se exporta ese fotograma, y es un
  *   paso del historial. Los filtros quietos no se pausan.
  * - Restablecer (tras confirmarlo en un diálogo) devuelve los ajustes de
@@ -43,6 +50,7 @@ const FilterActions = ({
   onToggleComparing,
   onTogglePause,
   isPanelAside,
+  hasMovingHint,
 }: FilterActionsProps) => {
   const isPaused = filter.pausedAt !== null;
 
@@ -61,12 +69,17 @@ const FilterActions = ({
         // Lo único del panel que queda a la vista al apartarse.
         data-dragging={isPanelAside || undefined}
       />
-      <IconButton
-        icon={isPaused ? Play : Pause}
-        aria-label={isPaused ? "Reanudar" : "Pausar"}
-        disabled={!isAnimatedFilter(filter.id)}
-        onClick={onTogglePause}
-      />
+      <PinnedTooltip
+        text="Para ver el filtro en movimiento tendrás que cerrar el panel"
+        isOpen={hasMovingHint}
+      >
+        <IconButton
+          icon={isPaused ? Play : Pause}
+          aria-label={isPaused ? "Reanudar" : "Pausar"}
+          disabled={!isAnimatedFilter(filter.id)}
+          onClick={onTogglePause}
+        />
+      </PinnedTooltip>
       <ResetButton
         confirmTitle="¿Restablecer el filtro?"
         onReset={reset}
