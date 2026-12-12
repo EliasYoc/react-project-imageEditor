@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { HexColorInput, RgbColorPicker, RgbaColorPicker } from "react-colorful";
 import { hexToRgb, rgbaToCss, rgbaToHex } from "../../../editor/model/color";
 import type { Rgba } from "../../../editor/model/types";
@@ -24,6 +24,14 @@ export interface ColorPickerProps {
    * apartado (`setAdjusting`) la deja a la vista.
    */
   onDraggingChange?: (isDragging: boolean) => void;
+  /**
+   * Contenido de quien usa el selector, arriba y abajo de él (p. ej. una
+   * casilla o un texto de ayuda), con la misma separación que sus partes. El
+   * selector no sabe qué es: lo decide la feature, y llega igual a través de
+   * `ColorControl`, `ColorPopover` y `ColorField`.
+   */
+  header?: ReactNode;
+  footer?: ReactNode;
 }
 
 /** Selector de color: área de tono, código hex y muestras rápidas. */
@@ -35,6 +43,8 @@ export function ColorPicker({
   hasHexInput = true,
   swatches = [],
   onDraggingChange,
+  header,
+  footer,
 }: ColorPickerProps) {
   const [isDragging, setIsDragging] = useState(false);
   const withMinAlpha = (next: Rgba): Rgba => ({
@@ -67,6 +77,7 @@ export function ColorPicker({
 
   return (
     <div className={styles.picker}>
+      {header}
       <div
         data-dragging={isDragging || undefined}
         // Solo si a alguien le importa: si no, sin pintar de más al arrastrar.
@@ -118,6 +129,7 @@ export function ColorPicker({
           ))}
         </div>
       )}
+      {footer}
     </div>
   );
 }

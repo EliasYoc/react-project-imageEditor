@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { ColorPopover } from "../ColorPopover";
+import type { ColorPickerProps } from "../ColorPicker";
 import { rgbaToCss } from "../../../editor/model/color";
-import type { Rgba } from "../../../editor/model/types";
 import styles from "./ColorField.module.css";
 
-interface ColorFieldProps {
+/**
+ * Lo del selector pasa tal cual al globo (`minAlpha`, `hasHexInput`,
+ * `header`, `footer`…), salvo la transparencia, que aquí siempre está.
+ */
+interface ColorFieldProps extends Omit<ColorPickerProps, "hasAlpha"> {
   /** Nombre del botón y del globo, p. ej. "Color del contorno". */
   label: string;
-  color: Rgba;
-  onChange: (color: Rgba) => void;
-  /** Opacidad mínima que deja elegir (ver `ColorPicker`). */
-  minAlpha?: number;
 }
 
 /**
@@ -19,12 +19,7 @@ interface ColorFieldProps {
  * (`ColorPopover`). Igual en escritorio y en el móvil: otra hoja taparía lo
  * que se está editando.
  */
-export const ColorField = ({
-  label,
-  color,
-  onChange,
-  minAlpha,
-}: ColorFieldProps) => {
+export const ColorField = ({ label, ...pickerProps }: ColorFieldProps) => {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
 
   return (
@@ -40,7 +35,7 @@ export const ColorField = ({
       >
         <span
           className={styles.swatch}
-          style={{ background: rgbaToCss(color) }}
+          style={{ background: rgbaToCss(pickerProps.color) }}
           aria-hidden="true"
         />
         {label}
@@ -49,10 +44,8 @@ export const ColorField = ({
         label={label}
         anchor={anchor}
         onClose={() => setAnchor(null)}
-        color={color}
         hasAlpha
-        minAlpha={minAlpha}
-        onChange={onChange}
+        {...pickerProps}
       />
     </div>
   );
