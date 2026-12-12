@@ -180,7 +180,16 @@ export interface TextStyle {
   /** Tamaño de letra en píxeles del documento. */
   fontSize: number;
   fontWeight: number;
+  /**
+   * Color automático: blanco o negro según la caja de fondo (lo pone
+   * `editElement` del store). Se pinta solo si no hay `customColor`.
+   */
   color: Rgba;
+  /**
+   * «Color propio» elegido en «Fuente y estilo»: se pinta en lugar de
+   * `color`, y la caja ya no lo cambia. null = color automático.
+   */
+  customColor: Rgba | null;
   align: TextAlign;
   /** Interlineado (1 = líneas pegadas). */
   lineHeight: number;

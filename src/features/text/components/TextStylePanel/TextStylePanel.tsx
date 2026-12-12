@@ -2,8 +2,12 @@ import { useState } from "react";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
 import { ColorField } from "../../../../components/ui/ColorField";
+import { InfoTooltip } from "../../../../components/ui/Tooltip";
+import { paintedTextColor } from "../../../../editor/elements/boxTextColor";
+import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import type {
   Gradient,
+  Rgba,
   TextBackground,
   TextElement,
   TextStyle,
@@ -18,8 +22,9 @@ import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
- * Sección «Estilo» del texto seleccionado: interlineado, degradado, contorno,
- * sombra y caja de fondo. Las medidas van en % del tamaño de letra.
+ * Sección «Estilo» del texto seleccionado: interlineado, color propio,
+ * degradado, contorno, sombra y caja de fondo. Las medidas van en % del
+ * tamaño de letra.
  *
  * Arrastrar un slider o un selector de color crea un solo paso del historial
  * (mergeKey por ajuste).
@@ -48,6 +53,15 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
     if (text.gradient) setLastGradient(text.gradient);
     edit({ gradient: isEnabled ? lastGradient : null });
   };
+  // Igual con el color propio: al volver a activarlo sale el último elegido.
+  // La primera vez, el que ya se ve, para que activarlo no cambie nada.
+  const [lastCustomColor, setLastCustomColor] = useState<Rgba>(
+    paintedTextColor(text)
+  );
+  const toggleCustomColor = (isEnabled: boolean) => {
+    if (text.customColor) setLastCustomColor(text.customColor);
+    edit({ customColor: isEnabled ? lastCustomColor : null });
+  };
 
   const { stroke, shadow, background } = text;
 
@@ -62,6 +76,27 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         valueText={text.lineHeight.toFixed(2)}
         onChange={(value) => edit({ lineHeight: value / 100 }, "lineHeight")}
       />
+
+      <ToggleSection
+        title="Color propio"
+        isEnabled={text.customColor !== null}
+        onToggle={toggleCustomColor}
+        titleAction={
+          <InfoTooltip label="Sobre Color propio" side="top">
+            Al activarlo, se desactiva el contraste automático: el texto ya no
+            cambia solo a blanco o negro según el color de la caja de fondo.
+          </InfoTooltip>
+        }
+      >
+        {text.customColor && (
+          <ColorField
+            label="Color del texto"
+            color={text.customColor}
+            swatches={COLOR_PRESETS}
+            onChange={(customColor) => edit({ customColor }, "customColor")}
+          />
+        )}
+      </ToggleSection>
 
       <ToggleSection
         title="Degradado"

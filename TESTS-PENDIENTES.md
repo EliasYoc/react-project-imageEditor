@@ -1111,3 +1111,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** al quitar la caja desde la casilla de la barra, el texto
   conserva su color; al volver a ponerla, pasa a blanco o negro según la caja.
 - **e2e:** quitar la caja desde la casilla no mueve el centro del texto.
+
+## «Color propio» en «Fuente y estilo»
+
+- **unit:** `readableBackdrop` usa el color propio: un texto sin caja con
+  color propio claro sale sobre gris oscuro en la vista previa.
+- **unit:** «Deshacer» después de activar «Color propio» vuelve al color
+  automático.
+- **e2e:** el ⓘ se abre al tocarlo en el móvil y se cierra al tocar fuera,
+  sin marcar la casilla.
+- **e2e:** el color propio sale igual en la imagen exportada.

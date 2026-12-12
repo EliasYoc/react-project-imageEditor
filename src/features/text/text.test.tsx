@@ -25,6 +25,7 @@ import ElementActions from "./components/ElementActions/ElementActions";
 import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
+import { TooltipProvider } from "../../components/ui/Tooltip";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -38,11 +39,17 @@ import {
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
 import { toastStore } from "../../components/ui/Toast/toastStore";
+import { paintedTextColor } from "../../editor/elements/boxTextColor";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
+
+// Como en la app (`App`): el icono de ayuda de «Color propio» (`InfoTooltip`)
+// necesita el proveedor de tooltips.
+const renderWithTooltips = (ui: ReactElement) =>
+  render(ui, { wrapper: TooltipProvider });
 
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
-  render(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
+  renderWithTooltips(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
 
 // Las fuentes no se descargan en los tests.
 // jsdom no tiene WebGL: cada test dice si el navegador puede pintar el
@@ -110,7 +117,7 @@ describe("FontPicker", () => {
 
 describe("TextPanel", () => {
   it("junta fuente y estilo: vista previa arriba, fuentes y la sección «Estilo»; grosor y alineación ya no están", () => {
-    render(<TextPanel text={text()} />);
+    renderWithTooltips(<TextPanel text={text()} />);
     const preview = screen.getByRole("img", { name: "Vista previa del texto" });
     const fonts = screen.getByRole("radiogroup", { name: "Fuentes" });
     expect(
@@ -124,7 +131,13 @@ describe("TextPanel", () => {
     expect(
       within(style).getByRole("slider", { name: "Interlineado" })
     ).toBeVisible();
-    for (const effect of ["Degradado", "Contorno", "Sombra", "Caja de fondo"]) {
+    for (const effect of [
+      "Color propio",
+      "Degradado",
+      "Contorno",
+      "Sombra",
+      "Caja de fondo",
+    ]) {
       expect(
         within(style).getByRole("checkbox", { name: effect })
       ).toBeVisible();
@@ -134,7 +147,7 @@ describe("TextPanel", () => {
 
 describe("TextStylePanel", () => {
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     expect(screen.queryByRole("slider", { name: "Grosor" })).toBeNull();
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Contorno" }));
@@ -153,7 +166,7 @@ describe("TextStylePanel", () => {
   });
 
   it("caja de fondo: viene activada, se cambia el margen y se desactiva", async () => {
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Caja de fondo" });
     expect(toggle).toBeChecked();
     screen.getByRole("slider", { name: "Margen" }).focus();
@@ -178,7 +191,7 @@ describe("TextStylePanel", () => {
     editorStore.getState().editElement(text().id, { text: "Hola" });
     const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
     const before = centerX();
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
 
     const pastBefore = editorStore.getState().past.length;
     screen.getByRole("slider", { name: "Margen" }).focus();
@@ -198,7 +211,7 @@ describe("TextStylePanel", () => {
   });
 
   it("degradado: activarlo, cambiar la forma y recuperarlo al reactivarlo", async () => {
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Degradado" });
     expect(text().gradient).toBeNull();
 
@@ -224,11 +237,59 @@ describe("TextStylePanel", () => {
     expect(text().gradient?.type).toBe("radial");
   });
 
+  it("color propio: se pinta en lugar del automático, la caja ya no lo cambia y al quitarlo vuelve el que toca", async () => {
+    const user = userEvent.setup();
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    const pink = { r: 255, g: 59, b: 96, a: 1 };
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    const toggle = screen.getByRole("checkbox", { name: "Color propio" });
+    // El icono de ayuda va junto a la casilla, sin marcarla al tocarlo.
+    await user.click(
+      screen.getByRole("button", { name: "Sobre Color propio" })
+    );
+    expect(toggle).not.toBeChecked();
+
+    // Al activarlo sale el color que ya se ve: nada cambia todavía.
+    await user.click(toggle);
+    expect(text().customColor).toEqual(black);
+    refresh();
+    await user.click(screen.getByRole("button", { name: "Color del texto" }));
+    const picker = await screen.findByRole("dialog", {
+      name: "Color del texto",
+    });
+    await user.click(
+      within(picker).getByRole("button", { name: "Color #ff3b60" })
+    );
+    expect(paintedTextColor(text())).toEqual(pink);
+
+    // Una caja oscura cambia el color automático, pero se sigue viendo el propio.
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        background: {
+          ...text().background,
+          color: { r: 20, g: 20, b: 20, a: 1 },
+        },
+      });
+    });
+    expect(paintedTextColor(text())).toEqual(pink);
+
+    // Al quitarlo, vuelve el automático de esa caja; al reactivarlo, el último.
+    refresh();
+    await user.click(toggle);
+    expect(text().customColor).toBeNull();
+    expect(paintedTextColor(text())).toEqual(white);
+    refresh();
+    await user.click(toggle);
+    expect(paintedTextColor(text())).toEqual(pink);
+  });
+
   it("degradado: lo cambiado fuera del panel (el botón de color) se conserva al desactivarlo y reactivarlo", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     editorStore.getState().editElement(text().id, {
       gradient: { ...DEFAULT_TEXT_GRADIENT, type: "radial" },
     });
@@ -246,7 +307,7 @@ describe("TextStylePanel", () => {
     editorStore.getState().editElement(text().id, {
       gradient: { ...DEFAULT_TEXT_GRADIENT, type: "linear", angle: 90 },
     });
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const pastBefore = editorStore.getState().past.length;
 
     screen.getByRole("slider", { name: "Ángulo" }).focus();
@@ -263,7 +324,7 @@ describe("TextStylePanel", () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    render(<TextStylePanel text={text()} />);
+    renderWithTooltips(<TextStylePanel text={text()} />);
     const stop = screen.getAllByRole("slider", { name: /parada/i })[0];
     const remove = screen.getByRole("button", { name: "Quitar parada" });
     const color = screen.getByRole("button", { name: "Color de la parada" });
@@ -277,7 +338,7 @@ describe("TextStylePanel", () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    render(<TextStylePanel text={text()} />);
+    renderWithTooltips(<TextStylePanel text={text()} />);
     const presets = screen.getByRole("group", { name: "Degradados" });
     // Sin cónicos ni la viñeta.
     expect(

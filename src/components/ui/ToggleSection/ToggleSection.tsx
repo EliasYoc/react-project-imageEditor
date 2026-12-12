@@ -6,6 +6,11 @@ export interface ToggleSectionProps {
   title: string;
   isEnabled: boolean;
   onToggle: (isEnabled: boolean) => void;
+  /**
+   * Va junto al título, p. ej. un icono de ayuda (`InfoTooltip`). Queda fuera
+   * de la etiqueta de la casilla: tocarlo no la marca ni la desmarca.
+   */
+  titleAction?: ReactNode;
   /** Lo que se muestra mientras la sección está activada. */
   children: ReactNode;
 }
@@ -15,9 +20,10 @@ export const ToggleSection = ({
   title,
   isEnabled,
   onToggle,
+  titleAction,
   children,
-}: ToggleSectionProps) => (
-  <section className={styles.section} aria-label={title}>
+}: ToggleSectionProps) => {
+  const header = (
     <label className={styles.sectionHeader}>
       <input
         type="checkbox"
@@ -26,6 +32,19 @@ export const ToggleSection = ({
       />
       {title}
     </label>
-    {isEnabled && <div className={styles.sectionBody}>{children}</div>}
-  </section>
-);
+  );
+
+  return (
+    <section className={styles.section} aria-label={title}>
+      {titleAction ? (
+        <div className={styles.titleRow}>
+          {header}
+          {titleAction}
+        </div>
+      ) : (
+        header
+      )}
+      {isEnabled && <div className={styles.sectionBody}>{children}</div>}
+    </section>
+  );
+};

@@ -29,3 +29,12 @@
   gap: var(--space-2);
   padding-bottom: var(--space-2);
 }
+
+/* Título con algo al lado (`titleAction`), p. ej. el icono de ayuda. Su área
+   de toque (--size-touch) es más alta que la fila: el margen negativo deja la
+   sección del mismo alto que las demás, como en `Section`. */
+.titleRow {
+  display: flex;
+  align-items: center;
+  margin-block: calc((32px - var(--size-touch)) / 2);
+}

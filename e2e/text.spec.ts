@@ -749,6 +749,36 @@ test.describe("Texto", () => {
     await expect.poll(() => countPixels(page, area, isDark)).toBeLessThan(10);
   });
 
+  test("con «Color propio» en «Fuente y estilo», el texto se pinta del color elegido", async ({
+    page,
+    isMobile,
+  }) => {
+    // El azul de los colores rápidos (#007aff).
+    const isSwatchBlue = ({ r, g, b }: Rgba) =>
+      b > 200 && r < 60 && g > 90 && g < 160;
+    const doc = await documentRect(page);
+    const area = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(area), isMobile);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await expect(
+      panel.getByRole("button", { name: "Sobre Color propio" })
+    ).toBeVisible();
+    await panel.getByRole("checkbox", { name: "Color propio" }).check();
+    await panel.getByRole("button", { name: "Color del texto" }).click();
+    const picker = page.getByRole("dialog", { name: "Color del texto" });
+    await picker.getByRole("button", { name: "Color #007aff" }).click();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+
+    await expect
+      .poll(() => countPixels(page, area, isSwatchBlue))
+      .toBeGreaterThan(50);
+  });
+
   test("en «Fuente y estilo», el color del contorno se abre en un globo junto a su botón", async ({
     page,
     isMobile,

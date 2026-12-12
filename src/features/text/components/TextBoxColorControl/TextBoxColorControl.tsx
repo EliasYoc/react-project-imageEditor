@@ -14,8 +14,8 @@ const LABEL = "Color de la caja";
 /**
  * Botón «Color de la caja» de la barra del texto, un cuadrado redondeado,
  * con colores rápidos: el único sitio donde se elige el color de la caja de
- * fondo. El texto pasa solo a blanco o negro según la caja (ver
- * `editElement` en el store).
+ * fondo. El texto pasa solo a blanco o negro según la caja (ver `editElement`
+ * en el store), salvo con «Color propio» en «Fuente y estilo».
  *
  * Debajo del selector, la casilla «Caja de fondo» la pone o la quita. El
  * botón sale aunque el texto no tenga caja: elegir un color también la activa.

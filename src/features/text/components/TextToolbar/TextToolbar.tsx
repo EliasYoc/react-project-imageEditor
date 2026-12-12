@@ -30,9 +30,10 @@ import styles from "./TextToolbar.module.css";
  * degradado, su círculo (`TextGradientControl`).
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
- * elige: es blanco o negro según su caja de fondo (ver `editElement` en el
- * store). Un texto nuevo se agrega con «Texto» del selector de modo
- * (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar van en la barra de
+ * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
+ * el store), salvo con «Color propio» en «Fuente y estilo». Un texto nuevo
+ * se agrega con «Texto» del selector de modo (`ModeSwitcher`); «Fondo
+ * líquido», duplicar y eliminar van en la barra de
  * debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔

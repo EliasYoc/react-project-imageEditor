@@ -141,7 +141,8 @@ export interface EditorActions {
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
    * cambios seguidos con la misma clave se juntan en un solo paso mientras
    * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
-   * color, el texto pasa a blanco o negro, el que mejor se lea sobre ella.
+   * color, el color automático del texto pasa a blanco o negro, el que mejor
+   * se lea sobre ella (con `customColor`, el que se pinta es ese otro).
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**

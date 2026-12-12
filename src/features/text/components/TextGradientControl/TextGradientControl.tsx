@@ -14,7 +14,8 @@ const LABEL = "Color del texto";
  * Botón «Color del texto» de la barra, solo con «Degradado» activado en
  * "Fuente y estilo": el círculo muestra el degradado y abre su editor (el
  * mismo de esa sección, sin la casilla, que se queda allí). Sin degradado no
- * sale: el color del texto es blanco o negro según su caja de fondo.
+ * sale: el color sólido se elige en «Fuente y estilo» («Color propio») o es
+ * blanco o negro según la caja de fondo.
  *
  * Arrastrar en las paradas o en el dial crea un solo paso del historial (las
  * mismas mergeKey que en "Fuente y estilo").
