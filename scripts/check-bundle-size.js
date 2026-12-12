@@ -142,12 +142,17 @@
 //   burbuja), el slider de pasos (×1 a ×3) y sus textos. El inicio no cambia
 //   (122,0). No hay imports nuevos (usa `createRandom` y `lerp` de los
 //   pinceles, que ya estaban en el editor).
+// - 123 / 222 / Video 119 / Stickers 59: el filtro «Luces difusas» (el
+//   editor mide 220,8; antes 219,2, +1,6): su rama del shader (con sus
+//   comentarios, que van en el texto del GLSL), la entrada del catálogo con
+//   sus cinco sliders y sus textos. El inicio no cambia (122,0). No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 123, Editor: 220, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 123, Editor: 222, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

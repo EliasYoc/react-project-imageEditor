@@ -734,7 +734,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   dejar de comparar vuelve la hoja entera.
 - **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
   quedan debajo de la cabecera.
-- **e2e:** los atajos 1 a 8, ← → y C con el panel abierto en escritorio.
+- **e2e:** los atajos 1 a 9, ← → y C con el panel abierto en escritorio.
 - **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
   Escape y un clic fuera lo cierran sin cerrar el panel.
 - **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
@@ -762,6 +762,19 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   de nítido que con el filtro en pausa.
 - **unit (`useBackdropCanvas`):** pinta la capa con `target: "canvas"` (y la
   exportación, con `"export"`).
+
+## Filtro «Luces difusas» (`bokeh` en `editor/engine/filters/shader.ts`)
+
+- **unit (`FilterSettings`):** Tamaño va de ×0.5 a ×2 en 7 pasos;
+  Restablecer vuelve a 70 %, ×1, 100 %, 25 % y 40 %.
+- **e2e:** con Cantidad al 10 % hay menos luces que al 100 %, y las que se
+  ven al 10 % siguen en el mismo sitio al 100 % (con el filtro en pausa).
+- **e2e:** con «Oscurecer la foto» al 100 %, fuera de las luces la foto sale
+  negra; al 0 %, igual que la original.
+- **e2e:** «Luces difusas» se exporta como video y el fotograma del
+  principio coincide con el lienzo en el mismo segundo.
+- **e2e (móvil):** al arrastrar Cantidad, Tamaño o Desenfoque la hoja se
+  aparta y se ven las luces cambiar.
 
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 

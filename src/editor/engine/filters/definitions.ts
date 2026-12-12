@@ -51,9 +51,16 @@ const PERCENT: SliderRange = { unit: "percent", min: 0, max: 1 };
 const BUBBLE_SIZES = [1, 1.2, 1.5, 1.8, 2, 2.2, 2.5, 2.8, 3];
 
 /**
- * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 8. Con
+ * Los tamaños de «Luces difusas». No pasan de ×2: con más, una luz
+ * saldría de las celdas que mira el shader y se vería cortada.
+ */
+const BOKEH_SIZES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/**
+ * Los filtros de foto, en el orden de la rejilla y de las teclas 1 a 9. Con
  * los ajustes de partida se ven como en el ejemplo del que salen; los demás
- * ajustes (tonos, rayado, tramado…) y Burbujas son nuevos.
+ * ajustes (tonos, rayado, tramado…), Burbujas y Luces difusas son
+ * nuevos.
  */
 export const PHOTO_FILTERS: {
   [Id in PhotoFilterId]: FilterDefinition<Id>;
@@ -252,6 +259,46 @@ export const PHOTO_FILTERS: {
         range: { unit: "percent", min: 0, max: 0.8 },
       },
       { kind: "checkbox", key: "canFall", label: "Arriba y abajo" },
+    ],
+  },
+  bokeh: {
+    name: "Luces difusas",
+    description:
+      "Luces fuera de foco, como el bokeh de una cámara, en cuatro colores: verde, magenta, azul y rojo. Son discos de tamaños al azar (los grandes, más tenues) que aclaran la foto como el modo «Trama» y brillan más donde se cruzan. No se mueven: cada una se apaga despacio y vuelve a encenderse a su ritmo.",
+    hasBlendMode: true,
+    defaults: {
+      density: 0.7,
+      size: 1,
+      glowSpeed: 1,
+      blur: 0.25,
+      darkening: 0.4,
+    },
+    controls: [
+      {
+        kind: "slider",
+        key: "density",
+        label: "Cantidad",
+        range: { unit: "percent", min: 0.1, max: 1 },
+      },
+      {
+        kind: "slider",
+        key: "size",
+        label: "Tamaño",
+        range: { unit: "multiplier", steps: BOKEH_SIZES },
+      },
+      {
+        kind: "slider",
+        key: "glowSpeed",
+        label: "Velocidad del brillo",
+        range: { unit: "percent", min: 0.1, max: 2 },
+      },
+      { kind: "slider", key: "blur", label: "Desenfoque", range: PERCENT },
+      {
+        kind: "slider",
+        key: "darkening",
+        label: "Oscurecer la foto",
+        range: PERCENT,
+      },
     ],
   },
 };

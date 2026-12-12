@@ -4,7 +4,10 @@ import type { PhotoFilter, PhotoFilterId } from "../../model/types";
 export interface FilterShaderParams {
   /** Qué filtro pinta: el número de su rama en el shader. */
   mode: number;
-  /** El ajuste principal, de 0 a 1 (en Burbujas, cuántas hay). */
+  /**
+   * El ajuste principal, de 0 a 1 (en Burbujas, cuántas hay; en Luces
+   * difusas, la parte de los huecos con luz).
+   */
   amount: number;
   /** Los ajustes propios del filtro, en el orden en que los lee su rama. */
   options: [number, number, number, number];
@@ -20,6 +23,7 @@ export const SHADER_MODES: Record<PhotoFilterId, number> = {
   fisheye: 6,
   wet: 7,
   bubbles: 8,
+  bokeh: 9,
 };
 
 /**
@@ -87,6 +91,10 @@ const shaderValues = (
     // Dónde está cada burbuja va aparte, en `placeBubbles`.
     case "bubbles":
       return { amount: filter.settings.count, options: [0, 0, 0, 0] };
+    case "bokeh": {
+      const { density, size, glowSpeed, blur, darkening } = filter.settings;
+      return { amount: density, options: [size, glowSpeed, blur, darkening] };
+    }
   }
 };
 

@@ -80,14 +80,35 @@ describe("toShaderParams", () => {
       options: [0.5, 1, 1, 0],
     });
   });
+
+  it("Luces difusas pasa sus ajustes en el orden en que los lee su rama", () => {
+    const filter: PhotoFilter = {
+      id: "bokeh",
+      settings: {
+        density: 0.3,
+        size: 1.5,
+        glowSpeed: 2,
+        blur: 0.8,
+        darkening: 0.1,
+      },
+      pausedAt: null,
+    };
+    expect(toShaderParams(filter)).toEqual({
+      mode: SHADER_MODES.bokeh,
+      amount: 0.3,
+      options: [1.5, 2, 0.8, 0.1],
+    });
+  });
 });
 
 describe("filtros animados", () => {
   const fillOf = (filter: PhotoFilter) => ({ kind: "filter" as const, filter });
 
-  it("Tele, Vidriera, Mojado y Burbujas se mueven; en pausa, no", () => {
+  it("Tele, Vidriera, Mojado, Burbujas y Luces difusas se mueven; en pausa, no", () => {
     expect(isFillAnimated(fillOf(createPhotoFilter("tv")))).toBe(true);
     expect(isFillAnimated(fillOf(createPhotoFilter("bubbles")))).toBe(true);
+    expect(isFillAnimated(fillOf(createPhotoFilter("bokeh")))).toBe(true);
+    expect(isFillAnimated(fillOf(createPhotoFilter("bokeh", 2)))).toBe(false);
     expect(isFillAnimated(fillOf(createPhotoFilter("stainedGlass")))).toBe(
       true
     );

@@ -327,6 +327,80 @@ vec3 soapBubbles(vec2 scaled, float unit) {
   return photoAt(uv + bend * unit / resolution) * shade + light;
 }
 
+// Cuatro números al azar entre 0 y 1 para un punto. Sin senos (el «hash
+// without sine» de Dave Hoskins), más barato: Luces difusas lo llama
+// hasta 36 veces por píxel.
+vec4 hash4(vec2 point) {
+  vec4 mixed = fract(point.xyxy * vec4(0.1031, 0.103, 0.0973, 0.1099));
+  mixed += dot(mixed, mixed.wzxy + 33.33);
+  return fract((mixed.xxyz + mixed.yzzw) * mixed.zywx);
+}
+
+// Los cuatro colores de las luces, medidos en el video de ejemplo: verde,
+// magenta, azul y rojo.
+vec3 bokehColor(float pick) {
+  if (pick < 0.25) return vec3(0.08, 0.92, 0.59);
+  if (pick < 0.5) return vec3(0.89, 0.32, 0.94);
+  if (pick < 0.75) return vec3(0.13, 0.18, 0.83);
+  return vec3(0.84, 0.22, 0.41);
+}
+
+// Una capa de luces. La imagen se divide en celdas de cellSize unidades con
+// una luz como mucho en cada una, en un punto al azar de la celda. Su radio
+// (de radii.x a radii.y, por el tamaño) no pasa de una celda, así que basta
+// mirar la celda del píxel y sus ocho vecinas: el coste no crece con la
+// cantidad de luces. Devuelve cuánto de la foto deja pasar cada canal, para
+// mezclarlas como el modo «Trama» (screen). seed separa las capas.
+vec3 bokehLayer(
+  vec2 scaled,
+  float unit,
+  float cellSize,
+  vec2 radii,
+  float strength,
+  float seed
+) {
+  vec2 point = scaled / cellSize + seed;
+  vec2 cell = floor(point);
+  vec3 through = vec3(1.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 neighbor = cell + vec2(float(i), float(j));
+      vec4 shape = hash4(neighbor + seed * 97.0);
+      // Con más cantidad se encienden más celdas; las que ya tenían luz la
+      // conservan.
+      if (shape.x >= amount) continue;
+      float radius = mix(radii.x, radii.y, shape.w * shape.w) * options.x;
+      float far = length(point - neighbor - shape.yz) * cellSize / radius;
+      if (far >= 1.0) continue;
+      vec4 look = hash4(neighbor.yx + seed * 97.0 + 0.5);
+      // Como en el ejemplo: un rato encendida, se apaga despacio y vuelve
+      // (unos 4 s por vuelta a la velocidad de partida).
+      float period = mix(3.5, 5.0, look.x);
+      float wave = 0.5 + 0.5 * cos(6.2831 * (time * options.y / period + look.y));
+      float glow = smoothstep(0.45, 0.85, wave);
+      // El borde, en radios: como poco un píxel y medio, para que no se vea
+      // dentado.
+      float softness = clamp(options.z * (0.7 + 0.6 * look.z), 0.0, 1.0);
+      float edge = max(1.5 / (unit * radius), 0.9 * softness);
+      float disc = 1.0 - smoothstep(1.0 - edge, 1.0, far);
+      // Las grandes de cada capa, algo más tenues.
+      float opacity = strength * mix(1.0, 0.7, shape.w);
+      through *= 1.0 - bokehColor(look.w) * disc * glow * opacity;
+    }
+  }
+  return through;
+}
+
+// Luces difusas: una capa de luces grandes y tenues y otra de pequeñas
+// y vivas, sobre la foto oscurecida. amount = la parte de las celdas con
+// luz; options: x = tamaño, y = velocidad del brillo, z = desenfoque,
+// w = oscurecer la foto.
+vec3 bokeh(vec3 original, vec2 scaled, float unit) {
+  vec3 through = bokehLayer(scaled, unit, 120.0, vec2(30.0, 58.0), 0.75, 0.0)
+    * bokehLayer(scaled, unit, 64.0, vec2(14.0, 30.0), 1.0, 0.5);
+  return 1.0 - (1.0 - original * (1.0 - options.w)) * through;
+}
+
 void main() {
   vec4 pixel = texture2D(photo, uv);
   float unit = resolution.x / ${FILTER_UNIT_WIDTH}.0;
@@ -340,6 +414,7 @@ void main() {
   else if (mode == ${MODE.fisheye}) color = fisheye();
   else if (mode == ${MODE.wet}) color = wet(scaled, unit);
   else if (mode == ${MODE.bubbles}) color = soapBubbles(scaled, unit);
+  else if (mode == ${MODE.bokeh}) color = bokeh(pixel.rgb, scaled, unit);
   // Con el alfa premultiplicado, como lo espera el canvas.
   gl_FragColor = vec4(clamp(color, 0.0, 1.0) * pixel.a, pixel.a);
 }`;

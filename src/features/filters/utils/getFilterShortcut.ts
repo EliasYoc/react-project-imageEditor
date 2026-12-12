@@ -12,7 +12,7 @@ type KeyInfo = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">;
 /**
  * Qué hace una tecla con la pestaña Filtros a la vista (null = nada), como
  * en el ejemplo:
- * - 1 a 8: elige ese filtro · ← →: el anterior o el siguiente
+ * - 1 a 9: elige ese filtro · ← →: el anterior o el siguiente
  * - C: comparar · P: pausar o reanudar
  *
  * Con Ctrl, ⌘ o Alt no hace nada: esas combinaciones son de otros atajos o

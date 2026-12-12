@@ -572,48 +572,53 @@ test.describe("Fondo", () => {
     expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
-  test("filtros: las «Burbujas» se mueven y, en pausa, se quedan quietas", async ({
-    page,
-  }) => {
-    await openPhoto(page);
-    const photo = await photoRect(page);
-    const panel = page.getByRole("dialog", { name: "Fondo" });
-    const openFilters = async () => {
-      await page.getByRole("button", { name: "Fondo" }).click();
-      await panel
-        .getByRole("radiogroup", { name: "Tipo de fondo" })
-        .getByRole("radio", { name: "Filtros" })
-        .click();
-    };
-    const closePanel = async () => {
-      await panel.getByRole("button", { name: "Cerrar" }).click();
-      await expect(panel).toBeHidden();
-    };
+  // El tamaño más grande de cada uno, para comprobar que el slider llegó al final.
+  for (const { name: filterName, largestSize } of [
+    { name: "Burbujas", largestSize: "×3" },
+    { name: "Luces difusas", largestSize: "×2" },
+  ]) {
+    test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
+      page,
+    }) => {
+      await openPhoto(page);
+      const photo = await photoRect(page);
+      const panel = page.getByRole("dialog", { name: "Fondo" });
+      const openFilters = async () => {
+        await page.getByRole("button", { name: "Fondo" }).click();
+        await panel
+          .getByRole("radiogroup", { name: "Tipo de fondo" })
+          .getByRole("radio", { name: "Filtros" })
+          .click();
+      };
+      const closePanel = async () => {
+        await panel.getByRole("button", { name: "Cerrar" }).click();
+        await expect(panel).toBeHidden();
+      };
 
-    await openFilters();
-    await panel.getByRole("radio", { name: "Burbujas" }).click();
-    // Muchas y grandes, para que siempre haya alguna sobre la foto.
-    for (const name of ["Cantidad", "Tamaño"]) {
-      await panel.getByRole("slider", { name }).press("End");
-    }
-    await expect(panel.getByRole("slider", { name: "Tamaño" })).toHaveAttribute(
-      "aria-valuetext",
-      "×3"
-    );
-    await closePanel();
+      await openFilters();
+      await panel.getByRole("radio", { name: filterName }).click();
+      // Muchas y grandes, para que siempre haya alguna sobre la foto.
+      for (const name of ["Cantidad", "Tamaño"]) {
+        await panel.getByRole("slider", { name }).press("End");
+      }
+      await expect(
+        panel.getByRole("slider", { name: "Tamaño" })
+      ).toHaveAttribute("aria-valuetext", largestSize);
+      await closePanel();
 
-    const first = await screenPixels(page, photo);
-    await expect
-      .poll(async () => pixelsDiffer(first, await screenPixels(page, photo)))
-      .toBe(true);
+      const first = await screenPixels(page, photo);
+      await expect
+        .poll(async () => pixelsDiffer(first, await screenPixels(page, photo)))
+        .toBe(true);
 
-    await openFilters();
-    await panel.getByRole("button", { name: "Pausar", exact: true }).click();
-    await closePanel();
-    const paused = await screenPixels(page, photo);
-    await page.waitForTimeout(500);
-    expect(pixelsDiffer(paused, await screenPixels(page, photo))).toBe(false);
-  });
+      await openFilters();
+      await panel.getByRole("button", { name: "Pausar", exact: true }).click();
+      await closePanel();
+      const paused = await screenPixels(page, photo);
+      await page.waitForTimeout(500);
+      expect(pixelsDiffer(paused, await screenPixels(page, photo))).toBe(false);
+    });
+  }
 
   test("filtros: «Comparar» muestra la foto original a la izquierda de la línea, que se arrastra", async ({
     page,

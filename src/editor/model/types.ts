@@ -412,7 +412,8 @@ export interface MeshGradient {
 /**
  * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
  * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
- * número de tonos que se ve. Burbujas tiene sus propias medidas.
+ * número de tonos que se ve. Burbujas y Luces difusas tienen sus
+ * propias medidas.
  */
 export interface PhotoFilterSettings {
   drawing: { inkWidth: number; colorLevels: number; detail: number };
@@ -446,6 +447,21 @@ export interface PhotoFilterSettings {
     swaySpeed: number;
     /** Si unas suben y otras caen; si no, todas suben. */
     canFall: boolean;
+  };
+  bokeh: {
+    /** La parte de los huecos de la imagen que tienen una luz, de 0 a 1. */
+    density: number;
+    /** Por cuánto se multiplica el tamaño de todas (de 0,5 a 2). */
+    size: number;
+    /**
+     * Lo rápido que se apagan y vuelven a encenderse: 1 = la de partida (el
+     * panel la muestra en %).
+     */
+    glowSpeed: number;
+    /** De 0 (borde nítido) a 1 (borde muy difuminado). */
+    blur: number;
+    /** Cuánto se oscurece la foto bajo las luces: 0 = nada, 1 = negra. */
+    darkening: number;
   };
 }
 
