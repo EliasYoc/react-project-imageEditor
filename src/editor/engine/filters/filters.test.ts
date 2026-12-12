@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PhotoFilter } from "../../model/types";
 import { isFillAnimated } from "../fill/isFillAnimated";
+import { isAnimatedFilter } from "./animatedFilters";
 import { paintFill } from "../fill/paintFill";
 import {
   PHOTO_FILTERS,
@@ -209,7 +210,7 @@ describe("paintFill con un filtro", () => {
     expect(ctx.drawImage).toHaveBeenCalledWith(painted, 0, 0, 40, 30);
   });
 
-  it("Burbujas en movimiento, con una foto de más de Full HD, se pinta reducida solo en el lienzo; en pausa y al exportar, completa", () => {
+  it("un filtro animado en movimiento, con una foto de más de Full HD, se pinta reducido solo en el lienzo; en pausa y al exportar, completo", () => {
     vi.mocked(paintFilterWithWebGl).mockReturnValue(
       document.createElement("canvas")
     );
@@ -251,8 +252,14 @@ describe("paintFill con un filtro", () => {
     expect(paintedSize(moving, "canvas", size)).toEqual(size);
     expect(paintedSize(moving, "export", big)).toEqual(big);
     expect(paintedSize(paused, "canvas", big)).toEqual(big);
-    // Los demás, siempre completos.
-    expect(paintedSize(createPhotoFilter("wet"), "canvas", big)).toEqual(big);
+    // Todos los animados se reducen; los que no se animan, nunca.
+    for (const id of PHOTO_FILTER_IDS) {
+      const painted = paintedSize(createPhotoFilter(id), "canvas", big);
+      expect(painted.width).toBeCloseTo(
+        isAnimatedFilter(id) ? 1024 : big.width,
+        6
+      );
+    }
   });
 
   it("sin WebGL pinta la foto tal cual", () => {

@@ -31,20 +31,22 @@ const MOVING_RESOLUTION = 0.4;
  * A partir de cuántos píxeles de foto se reduce cada filtro mientras se
  * mueve (Infinity = nunca): una foto con más píxeles se pinta a
  * `MOVING_RESOLUTION`; una con estos o menos, entera. Burbujas iba a saltos
- * en un iPhone 15 Pro con fotos grandes. En pausa, en las miniaturas y al
- * exportar, siempre a la resolución completa.
+ * en un iPhone 15 Pro con fotos grandes, y en un móvil de gama baja
+ * (Oukitel) todos los animados menos Burbujas iban lentos. En pausa, en las
+ * miniaturas y al exportar, siempre a la resolución completa. Los que no se
+ * animan nunca se mueven: su fila no cambia nada.
  */
 const MOVING_REDUCE_ABOVE_PIXELS: Record<PhotoFilterId, number> = {
   drawing: Infinity,
   pencil: Infinity,
   retro: Infinity,
-  tv: Infinity,
-  stainedGlass: Infinity,
+  tv: FULL_HD_PIXELS,
+  stainedGlass: FULL_HD_PIXELS,
   fisheye: Infinity,
-  wet: Infinity,
+  wet: FULL_HD_PIXELS,
   bubbles: FULL_HD_PIXELS,
-  bokeh: Infinity,
-  rain: Infinity,
+  bokeh: FULL_HD_PIXELS,
+  rain: FULL_HD_PIXELS,
 };
 
 /** Por cuánto se multiplican el ancho y el alto al pintar (1 = completa). */
