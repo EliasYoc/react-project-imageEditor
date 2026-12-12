@@ -8,13 +8,20 @@ import {
   PHOTO_FILTER_IDS,
 } from "../../../../editor/engine/filters/definitions";
 import { canPaintFilters } from "../../../../editor/engine/filters/filterWebGl";
-import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
+import {
+  keepAnimationsRunning,
+  pauseAnimations,
+} from "../../../../editor/stage/animationClock";
 import type {
   PhotoFilter,
   PhotoFilterId,
 } from "../../../../editor/model/types";
 import { Kbd } from "../../../../components/ui/Kbd";
-import { HOVER_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
+import {
+  DESKTOP_QUERY,
+  HOVER_QUERY,
+  useMediaQuery,
+} from "../../../../hooks/useMediaQuery";
 import { NO_WEBGL_MESSAGE } from "../../constants/filters";
 import { useComparison } from "../../hooks/useComparison";
 import { useFilterShortcuts } from "../../hooks/useFilterShortcuts";
@@ -78,12 +85,18 @@ const FilterEditor = ({
   // Los números de los atajos, solo con teclado y ratón (no en el móvil).
   const hasKeyboard = useMediaQuery(HOVER_QUERY);
 
-  // Con un panel abierto, las animaciones se pausan; un filtro animado no:
-  // hay que verlo moverse mientras se ajusta.
+  // Con un panel abierto, las animaciones se pausan. En escritorio, un
+  // filtro animado no: hay que verlo moverse mientras se ajusta. En el
+  // móvil, sí, aunque el botón siga en «Pausar»: moviéndose, la app iba
+  // lenta con el panel abierto. Sigue en cuanto la hoja termina de cerrarse,
+  // que es cuando se desmonta este componente (después de su animación de
+  // salida), y desde el fotograma en que se quedó.
   const isMoving = isFilterMoving(filter);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   useEffect(() => {
-    if (isMoving) return keepAnimationsRunning();
-  }, [isMoving]);
+    if (!isMoving) return;
+    return isDesktop ? keepAnimationsRunning() : pauseAnimations();
+  }, [isMoving, isDesktop]);
 
   // Al cambiar de filtro sigue la pausa: la del ejemplo es de todos.
   const chooseFilter = (id: PhotoFilterId) =>

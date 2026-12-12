@@ -623,6 +623,45 @@ test.describe("Fondo", () => {
     });
   }
 
+  test("filtros (móvil): con la hoja abierta, un filtro animado se queda quieto; al cerrarla, se mueve", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "En escritorio se mueve con el panel abierto");
+    await openPhoto(page);
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await page.getByRole("button", { name: "Fondo" }).click();
+    await panel
+      .getByRole("radiogroup", { name: "Tipo de fondo" })
+      .getByRole("radio", { name: "Filtros" })
+      .click();
+    await panel.getByRole("radio", { name: "Burbujas, animado" }).click();
+    await panel.getByRole("slider", { name: "Cantidad" }).press("End");
+    // No está en pausa: el botón sigue en «Pausar».
+    await expect(
+      panel.getByRole("button", { name: "Pausar", exact: true })
+    ).toBeVisible();
+    // La hoja tapa casi todo el lienzo: se leen los píxeles de la capa de
+    // fondo (la primera del lienzo de Konva), no los de la pantalla.
+    const backdropSample = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          ".konvajs-content canvas"
+        );
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) throw new Error("Sin lienzo");
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        return Array.from(data.filter((_, index) => index % 97 === 0));
+      });
+    const whileOpen = await backdropSample();
+    await page.waitForTimeout(1000);
+    expect(await backdropSample()).toEqual(whileOpen);
+
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect.poll(backdropSample).not.toEqual(whileOpen);
+  });
+
   test("filtros: «Luces difusas» pinta las luces con los colores elegidos", async ({
     page,
   }) => {

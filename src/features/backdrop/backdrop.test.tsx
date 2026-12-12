@@ -13,6 +13,7 @@ import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { currentAnimationTime } from "../../editor/stage/animationClock";
 import { comparisonStore } from "../../editor/stage/comparisonStore";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { TooltipProvider } from "../../components/ui/Tooltip";
@@ -684,6 +685,39 @@ describe("BackdropPanel: filtros", () => {
       ],
     });
     expect(editorStore.getState().past).toHaveLength(stepsBefore + 1);
+  });
+
+  it("en el móvil, un filtro animado se queda quieto con el panel abierto y sigue al cerrarlo; en escritorio se mueve", async () => {
+    openPhoto();
+    const chooseBubbles = async () => {
+      await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+      await userEvent.click(
+        screen.getByRole("radio", { name: "Burbujas, animado" })
+      );
+    };
+    const now = vi.spyOn(performance, "now");
+
+    mockMediaQueries(() => false);
+    const { unmount } = renderPanel();
+    await chooseBubbles();
+    // Sin pausa en el documento: el botón sigue en «Pausar».
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    now.mockReturnValue(1_000_000);
+    const frozen = currentAnimationTime(null);
+    now.mockReturnValue(1_005_000);
+    expect(currentAnimationTime(null)).toBe(frozen);
+    // La hoja termina de cerrarse: sigue desde el mismo fotograma.
+    unmount();
+    now.mockReturnValue(1_006_000);
+    expect(currentAnimationTime(null)).toBeCloseTo(frozen + 1, 6);
+
+    mockMediaQueries((query) => query === DESKTOP_QUERY);
+    renderPanel();
+    await chooseBubbles();
+    const running = currentAnimationTime(null);
+    now.mockReturnValue(1_008_000);
+    expect(currentAnimationTime(null)).toBeCloseTo(running + 2, 6);
+    now.mockRestore();
   });
 
   it("Nubes: «Dónde pasan» elige por dónde van las nubes", async () => {

@@ -813,6 +813,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   elegirla: la textura de las nubes (unidad 1) no se mezcla con la de la
   foto. Se comprobó a mano con `paintFilterWithWebGl` en Edge.
 
+## Filtro animado quieto con la hoja abierta en el móvil (`FilterEditor`)
+
+- **e2e (móvil):** con la hoja abierta, pausar y reanudar no mueve el
+  filtro; al cerrarla, si se dejó en pausa, sigue quieto.
+- **e2e (móvil):** con un GIF o un sticker en el lienzo, también quedan
+  quietos con la hoja abierta y siguen al cerrarla.
+- **e2e (escritorio):** con el panel abierto, un filtro animado se sigue
+  moviendo en el lienzo.
+
 ## Pantalla completa en el menú de la vista (`ViewMenu`)
 
 - **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la
