@@ -13,6 +13,7 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
+import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
 
 const percent = (value: number) => `${Math.round(value)} %`;
 
@@ -134,7 +135,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       </ToggleSection>
 
       <ToggleSection
-        title="Caja de fondo"
+        title={BOX_TOGGLE_LABEL}
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
       >

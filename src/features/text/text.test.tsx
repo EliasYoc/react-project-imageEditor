@@ -412,6 +412,28 @@ describe("TextToolbar", () => {
     expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
   });
 
+  it("debajo del selector de «Color de la caja», la casilla «Caja de fondo» la quita y la pone", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color de la caja",
+    });
+    const toggle = within(dialog).getByRole("checkbox", {
+      name: "Caja de fondo",
+    });
+    expect(toggle).toBeChecked();
+
+    await user.click(toggle);
+    expect(text().background.isEnabled).toBe(false);
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+    expect(text().background.isEnabled).toBe(true);
+    expect(toggle).toBeChecked();
+  });
+
   it("el botón de color solo sale con «Degradado», y abre el editor del degradado", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);

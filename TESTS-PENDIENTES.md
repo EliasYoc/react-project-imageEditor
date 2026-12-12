@@ -1105,3 +1105,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   termina la edición.
 - **e2e (móvil):** con degradado, la barra cabe en una fila a 320 px (se
   midió a mano: 247 px).
+
+## Casilla «Caja de fondo» en el selector de la barra
+
+- **unit:** al quitar la caja desde la casilla de la barra, el texto
+  conserva su color; al volver a ponerla, pasa a blanco o negro según la caja.
+- **e2e:** quitar la caja desde la casilla no mueve el centro del texto.
