@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -26,6 +26,7 @@ import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
 import { TooltipProvider } from "../../components/ui/Tooltip";
+import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -355,18 +356,38 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
-  it("degradado: «Quitar parada» va junto a la barra de paradas, antes del color", () => {
+  it("degradado: como en «Fondo», tocar una parada abre su color en un globo, que cambia esa parada", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    renderWithTooltips(<TextStylePanel text={text()} />);
-    const stop = screen.getAllByRole("slider", { name: /parada/i })[0];
-    const remove = screen.getByRole("button", { name: "Quitar parada" });
-    const color = screen.getByRole("button", { name: "Color de la parada" });
-    const before = (a: Element, b: Element) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(before(stop, remove)).toBe(true);
-    expect(before(remove, color)).toBe(true);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    // Ya no hay un botón aparte: la ayuda explica que se toca la parada.
+    expect(
+      screen.queryByRole("button", { name: /^Color de la parada/ })
+    ).toBeNull();
+    const hint = screen.getByText(GRADIENT_STOPS_HINT);
+    const stop = screen.getByRole("slider", { name: "Parada 2" });
+    expect(
+      hint.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    await userEvent.click(stop);
+    const popover = screen.getByRole("dialog", {
+      name: "Color de la parada 2",
+    });
+    fireEvent.change(within(popover).getByLabelText("Hex"), {
+      target: { value: "00ff00" },
+    });
+    expect(text().gradient?.stops[1].color).toEqual({
+      r: 0,
+      g: 255,
+      b: 0,
+      a: DEFAULT_TEXT_GRADIENT.stops[1].color.a,
+    });
+    rerender(<TextStylePanel text={text()} />);
+    expect(
+      screen.getByRole("dialog", { name: "Color de la parada 2" })
+    ).toBeVisible();
   });
 
   it("degradado: un preset reemplaza las paradas", async () => {

@@ -1128,3 +1128,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** pasar de «Degradado» a «Color propio» recupera el último color
   propio, y al volver, el último degradado (también el editado desde la barra).
 - **e2e (móvil):** el grupo cabe en la hoja y se usa con el dedo.
+
+## Color de la parada en un globo (degradado del texto)
+
+- **unit:** al deshacer con el globo abierto y la parada ya quitada, el globo
+  se cierra.
+- **e2e:** arrastrar en el selector del globo es un solo paso del historial.

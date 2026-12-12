@@ -41,7 +41,9 @@ import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
+  GRADIENT_STOPS_HINT,
   GradientStopsBar,
+  stopColorLabel,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
@@ -468,8 +470,7 @@ const BackdropPanel = () => {
           </div>
 
           <p className={classNames(styles.hint, styles.stopsHint)}>
-            Toca la barra de colores para añadir una parada. Selecciona una
-            parada para cambiar su color.
+            {GRADIENT_STOPS_HINT}
           </p>
           <GradientStopsBar
             gradient={gradient}
@@ -484,7 +485,7 @@ const BackdropPanel = () => {
 
           {selectedStop && (
             <ColorPopover
-              label={`Color de la parada ${gradient.stops.indexOf(selectedStop) + 1}`}
+              label={stopColorLabel(gradient.stops.indexOf(selectedStop))}
               // Si la parada ya no existe (p. ej. al deshacer), se cierra.
               anchor={
                 openStop?.stopId === selectedStop.id ? openStop.element : null

@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { AngleDial } from "../../../../components/ui/AngleDial";
-import { ColorField } from "../../../../components/ui/ColorField";
+import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import {
+  GRADIENT_STOPS_HINT,
   GradientStopsBar,
+  stopColorLabel,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
@@ -25,7 +28,8 @@ interface TextGradientEditorProps {
 
 /**
  * Degradado del texto: forma (lineal o radial), ángulo, paradas y presets.
- * Reutiliza la barra de paradas y el dial del editor de fondo. Sale en la
+ * Reutiliza la barra de paradas y el dial del editor de fondo; como allí,
+ * tocar una parada abre su color en un globo junto a ella. Sale en la
  * sección «Degradado» de "Fuente y estilo" y, con el degradado activado, en
  * el botón de color de la barra (`TextGradientControl`).
  */
@@ -34,6 +38,12 @@ const TextGradientEditor = ({
   onChange,
 }: TextGradientEditorProps) => {
   const { selectedStop, selectStop } = useSelectedStop(gradient);
+  // La parada con el selector de color abierto, y su elemento (al que apunta),
+  // como en el degradado de «Fondo».
+  const [openStop, setOpenStop] = useState<{
+    stopId: string;
+    element: HTMLElement;
+  } | null>(null);
 
   return (
     <>
@@ -64,17 +74,28 @@ const TextGradientEditor = ({
         )}
       </div>
 
+      <p className={styles.stopsHint}>{GRADIENT_STOPS_HINT}</p>
       <GradientStopsBar
         gradient={gradient}
         selectedId={selectedStop?.id ?? null}
         onSelect={selectStop}
         onChange={onChange}
+        onStopClick={(stopId, element) => {
+          selectStop(stopId);
+          setOpenStop({ stopId, element });
+        }}
       />
 
       {selectedStop && (
-        <ColorField
-          label="Color de la parada"
+        <ColorPopover
+          label={stopColorLabel(gradient.stops.indexOf(selectedStop))}
+          // Si la parada ya no existe (p. ej. al deshacer), se cierra.
+          anchor={
+            openStop?.stopId === selectedStop.id ? openStop.element : null
+          }
+          onClose={() => setOpenStop(null)}
           color={selectedStop.color}
+          hasAlpha
           onChange={(color) =>
             onChange(
               setStopColor(gradient, selectedStop.id, color),
