@@ -154,7 +154,7 @@ El zoom funciona en modo Dibujar y en modo Texto. En modo Texto, un dedo mueve e
 ## Inicio y avisos
 
 - **Pantalla de inicio** (`features/home/components/HomeScreen.tsx`):
-  - junto a la descripción, un **aviso** (icono de advertencia con `InfoTooltip`): en algunos teléfonos y navegadores no se puede exportar como video (su codificador no admite ningún códec a ese tamaño, ver `encodeFrames`), y como imagen sí. El texto del error vive en `lib/messages.ts`, para que el aviso y el error digan lo mismo;
+  - junto a la descripción, un **aviso** (icono de advertencia con `InfoTooltip`): en algunos teléfonos no se puede exportar como video, con los dos motivos posibles explicados para el usuario (el codificador del teléfono no admite ese tamaño, ver `encodeFrames`, o el navegador no tiene WebCodecs) y qué probar (otro navegador, un ordenador o exportar como imagen). El texto del error vive en `lib/messages.ts`, para que el aviso y el error digan lo mismo;
   - **Seguir editando**, si ya hay un documento;
   - **Abrir una foto**, con el botón, arrastrándola a la ventana o pegándola;
   - **Agregar video**, con el botón (ver [Video](#video));

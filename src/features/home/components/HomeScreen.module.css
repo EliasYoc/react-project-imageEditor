@@ -54,6 +54,22 @@
   margin-block: -12px;
 }
 
+/* El texto del aviso, dentro del tooltip: párrafos y una lista de motivos. */
+.exportWarning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.exportWarning ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
 /* Botones grandes de ancho completo (cómodos para el dedo). */
 .card .action {
   justify-content: flex-start;

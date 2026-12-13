@@ -114,11 +114,30 @@ const HomeScreen = () => {
               icon={TriangleAlert}
             >
               <TriangleAlert aria-hidden="true" />
-              <span>
-                En algunos teléfonos y navegadores no se puede exportar como
-                video y sale el aviso «{VIDEO_EXPORT_UNSUPPORTED_MESSAGE}». Como
-                imagen sí se puede exportar.
-              </span>
+              <div className={styles.exportWarning}>
+                <p>
+                  En algunos teléfonos no se puede exportar como video y sale «
+                  {VIDEO_EXPORT_UNSUPPORTED_MESSAGE}». Puede pasar porque:
+                </p>
+                <ul>
+                  <li>
+                    <strong>
+                      el teléfono no puede crear un video tan grande:
+                    </strong>{" "}
+                    algunos solo llegan a Full HD, y una foto vertical a veces
+                    lo supera;
+                  </li>
+                  <li>
+                    <strong>el navegador no puede crear videos:</strong> pasa
+                    con navegadores antiguos o con el que se abre dentro de
+                    otras apps.
+                  </li>
+                </ul>
+                <p>
+                  Prueba con Chrome o Safari actualizados, o desde un ordenador.
+                  Como imagen sí se puede exportar.
+                </p>
+              </div>
             </InfoTooltip>
           </div>
         </header>
