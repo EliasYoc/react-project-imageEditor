@@ -59,3 +59,44 @@ Recomendadas al hacer la primera versión (abrir, reproducir y exportar, 17/11/2
 7. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
 8. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
 9. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
+
+### Ideas para explicar (13/12/2026)
+
+Recomendadas por Claude al preguntarle qué funciones faltan. El dueño pidió apuntarlas para que se las explique con calma, con ejemplos o un boceto, **antes de decidir** si alguna se hace. Ninguna necesita instalar nada salvo donde se dice. Por lo que se vio en el README y el código, el editor aún no tiene ninguna; si alguna ya existe, se quita.
+
+#### Lo que tienen casi todos los editores y aquí falta
+
+1. **Recortar, girar y enderezar la foto**: proporciones fijas (libre, 1:1, 4:5, 9:16, 16:9), girar 90°, voltear y una rueda para enderezar unos grados. Mediano: cambia el tamaño del documento. Con `konva`.
+2. **Ajustes básicos de la foto**: brillo, contraste, saturación, temperatura, exposición, sombras y luces, nitidez y viñeta. Un uniform más por ajuste en el programa WebGL de los filtros (`editor/engine/filters/`); podría ir en el panel Fondo, como los filtros.
+3. **Filtros de color clásicos** (como los de Instagram): B/N, cálido, frío, sepia, «película», con su intensidad. Los filtros actuales son efectos (Lluvia, Nubes…). Pequeño una vez hechos los ajustes.
+4. **Cuentagotas en el selector de color**: tomar un color de la foto leyendo un píxel del lienzo. `react-colorful` no lo trae, y la API `EyeDropper` del navegador solo existe en Chrome y Edge de escritorio.
+5. **Formas y flechas editables**: rectángulo, círculo, línea y flecha como elementos que se mueven y cambian de color (para anotar capturas). El pincel «Formas» estampa figuras en el trazo, que no es lo mismo. Con `konva`.
+6. **Emojis como stickers**: un selector de emojis que los inserta como elementos, con las fuentes del sistema. Se podrían enlazar también los emojis animados de Google (Noto), que ya se pueden insertar como Lottie.
+7. **Pixelar o difuminar para tapar datos** (caras, matrículas, un DNI): un modo «mosaico» o un rectángulo de pixelado que se mueve. Pequeño; reutiliza lo que hace el pincel Desenfoque.
+8. **Plantillas de tamaño para el lienzo en blanco**: historia (1080 × 1920), publicación (1080 × 1080), portada, A4… Pequeño.
+9. **Copiar el estilo de un texto y pegarlo en otro**, y **guías de alineación** que atraen el elemento al centro del lienzo al moverlo (como en Instagram). Konva ayuda con las dos.
+10. **Collage**: abrir varias fotos en una cuadrícula de 2, 3 o 4 huecos. Grande; mejor después de las capas.
+11. **Quitar el fondo de una foto** (recortar la persona). **Necesita instalar** un modelo de IA para el navegador (`@imgly/background-removal`, con licencia AGPL, o un modelo ONNX con `onnxruntime-web`); el modelo pesa decenas de MB y se descargaría solo al usarlo. Antes, comparar tamaño, mantenimiento y licencia.
+12. **Abrir fotos HEIC del iPhone en Chrome o Windows** (Safari ya las abre). **Necesita instalar** `heic2any` o `libheif-js` (~1 MB, cargado bajo demanda).
+
+Orden recomendado entonces: el guardado en el navegador (en las ideas de arriba), recortar y girar, ajustes y filtros de color, cuentagotas, y formas y flechas. Del video, subir de prioridad «Recortar el inicio y el fin» y «Guardar el fotograma actual como imagen».
+
+#### Ideas que no tiene ninguna app
+
+Funciones que otras apps no hacen, muchas veces por negocio (quieren el proyecto en su nube, guardar cuesta dinero o pocos usuarios las usarían). Siguen la línea de los stickers Lottie, el fondo líquido y las Manchas.
+
+1. **El PNG también es el proyecto**: al exportar, el documento editable (trazos, textos, stickers y ajustes) va dentro del PNG, en un bloque de metadatos `iTXt`. Abierto otra vez en el editor, todo vuelve editable; para otras apps es un PNG normal. Unas 30 líneas (escribir un bloque PNG con su CRC). A decidir: si las fotos insertadas van dentro, porque engordan el archivo.
+2. **Filtros pintados con el dedo**: el filtro sale solo donde se pinta una máscara (la Lluvia en el cielo, el Mojado en el agua). Los pinceles de sellos ya existen; la máscara sería una textura más en el programa de los filtros.
+3. **Cinemagraph desde un video**: se pinta una zona y solo esa se mueve (el agua, el pelo); el resto queda en un fotograma quieto, y se exporta en bucle. Usa la misma máscara que la idea 2 y la exportación de mediabunny.
+4. **Crear stickers de Telegram**: exportar trazos y textos como `.tgs` (el Lottie comprimido de Telegram), con una animación de «se dibuja solo». Los contornos de perfect-freehand ya son polígonos (las _shapes_ de Lottie), y el «se dibuja» se hace recortando el trazo. Límites de Telegram: 512 px, 3 s y 64 kB, así que habría que simplificar los puntos. Variante: stickers de video de Telegram (WebM con transparencia); sin comprobar si WebCodecs codifica VP9 con transparencia en todos los navegadores.
+5. **Pincel de tinta líquida**: los trazos se funden entre sí como gotas de mercurio, el fondo líquido de los textos pero al dibujar. Reutiliza la unión suave (_smooth-union_) del efecto gooey.
+6. **Stickers con física**: al inclinar el móvil (`DeviceOrientation`), los stickers, las burbujas o los emojis caen, rebotan y se amontonan; se exporta como video. Para cajas que caen bastan unas 100 líneas; para choques realistas haría falta una biblioteca, que se preguntaría antes.
+7. **Filtros que siguen la música del video**: las Luces difusas laten con el ritmo, la Lluvia arrecia en el estribillo, las Burbujas suben con los graves. Se leen los graves y los agudos del sonido con Web Audio y se pasan como un uniform más.
+8. **Texto que sigue el trazo del dedo**: se dibuja una curva cualquiera y el texto va encima. Canva tiene texto en arco, no sobre un trazo libre. Konva trae `TextPath`.
+9. **Texto con la foto dentro**: las letras son una ventana a la foto; alrededor, las Manchas o un color. Pocas líneas con el modo de composición de Konva.
+10. **Simetría y caleidoscopio al dibujar**: cada trazo se repite en espejo en 2, 4 u 8 ejes. Con el registro de trazos, solo hay que duplicar los puntos.
+11. **Historial que se arrastra**: un deslizador para ir por el deshacer y ver el dibujo en cualquier momento, y exportar el _timelapse_ de cómo se hizo como video (los trazos ya guardan sus puntos y su semilla).
+12. **Contraste automático según la foto**: elegir el texto blanco o negro mirando los píxeles de la foto que quedan debajo, como ya se hace con la caja de fondo (`editor/elements/boxTextColor.ts`).
+13. **Paleta de colores de la foto**: cinco colores sacados de la foto, listos en el selector para el texto, el pincel y las Manchas.
+
+Top 3 recomendado: el PNG que es proyecto (1), los filtros pintados (2, cuya máscara sirve luego para el cinemagraph) y los stickers de Telegram (4).
