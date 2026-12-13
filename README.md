@@ -1,10 +1,10 @@
 # Editor de imágenes
 
-Editor de imágenes en el navegador: dibuja con pinceles, añade texto e imágenes y aplica colores o degradados de fondo (o encima de una foto, como un filtro).
+Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
 
 Producción: https://editoryoc.vercel.app/
 
-<img width="1264" alt="Captura de pantalla 2023-01-29 a la(s) 17 31 29" src="https://user-images.githubusercontent.com/64809211/215362310-aefbfe15-f129-4357-8af3-e5865edf8f15.png">
+<img width="1264" alt="El editor en el ordenador: un lienzo en blanco con el selector «Dibujar | Texto» arriba y la barra de herramientas abajo" src="docs/captura-editor.png">
 
 ## Requisitos
 
@@ -32,6 +32,7 @@ Producción: https://editoryoc.vercel.app/
 | `npm run test:e2e:ui`   | Igual, en la interfaz de Playwright: paso a paso y con capturas          |
 | `npm run size`          | Presupuesto de tamaño del JS (después de `npm run build`)                |
 | `npm run format`        | Formatea el código con Prettier                                          |
+| `npm run format:check`  | Solo comprueba el formato, sin cambiar nada (va dentro de `check`)       |
 
 ## Estructura
 
@@ -43,16 +44,23 @@ src/
     store/      Store de Zustand: la única fuente de verdad del documento y su historial
     engine/     Motor puro, sin React ni nodos de Konva: vista, raster con checkpoints, puntero
       brushes/  Motor de pinceles: tinta (perfect-freehand), sellos, desenfoque, estabilizador, presets
+      fill/     Fondo: color, degradados, manchas (estáticas y animadas con WebGL) y grano
+      filters/  Filtros de foto: un programa WebGL con una rama por filtro
+      gooey/    Fondo líquido de los textos (WebGL)
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
+      textEditor/  El editor de un texto mientras se escribe y su barra
   features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, video, view.
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
   components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, ToggleSection, ToggleSectionGroup, Checkbox, Kbd, SliderBar, sliders, ColorControl, ColorButton, ColorPicker, ResponsivePopover, Tooltip…)
   styles/       tokens.css (colores, espacios, capas) y CSS global
-  lib/          Utilidades puras
+  hooks/        Hooks genéricos, que no saben nada del editor (un hook por archivo)
+  lib/          Utilidades puras (funciones que no son hooks)
+  test/         Ayudas para los tests de Vitest (medir textos, fotos y videos de prueba)
 e2e/            Tests de punta a punta (Playwright) y sus archivos de prueba (fixtures/)
+docs/           Imágenes del README
 ```
 
 ### Quién importa a quién
@@ -244,7 +252,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - Cómo se pinta (`clouds` en `shader.ts`): cada nube es un cúmulo de seis bolas sobre una base plana, más grandes hacia su cima. Van en carriles paralelos al borde elegido (`cloudLane`; con los dos bordes, se alternan; abajo, el primero queda por debajo del borde y solo asoman las cimas). Cada carril se divide en celdas con una nube como mucho, y el píxel mira su celda y las de al lado (`cloudLayer`): por eso una nube no puede salirse más de una celda de la suya. La luz viene de arriba: cada bola es más clara por arriba y la nube, más gris cerca de la base; se mezcla la de cada bola pesando más la que más cubre, para que no se vean cortes. El ruido (`cloudNoise`, con un hash sin senos: con coordenadas grandes el seno pierde precisión en algunos móviles) deshilacha los bordes. Dos capas: las del fondo, más pequeñas (240 unidades), lentas y algo transparentes; las de delante, de 420.
   - **En dos pasos** (`paintCloudLayers` en `filterWebGl.ts`): primero se pintan solo las nubes en una textura pequeña, de `CLOUD_LAYERS_WIDTH` (600 px, un píxel cada 2 unidades) de ancho como mucho (`cloudLayersSize`), con un framebuffer y la rama `CLOUD_LAYERS_MODE`; después, la rama de Nubes la lee estirada y suavizada (unidad de textura 1) y la pone sobre la foto, que sigue a su resolución completa. Las nubes son blandas: solo los bordes salen una pizca más suaves. Calculadas en cada píxel de la foto costaban unas 5 veces lo de Burbujas (con una foto Full HD, 3,6 ms frente a 1,6) y en un móvil de gama baja (Oukitel) no dejaban moverse por la app; ahora cuestan como Mojado (unos 2 ms en la misma medida, con la parte común). La textura es igual en el lienzo, en pausa y al exportar, así que salen iguales; al exportar en grande, las nubes tienen el mismo detalle que en el lienzo.
   - Como los demás animados, en el lienzo y mientras se mueve se pinta con menos resolución si la foto pasa de Full HD.
-- **Dónde:** con una foto, el panel **Fondo** tiene una cuarta pestaña, **Filtros**. Es otra capa sobre la foto (`fill.kind === "filter"`), así que excluye el color, el degradado y las manchas, y le valen la **opacidad** y el **modo de fusión** de «Sobre la foto». Es parte del documento y del historial.
+- **Dónde:** con una foto, el panel **Fondo** tiene una cuarta pestaña, **Filtros**. Es otra capa sobre la foto (`fill.kind === "filter"`), así que excluye el color, el degradado y las manchas, y le vale el **modo de fusión** de «Sobre la foto» (menos a Ojo de pez, `hasBlendMode` en `definitions.ts`). No tiene slider de opacidad (como «Color»): un filtro se aplica entero. Es parte del documento y del historial.
 - **El panel** (`features/filters`):
   - una rejilla de tarjetas, cada una con la foto filtrada en pequeño (sobre una copia de 240 px; los animados, en el segundo 2,3). Es un grupo de radio: las flechas pasan de uno a otro;
   - **Comparar**, **Pausar / Reanudar** (solo los animados) y **Restablecer** (pregunta antes, con «¿Restablecer el filtro?», como en los degradados; vuelve los ajustes de partida y también el modo de fusión a «Normal», en un solo paso del historial; desactivado si ya están así), y un icono de información que explica que un filtro animado en pausa se descarga solo como imagen, en el punto pausado (`InfoTooltip`, de `components/ui/Tooltip`: con ratón se abre al pasar por encima y, a diferencia de `Tooltip`, también al tocarlo);
@@ -439,4 +447,4 @@ Las piezas interactivas de `components/ui` se apoyan en [Radix UI](https://www.r
 
 ## Stack
 
-React 19 · Vite · Konva (react-konva) · Zustand · TypeScript · Radix UI · lucide-react · mediabunny (video) · lottie-web (stickers) · CSS Modules · Vitest + Testing Library · Playwright · ESLint + Prettier
+React 19 · Vite · Konva (react-konva) · Zustand · TypeScript · Radix UI · lucide-react · react-colorful (selector de color) · perfect-freehand (trazos de tinta) · mediabunny (video) · lottie-web (stickers) · @dnd-kit (reordenar las manchas) · @fontsource (fuentes) · vite-plugin-pwa (app instalable) · CSS Modules · Vitest + Testing Library · Playwright · ESLint + Prettier
