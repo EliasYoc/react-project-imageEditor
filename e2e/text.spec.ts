@@ -875,13 +875,15 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     const center = centerOf(where);
-    // Solo la franja del texto (crece hacia abajo y a la derecha): medir
-    // todo el documento es lento en escritorio.
+    // Solo una franja por el centro del texto, de lado a lado del documento:
+    // medir todo el documento es lento en escritorio. El texto crece hacia
+    // los dos lados desde su centro, y la franja no llega a la barra de
+    // debajo del texto seleccionado (sus botones oscuros contarían como texto).
     const band = {
-      x: where.x,
-      width: doc.x + doc.width - where.x,
-      y: where.y,
-      height: Math.min(where.height * 3, doc.y + doc.height - where.y),
+      x: doc.x,
+      width: doc.width,
+      y: center.y - where.height / 4,
+      height: where.height / 2,
     };
     // El texto se pinta en el siguiente frame: sin él, el ancho sería NaN.
     await expect.poll(() => textWidth(page, band)).toBeGreaterThan(0);
