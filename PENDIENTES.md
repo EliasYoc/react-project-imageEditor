@@ -6,7 +6,7 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 1. **Exigir los checks de CI en `dev` y `main`.** Se hace en GitHub: _Settings → Branches_, _Require status checks to pass_.
 2. **Dependabot también para los paquetes de npm.** Una vez al mes, agrupado, solo versiones de más de 14 días (`cooldown`) y con PRs a `dev`. Hoy solo actualiza las acciones del workflow.
-3. **Actualizaciones de npm que aún no cumplen las 2 semanas** (al 15/11/2026; antes de instalar, preguntar):
+3. **Actualizaciones de npm disponibles** (las fechas de las 2 semanas ya pasaron, revisado el 13/12/2026; antes de instalar, preguntar):
    - lucide-react 1.66.0 → 1.73.0, a partir del 28/11;
    - eslint-plugin-react-refresh 0.5.7 → 0.5.8, a partir del 29/11;
    - @playwright/test 1.64.1 → 1.65.0 a partir del 19/11, o 1.65.1 a partir del 27/11;
@@ -55,10 +55,9 @@ Recomendadas al hacer la primera versión (abrir, reproducir y exportar, 17/11/2
 3. **Arrastrar o pegar un video en el inicio**, como una foto. Pequeño, pero cambia el texto del aviso al arrastrar.
 4. **Elegir la resolución y la calidad** al exportar. Pequeño; el 4K necesita además trabajo de memoria.
 5. **Recortar el inicio y el fin** (lo más útil de todo). Medio: mediabunny lo trae, pero empezar más tarde obliga a volver a codificar el sonido, y algunos navegadores (Firefox, Linux) no tienen codificador AAC.
-6. **Videos de más de 2 minutos.** Medio: escribir el MP4 en disco mientras se exporta (OPFS) en lugar de en memoria.
-7. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
-8. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
-9. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
+6. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
+7. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
+8. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
 
 ### Ideas para explicar (13/12/2026)
 
