@@ -1,11 +1,15 @@
-import { ArrowRight, ImagePlus, Video } from "lucide-react";
+import { ArrowRight, ImagePlus, TriangleAlert, Video } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { CardSection } from "../../../components/ui/CardSection";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { toast } from "../../../components/ui/Toast";
+import { InfoTooltip } from "../../../components/ui/Tooltip";
 import { classNames } from "../../../lib/classNames";
-import { IMAGE_OPEN_ERROR_MESSAGE } from "../../../lib/messages";
+import {
+  IMAGE_OPEN_ERROR_MESSAGE,
+  VIDEO_EXPORT_UNSUPPORTED_MESSAGE,
+} from "../../../lib/messages";
 import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectHasDocumentContent } from "../../../editor/store/selectors";
 import { useFilePicker } from "../../../hooks/useFilePicker";
@@ -98,9 +102,25 @@ const HomeScreen = () => {
           <h1 id="home-title" className={styles.title}>
             Editor de imágenes
           </h1>
-          <p className={styles.subtitle}>
-            Dibuja, escribe y añade fondos a tus fotos.
-          </p>
+          <div className={styles.subtitleRow}>
+            <p className={styles.subtitle}>
+              Dibuja, escribe y añade fondos a tus fotos.
+            </p>
+            {/* Exportar como video depende del codificador del navegador
+                (WebCodecs): en algunos móviles no hay ninguno que admita
+                el tamaño del documento. Ver `encodeFrames`. */}
+            <InfoTooltip
+              label="Aviso sobre exportar video"
+              icon={TriangleAlert}
+            >
+              <TriangleAlert aria-hidden="true" />
+              <span>
+                En algunos teléfonos y navegadores no se puede exportar como
+                video y sale el aviso «{VIDEO_EXPORT_UNSUPPORTED_MESSAGE}». Como
+                imagen sí se puede exportar.
+              </span>
+            </InfoTooltip>
+          </div>
         </header>
 
         {hasContent && (

@@ -7,6 +7,7 @@ import {
   editorStore,
 } from "../../editor/store/editorStore";
 import { Toaster, toastStore } from "../../components/ui/Toast";
+import { TooltipProvider } from "../../components/ui/Tooltip";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import HomeScreen from "./components/HomeScreen";
 import { VideoOpenError } from "./utils/openVideoFile";
@@ -82,7 +83,7 @@ beforeEach(() => {
 describe("pantalla de inicio", () => {
   it("sin documento: no ofrece seguir y un tamaño crea el lienzo y abre el editor", async () => {
     const user = userEvent.setup();
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     expect(
       screen.queryByRole("button", { name: /Seguir editando/ })
     ).toBeNull();
@@ -94,9 +95,20 @@ describe("pantalla de inicio", () => {
     expect(state().mode).toBe("draw");
   });
 
+  it("el aviso junto a la descripción explica que exportar video puede fallar", async () => {
+    const user = userEvent.setup();
+    render(<HomeScreen />, { wrapper: TooltipProvider });
+    await user.click(
+      screen.getByRole("button", { name: "Aviso sobre exportar video" })
+    );
+    expect(
+      (await screen.findAllByText(/no se puede exportar como video/))[0]
+    ).toBeInTheDocument();
+  });
+
   it("hay una sección por red social y sus lienzos abren el tamaño de la red", async () => {
     const user = userEvent.setup();
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     for (const network of ["Instagram", "Facebook", "WhatsApp", "Telegram"]) {
       expect(screen.getByRole("region", { name: network })).toBeInTheDocument();
     }
@@ -113,7 +125,7 @@ describe("pantalla de inicio", () => {
   it("con documento: seguir editando vuelve al editor sin tocar nada", async () => {
     const user = userEvent.setup();
     addStroke();
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     await user.click(screen.getByRole("button", { name: /Seguir editando/ }));
     expect(state().mode).toBe("draw");
     expect(state().log).toHaveLength(1);
@@ -122,7 +134,7 @@ describe("pantalla de inicio", () => {
   it("con documento: empezar otro pide confirmación y Cancelar no borra nada", async () => {
     const user = userEvent.setup();
     addStroke();
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     await user.click(
       screen.getByRole("button", {
         name: "Publicación de Instagram, 1080 × 1080 píxeles",
@@ -149,7 +161,7 @@ describe("pantalla de inicio", () => {
   });
 
   it("soltar una imagen sobre la ventana la abre (y avisa mientras se arrastra)", async () => {
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     const dataTransfer = { types: ["Files"], files: [image] };
     fireEvent.dragEnter(window, { dataTransfer });
     expect(
@@ -164,7 +176,7 @@ describe("pantalla de inicio", () => {
   });
 
   it("pegar una imagen la abre; soltar algo que no es una imagen no hace nada", async () => {
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     fireEvent.drop(window, {
       dataTransfer: {
         types: ["Files"],
@@ -181,7 +193,7 @@ describe("pantalla de inicio", () => {
   it("soltar una imagen con un documento abierto también pide confirmación", async () => {
     const user = userEvent.setup();
     addStroke();
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     fireEvent.drop(window, {
       dataTransfer: { types: ["Files"], files: [image] },
     });
@@ -191,7 +203,7 @@ describe("pantalla de inicio", () => {
   });
 
   it("Agregar video abre el video elegido como fondo del documento", async () => {
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     expect(
       screen.getByRole("button", { name: "Agregar video" })
     ).toBeInTheDocument();
@@ -207,7 +219,7 @@ describe("pantalla de inicio", () => {
   });
 
   it("debajo de Agregar video dice cuánto puede durar el video", async () => {
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     // jsdom no deja escribir en el disco: el video exportado iría en memoria.
     await screen.findByText("En este equipo, videos de hasta 2 minutos.");
     expect(
@@ -226,7 +238,8 @@ describe("pantalla de inicio", () => {
       <>
         <HomeScreen />
         <Toaster />
-      </>
+      </>,
+      { wrapper: TooltipProvider }
     );
     chooseVideo(clip);
     expect(
@@ -240,7 +253,7 @@ describe("pantalla de inicio", () => {
   it("con un documento abierto, Agregar video pide confirmación antes de elegir el archivo", async () => {
     const user = userEvent.setup();
     addStroke();
-    render(<HomeScreen />);
+    render(<HomeScreen />, { wrapper: TooltipProvider });
     await user.click(screen.getByRole("button", { name: "Agregar video" }));
     expect(
       screen.getByRole("alertdialog", { name: "¿Empezar de nuevo?" })

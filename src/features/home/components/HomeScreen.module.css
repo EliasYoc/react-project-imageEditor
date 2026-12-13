@@ -39,6 +39,21 @@
   font-size: var(--font-size-sm);
 }
 
+/* La descripción con el aviso al lado. */
+.subtitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/*
+ * El botón del aviso mide lo que pide el dedo (--size-touch), más que la
+ * línea de texto: los márgenes negativos evitan que la descripción crezca.
+ */
+.subtitleRow > button {
+  margin-block: -12px;
+}
+
 /* Botones grandes de ancho completo (cómodos para el dedo). */
 .card .action {
   justify-content: flex-start;

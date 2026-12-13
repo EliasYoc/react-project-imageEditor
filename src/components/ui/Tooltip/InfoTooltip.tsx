@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { Info, type LucideIcon } from "lucide-react";
 import { Tooltip as RadixTooltip } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import { classNames } from "../../../lib/classNames";
@@ -10,6 +10,8 @@ export interface InfoTooltipProps {
   /** Lo que explica: un texto, que puede llevar un icono delante. */
   children: ReactNode;
   side?: "top" | "bottom" | "left" | "right";
+  /** El icono del botón: por defecto, el de información. */
+  icon?: LucideIcon;
 }
 
 /**
@@ -27,6 +29,7 @@ export function InfoTooltip({
   label,
   children,
   side = "bottom",
+  icon: Icon = Info,
 }: InfoTooltipProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -42,7 +45,7 @@ export function InfoTooltip({
         }}
       >
         <button type="button" className={styles.infoTrigger} aria-label={label}>
-          <Info aria-hidden="true" />
+          <Icon aria-hidden="true" />
         </button>
       </RadixTooltip.Trigger>
       <RadixTooltip.Portal>

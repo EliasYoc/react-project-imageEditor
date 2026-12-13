@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "../../../components/ui/Toast";
 import { useEditorStore } from "../../../editor/store/editorStore";
+import { VIDEO_EXPORT_UNSUPPORTED_MESSAGE } from "../../../lib/messages";
 import { saveImage, sharesFile } from "../../../lib/saveImage";
 import type { ExportVideoOptions } from "../utils/exportVideo";
 import type { ExportVideoResult } from "../utils/videoExportFile";
@@ -79,7 +80,7 @@ export const useVideoExport = ({
     }
     if (result.status === "canceled") return onDone();
     if (result.status === "unsupported") {
-      toast.error("Este navegador no puede exportar este video");
+      toast.error(VIDEO_EXPORT_UNSUPPORTED_MESSAGE);
       return onDone();
     }
     if (result.status === "noSpace") {
