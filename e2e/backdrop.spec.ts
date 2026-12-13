@@ -592,6 +592,9 @@ test.describe("Fondo", () => {
     test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
       page,
     }) => {
+      // En la CI no hay GPU: el WebGL se pinta en la CPU y un filtro animado
+      // la ocupa casi entera. Cada paso va lento y 30 s no bastan.
+      test.slow();
       await openPhoto(page);
       const photo = await photoRect(page);
       const panel = page.getByRole("dialog", { name: "Fondo" });
@@ -668,6 +671,8 @@ test.describe("Fondo", () => {
   test("filtros: «Luces difusas» pinta las luces con los colores elegidos", async ({
     page,
   }) => {
+    // Va lento sin GPU, como los de «se mueve y, en pausa, se queda quieto».
+    test.slow();
     await openPhoto(page);
     const photo = await photoRect(page);
     await page.getByRole("button", { name: "Fondo" }).click();
