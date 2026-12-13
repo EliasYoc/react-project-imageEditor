@@ -14,6 +14,8 @@ export interface LottieData extends LottieTiming {
   w: number;
   h: number;
   layers: unknown[];
+  /** Imágenes incrustadas y composiciones (con sus propias capas). */
+  assets?: unknown;
 }
 
 export type LottieFileResult =
@@ -126,6 +128,22 @@ const usesOnlyEmbeddedFiles = (data: Record<string, unknown>) => {
       : [];
   const areFontsLocal = fonts.every((font) => !isRecord(font) || !font.fPath);
   return areAssetsEmbedded && areFontsLocal;
+};
+
+/** Una capa que solo se ve dentro (o fuera) de la de encima: `tt` de 1 a 4. */
+const hasTrackMatte = (layer: unknown) =>
+  isRecord(layer) && typeof layer.tt === "number" && layer.tt > 0;
+
+/**
+ * El sticker usa máscaras de capa (track mattes), en sus capas o en las de
+ * sus composiciones.
+ */
+export const hasTrackMattes = (data: LottieData) => {
+  const assets: unknown[] = Array.isArray(data.assets) ? data.assets : [];
+  const compositionLayers = assets.flatMap((asset) =>
+    isRecord(asset) && Array.isArray(asset.layers) ? asset.layers : []
+  );
+  return [...data.layers, ...compositionLayers].some(hasTrackMatte);
 };
 
 /** Comprueba los bytes de un .json o un .tgs y devuelve sus datos. */

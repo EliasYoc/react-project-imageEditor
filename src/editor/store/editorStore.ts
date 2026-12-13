@@ -2,26 +2,31 @@ import { useStore } from "zustand";
 import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
+import { textColorForBoxChange } from "../elements/boxTextColor";
 import { getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
   createImageElement,
   createInitialBrushState,
   createInitialBackdrop,
+  createStroke,
   createTextElement,
 } from "../model/factories";
 import {
   isEditorElement,
+  isGooeyLimitReached,
+  isGooeyText,
   isStroke,
   isTextElement,
   type Backdrop,
   type BrushPresetId,
   type BrushState,
   type BrushSettings,
-  type ImageAnimation,
+  type EditorElement,
   type ImageElement,
   type LogEntry,
   type Mode,
+  type NewImage,
   type Photo,
   type Point,
   type Rgba,
@@ -31,6 +36,11 @@ import {
   type StrokeEntry,
   type TextElement,
 } from "../model/types";
+import {
+  isAtStackEdge,
+  zIndexAtStackEdge,
+  type StackEdge,
+} from "../model/stacking";
 import { watchVideo } from "./videoLifecycle";
 
 /** Lo que guarda cada paso del historial: el log y la capa de color. */
@@ -65,7 +75,7 @@ export interface EditorState {
   /**
    * Clave del último cambio de un elemento. Un cambio con la misma clave
    * (p. ej. arrastrar el slider de tamaño) se junta con el anterior en un
-   * solo paso del historial.
+   * solo paso del historial, hasta que termina el gesto (`endMerge`).
    */
   lastMergeKey: string | null;
   brush: BrushState;
@@ -92,11 +102,23 @@ export interface EditorActions {
   /**
    * Cambia la capa de color o degradado (un paso del historial). Con
    * `mergeKey`, los cambios seguidos con la misma clave (arrastrar una parada,
-   * el dial…) se juntan en un solo paso.
+   * el dial…) se juntan en un solo paso mientras dura el gesto.
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
+  /**
+   * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
+   * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
+   * (ver `endMergeOnRelease`).
+   */
+  endMerge: () => void;
 
   addStroke: (stroke: StrokeEntry) => void;
+  /**
+   * Botón «Rellenar»: un trazo que cubre todo el lienzo con el pincel actual,
+   * con su color y opacidad. El desenfoque desenfoca todo y un borrador lo
+   * borra todo. Se puede deshacer.
+   */
+  fillCanvas: () => void;
   undo: () => void;
   redo: () => void;
   /** Borra todo el dibujo. Se puede deshacer. */
@@ -109,28 +131,49 @@ export interface EditorActions {
 
   /** Texto nuevo (vacío) con su esquina en `position`; lo selecciona. */
   addText: (position: Point, fontSize: number) => string;
-  /** Imagen nueva centrada en `center`; la selecciona. */
-  addImage: (image: {
-    src: string;
-    width: number;
-    height: number;
-    center: Point;
-    animation: ImageAnimation;
-  }) => string;
+  /**
+   * Imágenes nuevas, por encima de todo y en orden (la última, arriba), en un
+   * solo paso del historial: «Deshacer» las quita todas. Selecciona la
+   * última. Devuelve sus ids.
+   */
+  addImages: (images: NewImage[]) => string[];
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
-   * cambios seguidos con la misma clave se juntan en un solo paso.
+   * cambios seguidos con la misma clave se juntan en un solo paso mientras
+   * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
+   * color, el color automático del texto pasa a blanco o negro, el que mejor
+   * se lea sobre ella (con `customColor`, el que se pinta es ese otro).
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
+  /**
+   * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
+   * documento), por encima de los demás, y la selecciona. Es un paso del
+   * historial. Devuelve el id de la copia (null si el elemento no existe).
+   */
+  duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). */
   removeElement: (id: string) => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
-   * el historial (como si no se hubiera creado).
+   * el historial (como si no se hubiera creado), aunque se le cambiara el
+   * estilo mientras se escribía.
    */
   discardNewText: (id: string) => void;
-  /** Selecciona un elemento y lo trae al frente (null deselecciona). */
+  /**
+   * Selecciona un elemento (null deselecciona). No cambia el orden: para eso
+   * están `bringElementToFront` y `sendElementToBack`.
+   */
   selectElement: (id: string | null) => void;
+  /**
+   * Pone el elemento delante de todos los demás, en un paso del historial. Si
+   * ya lo está, no hace nada.
+   */
+  bringElementToFront: (id: string) => void;
+  /**
+   * Pone el elemento detrás de todos los demás (pero encima del dibujo), en
+   * un paso del historial. Si ya lo está, no hace nada.
+   */
+  sendElementToBack: (id: string) => void;
   startTextEditing: (id: string) => void;
   stopTextEditing: () => void;
 
@@ -163,6 +206,15 @@ const getMaxZIndex = (log: LogEntry[]) =>
     .filter(isEditorElement)
     .reduce((max, element) => Math.max(max, element.zIndex), BASE_Z_INDEX - 1);
 
+/** El elemento de más arriba (null si no hay ninguno). */
+const getTopElement = (log: LogEntry[]) =>
+  log
+    .filter(isEditorElement)
+    .reduce<EditorElement | null>(
+      (top, element) => (top && top.zIndex > element.zIndex ? top : element),
+      null
+    );
+
 /**
  * Nueva versión del log que se puede deshacer: guarda la actual en `past` y
  * vacía `future` (después de un cambio nuevo ya no se puede rehacer).
@@ -182,19 +234,44 @@ const commit = (
 const hasElement = (log: LogEntry[], id: string | null) =>
   id !== null && log.some((entry) => isEditorElement(entry) && entry.id === id);
 
-/** Mantiene la selección y la edición solo si el elemento sigue existiendo. */
+const withoutElement = (log: LogEntry[], id: string) =>
+  log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
+
+/**
+ * El modo Texto es para mover y editar el elemento seleccionado: si se queda
+ * sin ninguno (se quita la selección o el elemento desaparece), se vuelve a
+ * Dibujar, y así se puede dibujar enseguida. Salvo al salir de escribir un
+ * texto que se dejó vacío: se sigue en Texto (ver `TextEditor`).
+ */
+const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
+  mode === "text" && selectedElementId === null ? "draw" : mode;
+
+/**
+ * Mantiene la selección y la edición solo si el elemento sigue existiendo
+ * (y, sin selección, el modo Texto pasa a Dibujar).
+ */
 const keepElementUi = (
   log: LogEntry[],
   {
+    mode,
     selectedElementId,
     editingTextId,
-  }: Pick<EditorState, "selectedElementId" | "editingTextId">
-) => ({
-  selectedElementId: hasElement(log, selectedElementId)
+  }: Pick<EditorState, "mode" | "selectedElementId" | "editingTextId">
+) => {
+  const keptSelectionId = hasElement(log, selectedElementId)
     ? selectedElementId
-    : null,
-  editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
-});
+    : null;
+  return {
+    mode: modeForSelection(mode, keptSelectionId),
+    selectedElementId: keptSelectionId,
+    editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
+  };
+};
+
+const findElement = (log: LogEntry[], id: string) =>
+  log.find(
+    (entry): entry is EditorElement => isEditorElement(entry) && entry.id === id
+  );
 
 const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
   log.map((entry) =>
@@ -202,6 +279,59 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
+
+/**
+ * `patch` con el color del texto que se lee sobre su caja de fondo, si el
+ * cambio la activa o le cambia el color (ver `textColorForBoxChange`). Va en
+ * el mismo cambio: un solo paso del historial.
+ */
+const withBoxTextColor = (
+  log: LogEntry[],
+  id: string,
+  patch: ElementPatch
+): ElementPatch => {
+  const element = findElement(log, id);
+  if (
+    !isTextElement(element) ||
+    !("background" in patch) ||
+    !patch.background
+  ) {
+    return patch;
+  }
+  const color = textColorForBoxChange(element.background, patch.background);
+  return color ? { ...patch, color } : patch;
+};
+
+/**
+ * `log` con el texto `id` sin «Fondo líquido» si con él habría más de
+ * `maxGooeyTexts()`. Se mira en todo lo que puede dárselo: el botón (que ya
+ * se ve desactivado), un texto nuevo que lo hereda, una copia y volver a
+ * poner la caja a un texto que lo tenía (sin caja, no cuenta).
+ */
+const limitGooeyText = (log: LogEntry[], id: string) => {
+  const element = findElement(log, id);
+  if (!isGooeyText(element) || !isGooeyLimitReached(log, id)) return log;
+  return patchElement(log, id, {
+    background: { ...element.background, isGooey: false },
+  });
+};
+
+/**
+ * Lleva un elemento delante (o detrás) de todos los demás: un paso del
+ * historial, o nada si ya está ahí o no existe.
+ */
+const moveToStackEdge = (
+  state: Pick<EditorState, "log" | "backdrop" | "past">,
+  id: string,
+  edge: StackEdge
+) => {
+  const elements = state.log.filter(isEditorElement);
+  const element = elements.find((candidate) => candidate.id === id);
+  if (!element || isAtStackEdge(elements, element, edge)) return {};
+  const others = elements.filter((other) => other.id !== id);
+  const zIndex = zIndexAtStackEdge(others, edge);
+  return commit(state, patchElement(state.log, id, { zIndex }));
+};
 
 const EMPTY_PHOTO: Photo = {
   source: null,
@@ -332,12 +462,31 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "setBackdrop"
             ),
 
+          endMerge: () => {
+            // Se llama en cada pointerup: sin paso abierto, sin avisar a nadie.
+            if (get().lastMergeKey !== null) {
+              set({ lastMergeKey: null }, false, "endMerge");
+            }
+          },
+
           addStroke: (stroke) =>
             set(
               (state) => commit(state, [...state.log, stroke]),
               false,
               "addStroke"
             ),
+
+          fillCanvas: () => {
+            const { brush } = get();
+            get().addStroke({
+              ...createStroke({
+                brush: brush.presetId,
+                settings: brush.settings[brush.presetId],
+                color: brush.color,
+              }),
+              isFill: true,
+            });
+          },
 
           // Deshacer y rehacer restauran la versión EXACTA del log: todos los
           // cambios de los elementos (mover, girar, estilo…) son pasos del
@@ -388,6 +537,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 state.log.length
                   ? {
                       ...commit(state, []),
+                      mode: modeForSelection(state.mode, null),
                       selectedElementId: null,
                       editingTextId: null,
                     }
@@ -397,21 +547,38 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           resetDrawing: () =>
-            set({ ...createDocumentReset() }, false, "resetDrawing"),
+            set(
+              (state) => ({
+                ...createDocumentReset(),
+                mode: modeForSelection(state.mode, null),
+              }),
+              false,
+              "resetDrawing"
+            ),
 
           addText: (position, fontSize) => {
             const id = createId();
             set(
               (state) => ({
-                ...commit(state, [
-                  ...state.log,
-                  createTextElement({
-                    id,
-                    zIndex: getMaxZIndex(state.log) + 1,
-                    position,
-                    fontSize,
-                  }),
-                ]),
+                ...commit(
+                  state,
+                  limitGooeyText(
+                    [
+                      ...state.log,
+                      createTextElement({
+                        id,
+                        zIndex: getMaxZIndex(state.log) + 1,
+                        position,
+                        fontSize,
+                        // Si el de más arriba es un texto con «Fondo
+                        // líquido», el nuevo lo hereda: se suele escribir
+                        // uno detrás de otro con el mismo estilo.
+                        isGooey: isGooeyText(getTopElement(state.log)),
+                      }),
+                    ],
+                    id
+                  )
+                ),
                 selectedElementId: id,
               }),
               false,
@@ -420,35 +587,44 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             return id;
           },
 
-          addImage: ({ src, width, height, center, animation }) => {
-            const id = createId();
+          addImages: (images) => {
+            // Sin imágenes no hay paso: un paso vacío en el historial haría
+            // que «Deshacer» no hiciera nada la primera vez.
+            if (images.length === 0) return [];
+            const ids = images.map(() => createId());
             set(
-              (state) => ({
-                ...commit(state, [
-                  ...state.log,
+              (state) => {
+                const topZIndex = getMaxZIndex(state.log);
+                const elements = images.map((image, index) =>
                   createImageElement({
-                    id,
-                    zIndex: getMaxZIndex(state.log) + 1,
-                    src,
-                    width,
-                    height,
-                    center,
-                    animation,
-                  }),
-                ]),
-                selectedElementId: id,
-              }),
+                    ...image,
+                    id: ids[index],
+                    zIndex: topZIndex + 1 + index,
+                  })
+                );
+                return {
+                  ...commit(state, [...state.log, ...elements]),
+                  selectedElementId: ids[ids.length - 1],
+                };
+              },
               false,
-              "addImage"
+              "addImages"
             );
-            return id;
+            return ids;
           },
 
           editElement: (id, patch, mergeKey) =>
             set(
               (state) => {
                 if (!hasElement(state.log, id)) return {};
-                const log = patchElement(state.log, id, patch);
+                const log = limitGooeyText(
+                  patchElement(
+                    state.log,
+                    id,
+                    withBoxTextColor(state.log, id, patch)
+                  ),
+                  id
+                );
                 // Mismo cambio que el anterior (p. ej. arrastrando un slider):
                 // se actualiza el último paso en lugar de crear uno nuevo.
                 if (mergeKey && mergeKey === state.lastMergeKey) {
@@ -463,13 +639,41 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "editElement"
             ),
 
+          duplicateElement: (id, offset) => {
+            const original = findElement(get().log, id);
+            if (!original) return null;
+            const copyId = createId();
+            set(
+              (state) => ({
+                ...commit(
+                  state,
+                  limitGooeyText(
+                    [
+                      ...state.log,
+                      {
+                        ...original,
+                        id: copyId,
+                        zIndex: getMaxZIndex(state.log) + 1,
+                        x: original.x + offset.x,
+                        y: original.y + offset.y,
+                      },
+                    ],
+                    copyId
+                  )
+                ),
+                selectedElementId: copyId,
+              }),
+              false,
+              "duplicateElement"
+            );
+            return copyId;
+          },
+
           removeElement: (id) =>
             set(
               (state) => {
                 if (!hasElement(state.log, id)) return {};
-                const log = state.log.filter(
-                  (entry) => !(isEditorElement(entry) && entry.id === id)
-                );
+                const log = withoutElement(state.log, id);
                 return { ...commit(state, log), ...keepElementUi(log, state) };
               },
               false,
@@ -477,26 +681,31 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           discardNewText: (id) => {
-            const { log, past } = get();
-            const previous = past.at(-1);
-            const last = log.at(-1);
-            const wasJustAdded =
-              previous !== undefined &&
-              previous.log.length === log.length - 1 &&
-              last !== undefined &&
-              isTextElement(last) &&
-              last.id === id;
-            if (!wasJustAdded) {
+            const { log, backdrop, past } = get();
+            // La versión de antes de crearlo: la última del historial sin él.
+            // Mientras se escribía solo pudo cambiar ese texto (su estilo,
+            // desde la barra): si todo lo demás sigue igual, se vuelve a ella.
+            const createdAt = past.findLastIndex(
+              (snapshot) => !hasElement(snapshot.log, id)
+            );
+            const before = past[createdAt];
+            const rest = withoutElement(log, id);
+            const isOnlyThisText =
+              before !== undefined &&
+              before.backdrop === backdrop &&
+              rest.length === before.log.length &&
+              rest.every((entry, index) => entry === before.log[index]);
+            if (!isOnlyThisText) {
               get().removeElement(id);
               return;
             }
-            // Se vuelve a la versión anterior sin pasarla a "rehacer".
+            // Se vuelve a esa versión sin pasar nada a "rehacer".
             set(
               (state) => ({
-                ...previous,
-                past: state.past.slice(0, -1),
+                ...before,
+                past: state.past.slice(0, createdAt),
                 lastMergeKey: null,
-                ...keepElementUi(previous.log, state),
+                ...keepElementUi(before.log, state),
               }),
               false,
               "discardNewText"
@@ -512,32 +721,29 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
           stopTextEditing: () =>
             set({ editingTextId: null }, false, "stopTextEditing"),
 
-          selectElement: (id) => {
-            if (id === null || id === get().selectedElementId) {
-              set({ selectedElementId: id }, false, "selectElement");
-              return;
-            }
+          selectElement: (id) =>
             set(
-              ({ log }) => {
-                const others = log.filter(
-                  (entry) => !(isEditorElement(entry) && entry.id === id)
-                );
-                const zIndex = getMaxZIndex(others) + 1;
-                return {
-                  selectedElementId: id,
-                  log: log.map((entry) =>
-                    isEditorElement(entry) &&
-                    entry.id === id &&
-                    entry.zIndex < zIndex
-                      ? { ...entry, zIndex }
-                      : entry
-                  ),
-                };
-              },
+              ({ mode }) => ({
+                mode: modeForSelection(mode, id),
+                selectedElementId: id,
+              }),
               false,
               "selectElement"
-            );
-          },
+            ),
+
+          bringElementToFront: (id) =>
+            set(
+              (state) => moveToStackEdge(state, id, "front"),
+              false,
+              "bringElementToFront"
+            ),
+
+          sendElementToBack: (id) =>
+            set(
+              (state) => moveToStackEdge(state, id, "back"),
+              false,
+              "sendElementToBack"
+            ),
 
           setBrushPreset: (presetId) =>
             set(

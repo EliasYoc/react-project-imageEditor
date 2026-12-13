@@ -1,6 +1,7 @@
 import { Layer } from "konva/lib/Layer";
 import { Stage } from "konva/lib/Stage";
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { textBleed } from "../../../editor/elements/textBleed";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import type { TextElement } from "../../../editor/model/types";
 import {
@@ -9,7 +10,7 @@ import {
 } from "../../../editor/stage/elementHooks";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { PREVIEW_HEIGHT, PREVIEW_PADDING } from "../constants/textPreview";
-import { previewLayout, previewText, textBleed } from "../utils/textPreview";
+import { previewLayout, previewText } from "../utils/textPreview";
 
 /**
  * Pinta `text` en un Stage de Konva propio dentro de `hostRef`, ajustado a su
@@ -56,7 +57,8 @@ export const useTextPreview = (
     if (area.width <= 2 * PREVIEW_PADDING) return;
 
     const { stage, layer } = scene;
-    // Sin posición, giro ni escala propios: solo importa el estilo.
+    // Sin posición, giro, escala ni volteo propios: solo importa el estilo
+    // (y se lee, aunque el texto esté en espejo).
     const { label, text: node } = createTextLabel(
       {
         ...text,
@@ -65,6 +67,7 @@ export const useTextPreview = (
         y: 0,
         rotation: 0,
         scale: 1,
+        isFlipped: false,
       },
       maxWidth
     );

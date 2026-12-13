@@ -1,0 +1,6 @@
+/* Un párrafo debajo de otro (el tooltip pone a sus hijos en fila). */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

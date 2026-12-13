@@ -122,5 +122,22 @@ export const documentPointAtViewCenter = (
   state: ViewState = viewStore.getState()
 ) => screenToDocument(visibleCenter(state), state.view);
 
+/**
+ * Cuánto se separa un elemento nuevo del anterior (hacia abajo y a la
+ * derecha), en píxeles de la pantalla: se ve igual con cualquier zoom.
+ */
+const CASCADE_OFFSET_PX = 24;
+
+/**
+ * La separación en cascada al duplicar un elemento o al insertar varios a la
+ * vez, en píxeles del documento.
+ */
+export const cascadeOffset = (
+  state: ViewState = viewStore.getState()
+): Point => {
+  const offset = CASCADE_OFFSET_PX / state.view.scale;
+  return { x: offset, y: offset };
+};
+
 export const useViewStore = <T>(selector: (state: ViewState) => T): T =>
   useStore(viewStore, selector);

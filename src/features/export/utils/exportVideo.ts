@@ -2,15 +2,14 @@ import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideo } from "../../../editor/store/selectors";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
-import {
-  ANIMATION_FRAME_RATE,
-  ANIMATION_VIDEO_SECONDS,
-} from "../constants/animationVideo";
+import { ANIMATION_VIDEO_SECONDS } from "../constants/animationVideo";
 import {
   createDocumentCompositor,
   drawStillBackground,
 } from "./documentCompositor";
 import type { EncodeVideoResult } from "./encodeVideo";
+import { estimateVideoBytes } from "./estimateVideoBytes";
+import { withExportFile, type ExportVideoResult } from "./videoExportFile";
 
 export interface ExportVideoOptions {
   /** Avance de 0 a 1. */
@@ -18,6 +17,28 @@ export interface ExportVideoOptions {
   /** Al abortarla, la exportación se cancela. */
   signal: AbortSignal;
 }
+
+interface ExportOpenVideoOptions extends ExportVideoOptions {
+  /**
+   * Fotogramas por segundo del MP4, o null para dejar los del original tal
+   * cual (ver `videoOutputFrameRate`).
+   */
+  frameRate: number | null;
+}
+
+interface ExportAnimationOptions extends ExportVideoOptions {
+  /** Fotogramas por segundo del MP4. */
+  frameRate: number;
+}
+
+/**
+ * Los fotogramas por segundo de un video (de media), o null si no se pueden
+ * leer. Los lee mediabunny, que se descarga aquí si aún no estaba.
+ */
+export const readVideoFrameRate = async (file: File) => {
+  const { readFrameRate } = await import("./encodeVideo");
+  return readFrameRate(file);
+};
 
 /**
  * Mantiene la pantalla encendida mientras dura `task`: si el teléfono se
@@ -42,13 +63,18 @@ const withScreenAwake = async <T>(task: () => Promise<T>) => {
  * del fondo y, si hay GIFs, los elementos, con el fotograma de ese momento
  * del video. El tamaño es el del documento, que se fijó al abrir el video.
  *
+ * El MP4 se escribe en un archivo del disco si el navegador deja, y si no, en
+ * memoria (`withExportFile`). Si no cabe en el disco, no se empieza
+ * (`status: "noSpace"`).
+ *
  * El codificador (`encodeVideo`, con mediabunny) se descarga aquí, la primera
  * vez que se exporta un video.
  */
 export const exportVideo = async ({
   onProgress,
   signal,
-}: ExportVideoOptions): Promise<EncodeVideoResult> => {
+  frameRate,
+}: ExportOpenVideoOptions): Promise<ExportVideoResult> => {
   const state = editorStore.getState();
   const video = selectVideo(state);
   if (!video) throw new Error("No hay un video abierto");
@@ -63,13 +89,17 @@ export const exportVideo = async ({
   ]);
   try {
     return await withScreenAwake(() =>
-      encodeVideo({
-        file: video.file,
-        size,
-        renderFrame: compositor.render,
-        onProgress,
-        signal,
-      })
+      withExportFile(estimateVideoBytes(size, video.duration), (destination) =>
+        encodeVideo({
+          file: video.file,
+          size,
+          frameRate,
+          renderFrame: compositor.render,
+          onProgress,
+          signal,
+          destination,
+        })
+      )
     );
   } finally {
     compositor.dispose();
@@ -77,14 +107,15 @@ export const exportVideo = async ({
 };
 
 /**
- * Exporta un lienzo o una foto con GIFs como video: un MP4 sin sonido de
- * `ANIMATION_VIDEO_SECONDS` segundos con los GIFs moviéndose. Mide lo que el
- * documento, reducido a Full HD si es mayor.
+ * Exporta un lienzo o una foto con GIFs, stickers o manchas animadas como
+ * video: un MP4 sin sonido de `ANIMATION_VIDEO_SECONDS` segundos con todo
+ * moviéndose. Mide lo que el documento, reducido a Full HD si es mayor.
  */
 export const exportAnimation = async ({
   onProgress,
   signal,
-}: ExportVideoOptions): Promise<EncodeVideoResult> => {
+  frameRate,
+}: ExportAnimationOptions): Promise<EncodeVideoResult> => {
   const state = editorStore.getState();
   const size = fitVideoSize(state.canvasSize);
   // El fondo no cambia: se escala una vez al tamaño del video (reducir una
@@ -101,7 +132,7 @@ export const exportAnimation = async ({
       encodeFrames({
         size,
         duration: ANIMATION_VIDEO_SECONDS,
-        frameRate: ANIMATION_FRAME_RATE,
+        frameRate,
         renderFrame: (seconds) =>
           compositor.render(drawStillBackground(background), seconds),
         onProgress,

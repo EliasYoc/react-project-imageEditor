@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_TEXT_STYLE, createStroke } from "../model/factories";
-import type {
-  Backdrop,
-  ImageAnimation,
-  StrokeEntry,
-  TextElement,
+import { createDefaultTextStyle, createStroke } from "../model/factories";
+import {
+  MAX_GOOEY_TEXTS,
+  isGooeyText,
+  type Backdrop,
+  type ImageAnimation,
+  type StrokeEntry,
+  type TextElement,
 } from "../model/types";
 import {
   MAX_HISTORY,
@@ -19,11 +21,15 @@ import {
   selectCurrentBrush,
   selectHasDocumentContent,
   selectElements,
+  selectIsSelectedAtBack,
+  selectIsSelectedAtFront,
   selectSelectedElement,
   selectSelectedText,
   selectStrokeLayers,
   selectStrokes,
 } from "./selectors";
+import { TOUCH_QUERY } from "../../lib/isTouchDevice";
+import { mockMediaQueries } from "../../test/media";
 
 const stroke = (size = 10): StrokeEntry => ({
   ...createStroke({
@@ -49,14 +55,15 @@ const red: Backdrop = {
 };
 
 const addText = (x = 0) => state().addText({ x, y: 0 }, 50);
-const addImage = (animation: ImageAnimation = "none") =>
-  state().addImage({
-    src: "blob:imagen",
-    width: 100,
-    height: 50,
-    center: { x: 500, y: 400 },
-    animation,
-  });
+const newImage = (animation: ImageAnimation = "none") => ({
+  src: "blob:imagen",
+  width: 100,
+  height: 50,
+  center: { x: 500, y: 400 },
+  animation,
+});
+const addImage = (animation?: ImageAnimation) =>
+  state().addImages([newImage(animation)])[0];
 
 let store: ReturnType<typeof createEditorStore>;
 const state = () => store.getState();
@@ -65,6 +72,9 @@ const sizes = () => selectStrokes(state()).map((entry) => entry.size);
 beforeEach(() => {
   store = createEditorStore();
 });
+
+// Los tests de un móvil no deben dejar su matchMedia a los demás.
+afterEach(() => mockMediaQueries(() => false));
 
 describe("estado inicial y modo", () => {
   it("empieza en la pantalla de inicio, sin historial", () => {
@@ -182,6 +192,25 @@ describe("historial", () => {
     state().addStroke(stroke(1));
     state().addStroke(stroke(2));
     expect(sizes()).toEqual([1, 2]);
+  });
+
+  it("fillCanvas rellena con el pincel actual (color y opacidad) y se puede deshacer", () => {
+    const red = { r: 200, g: 10, b: 10, a: 1 };
+    state().setBrushPreset("marker");
+    state().setBrushOpacity(0.4);
+    state().setBrushColor(red);
+    state().fillCanvas();
+    expect(selectStrokes(state())).toEqual([
+      expect.objectContaining({
+        isFill: true,
+        brush: "marker",
+        opacity: 0.4,
+        color: red,
+        points: [],
+      }),
+    ]);
+    state().undo();
+    expect(selectStrokes(state())).toEqual([]);
   });
 
   it("undo quita el último cambio y no falla con el historial vacío", () => {
@@ -305,12 +334,106 @@ describe("elementos", () => {
       rotation: 0,
       scale: 1,
       width: null,
-      ...DEFAULT_TEXT_STYLE,
+      ...createDefaultTextStyle(),
     });
     expect(state().selectedElementId).toBe(id);
   });
 
-  it("addImage centra la imagen en el punto pedido y queda por encima", () => {
+  it("un texto nuevo hereda «Fondo líquido» si el elemento de más arriba es un texto con él", () => {
+    // addText selecciona el texto nuevo.
+    const isNewTextGooey = () => {
+      addText();
+      return selectSelectedText(state())?.background.isGooey;
+    };
+    expect(isNewTextGooey()).toBe(false);
+    const { background } = createDefaultTextStyle();
+    state().editElement(state().selectedElementId as string, {
+      background: { ...background, isGooey: true },
+    });
+    expect(isNewTextGooey()).toBe(true);
+
+    // Una imagen encima los separaría: el nuevo no lo hereda.
+    addImage();
+    expect(isNewTextGooey()).toBe(false);
+  });
+
+  it("al cambiar el color de la caja o activarla, el texto pasa a blanco o negro en el mismo paso; el margen no lo toca", () => {
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const id = addText();
+    const text = () => selectSelectedText(state()) as TextElement;
+    const editBox = (patch: Partial<TextElement["background"]>) =>
+      state().editElement(id, {
+        background: { ...text().background, ...patch },
+      });
+
+    editBox({ color: { r: 30, g: 40, b: 120, a: 0.6 } });
+    expect(text().color).toEqual(white);
+    // Un solo paso: deshacer devuelve la caja y el color juntos.
+    state().undo();
+    expect(text().color).toEqual(black);
+    state().redo();
+
+    editBox({ color: { r: 250, g: 220, b: 60, a: 1 } });
+    expect(text().color).toEqual(black);
+
+    // Sin caja, o cambiando solo el margen, el texto conserva su color.
+    editBox({ color: { r: 20, g: 20, b: 20, a: 1 } });
+    editBox({ isEnabled: false });
+    expect(text().color).toEqual(white);
+    state().editElement(id, { color: black });
+    editBox({ padding: 0.5 });
+    expect(text().color).toEqual(black);
+    // Volver a activarla lo pone según la caja.
+    editBox({ isEnabled: true });
+    expect(text().color).toEqual(white);
+  });
+
+  it.each([
+    { device: "un ordenador", isTouch: false, limit: MAX_GOOEY_TEXTS.desktop },
+    { device: "un móvil", isTouch: true, limit: MAX_GOOEY_TEXTS.touch },
+  ])(
+    "en $device, como mucho $limit textos tienen «Fondo líquido»: ni un texto nuevo, ni una copia, ni volver a poner la caja lo pasan",
+    ({ isTouch, limit }) => {
+      mockMediaQueries((query) => isTouch && query === TOUCH_QUERY);
+      const gooeyCount = () => state().log.filter(isGooeyText).length;
+      const { background } = createDefaultTextStyle();
+      const gooey = { ...background, isGooey: true };
+      addText();
+      state().editElement(state().selectedElementId as string, {
+        background: gooey,
+      });
+      // Los demás lo heredan del de más arriba.
+      for (let index = 1; index < limit; index++) addText();
+      expect(gooeyCount()).toBe(limit);
+
+      // Con el máximo, el texto nuevo no lo hereda.
+      const extra = addText();
+      expect(gooeyCount()).toBe(limit);
+      state().editElement(extra, { background: gooey });
+      expect(gooeyCount()).toBe(limit);
+
+      // La copia de un texto con el efecto sale sin él.
+      const [first] = state().log.filter(isGooeyText);
+      state().duplicateElement(first.id, { x: 10, y: 10 });
+      expect(gooeyCount()).toBe(limit);
+
+      // Sin caja no cuenta: deja sitio, pero si otro lo ocupa, volver a poner
+      // la caja no lo devuelve.
+      state().editElement(first.id, {
+        background: { ...gooey, isEnabled: false },
+      });
+      state().editElement(extra, { background: gooey });
+      expect(gooeyCount()).toBe(limit);
+      state().editElement(first.id, { background: gooey });
+      expect(gooeyCount()).toBe(limit);
+      expect(
+        isGooeyText(state().log.find((entry) => entry.id === first.id))
+      ).toBe(false);
+    }
+  );
+
+  it("addImages centra la imagen en el punto pedido y queda por encima", () => {
     addText();
     addImage();
     const [first, second] = selectElements(state());
@@ -326,9 +449,46 @@ describe("elementos", () => {
     });
   });
 
-  it("addImage guarda cómo se mueve la imagen (un GIF, un sticker)", () => {
+  it("addImages guarda cómo se mueve la imagen (un GIF, un sticker)", () => {
     addImage("lottie");
     expect(selectElements(state())[0]).toMatchObject({ animation: "lottie" });
+  });
+
+  it("addImages inserta varias en orden y en un solo paso; selecciona la última y deshacer las quita todas", () => {
+    const textId = addText();
+    const pastLength = state().past.length;
+    const ids = state().addImages([
+      newImage(),
+      { ...newImage("frames"), center: { x: 520, y: 420 } },
+      { ...newImage("lottie"), center: { x: 540, y: 440 } },
+    ]);
+
+    expect(state().past).toHaveLength(pastLength + 1);
+    const [text, ...images] = selectElements(state());
+    expect(images.map((image) => image.id)).toEqual(ids);
+    expect(images.map((image) => image.zIndex)).toEqual([
+      text.zIndex + 1,
+      text.zIndex + 2,
+      text.zIndex + 3,
+    ]);
+    expect(images.map(({ x, y }) => ({ x, y }))).toEqual([
+      { x: 450, y: 375 },
+      { x: 470, y: 395 },
+      { x: 490, y: 415 },
+    ]);
+    expect(state().selectedElementId).toBe(ids[2]);
+
+    state().undo();
+    expect(selectElements(state()).map((element) => element.id)).toEqual([
+      textId,
+    ]);
+  });
+
+  it("addImages sin imágenes no crea un paso del historial", () => {
+    addText();
+    const before = state();
+    expect(state().addImages([])).toEqual([]);
+    expect(state()).toBe(before);
   });
 
   it("editElement cambia solo ese elemento, sin mutar el anterior, y crea un paso", () => {
@@ -374,6 +534,42 @@ describe("elementos", () => {
     expect(selectElements(state())[0].id).toBe(id);
   });
 
+  it("duplicateElement copia el elemento movido, encima de todos y seleccionado; deshacer lo quita", () => {
+    const id = addText();
+    state().editElement(id, { text: "Hola", rotation: 30, scale: 2 });
+    addImage();
+    const copyId = state().duplicateElement(id, { x: 10, y: 20 });
+
+    const elements = selectElements(state());
+    const original = elements.find((element) => element.id === id);
+    const copy = elements.find((element) => element.id === copyId);
+    expect(copy).toEqual({
+      ...original,
+      id: copyId,
+      x: (original?.x ?? 0) + 10,
+      y: (original?.y ?? 0) + 20,
+      zIndex: Math.max(...elements.map((element) => element.zIndex)),
+    });
+    expect(copy?.zIndex).toBeGreaterThan(
+      Math.max(
+        ...elements
+          .filter((element) => element.id !== copyId)
+          .map((element) => element.zIndex)
+      )
+    );
+    expect(state().selectedElementId).toBe(copyId);
+
+    state().undo();
+    expect(selectElements(state())).toHaveLength(2);
+    expect(state().selectedElementId).toBeNull();
+  });
+
+  it("duplicateElement no hace nada si el elemento no existe", () => {
+    const pastLength = state().past.length;
+    expect(state().duplicateElement("no-existe", { x: 10, y: 10 })).toBeNull();
+    expect(state().past).toHaveLength(pastLength);
+  });
+
   it("discardNewText quita un texto recién creado sin dejar rastro en el historial", () => {
     state().addStroke(stroke());
     const pastLength = state().past.length;
@@ -387,6 +583,32 @@ describe("elementos", () => {
     expect(selectCanRedo(state())).toBe(false);
   });
 
+  it("discardNewText tampoco deja rastro si se le cambió el estilo mientras se escribía", () => {
+    state().addStroke(stroke());
+    const { log, past } = state();
+    const id = addText();
+    state().startTextEditing(id);
+    state().editElement(id, { align: "left" });
+    state().editElement(id, { fontWeight: 700 });
+    state().stopTextEditing();
+    state().discardNewText(id);
+
+    expect(state().log).toBe(log);
+    expect(state().past).toEqual(past);
+    expect(selectCanRedo(state())).toBe(false);
+  });
+
+  it("discardNewText, si mientras tanto cambió otra cosa, quita el texto en un paso que se puede deshacer", () => {
+    const id = addText();
+    state().addStroke(stroke());
+    state().discardNewText(id);
+
+    expect(selectElements(state())).toHaveLength(0);
+    expect(state().log).toHaveLength(1);
+    state().undo();
+    expect(selectElements(state())).toHaveLength(1);
+  });
+
   it("startTextEditing selecciona el texto y deshacerlo termina la edición", () => {
     const id = addText();
     state().startTextEditing(id);
@@ -398,26 +620,110 @@ describe("elementos", () => {
     });
   });
 
-  it("selectElement trae el elemento al frente y null deselecciona", () => {
+  it("selectElement no cambia el orden y null deselecciona", () => {
     const a = addText();
     addText();
+    const logBefore = state().log;
     state().selectElement(a);
 
-    const [textA, textB] = selectElements(state());
     expect(state().selectedElementId).toBe(a);
-    expect(textA.zIndex).toBeGreaterThan(textB.zIndex);
+    expect(state().log).toBe(logBefore);
 
     state().selectElement(null);
     expect(selectSelectedElement(state())).toBeNull();
   });
 
-  it("seleccionar el elemento que ya está al frente no cambia su zIndex", () => {
-    addText();
+  it("sendElementToBack lo pone detrás de todos en un paso; Deshacer lo devuelve", () => {
+    const a = addText();
     const b = addText();
-    const zBefore = selectElements(state())[1].zIndex;
-    state().selectElement(null);
+    const c = addText();
+    const order = () =>
+      [...selectElements(state())]
+        .sort((first, second) => first.zIndex - second.zIndex)
+        .map((element) => element.id);
+
+    state().sendElementToBack(c);
+    expect(order()).toEqual([c, a, b]);
+    state().undo();
+    expect(order()).toEqual([a, b, c]);
+
+    state().bringElementToFront(a);
+    expect(order()).toEqual([b, c, a]);
+  });
+
+  it("enviar atrás el que ya está detrás (o traer al frente el de delante) no crea un paso", () => {
+    const a = addText();
+    const b = addText();
+    const steps = state().past.length;
+
+    state().sendElementToBack(a);
+    state().bringElementToFront(b);
+    expect(state().past).toHaveLength(steps);
+  });
+
+  it("selectIsSelectedAtFront y selectIsSelectedAtBack dicen si ya está en un extremo", () => {
+    const a = addText();
+    state().selectElement(a);
+    // Solo: está delante y detrás a la vez.
+    expect(selectIsSelectedAtFront(state())).toBe(true);
+    expect(selectIsSelectedAtBack(state())).toBe(true);
+
+    addText();
+    state().selectElement(a);
+    expect(selectIsSelectedAtFront(state())).toBe(false);
+    expect(selectIsSelectedAtBack(state())).toBe(true);
+  });
+});
+
+describe("modo Texto sin selección", () => {
+  beforeEach(() => state().setMode("text"));
+
+  it("quitar la selección pasa a Dibujar; elegir otro elemento sigue en Texto", () => {
+    const a = addText();
+    const b = addText();
+    state().selectElement(a);
+    expect(state().mode).toBe("text");
+
     state().selectElement(b);
-    expect(selectElements(state())[1].zIndex).toBe(zBefore);
+    expect(state().mode).toBe("text");
+
+    state().selectElement(null);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("en Dibujar, quitar la selección no cambia el modo", () => {
+    state().setMode("draw");
+    state().selectElement(null);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("eliminar el elemento seleccionado pasa a Dibujar; eliminar otro, no", () => {
+    const a = addText();
+    const b = addText();
+    state().removeElement(a);
+    expect(state().selectedElementId).toBe(b);
+    expect(state().mode).toBe("text");
+
+    state().removeElement(b);
+    expect(state().mode).toBe("draw");
+  });
+
+  it("deshacer el texto seleccionado (desaparece) pasa a Dibujar", () => {
+    addText();
+    state().undo();
+    expect(state().selectedElementId).toBeNull();
+    expect(state().mode).toBe("draw");
+  });
+
+  it("borrar el dibujo o borrar todo pasa a Dibujar", () => {
+    addText();
+    state().clearLog();
+    expect(state().mode).toBe("draw");
+
+    state().setMode("text");
+    addText();
+    state().resetDrawing();
+    expect(state().mode).toBe("draw");
   });
 });
 

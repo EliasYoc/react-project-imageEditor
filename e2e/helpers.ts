@@ -31,6 +31,9 @@ export const PHOTO = {
   height: 300,
 } as const;
 
+/** GIF de prueba: 64 × 64, un fotograma rojo y otro azul de 200 ms, en bucle. */
+export const GIF_PATH = "e2e/fixtures/animado.gif";
+
 /**
  * Video de prueba: 320 × 240, 2 segundos a 30 fotogramas por segundo, con
  * H.264 y sonido AAC (un tono de 440 Hz). Como la foto, es negro a la
@@ -46,6 +49,23 @@ export const VIDEO = {
 } as const;
 
 /**
+ * Bytes en base64, para pasarlos entre el test y la página: en un string
+ * pasan en un momento. Como array de números (uno por byte), el MP4 de unas
+ * manchas animadas (6,5 MB) tardaba más de un minuto en pasar como JSON.
+ */
+const bytesToBase64 = (bytes: Uint8Array) => {
+  let binary = "";
+  // Por trozos: `String.fromCharCode` no admite millones de argumentos.
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+  return btoa(binary);
+};
+
+const base64ToBytes = (base64: string) =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+
+/**
  * Decodifica un PNG en el navegador (createImageBitmap + canvas): así se leen
  * píxeles sin instalar un decodificador de PNG para Node. `region` limita los
  * datos que vuelven del navegador (una imagen grande serían millones).
@@ -56,9 +76,10 @@ export async function readPng(
   region?: Rect
 ): Promise<Pixels> {
   const result = await page.evaluate(
-    async ({ bytes, region }) => {
+    async ({ base64, region }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const bitmap = await createImageBitmap(
-        new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+        new Blob([bytes], { type: "image/png" }),
         { colorSpaceConversion: "none", premultiplyAlpha: "none" }
       );
       const box = region ?? {
@@ -72,11 +93,17 @@ export async function readPng(
       if (!ctx) throw new Error("Sin contexto 2D");
       ctx.drawImage(bitmap, 0, 0);
       const { data } = ctx.getImageData(box.x, box.y, box.width, box.height);
-      return { width: box.width, height: box.height, data: Array.from(data) };
+      // En base64, como los bytes de ida (ver `bytesToBase64`).
+      let binary = "";
+      for (let start = 0; start < data.length; start += 0x8000) {
+        binary += String.fromCharCode(...data.subarray(start, start + 0x8000));
+      }
+      return { width: box.width, height: box.height, base64: btoa(binary) };
     },
-    { bytes: Array.from(png), region }
+    { base64: bytesToBase64(png), region }
   );
-  const { width, height, data } = result;
+  const { width, height } = result;
+  const data = base64ToBytes(result.base64);
   return {
     width,
     height,
@@ -194,6 +221,42 @@ export async function documentRect(page: Page): Promise<Rect> {
   };
 }
 
+/**
+ * Dónde se ve la foto de prueba (`PHOTO`) ajustada, sin nada encima. Como
+ * `documentRect`, pero se mide en la mitad derecha, la blanca: por el centro
+ * pasa el borde entre el negro y el blanco.
+ */
+export async function photoRect(page: Page): Promise<Rect> {
+  const stage = await stageRect(page);
+  const center = await fittedCenter(page);
+  // Un poco a la derecha del borde, ya en el blanco.
+  const x = center.x + 4;
+  const row = await screenPixels(page, {
+    x,
+    y: center.y,
+    width: Math.floor(stage.x + stage.width - x),
+    height: 1,
+  });
+  const column = await screenPixels(page, {
+    x,
+    y: stage.y,
+    width: 1,
+    height: Math.floor(center.y - stage.y),
+  });
+  let right = 0;
+  while (right < row.width - 1 && isWhite(row.at(right + 1, 0))) right++;
+  let top = column.height - 1;
+  while (top > 0 && isWhite(column.at(0, top - 1))) top--;
+  const halfWidth = x + right - center.x;
+  const halfHeight = center.y - (stage.y + top);
+  return {
+    x: center.x - halfWidth,
+    y: center.y - halfHeight,
+    width: halfWidth * 2,
+    height: halfHeight * 2,
+  };
+}
+
 /** Un punto del documento en proporción (0–1) de su ancho y su alto. */
 export const pointIn = (rect: Rect, fx: number, fy: number): Point => ({
   x: Math.round(rect.x + rect.width * fx),
@@ -216,15 +279,30 @@ const interpolate = (points: Point[]) =>
  * Arrastra por `points`: con el ratón en escritorio, con un dedo en el móvil
  * (eventos táctiles reales por el protocolo de DevTools: Playwright no tiene
  * gestos de arrastre táctil).
+ *
+ * - `holdMs`: cuánto se mantiene pulsado antes de moverse (las listas que se
+ *   ordenan arrastrando esperan a que se mantenga pulsado con el dedo, para
+ *   que el panel se pueda desplazar).
+ * - `beforeRelease`: se espera a que termine antes de soltar.
  */
-export async function drag(page: Page, points: Point[], touch: boolean) {
+export async function drag(
+  page: Page,
+  points: Point[],
+  touch: boolean,
+  {
+    holdMs = 0,
+    beforeRelease,
+  }: { holdMs?: number; beforeRelease?: () => Promise<void> } = {}
+) {
   const [start] = points;
   if (!touch) {
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
+    await page.waitForTimeout(holdMs);
     for (const point of interpolate(points)) {
       await page.mouse.move(point.x, point.y);
     }
+    await beforeRelease?.();
     await page.mouse.up();
     return;
   }
@@ -234,9 +312,11 @@ export async function drag(page: Page, points: Point[], touch: boolean) {
     touchPoints: Point[]
   ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
   await touchEvent("touchStart", [start]);
+  await page.waitForTimeout(holdMs);
   for (const point of interpolate(points)) {
     await touchEvent("touchMove", [point]);
   }
+  await beforeRelease?.();
   await touchEvent("touchEnd", []);
   await cdp.detach();
 }
@@ -277,15 +357,18 @@ export async function tapAt(page: Page, point: Point, touch: boolean) {
 }
 
 /**
- * Elige una opción del menú ⋮ de la cabecera (p. ej. "Exportar" o "Volver al
- * inicio"). En modo Texto, la barra de herramientas tiene otro "Más
- * opciones": se busca solo en la cabecera.
+ * El menú ⋮ del documento, a la derecha de la cabecera. La cabecera tiene
+ * otro "Más opciones" (el de insertar, junto al selector de modo): se busca
+ * solo en la barra del documento.
  */
+const documentMenuButton = (page: Page) =>
+  page
+    .getByRole("toolbar", { name: "Opciones del documento" })
+    .getByRole("button", { name: "Más opciones", exact: true });
+
+/** Elige una opción del menú ⋮ del documento (p. ej. "Exportar" o "Volver al inicio"). */
 export async function openMenuItem(page: Page, name: string) {
-  await page
-    .getByRole("banner")
-    .getByRole("button", { name: "Más opciones", exact: true })
-    .click();
+  await documentMenuButton(page).click();
   await page.getByRole("menuitem", { name }).click();
 }
 
@@ -309,9 +392,7 @@ export async function openBlankCanvas(
 ) {
   await page.goto("/");
   await page.getByRole("button", { name: new RegExp(`^${preset},`) }).click();
-  await expect(
-    page.getByRole("button", { name: "Más opciones", exact: true })
-  ).toBeVisible();
+  await expect(documentMenuButton(page)).toBeVisible();
   await expectDocumentVisible(page);
 }
 
@@ -321,25 +402,27 @@ export async function openPhoto(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Abrir una foto" }).click();
   await (await chooser).setFiles(PHOTO.path);
-  await expect(
-    page.getByRole("button", { name: "Más opciones", exact: true })
-  ).toBeVisible();
+  await expect(documentMenuButton(page)).toBeVisible();
 }
 
 /**
- * Inserta un archivo (una imagen, un GIF o un sticker) con «Insertar archivo»,
- * del menú «Más opciones» del modo Texto.
+ * Inserta un archivo (una imagen, un GIF o un sticker), o varios a la vez,
+ * con «Insertar archivos», del menú «Más opciones» de la cabecera, desde el
+ * modo en que esté (al abrir un lienzo, Dibujar). Al insertarlo, la app pasa
+ * a modo Texto.
  */
-export async function insertFile(page: Page, path: string) {
-  await page.getByRole("radio", { name: "Texto" }).click();
+export async function insertFile(page: Page, path: string | string[]) {
   const chooser = page.waitForEvent("filechooser");
-  // El «Más opciones» de la barra de herramientas, no el de la cabecera.
+  // En la cabecera, el primer «Más opciones» es el de insertar (junto al
+  // selector de modo); el segundo, el del documento.
   await page
-    .getByRole("contentinfo")
+    .getByRole("banner")
     .getByRole("button", { name: "Más opciones", exact: true })
+    .first()
     .click();
-  await page.getByRole("menuitem", { name: "Insertar archivo" }).click();
+  await page.getByRole("menuitem", { name: "Insertar archivos" }).click();
   await (await chooser).setFiles(path);
+  await expect(page.getByRole("radio", { name: "Texto" })).toBeChecked();
 }
 
 /**
@@ -367,9 +450,7 @@ export async function openVideo(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Agregar video" }).click();
   await (await chooser).setFiles(VIDEO.path);
-  await expect(
-    page.getByRole("button", { name: "Más opciones", exact: true })
-  ).toBeVisible();
+  await expect(documentMenuButton(page)).toBeVisible();
 }
 
 /**
@@ -453,7 +534,8 @@ export const colorDistance = (a: Rgba, b: Omit<Rgba, "a">) =>
 interface SharedFile {
   name: string;
   type: string;
-  bytes: number[];
+  /** Los bytes en base64 (ver `bytesToBase64`). */
+  base64: string;
 }
 
 declare global {
@@ -473,10 +555,17 @@ export async function fakeShareSheet(page: Page) {
     navigator.share = async (data?: ShareData) => {
       const file = data?.files?.[0];
       if (!file) throw new Error("Sin archivo para compartir");
+      // «data:<tipo>;base64,<bytes>»: se queda lo de después de la coma.
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
       window.__shared = {
         name: file.name,
         type: file.type,
-        bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
+        base64: dataUrl.slice(dataUrl.indexOf(",") + 1),
       };
     };
   });
@@ -508,21 +597,29 @@ export async function exportImage(
   }
   await submit.click();
   const shared = await page.waitForFunction(() => window.__shared);
-  const { name, type, bytes } = (await shared.jsonValue()) as SharedFile;
+  const { name, type, base64 } = (await shared.jsonValue()) as SharedFile;
   expect(type).toBe("image/png");
-  return { name, bytes: new Uint8Array(bytes) };
+  return { name, bytes: base64ToBytes(base64) };
 }
 
 /**
  * Exporta el video con el diálogo y devuelve el archivo, como `exportImage`.
- * En el móvil, si la exportación tardó más de lo que dura el último toque, el
- * diálogo pide otro ("Compartir o guardar") antes de abrir la hoja.
+ * Con `frameRate`, antes elige esos fps. En el móvil, si la exportación tardó
+ * más de lo que dura el último toque, el diálogo pide otro ("Compartir o
+ * guardar") antes de abrir la hoja.
  */
-export async function exportVideo(page: Page, isMobile: boolean) {
+export async function exportVideo(
+  page: Page,
+  isMobile: boolean,
+  { frameRate }: { frameRate?: number } = {}
+) {
   await openMenuItem(page, "Exportar");
   // «Exportar video» con un video abierto; solo «Exportar» en un lienzo con
   // GIFs o stickers, que deja elegir entre imagen y video.
   const dialog = page.getByRole("dialog", { name: /^Exportar( video)?$/ });
+  if (frameRate !== undefined) {
+    await dialog.getByRole("radio", { name: `${frameRate} fps` }).click();
+  }
   const submit = dialog.getByRole("button", { name: "Exportar" });
   if (!isMobile) {
     const download = page.waitForEvent("download");
@@ -533,17 +630,36 @@ export async function exportVideo(page: Page, isMobile: boolean) {
   await submit.click();
   const ready = dialog.getByRole("button", { name: "Compartir o guardar" });
   const hasShared = () => page.evaluate(() => Boolean(window.__shared));
+  // En la CI, sin GPU, componer y codificar los 900 fotogramas de una
+  // animación (15 s a 60 fps) pasa de 30 s. En escritorio no hay límite
+  // propio: espera la descarga hasta el del test.
   await expect
     .poll(async () => (await hasShared()) || (await ready.isVisible()), {
-      timeout: 30_000,
+      timeout: 90_000,
     })
     .toBe(true);
   if (!(await hasShared())) await ready.click();
   const shared = await page.waitForFunction(() => window.__shared);
-  const { name, type, bytes } = (await shared.jsonValue()) as SharedFile;
+  const { name, type, base64 } = (await shared.jsonValue()) as SharedFile;
   expect(type).toBe("video/mp4");
-  return { name, bytes: new Uint8Array(bytes) };
+  return { name, bytes: base64ToBytes(base64) };
 }
+
+/**
+ * Los archivos de la carpeta de trabajo de la app en el disco del navegador
+ * (OPFS, ver src/lib/scratchDirectory.ts): ahí se escribe un video al
+ * exportarlo.
+ */
+export const scratchFileNames = (page: Page) =>
+  page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const directory = await root.getDirectoryHandle("archivos-de-trabajo", {
+      create: true,
+    });
+    const names: string[] = [];
+    for await (const name of directory.keys()) names.push(name);
+    return names;
+  });
 
 /** Lo que se lee de un video exportado (ver `readVideo`). */
 export interface VideoContents {
@@ -568,8 +684,9 @@ export const readVideo = (
   { times, points }: { times: number[]; points: Point[] }
 ): Promise<VideoContents> =>
   page.evaluate(
-    async ({ bytes, times, points }) => {
-      const blob = new Blob([new Uint8Array(bytes)], { type: "video/mp4" });
+    async ({ base64, times, points }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const blob = new Blob([bytes], { type: "video/mp4" });
       const url = URL.createObjectURL(blob);
       const video = document.createElement("video");
       video.muted = true;
@@ -619,7 +736,7 @@ export const readVideo = (
         soundSeconds,
       };
     },
-    { bytes: Array.from(bytes), times, points }
+    { base64: bytesToBase64(bytes), times, points }
   );
 
 /** Ancho y alto de un PNG, leídos de su cabecera (el bloque IHDR). */
@@ -655,15 +772,14 @@ export const readEveryFrame = (
   { frameRate, untilSeconds }: { frameRate: number; untilSeconds: number }
 ): Promise<FrameColor[]> =>
   page.evaluate(
-    async ({ bytes, point, frameRate, untilSeconds }) => {
+    async ({ base64, point, frameRate, untilSeconds }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const video = document.createElement("video");
       video.muted = true;
       // En la página, para que el navegador pinte cada fotograma.
       video.style.cssText = "position: fixed; top: 0; left: 0; width: 64px";
       document.body.append(video);
-      const url = URL.createObjectURL(
-        new Blob([new Uint8Array(bytes)], { type: "video/mp4" })
-      );
+      const url = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
       video.src = url;
       await new Promise((resolve, reject) => {
         video.onloadeddata = resolve;
@@ -693,35 +809,39 @@ export const readEveryFrame = (
       URL.revokeObjectURL(url);
       return frames;
     },
-    { bytes: Array.from(bytes), point, frameRate, untilSeconds }
+    { base64: bytesToBase64(bytes), point, frameRate, untilSeconds }
   );
 
 /**
  * El color de los archivos animados de prueba (el GIF y el sticker) en un
- * momento de un video de 30 fps: cambian cada 200 ms, es decir, cada 6
- * fotogramas.
+ * momento del video: cambian cada 200 ms, es decir, cada 12 fotogramas a 60
+ * fps.
  */
 const testAnimationColorAt = (seconds: number) =>
-  Math.floor(Math.round(seconds * 30) / 6) % 2 === 0 ? "rojo" : "azul";
+  Math.floor(Math.round(seconds * 60) / 12) % 2 === 0 ? "rojo" : "azul";
 
 /**
  * Exporta como video un lienzo de 1080 × 1080 con un archivo animado de prueba
  * (el GIF o el sticker) en el centro, y comprueba el MP4: 15 s, sin sonido y,
- * en cada fotograma de los dos primeros segundos, el color que toca.
+ * en cada fotograma de los dos primeros segundos, su momento (uno cada
+ * 1/`frameRate` s) y el color que toca. Por defecto, a los 60 fps que vienen
+ * marcados; con otro `frameRate`, antes lo elige.
  */
 export async function expectCanvasExportsAnimation(
   page: Page,
-  isMobile: boolean
+  isMobile: boolean,
+  { frameRate = 60 }: { frameRate?: number } = {}
 ) {
   await openMenuItem(page, "Exportar");
   const dialog = page.getByRole("dialog", { name: "Exportar", exact: true });
   await expect(dialog).toContainText(
-    "Se guarda en MP4 a 1080 × 1080 px, 15 segundos, sin sonido."
+    "Se guarda en MP4 a 1080 × 1080 px y 60 fps, 15 segundos, sin sonido."
   );
   await expect(dialog.getByRole("radio", { name: "Video" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: "60 fps" })).toBeChecked();
   await page.keyboard.press("Escape");
 
-  const { name, bytes } = await exportVideo(page, isMobile);
+  const { name, bytes } = await exportVideo(page, isMobile, { frameRate });
   expect(name).toMatch(/^dibujo-\d{4}-\d{2}-\d{2}\.mp4$/);
   const exported = await readVideo(page, bytes, { times: [], points: [] });
   expect(exported.width).toBe(1080);
@@ -735,12 +855,14 @@ export async function expectCanvasExportsAnimation(
     page,
     bytes,
     { x: 540, y: 540 },
-    {
-      frameRate: 30,
-      untilSeconds: 2,
-    }
+    { frameRate, untilSeconds: 2 }
   );
-  expect(frames).toHaveLength(60);
+  expect(frames).toHaveLength(2 * frameRate);
+  // Uno cada 1/frameRate s: a otro ritmo, los saltos caerían en otros momentos.
+  const offBeat = frames.filter(
+    ({ time }, index) => Math.abs(time - index / frameRate) > 0.002
+  );
+  expect(offBeat).toEqual([]);
   const wrong = frames.filter(({ time, color }) =>
     testAnimationColorAt(time) === "rojo" ? !isRed(color) : !isBlue(color)
   );

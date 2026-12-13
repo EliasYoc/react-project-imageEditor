@@ -161,13 +161,36 @@ export const pinchView = (
     )
   );
 
-/** Evita perder el documento: su centro no puede salir del área del lienzo. */
-export const clampPan = (view: View, stage: Size, doc: Size): View => {
-  const halfWidth = (doc.width * view.scale) / 2;
-  const halfHeight = (doc.height * view.scale) / 2;
-  return {
-    ...view,
-    x: clamp(view.x, -halfWidth, stage.width - halfWidth),
-    y: clamp(view.y, -halfHeight, stage.height - halfHeight),
-  };
+/**
+ * Límite de un eje de `clampPan`. `position` es dónde empieza el documento en
+ * pantalla y `documentSize`, lo que mide en pantalla. Su centro puede alejarse
+ * del centro del área hasta la mitad de lo que mida más, el área o el
+ * documento.
+ */
+const clampPanAxis = (
+  position: number,
+  areaSize: number,
+  documentSize: number
+) => {
+  const centeredPosition = (areaSize - documentSize) / 2;
+  const maxOffset = Math.max(areaSize, documentSize) / 2;
+  return clamp(
+    position,
+    centeredPosition - maxOffset,
+    centeredPosition + maxOffset
+  );
 };
+
+/**
+ * Evita perder el documento al desplazarlo:
+ *
+ * - si cabe en el área, su centro puede llegar hasta el borde del área;
+ * - si es más grande (con zoom), su borde puede llegar hasta el centro del
+ *   área, de modo que se alcanza cualquier parte del documento. Limitar
+ *   también aquí el centro dejaba ver solo el medio del documento.
+ */
+export const clampPan = (view: View, stage: Size, doc: Size): View => ({
+  ...view,
+  x: clampPanAxis(view.x, stage.width, doc.width * view.scale),
+  y: clampPanAxis(view.y, stage.height, doc.height * view.scale),
+});

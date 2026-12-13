@@ -15,9 +15,11 @@ import type { Rgba } from "../../editor/model/types";
 import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
 import { mockMediaQueries } from "../../test/media";
 import { IconButton } from "./Button";
-import { ColorControl, ColorPicker } from "./ColorControl";
+import { ColorControl } from "./ColorControl";
+import { ColorPicker } from "./ColorPicker";
 import { ConfirmDialog } from "./Dialog";
 import { ChoiceMenu, Menu } from "./Menu";
+import { whileAnyOverlayOpen } from "./openOverlays";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
 import { CardSection } from "./CardSection";
@@ -120,6 +122,41 @@ describe("Menu", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("capas abiertas", () => {
+  it("avisan al abrirse la primera y al cerrarse la última", async () => {
+    asDesktop();
+    const user = userEvent.setup();
+    const onLastClose = vi.fn();
+    const onFirstOpen = vi.fn(() => onLastClose);
+    const stopWatching = whileAnyOverlayOpen(onFirstOpen);
+    render(
+      <>
+        <PanelHarness />
+        <Menu
+          trigger={<button type="button">Más opciones</button>}
+          items={[{ label: "Duplicar", onSelect: vi.fn() }]}
+        />
+      </>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(onFirstOpen).toHaveBeenCalledTimes(1);
+
+    // Un menú encima del panel (en escritorio no es modal): sigue abierto.
+    screen.getByRole("button", { name: "Más opciones" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onFirstOpen).toHaveBeenCalledTimes(1);
+    expect(onLastClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(onLastClose).toHaveBeenCalledTimes(1);
+    stopWatching();
   });
 });
 
@@ -293,37 +330,57 @@ describe("CardSection con icono", () => {
 });
 
 describe("ColorField", () => {
-  it("muestra su selector solo cuando está abierto y avisa del estado", async () => {
+  it("abre su selector en un globo; tocar el botón otra vez lo cierra, y Escape también", async () => {
     const user = userEvent.setup();
-    const onToggle = vi.fn();
-    const color = { r: 255, g: 0, b: 0, a: 1 };
-    const { rerender } = render(
+    render(
       <ColorField
         label="Color"
-        color={color}
-        isOpen={false}
-        onToggle={onToggle}
+        color={{ r: 255, g: 0, b: 0, a: 1 }}
         onChange={() => {}}
       />
     );
     const button = screen.getByRole("button", { name: "Color" });
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
 
     await user.click(button);
-    expect(onToggle).toHaveBeenCalledOnce();
+    const popover = screen.getByRole("dialog", { name: "Color" });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(within(popover).getAllByRole("slider").length).toBeGreaterThan(0);
 
-    rerender(
+    await user.click(button);
+    expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(button);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("pasa al selector lo suyo: header arriba, footer abajo y sin «Hex» si se pide", async () => {
+    const user = userEvent.setup();
+    render(
       <ColorField
         label="Color"
-        color={color}
-        isOpen
-        onToggle={onToggle}
+        color={{ r: 255, g: 0, b: 0, a: 1 }}
         onChange={() => {}}
+        hasHexInput={false}
+        header={<p>Arriba</p>}
+        footer={<p>Abajo</p>}
       />
     );
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Color" }));
+    const popover = screen.getByRole("dialog", { name: "Color" });
+    const [colorArea] = within(popover).getAllByRole("slider");
+    const isBefore = (first: Node, second: Node) =>
+      Boolean(
+        first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+      );
+
+    expect(isBefore(within(popover).getByText("Arriba"), colorArea)).toBe(true);
+    expect(isBefore(colorArea, within(popover).getByText("Abajo"))).toBe(true);
+    expect(within(popover).queryByLabelText("Hex")).toBeNull();
   });
 });
 
@@ -356,6 +413,15 @@ describe("color", () => {
     expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 1 });
   });
 
+  it("el campo «Hex» sale por defecto y se oculta con hasHexInput={false}", () => {
+    const { rerender } = render(<ColorPicker color={red} onChange={vi.fn()} />);
+    expect(screen.getByLabelText("Hex")).toBeInTheDocument();
+    rerender(
+      <ColorPicker color={red} onChange={vi.fn()} hasHexInput={false} />
+    );
+    expect(screen.queryByLabelText("Hex")).toBeNull();
+  });
+
   it("sin transparencia, el color elegido siempre es opaco", () => {
     const onChange = vi.fn();
     render(<ColorPicker color={red} onChange={onChange} />);
@@ -385,6 +451,36 @@ describe("color", () => {
       "aria-valuenow",
       "240"
     );
+  });
+
+  it("con minAlpha, la transparencia no baja del mínimo (barra y muestras)", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const Harness = () => {
+      const [color, setColor] = useState<Rgba>({ ...red, a: 0.6 });
+      return (
+        <ColorPicker
+          color={color}
+          onChange={(next) => {
+            onChange(next);
+            setColor(next);
+          }}
+          hasAlpha
+          minAlpha={0.5}
+          swatches={[{ r: 0, g: 0, b: 255, a: 0.2 }]}
+        />
+      );
+    };
+    render(<Harness />);
+    const alpha = screen.getByRole("slider", { name: "Alpha" });
+    for (let step = 0; step < 20; step++) {
+      fireEvent.keyDown(alpha, { key: "ArrowLeft", keyCode: 37 });
+    }
+    expect(onChange).toHaveBeenLastCalledWith({ r: 255, g: 0, b: 0, a: 0.5 });
+    expect(alpha).toHaveAttribute("aria-valuenow", "50");
+
+    await user.click(screen.getByRole("button", { name: "Color #0000ff" }));
+    expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 0.5 });
   });
 
   it("el botón de color es un botón real que abre el selector", async () => {
@@ -452,8 +548,39 @@ describe("GradientPresets", () => {
       GRADIENT_PRESETS.length
     );
     await user.click(screen.getByRole("button", { name: second.label }));
-    expect(onSelect).toHaveBeenCalledWith(second.gradient);
-    expect(onSelect).not.toHaveBeenCalledWith(first.gradient);
+    expect(onSelect).toHaveBeenCalledWith(second);
+    expect(onSelect).not.toHaveBeenCalledWith(first);
+  });
+
+  it("con grupos, cada título va encima de las casillas de su grupo", () => {
+    const presets = [
+      { id: "a", label: "A", kind: "Lineal" },
+      { id: "b", label: "B", kind: "Lineal" },
+      { id: "c", label: "C", kind: "Radial" },
+    ];
+    render(
+      <GradientPresets
+        presets={presets}
+        toCss={() => "none"}
+        minSize={48}
+        isScrollable
+        groupOf={(preset) => preset.kind}
+        onSelect={vi.fn()}
+      />
+    );
+    const group = screen.getByRole("group", { name: "Degradados" });
+    // El título va justo antes de sus casillas, y abarca sus columnas.
+    expect(
+      Array.from(
+        group.children,
+        (child) => child.textContent || child.getAttribute("aria-label")
+      )
+    ).toEqual(["Lineal", "A", "B", "Radial", "C"]);
+    expect(screen.getByText("Lineal").style.gridColumn).toBe("1 / span 2");
+    expect(screen.getByText("Radial").style.gridColumn).toBe("3 / span 1");
+    expect(screen.getByRole("button", { name: "C" }).style.gridColumn).toBe(
+      "3"
+    );
   });
 });
 

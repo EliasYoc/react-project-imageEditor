@@ -16,6 +16,7 @@ import {
   readPng,
   screenPixels,
   stageRect,
+  tapAt,
   type Point,
 } from "./helpers";
 
@@ -54,6 +55,67 @@ test.describe("Dibujo", () => {
     await expectColorAt(page, middle, isWhite);
     await page.getByRole("button", { name: "Rehacer" }).click();
     await expectColorAt(page, middle, isDark);
+  });
+
+  test("«Rellenar» pinta todo el lienzo, también en la imagen exportada", async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+
+    await page.getByRole("button", { name: "Rellenar el lienzo" }).click();
+    await expectColorAt(page, pointIn(doc, 0.03, 0.03), isDark);
+    await expectColorAt(page, pointIn(doc, 0.97, 0.97), isDark);
+
+    const { bytes } = await exportImage(page, isMobile);
+    const exported = await readPng(page, bytes, {
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    });
+    expect(isDark(exported.at(0, 0))).toBe(true);
+  });
+
+  test("tocar el lienzo con un menú abierto solo cierra el menú, sin dibujar", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const point = pointIn(doc, 0.5, 0.5);
+
+    await page
+      .getByRole("toolbar", { name: "Opciones del documento" })
+      .getByRole("button", { name: "Más opciones", exact: true })
+      .click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+
+    await tapAt(page, point, isMobile);
+    await expect(menu).toBeHidden();
+    await expectColorAt(page, point, isWhite);
+  });
+
+  test("tocar el lienzo con el color del pincel abierto solo lo cierra, sin dibujar", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    // Arriba a la izquierda: en el móvil, lejos de la hoja del color.
+    const point = pointIn(doc, 0.1, 0.1);
+
+    await page.getByRole("button", { name: "Color del pincel" }).click();
+    // En escritorio es un globo y en el móvil, una hoja: los dos, diálogos.
+    const picker = page.getByRole("dialog", { name: "Color del pincel" });
+    await expect(picker).toBeVisible();
+
+    await tapAt(page, point, isMobile);
+    await expect(picker).toBeHidden();
+    await expectColorAt(page, point, isWhite);
   });
 
   test("el slider cambia el tamaño del pincel", async ({ page, isMobile }) => {
@@ -177,6 +239,25 @@ test.describe("Dibujo", () => {
     expect(isColorful(exported.at(40, 0))).toBe(true);
   });
 
+  test("la capa del resaltador se crea al elegirlo, debajo de la pintura", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    // Cada capa es un <canvas> del tamaño de la pantalla, que ocupa memoria
+    // aunque esté vacío: sin el resaltador, su capa no existe.
+    const layers = page.locator(".konvajs-content > canvas");
+    await expect(layers).toHaveCount(4);
+
+    await page.getByRole("button", { name: "Pincel: Pluma" }).click();
+    await page
+      .getByRole("dialog", { name: "Pinceles" })
+      .getByRole("button", { name: "Resaltador", exact: true })
+      .click();
+    await expect(layers).toHaveCount(5);
+    // Entre el fondo y la pintura, multiplicada con el fondo.
+    await expect(layers.nth(1)).toHaveCSS("mix-blend-mode", "multiply");
+  });
+
   test("acerca y aleja el lienzo", async ({ page, isMobile }) => {
     await openBlankCanvas(page);
     const viewMenu = page.getByRole("button", {
@@ -190,7 +271,9 @@ test.describe("Dibujo", () => {
     const fitted = await percent();
 
     if (isMobile) {
-      await viewMenu.click(); // cierra el menú
+      // Tocar el botón cierra el menú: el toque cae en la capa invisible de
+      // debajo del menú (MenuBackdrop), que tapa el botón.
+      await viewMenu.click({ force: true });
       await expect(menu).toBeHidden();
       const stage = await stageRect(page);
       await pinch(

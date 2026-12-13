@@ -3,6 +3,214 @@
 Casos que se apuntan al hacer una tarea para escribirlos cuando el dueño lo
 pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
+## Radial en óvalo o círculo (panel Fondo)
+
+- **e2e:** la imagen exportada de un radial en círculo (a la resolución de
+  una foto) se ve igual que el lienzo.
+- **e2e:** con el centro movido a una esquina, el círculo sigue cubriendo
+  todo el documento.
+- **unit:** el cónico, en un navegador sin degradado cónico, se pinta como
+  radial con la forma elegida.
+- **unit:** volver de Lineal a Radial conserva el círculo, y «Deshacer»
+  devuelve el óvalo.
+
+## Contorno y sombra mientras se escribe un texto
+
+- **e2e:** un texto con contorno y sombra se ve igual en el editor y en el
+  lienzo (píxeles del contorno y de la sombra junto a una letra).
+- **e2e:** con degradado, el editor no pinta ni contorno ni sombra (la letra
+  se sigue viendo).
+
+## Al arrastrar Opacidad o Grano, solo se ve el slider
+
+- **e2e:** arrastrar «Grano» (Manchas) también deja solo su slider a la vista.
+- **unit:** un `Slider` sin `onDraggingChange` no lleva `data-dragging` al
+  arrastrarlo (no se vuelve a pintar).
+- **unit:** si el slider desaparece a medio arrastre, `isAdjusting` vuelve a
+  `false` (el panel no se queda transparente).
+- **e2e (móvil):** el fondo oscuro de la hoja también desaparece mientras se
+  arrastra.
+- **e2e:** con «reducir movimiento», el fondo oscuro de la hoja se quita sin
+  fundido.
+
+## «Óvalo | Círculo» en vertical (panel Fondo)
+
+- **unit:** `Segmented` en vertical: las flechas arriba y abajo cambian de
+  opción («Óvalo | Círculo»).
+
+## El color de las paradas y de las manchas, en un globo (panel Fondo)
+
+- **unit:** arrastrar una parada no abre el globo; tocarla sin moverla, sí.
+- **unit:** Intro o Espacio en una parada abren su globo; en el texto (sin
+  `onStopClick`), Espacio no hace nada nuevo.
+- **e2e:** con el globo abierto, tocar otra parada lo lleva a esa parada.
+- **e2e:** con el globo abierto, arrastrar su propia parada no lo cierra.
+- **unit:** al deshacer con el globo abierto, si la parada ya no existe, el
+  globo se cierra.
+- **unit:** en Manchas, Escape cierra el globo y el foco vuelve a la muestra.
+- **e2e (móvil):** en una pantalla de 375 px, el globo cabe entero y se
+  desplaza por dentro si no cabe en alto.
+
+## Vista previa más grande (panel Fondo)
+
+- **e2e:** en una vista previa más grande, arrastrar el centro del radial o
+  una mancha sigue dejándolos donde se suelta el dedo.
+- **e2e:** en un lienzo vertical (Historia), la vista previa mide 300 px de
+  alto, del degradado y de las manchas, y cabe en el móvil.
+
+## Blanco detrás de la vista previa (panel Fondo)
+
+- **e2e:** con el alfa de una parada (o del color base de las manchas) a 0,
+  la vista previa es blanca ahí, no del color del panel.
+
+## Presets del Fondo encima de la vista previa, en una fila (`GradientPresets`)
+
+- **unit:** en Manchas, los presets también van encima de la vista previa y
+  en una fila.
+- **e2e:** la fila de presets no pasa a una segunda línea y se ve media
+  casilla al final (escritorio y móvil); desplazarla y pulsar el último
+  aplica su degradado.
+- **e2e (móvil):** deslizar la fila no mueve ni cierra la hoja.
+
+## Lista de fuentes en dos filas con desplazamiento horizontal (`FontPicker`)
+
+- **e2e:** la lista tiene dos filas y se desplaza en horizontal; ningún
+  nombre se monta sobre otro (Press Start 2P, Permanent Marker).
+- **e2e (móvil):** deslizar la lista no mueve ni cierra la hoja.
+- **e2e:** con el teclado, llevar el foco a una fuente cortada en el borde la
+  desplaza hasta verla entera (flechas según la pantalla, `fontGrid.ts`).
+- **e2e:** con «Kalam» elegida, al volver a abrir el panel queda en el
+  centro de la lista; con «Henny Penny», a la vista al final.
+- **e2e (escritorio):** con el panel abierto, elegir otro texto lleva su
+  fuente al centro.
+
+## El valor del dial no tapa lo de debajo (`AngleDial`)
+
+- **e2e (móvil):** en el degradado del texto, el texto del ángulo («180°»)
+  acaba por encima de la barra de paradas.
+
+## Papelera de «Quitar parada» en el degradado del texto (`TextGradientEditor`)
+
+- **unit:** con dos paradas la papelera está desactivada; con tres quita la
+  elegida.
+- **e2e (móvil):** en el globo de «Color del texto», la barra y la papelera
+  caben en una línea.
+
+## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
+
+- **e2e:** con tres paradas, la papelera junto a la barra quita la elegida y
+  el lienzo cambia.
+- **e2e:** con 7 manchas y una barra de desplazamiento clásica (311 px por
+  dentro), la fila de colores, «+» y la papelera caben en una línea.
+
+## Cónico: repeticiones (panel Fondo)
+
+- **e2e:** con 4 repeticiones, el lienzo tiene el primer color en los cuatro
+  ángulos donde empieza cada copia.
+- **unit:** cambiar de Cónico a Lineal y volver conserva las repeticiones; el
+  lineal no las usa.
+- **unit:** arrastrar el slider es un solo paso del historial.
+
+## Cónico: bordes duros (panel Fondo)
+
+- **e2e:** con bordes duros, a ambos lados del corte el lienzo tiene los dos
+  colores puros, sin uno intermedio.
+- **unit:** con tres paradas o más, cada corte va a mitad de camino entre
+  las paradas vecinas, y dos paradas en la misma posición no dejan hueco.
+- **unit:** `Checkbox` (nombre accesible, marcada y sin marcar).
+
+## Cónico: presets nuevos (panel Fondo)
+
+- **unit:** elegir «Arcoíris» después de «Rayos» quita las repeticiones y
+  los bordes duros (el slider vuelve a 1 y la casilla, sin marcar).
+- **e2e:** la miniatura de «Rayos» (CSS) y el lienzo tienen los rayos en los
+  mismos ángulos.
+
+## Cónico: espejo (panel Fondo)
+
+- **e2e:** con espejo, el lienzo tiene el mismo color justo a los dos lados
+  del ángulo de inicio (sin corte).
+- **unit:** espejo con repeticiones: cada copia va y vuelve.
+
+## Degradado de manchas (panel Fondo)
+
+- **e2e:** la imagen exportada (a la resolución de una foto, mayor que la
+  del lienzo) tiene las manchas y el grano en el mismo sitio que el lienzo.
+- **e2e:** las manchas sobre un video se ven en el MP4 exportado.
+- **e2e:** apretar en un hueco de la vista previa lleva ahí la mancha
+  elegida; con el color base elegido, no mueve nada.
+- **e2e:** el difuminado al 0 % deja manchas con borde, y al 100 % las funde
+  (el color entre dos manchas cambia).
+- **e2e:** con la base transparente sobre una foto, se ve la foto entre las
+  manchas y el grano no la ensucia.
+- **e2e (móvil):** la fila de colores cabe en una línea con 7 manchas, y
+  arrastrar en la vista previa no mueve la hoja.
+- **unit:** «Mezclar» con 7 manchas no deja dos a menos de una distancia
+  mínima (con una semilla fija).
+- **unit:** un preset elegido desde «Manchas» elige su primera mancha, y
+  «Deshacer» devuelve las manchas de antes.
+
+## Degradado de manchas animado (panel Fondo)
+
+- **e2e:** el lienzo se para con un panel que no es Fondo (p. ej. «Más
+  opciones») y sigue al cerrarlo, desde el fotograma en que se quedó.
+- **e2e:** mientras se dibuja (se aprieta el lienzo), las manchas se quedan
+  quietas y siguen al soltar.
+- **e2e:** con un video de fondo, las manchas siguen el tiempo del video: se
+  paran con él y saltan con la barra de tiempo.
+- **e2e:** con trazos del pincel de desenfoque, lo desenfocado se mueve con
+  las manchas.
+- **e2e:** si se pierde el contexto WebGL (`WEBGL_lose_context`), el lienzo
+  sigue moviéndose (con un contexto nuevo o con el pintor 2D).
+- **e2e:** sin WebGL (`getContext("webgl")` devuelve null), las manchas
+  animadas se ven y se mueven con el pintor 2D.
+- **unit:** elegir un preset con «Animado» lo deja animado, con la velocidad
+  y el recorrido de todas que había.
+- **unit:** «Velocidad» y «Recorrido» de la mancha elegida solo cambian esa
+  mancha; arrastrar un slider es un solo paso de «Deshacer».
+- **unit:** con «Estático» no hay sliders de animación, y al volver a
+  «Animado» siguen los valores de antes.
+- **e2e:** con el panel Fondo animado, abrir el globo de color de una mancha
+  no para el lienzo; pasar a «Estático» con un video en marcha lo pausa.
+- **e2e (móvil):** con «Animado», el panel se desplaza hasta los sliders
+  nuevos y caben en el ancho.
+- **e2e:** exportar como «Imagen» unas manchas animadas guarda el fotograma
+  que se ve en el lienzo (las manchas en el mismo sitio).
+- **e2e:** un video con manchas animadas encima se exporta con las manchas
+  moviéndose al ritmo del video (el mismo sitio que en el lienzo en ese
+  segundo).
+- **e2e:** una foto con manchas animadas (modo de fusión) se exporta como
+  video de 15 s con la foto debajo.
+
+## Barra de debajo del elemento seleccionado (Duplicar y Eliminar)
+
+- **e2e:** también sale con una imagen, un GIF y un sticker, y «Duplicar»
+  copia el GIF animado.
+- **e2e:** un elemento cerca de la barra inferior la lleva encima del marco,
+  por encima del asa de girar.
+- **e2e:** un texto girado 180° (el asa queda abajo) la lleva debajo del asa.
+- **e2e:** se oculta mientras se gira o se escala con las asas, y mientras se
+  pellizca el elemento con dos dedos; vuelve al soltar.
+- **e2e:** con zoom (rueda o botones) sigue al elemento.
+- **e2e:** no se ve mientras se escribe un texto ni con las barras ocultas
+  (tecla O).
+- **e2e:** la copia sale 24 px de pantalla más abajo y a la derecha también
+  con zoom, y Ctrl+Z la quita.
+- **unit:** `duplicateSelectedElement` mueve la copia 24 px de pantalla
+  según la escala de la vista.
+
+## Voltear un elemento
+
+- **e2e:** un texto volteado se ve en espejo (en pantalla y exportado), y
+  otra vez «Voltear» lo devuelve.
+- **e2e:** un GIF y un sticker volteados se mueven en espejo, también en el
+  video exportado.
+- **e2e:** un elemento volteado se gira, se escala, se pellizca y se arrastra
+  con el imán como uno sin voltear, y sigue volteado.
+- **e2e:** un texto volteado se edita sin espejo y vuelve a salir volteado;
+  la vista previa del panel lo muestra sin voltear.
+- **e2e:** «Duplicar» copia el volteo, y Ctrl+Z lo deshace en un paso.
+
 ## Transición entre el texto del lienzo y el editor
 
 - **e2e:** un texto girado sale girado del lienzo y llega horizontal al
@@ -163,7 +371,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 - **e2e (móvil):** la ayuda se abre desde el menú, se lee entera (con scroll
   si no cabe) y se cierra con un toque fuera; el foco vuelve al menú.
 - **unitario:** con el teclado, el separador no recibe foco (las flechas
-  pasan de «¿Qué puedo insertar?» a «Insertar archivo»).
+  pasan de «¿Qué puedo insertar?» a «Insertar archivos»).
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
@@ -252,3 +460,700 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
 - **e2e:** contar los renders de React al hacer zoom y al dibujar un trazo
   (con el gancho de React DevTools, `__REACT_DEVTOOLS_GLOBAL_HOOK__`) y
   comprobar que no se renderiza ningún componente del lienzo.
+
+## Con zoom se llega a cualquier parte del documento (`clampPan`)
+
+- **e2e:** dibujar un trazo cerca de una esquina, acercar hasta ~400 % y
+  desplazar con la rueda hasta verlo; la esquina se para en el centro del
+  área.
+- **e2e (móvil):** lo mismo arrastrando con dos dedos (`pinchView`).
+- **unit (`viewStore`):** al cambiar el tamaño de la ventana con zoom, la
+  vista no salta a otra parte del documento.
+
+## Grosor y alineación en la barra del texto
+
+- **e2e:** Ctrl/⌘ + B y el botón «Grosor» están en sincronía (tras el atajo,
+  el botón dice «Negrita»).
+- **e2e:** cambiar la alineación de un texto girado o con ancho fijado con las
+  asas; y deshacer tras cambiarla.
+- **e2e (móvil de 375 px o menos):** la barra pasa a dos filas sin romperse
+  (con «Aa» cabe en una fila desde unos 362 px de ancho; a 360 px le faltan 2).
+- **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
+
+## Fuente, grosor y tamaño conservan el centro (`editTextStyle`)
+
+- **e2e:** un texto girado y escalado conserva el centro al cambiar el tamaño
+  y la fuente (hoy solo se prueba sin giro; el cálculo con giro lo cubre el
+  test unitario).
+- **e2e:** un texto con ancho fijado con las asas laterales, al cambiar la
+  fuente o el tamaño, crece hacia arriba y hacia abajo por igual.
+- **e2e:** deshacer tras cambiar el tamaño con el slider (varios pasos)
+  devuelve el texto a su tamaño y su sitio en un solo paso.
+- **e2e (red lenta):** la primera vez que se elige una fuente que aún no se
+  descargó, el cambio se aplica al llegar y el centro se conserva.
+- **unit:** `setTextBoxMeasurer` se registra al cargar `EditorShell`.
+- **e2e:** el margen de la caja de fondo en un texto girado o con ancho fijado
+  conserva el centro; y con el texto ya en varias líneas.
+- **e2e:** volver a activar la caja de fondo (tras quitarla) tampoco mueve las
+  letras.
+
+## Palabras largas sin espacios en el editor de texto
+
+- **e2e:** un texto con ancho fijado con las asas laterales y una palabra más
+  larga que su ancho se parte por letras mientras se escribe.
+- **e2e:** una palabra larga después de otras con espacios: pasa a la línea de
+  abajo y allí se parte, igual en el editor y en el lienzo.
+- **Sin probar en Firefox ni Safari** (los e2e usan Edge): `overflow-wrap:
+break-word` es estándar, pero queda por comprobar a mano que las líneas
+  coinciden con las del lienzo.
+
+## Un texto editado crece alrededor de su centro (`editedTextPosition`)
+
+- **e2e:** un texto girado y escalado, al escribir más, crece a lo largo de
+  su giro y su centro no se mueve.
+- **e2e:** al acortar un texto (borrar letras), su centro tampoco se mueve.
+- **e2e:** un texto con ancho fijado (asas laterales) que gana una línea
+  crece hacia arriba y hacia abajo por igual.
+- **e2e:** deshacer después de editar devuelve el texto anterior a su sitio
+  en un solo paso.
+
+## La barra y el slider mientras se escribe (`TextEditingControls`)
+
+- **e2e:** cambiar el tamaño o la fuente mientras se escribe un texto que ya
+  existía no mueve su centro al terminar.
+- **e2e:** el color (globo en escritorio, hoja en el móvil) y el panel
+  «Fuente y estilo» se usan mientras se escribe; al cerrar el panel, el foco
+  vuelve al editor y se sigue escribiendo.
+- **e2e:** con el foco en el slider, tocar fuera o Escape termina y guarda el
+  texto; Ctrl/⌘ + D no lo duplica.
+- **e2e:** «Más opciones» mientras se escribe guarda el texto y termina la
+  edición.
+- **e2e:** Tab desde el editor llega al slider sin terminar la edición.
+- **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.
+
+## Tamaño «sm» de `IconButton`
+
+- **e2e:** cuando un componente lo use, el botón mide 32 × 32 px con el icono
+  de 18 px centrado, y el foco con teclado se ve completo.
+
+## «Más opciones» de insertar, en la cabecera (`InsertMenu`)
+
+- **e2e:** está en la cabecera, a la derecha del selector de modo, en los
+  dos modos, y la barra inferior ya no lo tiene.
+- **e2e:** desde Dibujar, cancelar el selector, un archivo que no vale o
+  «¿Qué puedo insertar?» no cambian de modo.
+- **e2e:** tocarlo mientras se escribe guarda el texto, termina la edición y
+  abre el menú.
+- **e2e (móvil, 360 px):** la cabecera cabe en una fila en modo Texto.
+
+## «Texto» del selector de modo agrega un texto (`ModeSwitcher`)
+
+- **e2e:** con el teclado, Tab hasta «Texto» y Enter o Espacio agregan un
+  texto; las flechas solo mueven el foco.
+- **e2e:** pulsar «Texto» con el foco en el slider mientras se escribe guarda
+  el texto y no agrega otro.
+- **e2e:** pulsar «Texto» mientras otro texto vuelve al lienzo (la
+  transición al terminar) no agrega uno nuevo.
+
+## Clic sobre un elemento en modo Dibujar (`elementAtPoint`, `useStageInput`)
+
+- **e2e:** un clic sobre un texto, un GIF o un sticker pasa a modo Texto con
+  él seleccionado (hoy se prueba con una imagen; el texto girado se comprobó
+  a mano).
+- **e2e:** un clic en el lienzo vacío sigue pintando un punto.
+- **e2e:** con el lápiz, y un clic largo (más de 300 ms) sobre un elemento
+  pinta un punto en vez de seleccionarlo.
+- **e2e:** con dos elementos que se tapan, se selecciona el de arriba.
+
+## La barra del modo Texto solo sale con un texto seleccionado (`EditorShell`, `TextToolbar`)
+
+- **e2e:** con una imagen, un GIF o un sticker seleccionado en modo Texto, la
+  barra no sale.
+- **e2e:** el menú de la vista baja al quitar la selección y sube al
+  seleccionar un texto, sin quedar debajo de la barra.
+
+## Botones de los lados de la cabecera: «md» en escritorio, «sm» en el móvil (`EditorHeader`)
+
+- **unit:** con `DESKTOP_QUERY` activa, Deshacer, Rehacer, Fondo y ⋮ llevan el
+  tamaño «md»; sin ella, el «sm». «Actualizar» sigue en «sm» en los dos.
+- **e2e:** al pasar el ancho de la ventana por 900 px los botones cambian de
+  tamaño y la cabecera no cambia de alto ni tapa el selector de modo.
+
+## `ResponsivePopover` (refactor de `ColorControl`)
+
+- **unit:** `ResponsivePopover` por sí solo: en escritorio, globo con el
+  nombre de `label`; en el móvil, hoja con ese título; el botón recibe
+  `aria-haspopup="dialog"` en los dos.
+- **e2e:** en escritorio, un contenido más alto que el hueco sobre el botón se
+  desplaza dentro del globo sin salirse de la ventana.
+
+## El degradado en «Color del texto» (`TextColorControl`)
+
+- **e2e:** arrastrar una parada o el dial desde el botón de color es un solo
+  paso del historial (Ctrl+Z lo deshace de una vez).
+- **e2e:** en escritorio, con "Fuente y estilo" abierto, cambiar el degradado
+  desde el botón de color se ve a la vez en la sección «Degradado».
+- **unit:** el círculo del botón muestra el degradado (`gradientCss`) y, sin
+  él, el color del texto.
+- **e2e:** en el móvil, la hoja «Color del texto» con el degradado y el color
+  de la parada abierto se desplaza hasta los presets.
+
+## En modo Texto, sin selección se vuelve a Dibujar (`modeForSelection`, `deselectingEvents`)
+
+- **e2e:** Esc con un elemento seleccionado pasa a Dibujar.
+- **e2e:** «Eliminar» (la papelera) o Supr con el elemento seleccionado pasa a
+  Dibujar.
+- **e2e:** cancelar un texto nuevo vacío con Escape vuelve a Dibujar.
+- **unit:** `discardNewText` en modo Texto vuelve a Dibujar.
+- **e2e:** en modo Texto, con otro elemento seleccionado, doble clic sobre un
+  texto sin seleccionar abre su editor (los e2e de editar ahora lo
+  seleccionan desde Dibujar con dos toques).
+- **e2e (móvil):** con otro elemento seleccionado, un dedo arrastra un texto
+  sin seleccionar y un segundo dedo, fuera de él, lo agranda (antes lo cubría
+  «un dedo arrastra el texto…», que ahora lo selecciona antes).
+- **e2e (móvil):** el segundo dedo de un pellizco que cae en el fondo no quita
+  la selección ni cambia de modo.
+
+## Pausar GIFs y stickers con un diálogo, panel, menú o globo abierto (`openOverlays`, `pauseAnimations`)
+
+- **e2e:** con un video en marcha, abrir un menú o un diálogo lo pausa, y al
+  cerrarlo vuelve a reproducirse; si estaba en pausa, sigue en pausa.
+- **e2e (escritorio):** con un panel lateral abierto (pinceles), darle a
+  reproducir y luego a pausar; al cerrar el panel, el video no se reproduce
+  solo.
+- **e2e:** con el diálogo de exportar abierto, la imagen exportada lleva el GIF
+  en el mismo fotograma que se ve en el lienzo.
+- **e2e:** un GIF también se queda quieto con un menú abierto.
+- **e2e (móvil):** una hoja (p. ej. el color del pincel) pausa el sticker, y
+  arrastrarla hacia abajo para cerrarla lo pone en marcha.
+- **e2e (escritorio):** el globo del color (`ResponsivePopover`) y el panel
+  lateral también lo pausan.
+- **unit:** `Dialog`, `ConfirmDialog`, `ChoiceMenu` y `ResponsivePopover` se
+  cuentan como abiertos (el test cubre `Panel` y `Menu`).
+- **unit:** `whileAnyOverlayOpen` llama a `onFirstOpen` enseguida si ya hay
+  una capa abierta, y al dejar de escuchar reanuda lo pausado.
+
+## Pausar GIFs y stickers mientras se escribe un texto (`TextEditor`)
+
+- **e2e:** al editar un texto que ya existía (doble clic), el sticker se queda
+  quieto, también mientras el editor vuelve al lienzo.
+- **e2e (escritorio):** con el panel «Fuente y estilo» abierto mientras se
+  escribe, cerrar el panel no pone en marcha el sticker; terminar el texto sí
+  (comprobado a mano en Chrome).
+- **e2e:** con un video en marcha, escribir un texto lo pausa y terminarlo lo
+  vuelve a reproducir.
+- **e2e:** un GIF también se queda quieto mientras se escribe.
+
+## Stickers con máscaras de capa en un canvas de CPU (`hasTrackMattes`, `createLottieCanvas`)
+
+- **e2e:** un sticker con máscaras de capa (fixture nuevo, p. ej. un círculo que
+  solo se ve dentro de un cuadrado) se ve igual en el lienzo y en la imagen
+  exportada.
+- **unit:** `createLottieCanvas` pide el contexto con `willReadFrequently`
+  solo si el sticker tiene máscaras.
+
+## Sticker con máscaras de capa al cambiar de resolución (`createLottieCanvas`, `resize`)
+
+- **e2e:** con zoom (la resolución pasa a otro escalón), el sticker con máscara
+  sigue entero (azul en la franja y rojo encima).
+- **e2e:** dos copias del mismo sticker con máscara, una pequeña y otra grande,
+  se ven enteras.
+- **e2e (escritorio):** con el panel de pinceles abierto (stickers en pausa),
+  hacer zoom no deja el sticker vacío.
+
+## GIFs y stickers quietos mientras se aprieta el lienzo (`holdAnimations`, `whilePressed`)
+
+- **e2e:** arrastrar un elemento, sin soltarlo, deja el sticker quieto; también
+  pellizcar un elemento (móvil) y girarlo o escalarlo con las asas
+  (escritorio).
+- **e2e:** con un video en marcha, dibujar no lo pausa; el sticker se queda
+  quieto y al soltar salta al tiempo del video.
+- **e2e:** un GIF también se queda quieto mientras se dibuja.
+- **unit:** `whilePressed` con dos dedos solo avisa al soltar el último;
+  `pointercancel` cuenta como soltar; dejar de escuchar con algo apretado lo da
+  por soltado.
+- **unit:** `holdAnimations` y `pauseAnimations` a la vez: sin video, el reloj
+  sigue parado hasta que se quitan los dos.
+
+## Al terminar de escribir se sigue en modo Texto (`TextEditor`)
+
+- **e2e:** un texto que ya existía, vaciado al editarlo, se elimina y se sigue
+  en Texto; Deshacer lo recupera.
+- **e2e (escritorio):** Ctrl/⌘ + Enter y tocar un botón de la cabecera también
+  dejan el texto seleccionado en Texto.
+- **e2e (escritorio):** Escape con el foco en un control (p. ej. el slider)
+  mientras se escribe quita la selección y pasa a Dibujar, también con un texto
+  vacío.
+- **e2e:** al terminar, arrastrar el texto (ya seleccionado) lo mueve sin
+  tocarlo antes.
+
+## Transición al cambiar de barra (`FooterToolbar`)
+
+- **e2e:** de Texto a Dibujar tocando el fondo con un texto seleccionado (sin
+  escribir), solo cambia el tamaño de la cápsula.
+- **e2e:** al borrar el texto seleccionado (Supr o la papelera), la cápsula
+  empieza con el ancho de la barra de texto, no vacía.
+- **e2e:** cambiar la negrita o el tamaño con la barra de texto no arranca
+  ninguna transición de vista (`update="none"`).
+- **e2e (móvil):** mientras se escribe, mantener apretado «Dibujar» un momento
+  antes de soltar: la barra de dibujo ya está durante el toque y solo hay un
+  cambio de tamaño (sin salir y volver a entrar).
+- **e2e (móvil estrecho):** con la barra de texto en dos filas, la cápsula
+  cambia también de alto.
+- **e2e:** con una imagen seleccionada en Texto (sin barra), solo sale la barra
+  de dibujo; al seleccionar un texto, solo entra la de texto.
+- **e2e:** con «reducir movimiento» (`reducedMotion: "reduce"`), las barras
+  cambian sin animación.
+- **e2e:** dibujar justo después de cambiar de barra, mientras dura la
+  transición, deja el trazo (los toques no se pierden).
+
+## Filtros de foto (panel Fondo, `features/filters`)
+
+- **unit:** sin WebGL (`canPaintFilters` false), la pestaña muestra el aviso
+  y no la rejilla; los atajos no hacen nada.
+- **unit:** al elegir otro filtro con un animado en pausa, el nuevo sigue en
+  pausa (`pausedAt` se conserva).
+- **unit:** Restablecer con los ajustes de partida no añade un paso al
+  historial.
+- **unit:** con un video de fondo no hay pestaña Filtros (`photo.preview` es
+  null).
+- **unit:** deshacer hasta antes del filtro cambia de pestaña y deja de
+  comparar.
+- **unit:** `ComparisonOverlay` con las flechas mueve la línea un 1 % (con
+  Mayús, un 10 %) y no pasa de 0 ni de 100.
+- **unit:** los atajos no actúan con el diálogo de exportar abierto, ni con el
+  foco en un campo de texto.
+- **unit (`filterWebGl`):** una foto más grande que el lado máximo de la GPU
+  se reduce antes de subirla; al perderse el contexto se crea otro.
+- **e2e:** un filtro animado en pausa se exporta como imagen (el diálogo no
+  ofrece video) y sin pausa, como video.
+- **e2e:** con el desenfoque del pincel sobre la foto, el filtro se ve
+  desenfocado igual en el lienzo y en la imagen exportada.
+- **e2e:** las miniaturas pintan la foto filtrada (no negras ni vacías).
+- **e2e (móvil):** al comparar, tocar fuera de la foto no cierra la hoja; al
+  dejar de comparar vuelve la hoja entera.
+- **e2e:** con zoom, la línea de Comparar sigue a la foto y las etiquetas
+  quedan debajo de la cabecera.
+- **e2e:** los atajos 1 a 9 y 0, ← → y C con el panel abierto en escritorio.
+- **unit (`InfoTooltip`):** con el tooltip abierto, otro clic lo deja abierto;
+  Escape y un clic fuera lo cierran sin cerrar el panel.
+- **e2e (móvil):** tocar el icono de información abre el tooltip y tocar
+  fuera lo cierra; la hoja sigue abierta.
+
+## Filtro «Burbujas» (`editor/engine/filters/bubbles.ts`)
+
+- **unit (`FilterSettings`):** el slider de Tamaño va de ×1 a ×3 en 9 pasos
+  y cada paso guarda su multiplicador (×1.2, ×1.5…); Velocidad muestra de
+  10 % a 200 %.
+- **unit:** Restablecer vuelve a 10 burbujas, ×1.5, velocidad al 100 %,
+  balanceo al 80 % y solo hacia arriba.
+- **unit (`placeBubble`):** la velocidad general también acelera el balanceo
+  (con el balanceo al 200 % y la velocidad al 50 %, se balancea como con los
+  dos al 100 %).
+- **unit (`placeBubble`):** en cada vuelta entra por otro sitio (la x cambia
+  al cruzar el borde); con «Arriba y abajo», las que caen entran por arriba.
+- **e2e:** «Burbujas» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+- **e2e (móvil):** al arrastrar Cantidad, Tamaño o Velocidad la hoja se
+  aparta y se ven las burbujas cambiar.
+- **e2e:** con Burbujas moviéndose y una foto de más de Full HD (reducida
+  en el lienzo), la imagen
+  exportada sale a la resolución completa: el borde de una burbuja es igual
+  de nítido que con el filtro en pausa.
+- **unit (`useBackdropCanvas`):** pinta la capa con `target: "canvas"` (y la
+  exportación, con `"export"`).
+
+## Filtro «Luces difusas» (`bokeh` en `editor/engine/filters/shader.ts`)
+
+- **unit (`FilterSettings`):** Tamaño va de ×0.5 a ×2 en 7 pasos;
+  Restablecer vuelve a 70 %, ×1, 100 %, 25 % y 40 %.
+- **e2e:** con Cantidad al 10 % hay menos luces que al 100 %, y las que se
+  ven al 10 % siguen en el mismo sitio al 100 % (con el filtro en pausa).
+- **e2e:** con «Oscurecer la foto» al 100 %, fuera de las luces la foto sale
+  negra; al 0 %, igual que la original.
+- **e2e:** «Luces difusas» se exporta como video y el fotograma del
+  principio coincide con el lienzo en el mismo segundo.
+- **e2e (móvil):** al arrastrar Cantidad, Tamaño o Desenfoque la hoja se
+  aparta y se ven las luces cambiar.
+- **unit (panel):** los colores rápidos del selector son los cuatro de
+  partida y tocar uno lo pone en esa muestra; Restablecer devuelve los cuatro
+  colores; Escape cierra el globo y el foco vuelve a la muestra.
+- **e2e:** la miniatura de «Luces difusas» se pinta con los colores
+  elegidos, y la imagen exportada también.
+
+## Filtro «Lluvia» (`rain` en `editor/engine/filters/shader.ts`)
+
+- **unit (`FilterSettings`):** Viento muestra «30 % a la izquierda», «0 %» y
+  «30 % a la derecha», y guarda de -1 a 1.
+- **unit (panel):** con teclado y ratón, la tarjeta de Lluvia lleva el «0» y
+  la línea de atajos dice «1 a 9 y 0».
+- **e2e:** con Viento al 100 % a la derecha, las rayas bajan hacia la
+  derecha (un punto brillante y, más abajo, otro desplazado a la derecha).
+- **e2e:** con Relámpagos, en algún momento de los primeros 10 s la foto
+  entera se aclara; en pausa, no.
+- **e2e:** «Lluvia» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+
+## Filtro «Nubes» (`clouds` en `editor/engine/filters/shader.ts`)
+
+- **unit (panel):** con teclado y ratón, la tarjeta de Nubes (la 11.ª) no
+  lleva número y las de antes sí (la de Lluvia, el «0»).
+- **unit (panel):** ← desde Dibujo lleva a Nubes, y → desde Nubes, a Dibujo.
+- **unit (`FilterChoice`):** las flechas cambian de opción en «Dónde
+  pasan», y Restablecer vuelve a «Arriba».
+- **e2e:** con «Arriba», la mitad de abajo de una foto apaisada queda igual
+  que sin filtro; con «Abajo», la de arriba.
+- **e2e:** con Viento al 0 %, las nubes no avanzan (su centro de masa no se
+  mueve de lado), pero el lienzo sí cambia.
+- **e2e:** «Nubes» se exporta como video y el fotograma del principio
+  coincide con el lienzo en el mismo segundo.
+- **e2e (móvil, 320 px):** las tres opciones de «Dónde pasan» caben sin
+  cortarse.
+- **e2e:** después de Nubes, otro filtro (Mojado) se ve igual que antes de
+  elegirla: la textura de las nubes (unidad 1) no se mezcla con la de la
+  foto. Se comprobó a mano con `paintFilterWithWebGl` en Edge.
+
+## Filtro animado quieto con la hoja abierta en el móvil (`FilterEditor`)
+
+- **e2e (móvil):** con la hoja abierta, pausar y reanudar no mueve el
+  filtro; al cerrarla, si se dejó en pausa, sigue quieto.
+- **e2e (móvil):** con un GIF o un sticker en el lienzo, también quedan
+  quietos con la hoja abierta y siguen al cerrarla.
+- **e2e (escritorio):** con el panel abierto, un filtro animado se sigue
+  moviendo en el lienzo.
+
+## Pantalla completa en el menú de la vista (`ViewMenu`)
+
+- **e2e (escritorio):** «Pantalla completa» la activa y «Salir de la
+  pantalla completa» la quita; con un panel abierto, el panel sigue a la
+  vista y el documento se vuelve a ajustar.
+
+## «Buscar actualizaciones» en el menú ⋮ (`useCheckForUpdatesItem`)
+
+- **e2e:** con una versión nueva publicada, «Buscar actualizaciones» avisa de
+  que se está descargando y al poco aparece «Actualizar» (hace falta servir
+  otro `sw.js` en la misma URL).
+- **e2e:** sin conexión, avisa «Sin conexión: no se pudo buscar una versión
+  nueva» y no se pierde el dibujo.
+- **unit:** mientras busca, la opción dice «Buscando actualizaciones…» y está
+  deshabilitada.
+- **unit:** sin service worker (en desarrollo), el menú ⋮ no tiene la opción.
+
+## «Insertar archivos»: varios a la vez (`useInsertImage`)
+
+- **e2e:** con un archivo que no se puede abrir entre otros dos, se insertan
+  los otros dos (en cascada, sin hueco) y sale un solo aviso.
+- **unit:** varios archivos que fallan por lo mismo dan un solo aviso; si
+  fallan todos, no se inserta nada y la app sigue en Dibujar.
+- **e2e:** con zoom, la cascada sigue siendo de 24 px en la pantalla.
+- **e2e (móvil):** elegir varios archivos desde el selector del móvil.
+- **unit:** al insertar a la vez dos archivos con el mismo contenido, se
+  ven los dos (aunque no compartan la URL).
+
+## Cambiar el orden de las manchas arrastrando (`MeshEditor`)
+
+- **e2e (móvil):** deslizar el dedo sobre la fila de colores sin mantenerlo
+  pulsado desplaza el panel y no mueve ninguna mancha.
+- **e2e:** con las manchas animadas, cambiar el orden también cambia el
+  lienzo (WebGL) y el video exportado.
+- **e2e:** arrastrar una muestra y soltarla en su mismo sitio no crea un
+  paso del historial ni abre su color.
+- **unit:** Escape a medio arrastre deja el orden como estaba.
+- **unit:** con una sola mancha no aparece la línea que explica el orden.
+
+## «Restablecer» en Lineal, Radial, Cónico y Manchas (`ResetButton`)
+
+- **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
+  duros; en el lineal vuelve al ángulo de «Clásico».
+- **unit:** con un preset lineal elegido y la forma cambiada a radial,
+  restablecer deja sus colores en radial (no vuelve a lineal).
+- **unit:** «Restablecer» desactivado en Manchas recién elegidas y en un
+  filtro con sus ajustes de partida; se activa al cambiar la opacidad, el
+  modo de fusión o un ajuste, y en el cónico al cambiar Repeticiones.
+- **unit:** cerrar y abrir el panel no olvida el preset elegido; Deshacer
+  devuelve también el `presetId` de antes.
+- **e2e:** sobre una foto, restablecer vuelve el modo de fusión a «Normal»
+  y el slider de opacidad al 100 %.
+- **e2e:** «Deshacer» después de restablecer devuelve los ajustes de antes.
+- **e2e (móvil):** el diálogo se ve encima de la hoja del panel y, al
+  cancelar, el foco vuelve a «Restablecer».
+
+## «Manchas» aparte del grupo Lineal | Radial | Cónico (`Segmented` con `isApart`)
+
+- **unit:** `Segmented` con una opción `isApart` la deja fuera del fondo gris
+  (`.track`) pero en el mismo `radiogroup`.
+- **e2e:** con el foco en «Cónico», la flecha derecha lleva a «Manchas» y
+  Enter la elige.
+
+## Manchas con su propia opacidad
+
+- **unit:** volver a «Degradado» desde Color o Filtros recupera la opacidad
+  y el modo de fusión de la forma que se dejó (Manchas o Lineal, Radial y Cónico).
+- **e2e:** el slider de opacidad cambia al pasar de Lineal a Manchas y
+  vuelve al volver.
+- **unit:** Filtros recupera su propio modo de fusión al volver desde otra
+  pestaña; un filtro sin «Modo de fusión» sigue en «Normal».
+
+## El panel se aparta con el foco en «Modo de fusión»
+
+- **unit:** cerrar el panel con el foco en el select deja de apartarlo.
+- **e2e (móvil):** con la hoja apartada, el select sigue a la vista y
+  elegir un modo lo aplica.
+
+## Botón «Rellenar» en la barra de Dibujar
+
+- **e2e:** con el Desenfoque, «Desenfocar el lienzo» desenfoca la foto
+  entera (y en la imagen exportada).
+- **e2e:** después de rellenar, el borrador deja ver la foto.
+- **e2e:** con un borrador, «Borrar todo el lienzo» quita lo pintado.
+- **unit:** el resaltador rellena en su capa (multiplica con la foto).
+- **unit:** el nombre del botón cambia con la herramienta activa.
+
+## Tocar fuera de un menú o un globo de color ya no dibuja (`OverlayBackdrop`)
+
+- **e2e:** con la figura de Formas abierta en la biblioteca, tocar el panel
+  solo cierra el menú.
+- **e2e:** con un menú abierto, tocar otro botón (p. ej. «Fondo») solo
+  cierra el menú; el segundo toque abre el panel.
+- **unit:** elegir una opción que abre un diálogo (Exportar) quita la capa.
+- **e2e (escritorio):** con el globo de una parada abierto, se puede arrastrar
+  esa parada (el hueco de la capa) y tocar el lienzo cierra el globo sin
+  dibujar.
+- **unit:** `OverlayBackdrop` recorta el hueco con el rectángulo del
+  elemento y lo vuelve a recortar al cambiar el tamaño de la ventana.
+
+## Bloquear el zoom de pellizco de la página (`blockPinchZoom`)
+
+- **manual (Safari de Mac y iPhone):** pellizcar la interfaz no amplía la
+  página (`gesturestart`/`gesturechange`); Playwright no lo simula con Edge.
+- **e2e (móvil):** pellizcar sobre el lienzo sigue acercándolo y la página no
+  se amplía.
+- **unit:** con Ctrl pulsado antes de que la ventana tenga el foco, la
+  primera pulsación de otra tecla con Ctrl vuelve a dejar Ctrl + rueda.
+
+## Soltar los archivos insertados que ya no se usan (`watchUnusedFiles`)
+
+- **unit:** un archivo se suelta cuando su paso sale del historial
+  (`MAX_HISTORY` cambios después de quitarlo).
+- **unit:** `releaseImageAnimation` cierra una animación que aún se estaba
+  abriendo, al terminar de abrirse.
+- **unit:** un GIF o un sticker cerrado ya no pinta ni avisa (`showFrameAt`
+  después de `close`).
+- **e2e:** «Borrar todo definitivamente» con un sticker: se suelta su URL y
+  el mismo sticker se vuelve a insertar y se mueve (comprobado a mano).
+- **e2e:** abrir otra foto desde el inicio suelta los archivos del documento
+  anterior.
+
+## Un gesto, un paso del historial (`endMergeOnRelease`)
+
+- **e2e:** las flechas pulsadas con el foco en «Opacidad» son un solo paso;
+  al salir el foco (Tab), el siguiente cambio es otro paso.
+- **e2e:** dos arrastres seguidos en el selector de color del Fondo son dos
+  pasos.
+- **e2e:** dos arrastres seguidos del slider de tamaño de un texto son dos
+  pasos, también mientras se escribe el texto.
+- **unit:** `endMerge` sin un paso abierto no avisa a los suscriptores del
+  store.
+
+## «Traer al frente» y «Enviar atrás» en la barra del elemento
+
+- **e2e:** la imagen exportada respeta el orden cambiado.
+- **e2e (escritorio):** con el teclado, Enter en «Enviar atrás» deja el foco
+  en «Traer al frente».
+- **e2e:** seleccionar un elemento de detrás (tocando lo que se ve de él) no
+  lo trae al frente.
+- **unit:** la barra se vuelve a centrar cuando cambia de ancho
+  (`SelectionOverlay`, ResizeObserver; comprobado a mano en escritorio y
+  móvil).
+
+## Las muestras de «Manchas» solo se arrastran en horizontal
+
+- **e2e (móvil):** tras mantener pulsada una muestra, arrastrarla hacia abajo
+  no la mueve en vertical.
+- **e2e:** llevar la muestra más allá del primer o del último color la deja
+  en el extremo de la fila, sin salirse.
+- **e2e:** con el panel desplazable, arrastrar una muestra hasta su borde no
+  lo desplaza.
+
+## El editor de texto dibuja el texto con Konva (`useTextEditorPaint`)
+
+- **e2e:** con un texto que no cabe a lo alto, al desplazarse dentro del
+  editor el dibujo se desplaza con él (comprobado a mano en Chrome).
+- **e2e:** las letras del dibujo caen bajo las del `textarea` (comprobado a
+  mano en Chrome pintando de rojo las del `textarea`).
+- **e2e:** un texto vacío dibuja su caja del tamaño del editor.
+- **e2e:** el dibujo se ve nítido con un texto agrandado o encogido, y en la
+  transición desde el lienzo.
+- **e2e:** al cambiar la fuente mientras se escribe, el dibujo pasa a la nueva
+  al cargarse.
+
+## Los colores de «Fuente y estilo» se abren en un globo (`ColorField`)
+
+- **e2e:** el color de la parada desde el botón de color de la barra (un
+  globo dentro de otro): tocar fuera cierra solo el de dentro (comprobado a
+  mano en Chrome).
+- **e2e:** el color de la sombra y el de la caja cambian el texto en el
+  lienzo.
+
+## Elegir 30 o 60 fps al exportar un video
+
+- **e2e:** un video de 60 fps (hace falta un video de prueba nuevo) muestra
+  «30 fps | 60 fps» y, a 30, el MP4 sale con la mitad de fotogramas
+  (comprobado a mano en Chrome con un video hecho con mediabunny: 180 → 90).
+- **unit:** al cerrar el diálogo y volver a abrirlo vuelve a venir marcada la
+  opción alta (comprobado a mano en Chrome).
+- **unit:** los fps se leen una sola vez por video: al volver a abrir el
+  diálogo no se vuelven a leer; con otro video, sí.
+- **unit:** con un original de 40 fps, las opciones son «30 fps | 40 fps»
+  (la regla ya la prueba `videoFrameRates.test.ts`; falta en el diálogo).
+
+## Videos largos: el video exportado se escribe en el disco
+
+- **e2e:** con dos pestañas, exportar en una no borra el archivo de la otra
+  mientras la otra espera en «El video está listo» (Web Locks).
+- **e2e:** cancelar a media exportación deja la carpeta de trabajo vacía.
+- **e2e:** un video de más de 2 minutos se rechaza si el navegador no deja
+  escribir en el disco (hace falta un video de prueba largo, creado en la
+  página con mediabunny).
+- **unit:** `scratchFiles` con un OPFS de mentira: `removeUnusedScratchFiles`
+  no borra un archivo con candado (ni su `.crswap`), y `remove` suelta el
+  candado aunque borrar falle.
+- **unit:** `hasFreeSpace` sin `quota` o `usage` supone que cabe.
+- **unit:** `useMaxVideoMinutes` cambia de 20 a 10 minutos si cambia
+  `(pointer: coarse)`.
+- **A mano, en un móvil:** exportar un video de 5 a 10 minutos y compartirlo
+  a la galería (Android con Chrome y, si se puede, iPhone con Safari).
+
+## Caja de fondo por líneas
+
+- **e2e:** en el lienzo (con una caja de color oscuro sobre blanco), la caja
+  de un texto de varias líneas sigue cada línea, también alineado a la
+  izquierda y a la derecha.
+- **e2e:** un texto volteado, alineado a la izquierda, lleva los escalones de
+  la caja a la izquierda; y la imagen exportada, igual.
+- **e2e:** con una línea vacía en medio, la caja no se corta (hay caja a la
+  altura de la línea vacía, en el centro).
+- **e2e:** con una caja semitransparente, donde se juntan dos líneas no se ve
+  más oscuro.
+- **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
+  no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
+
+## Fondo líquido (cajas de texto que se funden)
+
+- **e2e:** la imagen exportada de dos textos con el efecto, casi juntos, tiene
+  el puente entre sus cajas, como el lienzo.
+- **e2e:** con tres textos con el efecto, quitárselo al del medio no separa
+  al primero y al tercero: si están juntos, siguen fundidos.
+- **e2e:** una imagen entre dos textos en el orden de capas queda encima de la
+  caja del de abajo y debajo de la del de arriba, y las cajas se siguen
+  fundiendo.
+- **e2e:** con uno de los dos textos girado o volteado, el puente sigue
+  apareciendo entre sus cajas.
+- **e2e:** mientras se escribe uno de los textos, el otro conserva su caja (el
+  que se escribe sale del grupo) y, al terminar, se vuelven a fundir.
+- **e2e:** con el máximo de textos con el efecto (8 en escritorio, 5 en el
+  móvil), en otro el botón se ve desactivado y al pulsarlo sale el aviso con
+  ese número; «Duplicar» uno de ellos da una copia sin el efecto.
+- **e2e:** con WebGL desactivado (Edge con `--disable-webgl2`), el botón
+  sale desactivado, al pulsarlo avisa, y las cajas se pintan por separado.
+- **unit:** `gooeySceneFunc` sin WebGL 2 (`paintGooeyScene` devuelve `false`)
+  pinta cada caja por separado, con su color.
+- **unit:** `gooeySceneFunc` pinta la parte de su texto con su índice en la
+  escena (`boxIds`); un texto sin contorno queda fuera de la escena sin
+  mover los índices de los demás.
+- **unit:** `paintGooeyScene` con la misma escena solo copia (no vuelve a
+  calcular ni a recortar); con la zona del grupo más grande que las
+  texturas, calcula cada parte por separado y la guarda en el atlas; si las
+  partes no caben juntas, recorta por trozos (con un WebGL de mentira).
+- **unit:** el alcance de cada caja (`boxReaches`) con vecinos encadenados
+  (A cerca de B y B cerca de C, A lejos de C): cada una cuenta solo las
+  suyas.
+
+### Media resolución durante un gesto
+
+- **e2e:** mientras se arrastra un texto con el efecto, la figura del grupo
+  se pinta a media resolución (en el canvas de la capa, bloques de 2 × 2
+  iguales) y, al soltar, vuelve a nítida; lo mismo al girarlo con el marco y,
+  en el móvil, al pellizcarlo.
+- **e2e:** arrastrar un texto sin el efecto (o una imagen) no baja la
+  resolución del grupo.
+- **e2e:** un pellizco que el sistema interrumpe (`cancel`) devuelve el texto
+  a su sitio y la figura nítida.
+- **unit:** `endNodeGesture` de otro nodo no termina el gesto en curso (un
+  pellizco que suelta un arrastre).
+- **unit:** `paintGooeyScene` estira una escena de media resolución al
+  doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
+  al atlas (con un WebGL de mentira).
+
+## Color del texto según la caja de fondo
+
+- **unit:** `readableTextColor` da negro con la caja blanca por defecto y
+  blanco con una caja de luminosidad justo por debajo del cruce (~0,18).
+- **unit:** activar «Fondo líquido» en un texto sin caja (la activa) pone el
+  texto blanco o negro según su caja.
+- **unit:** cambiar solo la transparencia de la caja no cambia el color
+  elegido (la transparencia no cuenta), y un texto con degradado guarda el
+  color para cuando se quite el degradado.
+- **e2e (móvil):** con la barra del texto sin el círculo de color, la barra
+  sigue cabiendo en una fila con la pantalla más estrecha.
+
+## «Color de la caja» en la barra del texto
+
+- **unit:** con la caja ya activada, arrastrar en el selector de la barra es
+  un solo paso del historial, y se junta con el mismo ajuste del panel.
+- **e2e:** elegir un color en la barra mientras se escribe el texto no
+  termina la edición.
+- **e2e (móvil):** con degradado, la barra cabe en una fila a 320 px (se
+  midió a mano: 247 px).
+
+## Casilla «Caja de fondo» en el selector de la barra
+
+- **unit:** al quitar la caja desde la casilla de la barra, el texto
+  conserva su color; al volver a ponerla, pasa a blanco o negro según la caja.
+- **e2e:** quitar la caja desde la casilla no mueve el centro del texto.
+
+## «Color propio» en «Fuente y estilo»
+
+- **unit:** `readableBackdrop` usa el color propio: un texto sin caja con
+  color propio claro sale sobre gris oscuro en la vista previa.
+- **unit:** «Deshacer» después de activar «Color propio» vuelve al color
+  automático.
+- **e2e:** el ⓘ se abre al tocarlo en el móvil y se cierra al tocar fuera,
+  sin marcar la casilla.
+- **e2e:** el color propio sale igual en la imagen exportada.
+
+## «Color propio» y «Degradado» en un grupo
+
+- **unit:** `activeTextFill` da el degradado si un texto tuviera los dos.
+- **unit:** pasar de «Degradado» a «Color propio» recupera el último color
+  propio, y al volver, el último degradado (también el editado desde la barra).
+- **e2e (móvil):** el grupo cabe en la hoja y se usa con el dedo.
+
+## Color de la parada en un globo (degradado del texto)
+
+- **unit:** al deshacer con el globo abierto y la parada ya quitada, el globo
+  se cierra.
+- **e2e:** arrastrar en el selector del globo es un solo paso del historial.
+
+## Capa del resaltador solo cuando se usa
+
+- **e2e:** después de resaltar, elegir otro pincel y deshacer y rehacer
+  mantiene la capa (sigue habiendo 5 lienzos) y el trazo se ve.
+- **e2e:** un documento nuevo, con otro pincel elegido, vuelve a tener 4
+  lienzos; con el resaltador aún elegido, 5.
+- **e2e:** un borrador o un desenfoque sin resaltador antes no crean la capa.
+- **unit:** `selectNeedsHighlightLayer` es verdadero con el resaltador elegido
+  o con trazos suyos, y falso con un borrador sin resaltador antes.
+- **e2e:** quitar el relleno de Fondo (después de ponerlo) deja el fondo
+  limpio; sin relleno nunca, el lienzo del relleno no se pinta.
+
+## Ajustes de los filtros por niveles en vez de sliders
+
+- **unit:** «Restablecer» vuelve los niveles al de partida (p. ej. Grosor de
+  tinta a 70 % después de elegir 100 %).
+- **unit:** `Segmented` usa `accessibleLabel` como nombre de la opción y,
+  con `isIconOnly`, sigue usando el texto.
+- **unit:** Tamaño de Burbujas y de Luces difusas se muestran como «×1.5»,
+  y la cantidad de Burbujas como número.
+- **e2e (móvil):** las cinco opciones del Viento (Lluvia y Nubes) caben en
+  la hoja a 320 px sin salirse de su grupo.

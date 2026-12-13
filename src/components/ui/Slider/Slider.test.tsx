@@ -21,6 +21,22 @@ describe("Slider", () => {
     expect(screen.getByText("50 %")).toBeInTheDocument();
   });
 
+  it("muestra la descripción y el lector de pantalla la lee con el slider", () => {
+    render(
+      <Slider
+        label="Velocidad"
+        value={50}
+        min={0}
+        max={100}
+        description="Lo rápido que se mueve."
+        onChange={() => {}}
+      />
+    );
+    expect(
+      screen.getByRole("slider", { name: "Velocidad" })
+    ).toHaveAccessibleDescription("Lo rápido que se mueve.");
+  });
+
   it("avisa del valor nuevo como número", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -32,6 +48,24 @@ describe("Slider", () => {
     expect(onChange).toHaveBeenCalledWith(11);
     await user.keyboard("{End}");
     expect(onChange).toHaveBeenLastCalledWith(200);
+  });
+
+  it("con el teclado no avisa de un arrastre", async () => {
+    const user = userEvent.setup();
+    const onDraggingChange = vi.fn();
+    render(
+      <Slider
+        label="Opacidad"
+        value={50}
+        min={0}
+        max={100}
+        onChange={() => {}}
+        onDraggingChange={onDraggingChange}
+      />
+    );
+    screen.getByRole("slider").focus();
+    await user.keyboard("{ArrowLeft}{End}");
+    expect(onDraggingChange).not.toHaveBeenCalled();
   });
 
   // El arrastre con el ratón o el dedo necesita medidas reales: lo cubren los

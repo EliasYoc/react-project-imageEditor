@@ -12,6 +12,8 @@ export interface SectionProps {
   variant?: "strong" | "subtle";
   /** Para la disposición de la sección (columnas, separación…): la pone quien la usa. */
   className?: string;
+  /** Va junto al título, p. ej. un icono de ayuda (`InfoTooltip`). */
+  titleAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -20,15 +22,26 @@ export function Section({
   title,
   variant = "strong",
   className,
+  titleAction,
   children,
 }: SectionProps) {
   const titleId = useId();
+  const heading = (
+    <h3 id={titleId} className={classNames(styles.title, styles[variant])}>
+      {title}
+    </h3>
+  );
 
   return (
     <section className={className} aria-labelledby={titleId}>
-      <h3 id={titleId} className={classNames(styles.title, styles[variant])}>
-        {title}
-      </h3>
+      {titleAction ? (
+        <div className={styles.titleRow}>
+          {heading}
+          {titleAction}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   );

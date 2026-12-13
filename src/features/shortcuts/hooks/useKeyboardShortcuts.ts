@@ -1,5 +1,10 @@
 import { useEffect } from "react";
 import { BRUSH_SIZE_RANGE } from "../../../editor/model/factories";
+import { editTextStyle } from "../../../editor/stage/editTextStyle";
+import {
+  duplicateSelectedElement,
+  removeSelectedElement,
+} from "../../../editor/stage/selectedElementActions";
 import { ZOOM_STEP, viewStore } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { uiStore } from "../../../app/uiStore";
@@ -8,7 +13,7 @@ import {
   selectSelectedText,
   selectVideo,
 } from "../../../editor/store/selectors";
-import { BOLD_WEIGHT, NORMAL_WEIGHT, isBold } from "../../text";
+import { toggledFontWeight } from "../../text";
 import { togglePlayback } from "../../video";
 import { isTypingTarget } from "../../../lib/isTypingTarget";
 import {
@@ -34,16 +39,14 @@ const run = (action: ShortcutAction) => {
       return editor.selectDrawBrush();
     case "eraser":
       return editor.selectEraser();
-    case "deleteElement": {
-      const { selectedElementId, removeElement } = editor;
-      return selectedElementId ? removeElement(selectedElementId) : undefined;
-    }
+    case "deleteElement":
+      return removeSelectedElement();
+    case "duplicateElement":
+      return duplicateSelectedElement();
     case "toggleBold": {
       const text = selectSelectedText(editor);
       if (!text) return;
-      return editor.editElement(text.id, {
-        fontWeight: isBold(text) ? NORMAL_WEIGHT : BOLD_WEIGHT,
-      });
+      return editTextStyle(text.id, { fontWeight: toggledFontWeight(text) });
     }
     case "deselect":
       return editor.selectElement(null);

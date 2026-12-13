@@ -1,0 +1,101 @@
+/* Barra de herramientas: si no cabe, pasa a dos filas sin salirse. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px var(--space-2);
+}
+
+/*
+ * La cápsula: la de la barra y, durante una transición, la de su grupo
+ * (`::view-transition-group`), que la dibuja mientras cambia de ancho y alto.
+ * React pone a la barra las clases `morph`, `enter` o `exit`
+ * (`view-transition-class`) según el cambio.
+ */
+.toolbar,
+::view-transition-group(.morph),
+::view-transition-group(.enter),
+::view-transition-group(.exit) {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+/*
+ * Mientras dura una transición, la barra se captura sin su cápsula, solo con
+ * lo de dentro: la cápsula la pone el grupo. Si fuera en la imagen, al cambiar
+ * de tamaño se estiraría o se le cortarían los extremos redondos.
+ */
+:root:active-view-transition .toolbar {
+  border-color: transparent;
+  background: none;
+}
+
+::view-transition-group(.morph),
+::view-transition-group(.enter),
+::view-transition-group(.exit) {
+  box-sizing: border-box;
+  overflow: clip;
+}
+
+/*
+ * De una barra a otra solo cambia la cápsula: pasa del ancho y el alto de una
+ * a los de la otra. Lo de la barra nueva se ve desde el principio, a su tamaño
+ * y en el centro (no se estira), y lo que no cabe aún lo recorta la cápsula.
+ * Lo de la barra que se va no se ve.
+ */
+::view-transition-old(.morph) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(.morph) {
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: auto;
+  animation: none;
+}
+
+/*
+ * Sin barra antes o después (p. ej. en Texto con una imagen seleccionada): la
+ * cápsula entera sube y aparece, o baja y se desvanece.
+ */
+::view-transition-group(.enter) {
+  animation: arrive 0.2s ease-out both;
+}
+
+::view-transition-group(.exit) {
+  animation: leave 0.15s ease-in both;
+}
+
+::view-transition-new(.enter),
+::view-transition-old(.exit) {
+  animation: none;
+}
+
+/* Con `translate`: el navegador coloca el grupo con `transform`. */
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.morph),
+  ::view-transition-group(.enter),
+  ::view-transition-group(.exit) {
+    animation: none;
+  }
+}

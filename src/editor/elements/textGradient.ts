@@ -1,10 +1,12 @@
-import type { CSSProperties } from "react";
 import type { Text as KonvaText } from "konva/lib/shapes/Text";
 import { gradientToCss } from "../engine/fill/css";
-import { linearGradientLine } from "../engine/fill/geometry";
+import {
+  linearGradientLine,
+  radialGradientEllipse,
+} from "../engine/fill/geometry";
 import { sortStops } from "../engine/fill/stops";
 import { rgbaToCss } from "../model/color";
-import type { Gradient, Point, Size, TextStyle } from "../model/types";
+import type { Gradient, Point, Size } from "../model/types";
 
 /** Caja donde se reparte el degradado: la del texto, sin el margen interior. */
 export interface TextBox extends Point, Size {}
@@ -46,18 +48,14 @@ export const textGradientAttrs = (gradient: Gradient, box: TextBox) => {
     } as const;
   }
 
-  const cx = gradient.center.x * box.width;
-  const cy = gradient.center.y * box.height;
+  const { cx, cy, rx } = radialGradientEllipse(gradient.center, box, "circle");
   const center = { x: box.x + cx, y: box.y + cy };
   return {
     fillPriority: "radial-gradient",
     fillRadialGradientStartPoint: center,
     fillRadialGradientEndPoint: center,
     fillRadialGradientStartRadius: 0,
-    fillRadialGradientEndRadius: Math.hypot(
-      Math.max(cx, box.width - cx),
-      Math.max(cy, box.height - cy)
-    ),
+    fillRadialGradientEndRadius: rx,
     fillRadialGradientColorStops: colorStops,
   } as const;
 };
@@ -83,32 +81,11 @@ export const applyTextFill = (text: KonvaText, gradient: Gradient | null) => {
   );
 };
 
-/** El mismo degradado en CSS, para el editor de texto y las vistas previas. */
+/**
+ * El mismo degradado en CSS, para los controles de color del texto (el botón
+ * de color y el editor del degradado).
+ */
 export const textGradientCss = (gradient: Gradient) =>
   isLinear(gradient)
     ? gradientToCss(gradient)
     : gradientToCss({ ...gradient, type: "radial" }, "circle");
-
-/**
- * Relleno del textarea mientras se escribe: el degradado recortado a las
- * letras (`background-clip: text`) y, debajo, la caja de fondo si la hay.
- */
-export const textEditorPaint = ({
-  color,
-  gradient,
-  background,
-}: Pick<TextStyle, "color" | "gradient" | "background">): CSSProperties => {
-  const box = background.isEnabled ? rgbaToCss(background.color) : null;
-  if (!gradient) {
-    return { color: rgbaToCss(color), ...(box && { background: box }) };
-  }
-  const layers = [textGradientCss(gradient)];
-  if (box) layers.push(`linear-gradient(${box}, ${box})`);
-  return {
-    color: "transparent",
-    backgroundImage: layers.join(", "),
-    backgroundOrigin: box ? "content-box, border-box" : "content-box",
-    backgroundClip: box ? "text, border-box" : "text",
-    WebkitBackgroundClip: box ? "text, border-box" : "text",
-  };
-};

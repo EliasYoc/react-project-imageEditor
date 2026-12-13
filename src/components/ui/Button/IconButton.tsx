@@ -22,10 +22,20 @@ export interface IconButtonProps extends Omit<
   /** Atajo de teclado que se muestra en el tooltip, p. ej. "Ctrl+Z". */
   shortcut?: string;
   tooltipSide?: TooltipProps["side"];
+  /**
+   * `md` (por defecto): 45 × 45 px, el tamaño mínimo cómodo para tocar.
+   * `sm`: 32 × 32 px, para barras compactas.
+   */
+  size?: "sm" | "md";
 }
 
+const SIZE_CLASS: Record<NonNullable<IconButtonProps["size"]>, string> = {
+  sm: styles.iconSm,
+  md: styles.iconMd,
+};
+
 /**
- * Botón redondo de solo icono, con el tamaño mínimo cómodo para tocar.
+ * Botón redondo de solo icono, de dos tamaños (`size`).
  *
  * Con ratón muestra un tooltip con su nombre y su atajo. Acepta `ref` y
  * cualquier prop de `<button>`, así que puede ser el disparador de un menú,
@@ -38,6 +48,7 @@ export function IconButton({
   title,
   shortcut,
   tooltipSide,
+  size = "md",
   ...props
 }: IconButtonProps) {
   return (
@@ -48,7 +59,7 @@ export function IconButton({
     >
       <button
         type={type}
-        className={classNames(styles.button, styles.icon, className)}
+        className={classNames(styles.button, SIZE_CLASS[size], className)}
         {...props}
       >
         <Icon aria-hidden="true" />

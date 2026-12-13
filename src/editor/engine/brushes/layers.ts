@@ -69,6 +69,15 @@ export const strokeLayers = (
 };
 
 /**
+ * Si el trazo va solo a la capa del resaltador. El borrador y el desenfoque
+ * también entran en ella, pero solo si ya tiene trazos (`splitStrokeLayers`).
+ */
+export const isOnlyInHighlightLayer = (stroke: Pick<BrushStroke, "brush">) => {
+  const layers = strokeLayers(stroke);
+  return layers.isInHighlightLayer && !layers.isInPaintLayer;
+};
+
+/**
  * Los trazos de cada capa, en orden. Un trazo que no tiene nada que hacer en
  * una capa se omite, y así una capa que no se usa no cuesta nada:
  *

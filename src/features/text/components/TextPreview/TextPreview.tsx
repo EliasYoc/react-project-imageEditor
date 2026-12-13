@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { readableBackdrop } from "../../../../editor/elements/readableBackdrop";
 import { rgbaToCss } from "../../../../editor/model/color";
 import type { TextElement } from "../../../../editor/model/types";
+import { useTextDraft } from "../../../../editor/stage/textEditor/textDraftStore";
 import { PREVIEW_HEIGHT } from "../../constants/textPreview";
 import { useTextPreview } from "../../hooks/useTextPreview";
 import styles from "./TextPreview.module.css";
@@ -12,11 +13,17 @@ import styles from "./TextPreview.module.css";
  * configuración que el lienzo y la exportación (`createTextLabel`), así que
  * el contorno, la sombra, el degradado y la caja se ven igual. No representa
  * el lienzo del documento: el fondo es blanco, o gris oscuro si el texto es
- * claro.
+ * claro. Mientras se escribe el texto, muestra lo escrito aunque aún no se
+ * haya guardado (`textDraftStore`).
  */
 const TextPreview = ({ text }: { text: TextElement }) => {
   const hostRef = useRef<HTMLDivElement>(null);
-  useTextPreview(hostRef, text);
+  const draft = useTextDraft(text.id);
+  const shownText = useMemo(
+    () => (draft === null ? text : { ...text, text: draft }),
+    [text, draft]
+  );
+  useTextPreview(hostRef, shownText);
 
   return (
     <div className={styles.bar}>

@@ -25,6 +25,10 @@ export const relativeLuminance = ({
   0.7152 * toLinearChannel(g) +
   0.0722 * toLinearChannel(b);
 
+/** Contraste de WCAG entre dos luminosidades (de 1 a 21). */
+export const contrastRatio = (a: number, b: number) =>
+  (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
 const toHexByte = (value: number) =>
   Math.min(255, Math.max(0, Math.round(value)))
     .toString(16)

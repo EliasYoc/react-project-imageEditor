@@ -1,17 +1,13 @@
-import { Button } from "../../../../components/ui/Button";
 import { AngleDial } from "../../../../components/ui/AngleDial";
-import { ColorField } from "../../../../components/ui/ColorField";
 import {
+  GradientStopsHint,
   GradientStopsBar,
+  StopColorPopover,
+  useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { Segmented } from "../../../../components/ui/Segmented";
-import {
-  MIN_STOPS,
-  removeStop,
-  setStopColor,
-} from "../../../../editor/engine/fill/stops";
 import { textGradientCss } from "../../../../editor/elements/textGradient";
 import type { Gradient, GradientType } from "../../../../editor/model/types";
 import styles from "./TextGradientEditor.module.css";
@@ -26,21 +22,21 @@ interface TextGradientEditorProps {
   gradient: Gradient;
   /** `mergeKey`: arrastrar una parada o el dial es un solo paso del historial. */
   onChange: (gradient: Gradient, mergeKey?: string) => void;
-  isColorOpen: boolean;
-  onToggleColor: () => void;
 }
 
 /**
  * Degradado del texto: forma (lineal o radial), ángulo, paradas y presets.
- * Reutiliza la barra de paradas y el dial del editor de fondo.
+ * Reutiliza la barra de paradas y el dial del editor de fondo; como allí,
+ * tocar una parada abre su color en un globo junto a ella. Sale en la
+ * sección «Degradado» de "Fuente y estilo" y, con el degradado activado, en
+ * el botón de color de la barra (`TextGradientControl`).
  */
 const TextGradientEditor = ({
   gradient,
   onChange,
-  isColorOpen,
-  onToggleColor,
 }: TextGradientEditorProps) => {
   const { selectedStop, selectStop } = useSelectedStop(gradient);
+  const { openStop, anchorFor, closeStop } = useOpenStop(selectStop);
 
   return (
     <>
@@ -71,45 +67,32 @@ const TextGradientEditor = ({
         )}
       </div>
 
+      <GradientStopsHint />
       <GradientStopsBar
         gradient={gradient}
         selectedId={selectedStop?.id ?? null}
         onSelect={selectStop}
         onChange={onChange}
+        onStopClick={openStop}
       />
 
       {selectedStop && (
-        <div className={styles.stopRow}>
-          {/* Justo debajo de la barra de paradas, que es lo que quita. */}
-          <Button
-            size="sm"
-            disabled={gradient.stops.length <= MIN_STOPS}
-            onClick={() => onChange(removeStop(gradient, selectedStop.id))}
-          >
-            Quitar parada
-          </Button>
-          <ColorField
-            label="Color de la parada"
-            color={selectedStop.color}
-            isOpen={isColorOpen}
-            onToggle={onToggleColor}
-            onChange={(color) =>
-              onChange(
-                setStopColor(gradient, selectedStop.id, color),
-                `gradientStopColor:${selectedStop.id}`
-              )
-            }
-          />
-        </div>
+        <StopColorPopover
+          gradient={gradient}
+          stop={selectedStop}
+          anchor={anchorFor(selectedStop.id)}
+          onClose={closeStop}
+          onChange={onChange}
+        />
       )}
 
       <GradientPresets
         presets={TEXT_GRADIENT_PRESETS}
-        toCss={textGradientCss}
+        toCss={(preset) => textGradientCss(preset.gradient)}
         minSize={40}
-        onSelect={(preset) => {
-          onChange(preset);
-          selectStop(preset.stops[0].id);
+        onSelect={({ gradient }) => {
+          onChange(gradient);
+          selectStop(gradient.stops[0].id);
         }}
       />
     </>

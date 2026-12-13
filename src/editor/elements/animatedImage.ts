@@ -51,6 +51,11 @@ export interface AnimatedImage {
    * un GIF tiene la suya y no hace nada. Devuelve cómo dejar de pedirla.
    */
   showAtSize: (pixels: number) => () => void;
+  /**
+   * La suelta cuando ya no la usa ningún elemento, ni del documento ni de su
+   * historial. Después ya no pinta ni avisa.
+   */
+  close: () => void;
 }
 
 /**
@@ -115,6 +120,7 @@ export const openFramesAnimation = async (
   let wantedIndex = 0;
   let isDecoding = false;
   let hasFailed = false;
+  let isClosed = false;
 
   /**
    * Decodifica hasta mostrar el último fotograma pedido. Si se piden varios
@@ -124,13 +130,15 @@ export const openFramesAnimation = async (
   const decodeWantedFrames = async () => {
     isDecoding = true;
     try {
-      while (wantedIndex !== shownIndex) {
+      while (!isClosed && wantedIndex !== shownIndex) {
         const frameIndex = wantedIndex;
         await drawFrame(decoder, canvas, frameIndex);
         shownIndex = frameIndex;
         for (const listener of listeners) listener();
       }
     } catch (error) {
+      // Cerrar el decodificador corta el fotograma a medias: no es un error.
+      if (isClosed) return;
       // Se queda en el último fotograma que pudo pintar, sin repetir el
       // error en cada frame de la pantalla.
       hasFailed = true;
@@ -143,7 +151,7 @@ export const openFramesAnimation = async (
   return {
     canvas,
     showFrameAt: (seconds) => {
-      if (hasFailed) return;
+      if (hasFailed || isClosed) return;
       wantedIndex = frameIndexAt(timeline, seconds);
       if (!isDecoding && wantedIndex !== shownIndex) void decodeWantedFrames();
     },
@@ -153,6 +161,11 @@ export const openFramesAnimation = async (
     },
     // Un GIF se pinta a su tamaño: no depende de cómo se vea.
     showAtSize: () => () => {},
+    close: () => {
+      isClosed = true;
+      listeners.clear();
+      decoder.close();
+    },
   };
 };
 

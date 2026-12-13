@@ -1,5 +1,9 @@
+import type { Context } from "konva/lib/Context";
+import type { Shape } from "konva/lib/Shape";
+import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
 import type { TextStyle } from "../model/types";
+import { paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
@@ -16,13 +20,20 @@ export interface ElementTransform {
   scale: number;
 }
 
-export interface TextNodeInput extends ElementTransform, TextStyle {
+/** Cómo se pinta un elemento, además de dónde. */
+interface ElementDrawing {
+  /** Volteado en horizontal (en espejo). */
+  isFlipped: boolean;
+}
+
+export interface TextNodeInput
+  extends ElementTransform, ElementDrawing, TextStyle {
   text: string;
   /** Ancho de ajuste en píxeles del documento; null = ancho automático. */
   width: number | null;
 }
 
-export interface ImageNodeInput extends ElementTransform {
+export interface ImageNodeInput extends ElementTransform, ElementDrawing {
   width: number;
   height: number;
 }
@@ -36,6 +47,49 @@ const transformConfig = ({ id, x, y, rotation, scale }: ElementTransform) => ({
   scaleY: scale,
 });
 
+/** Una forma de Konva que se pinta con su propio dibujo (el texto, la imagen). */
+interface SelfDrawingShape extends Shape {
+  _sceneFunc(context: Context): void;
+}
+
+/** Un dibujo de Konva (`sceneFunc`). */
+type SceneFunc = (context: Context, shape: Shape) => void;
+
+/**
+ * El mismo dibujo, en espejo, de izquierda a derecha, dentro de su misma caja.
+ *
+ * Se voltea lo que se pinta y no el nodo: con una escala negativa, el marco
+ * de selección de Konva convierte el espejo en un giro de 180° al usar las
+ * asas. Así el nodo, su marco, el imán y el pellizco no cambian.
+ */
+const mirrored =
+  (draw: SceneFunc): SceneFunc =>
+  (context, shape) => {
+    context.translate(shape.width(), 0);
+    context.scale(-1, 1);
+    draw(context, shape);
+  };
+
+// Con `sceneFunc`, Konva no llama al dibujo propio de la forma: se llama
+// aquí, ya en espejo.
+const drawMirrored = mirrored((context, shape) =>
+  (shape as SelfDrawingShape)._sceneFunc(context)
+);
+
+const drawMirroredLineBackground = mirrored(drawTextLineBackground);
+
+/** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
+const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
+  isFlipped ? drawMirrored : undefined;
+
+/**
+ * El dibujo de la caja de fondo de un texto: un fondo por línea. Si el texto
+ * está volteado, también en espejo: con las líneas alineadas a un lado, la
+ * figura no es simétrica.
+ */
+const backgroundSceneFuncFor = ({ isFlipped }: ElementDrawing) =>
+  isFlipped ? drawMirroredLineBackground : drawTextLineBackground;
+
 /** Margen interior del texto (con caja de fondo, el de la caja). */
 export const textPadding = ({
   fontSize,
@@ -47,19 +101,28 @@ export const textPadding = ({
 
 /**
  * Configuración de Konva para un texto: un Label (grupo) con un Tag (la caja
- * de fondo) y el Text.
+ * de fondo, que sigue las líneas: `drawTextLineBackground`) y el Text.
  *
  * La usan tanto los componentes del lienzo como la exportación, así que lo
  * que se ve y lo que se exporta no pueden diferir.
+ *
+ * Con `isBackgroundShared` (un texto de un grupo con «Fondo líquido»), el Tag
+ * no pinta la caja: la pinta el grupo, junto con las de los demás textos
+ * (ver `gooeySceneFunc`).
  */
-export const textNodeConfig = (element: TextNodeInput) => {
+export const textNodeConfig = (
+  element: TextNodeInput,
+  isBackgroundShared = false
+) => {
   const { fontSize, stroke, shadow, background } = element;
+  const hasOwnBackground = background.isEnabled && !isBackgroundShared;
   return {
     label: transformConfig(element),
     tag: {
       listening: false,
-      fill: background.isEnabled ? rgbaToCss(background.color) : undefined,
+      fill: hasOwnBackground ? rgbaToCss(background.color) : undefined,
       cornerRadius: fontSize * background.radius,
+      sceneFunc: backgroundSceneFuncFor(element),
     },
     text: {
       text: element.text,
@@ -67,7 +130,7 @@ export const textNodeConfig = (element: TextNodeInput) => {
       fontSize,
       // Konva admite el peso como número en fontStyle ("500", "900"…).
       fontStyle: String(element.fontWeight),
-      fill: rgbaToCss(element.color),
+      fill: rgbaToCss(paintedTextColor(element)),
       width: element.width ?? undefined,
       wrap: "word",
       align: element.align,
@@ -86,6 +149,7 @@ export const textNodeConfig = (element: TextNodeInput) => {
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
+      sceneFunc: sceneFuncFor(element),
     },
   };
 };
@@ -94,4 +158,5 @@ export const imageNodeConfig = (element: ImageNodeInput) => ({
   ...transformConfig(element),
   width: element.width,
   height: element.height,
+  sceneFunc: sceneFuncFor(element),
 });

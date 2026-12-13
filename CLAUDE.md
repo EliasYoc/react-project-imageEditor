@@ -48,7 +48,7 @@ Si ninguna lo cubre:
 
 ## 4. Las PR son del dueño
 
-- **Antes de cambiar nada, mira en qué rama estás** (`git branch --show-current`), al empezar cada tarea y no solo la primera vez. Si es `main` o `dev`, **no avances**: no edites archivos ni hagas commits. Recuérdale al dueño que sigue en esa rama y que necesita una rama de trabajo (por ejemplo `git switch -c feat/nombre`), y espera a que la cree. Leer código y responder preguntas sí se puede.
+- **Antes de cambiar nada, mira en qué rama estás** (`git branch --show-current`), al empezar cada tarea y no solo la primera vez. Si es `main` o `dev`, **no avances**: no edites archivos ni hagas commits. Recuérdale al dueño que sigue en esa rama y que necesita una rama de trabajo. Recomiéndale hacer antes `git pull`, para que la rama salga de lo último, y propón 2 o 3 nombres para la rama según la tarea, con los prefijos del repo (`feat/`, `fix/`, `refactor/`…). Por ejemplo, `git pull` y luego `git switch -c fix/nombre`. Después espera a que la cree. Leer código y responder preguntas sí se puede.
 - **Las ramas las crea el dueño, no tú.** Cuando esté en una rama que no sea `main` ni `dev`, haz los commits en ella.
 - **Trabaja solo con commits locales.** **Nunca hagas push** ni abras, edites o fusiones PR.
 - **Al terminar,** deja el texto de la PR en `.pr/<rama>.md` (p. ej. `.pr/fix-ui-behavior.md`) para que el dueño la abra. La carpeta `.pr/` está en `.gitignore`: esos archivos nunca van en un commit ni en la raíz del proyecto.
@@ -79,6 +79,7 @@ Si ninguna lo cubre:
 - **Cada feature tiene un `index.ts`** que reexporta solo lo que usa el resto de la app. Desde fuera de la feature se importa siempre ese `index.ts`, nunca un archivo interno. Dentro de la feature, los archivos se importan entre sí con rutas relativas, sin pasar por su propio `index.ts`.
 - El `index.ts` solo reexporta; no pongas código en él (en `vite.config.js` está marcado sin efectos secundarios para que no arrastre el editor al bundle del inicio).
 - **Los hooks genéricos** (no saben nada del editor ni de una feature, y los usan dos sitios o más) van en `src/hooks/`, uno por archivo. Un hook de una sola feature va en su `hooks/`. `src/lib/` queda para funciones que no son hooks.
+- **Las importaciones van hacia abajo:** `app/` → `features/` → `editor/` y `components/ui/` → `hooks/` y `lib/` (ver «Quién importa a quién» en el README). El núcleo (`src/editor`), `components/`, `hooks/` y `lib/` **nunca importan de `src/features`**: a las features solo las importa `app/`. Si el núcleo necesita una función, va en `editor/` si es del editor, o en `lib/` (o `hooks/`) si es genérica, no en una feature.
 
 ## 7. Refactor
 
@@ -125,3 +126,20 @@ Estas pautas valen al escribir código nuevo y al tocar el existente. En un refa
 - **Funciones pequeñas y con una sola tarea.** Si una función hace varias cosas seguidas, sepárala en pasos con nombre. Sin código muerto, sin `console.log` de depuración y sin `any` (si hace falta uno, explica por qué en un comentario).
 - **Lo que se puede romper se prueba.** Cálculos, el store y todo lo que pueda perder datos llevan test (ver la regla 4 sobre cuántos). Lo demás se apunta en `TESTS-PENDIENTES.md`.
 - **Al terminar, di qué dudas quedan.** Si dejas una decisión a medias, una medida sin verificar o un atajo, lo cuentas en el resumen en vez de darlo por cerrado.
+
+## 10. Límite de tamaño del JavaScript
+
+El límite está en `scripts/check-bundle-size.js` y se mide con `npm run build && npm run size` (`npm run check` no lo mide).
+
+- **Si una tarea necesita más espacio, Claude puede subir el límite sin pedir permiso.** Lo sube en el commit de la tarea y apunta en el historial del script cuánto mide ahora y qué crece.
+- **Antes de subirlo, mira por qué crece.** Si es un import que mete de más (p. ej. código del editor en el bundle del inicio), se arregla el import; el límite no se sube.
+- **En el resumen, dilo:** qué límite subió, de cuánto a cuánto y por qué.
+- **Con menos de ~0,5 kB de margen,** mide el tamaño antes de cada commit, no solo al final.
+
+## 11. Filtros que van lentos
+
+Cuando el dueño diga que un filtro de foto va lento, Claude revisa ese filtro y, si le conviene, **recomienda** pintarlo en el lienzo con menos resolución, como Burbujas. **No lo aplica sin permiso**, ni a ese filtro ni a los demás por adelantado.
+
+- **La medida:** en el lienzo, solo mientras el filtro se mueve y con fotos de más píxeles que una Full HD, se pinta al 40 % de ancho y de alto y se estira suavizado. En pausa, en las miniaturas y al exportar sale siempre a la resolución completa. Está en `src/editor/engine/filters/paintFilter.ts`: `MOVING_REDUCE_ABOVE_PIXELS` (una fila por filtro; `Infinity` = nunca) y `MOVING_RESOLUTION` (0,4, común a todos). Si un filtro necesita otro porcentaje, la tabla tiene que guardar también la resolución de cada uno.
+- **Antes de recomendarla,** lee la rama del filtro en `shader.ts` y di qué se vería peor. Los detalles finos son lo que más sufre: en Tele, las líneas de barrido y el ruido por píxel se emborronan o forman franjas (quizá mejor el 50 % o nada); en Vidriera, las juntas de plomo se ven más suaves; Mojado, con ondas suaves y grandes, la aguanta bien.
+- **Si el dueño la aprueba,** se hace como cualquier tarea: su commit, sus tests y la documentación.

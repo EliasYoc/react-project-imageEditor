@@ -2,6 +2,17 @@
   font-size: var(--font-size-sm);
 }
 
+/*
+ * El título con algo al lado (un icono de ayuda). El margen negativo deja que
+ * el área táctil del icono (45 px) sobresalga sin hacer la fila más alta que
+ * el título solo.
+ */
+.titleRow {
+  display: flex;
+  align-items: center;
+  margin-block: -12px;
+}
+
 .strong {
   color: var(--color-text-strong);
   font-weight: 600;

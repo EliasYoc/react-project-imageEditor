@@ -1,3 +1,12 @@
+/*
+ * Barras de desplazamiento oscuras, a juego con la interfaz: sin esto, en
+ * Windows el carril se ve blanco. `scrollbar-color` se hereda, así que vale
+ * para todo lo que se desplaza (paneles, filas de presets, diálogos…).
+ */
+:root {
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
 body {
   margin: 0;
   font-family:

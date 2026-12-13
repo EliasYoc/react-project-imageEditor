@@ -18,8 +18,16 @@ test.describe("Teclado", () => {
   });
 
   test("Tab recorre la cabecera y Escape cierra el panel", async ({ page }) => {
-    // Deshacer y Rehacer están deshabilitados: el recorrido empieza en el modo.
+    // Deshacer y Rehacer están deshabilitados: el recorrido empieza en el modo,
+    // sigue en «Más opciones» (el de insertar, a su derecha) y luego en Fondo.
     await page.getByRole("radio", { name: "Dibujar" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("button", { name: "Más opciones", exact: true })
+        .first()
+    ).toBeFocused();
     await page.keyboard.press("Tab");
     const backdrop = page.getByRole("button", { name: "Fondo" });
     await expect(backdrop).toBeFocused();
@@ -35,14 +43,18 @@ test.describe("Teclado", () => {
     // «Fondo» y «Más opciones» son una sola barra: se pasa de uno a otro con
     // las flechas, no con Tab.
     await page.keyboard.press("ArrowRight");
-    const more = page.getByRole("button", {
-      name: "Más opciones",
-      exact: true,
-    });
+    const more = page
+      .getByRole("toolbar", { name: "Opciones del documento" })
+      .getByRole("button", { name: "Más opciones", exact: true });
     await expect(more).toBeFocused();
 
-    // Enter abre el menú con el foco en la primera opción: Exportar.
+    // Enter abre el menú con el foco en la primera opción: «Buscar
+    // actualizaciones» (los e2e tienen service worker). Debajo, Exportar.
     await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("menuitem", { name: "Buscar actualizaciones" })
+    ).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await expect(
       page.getByRole("menuitem", { name: "Exportar" })
     ).toBeFocused();
@@ -59,15 +71,18 @@ test.describe("Teclado", () => {
     const tools = page.getByRole("toolbar", { name: "Herramientas de dibujo" });
     const brush = tools.getByRole("button", { name: /^Pincel:/ });
     const eraser = tools.getByRole("button", { name: /^Borrador:/ });
+    const fill = tools.getByRole("button", { name: "Rellenar el lienzo" });
     const color = tools.getByRole("button", { name: "Color del pincel" });
 
     await brush.focus();
     await page.keyboard.press("ArrowRight");
     await expect(eraser).toBeFocused();
     await page.keyboard.press("ArrowRight");
+    await expect(fill).toBeFocused();
+    await page.keyboard.press("ArrowRight");
     await expect(color).toBeFocused();
 
-    // Tab sale de la barra: el borrador y el pincel no son paradas aparte.
+    // Tab sale de la barra: los demás botones no son paradas aparte.
     await page.keyboard.press("Tab");
     await expect(tools.locator(":focus")).toHaveCount(0);
     await page.keyboard.press("Shift+Tab");

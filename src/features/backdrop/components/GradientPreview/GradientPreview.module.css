@@ -1,13 +1,16 @@
 /*
- * Vista previa con las proporciones del documento: su lado mayor mide 180 px.
- * Solo se fija un lado y el otro sale de `aspect-ratio`; con los dos fijados
- * (o con un max-height) la forma dejaría de ser la del lienzo.
+ * Vista previa con las proporciones del documento, sola en su fila: en
+ * horizontal ocupa todo el ancho, en cuadrado mide 240 px y en vertical,
+ * 300 px de alto. Solo se fija un lado y el otro sale de `aspect-ratio`; con los dos fijados (o con
+ * un max-height) la forma dejaría de ser la del lienzo.
  */
 .preview {
   position: relative;
-  width: 180px;
-  max-width: 60%;
+  width: 240px;
+  max-width: 100%;
   border-radius: var(--radius-sm);
+  /* Lo transparente del degradado deja ver el lienzo en blanco, no el panel. */
+  background-color: var(--color-paper);
   touch-action: none;
 }
 
@@ -16,10 +19,18 @@
   outline-offset: 2px;
 }
 
-/* Más alta que ancha (p. ej. Historia): se fija el alto y el ancho sale solo. */
+/*
+ * Más alta que ancha (p. ej. Historia): se fija el alto y el ancho sale solo.
+ * Más alta que la cuadrada: si no, quedaría muy estrecha.
+ */
 .preview[data-portrait] {
   width: auto;
-  height: 180px;
+  height: 300px;
+}
+
+/* Más ancha que alta: todo el ancho, para verla mejor. */
+.preview[data-landscape] {
+  width: 100%;
 }
 
 .preview[data-movable] {

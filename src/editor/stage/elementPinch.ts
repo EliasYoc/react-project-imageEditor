@@ -1,5 +1,6 @@
 import type { Node as KonvaNode } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
+import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import {
   transformByPinch,
   type Fingers,
@@ -76,6 +77,7 @@ export const startElementPinch = (
   for (const touch of touches) stage._cancelClick(touch.id);
   const wasDraggable = node.draggable();
   node.draggable(false);
+  startNodeGesture(node);
 
   const toDocument = (p: Point, q: Point): Fingers => [
     screenToDocument(p, view),
@@ -104,6 +106,7 @@ export const startElementPinch = (
       apply(transformByPinch(start, startFingers, toDocument(p, q))),
     finish: () => {
       node.draggable(wasDraggable);
+      endNodeGesture(node);
       const end = readTransform(node);
       // Un toque con dos dedos sin moverlos no deja un paso vacío.
       const hasChanged = (
@@ -113,6 +116,7 @@ export const startElementPinch = (
     },
     cancel: () => {
       node.draggable(wasDraggable);
+      endNodeGesture(node);
       apply(start);
     },
   };

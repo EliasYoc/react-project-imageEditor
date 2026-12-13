@@ -1,12 +1,18 @@
 import {
   isEditorElement,
+  isGooeyLimitReached,
   isStroke,
   isTextElement,
   type EditorElement,
   type LogEntry,
   type StrokeEntry,
 } from "../model/types";
-import { splitStrokeLayers } from "../engine/brushes/layers";
+import {
+  isOnlyInHighlightLayer,
+  splitStrokeLayers,
+} from "../engine/brushes/layers";
+import { isFillAnimated } from "../engine/fill/isFillAnimated";
+import { isAtStackEdge, type StackEdge } from "../model/stacking";
 import type { EditorStore } from "./editorStore";
 
 /**
@@ -61,12 +67,40 @@ export const selectStrokeLayers = memoizeByLog((log) =>
   splitStrokeLayers(log.filter(isStroke))
 );
 
+/** Si hay trazos en la capa del resaltador: sin ellos, la capa se oculta. */
+export const selectHasHighlightStrokes = (state: EditorStore) =>
+  selectStrokeLayers(state).highlight.length > 0;
+
+/**
+ * Si el lienzo necesita la capa del resaltador: con el resaltador elegido
+ * (así está lista antes del primer trazo) o con trazos suyos en el documento.
+ */
+export const selectNeedsHighlightLayer = (state: EditorStore) =>
+  isOnlyInHighlightLayer({ brush: state.brush.presetId }) ||
+  selectHasHighlightStrokes(state);
+
 export const selectSelectedElement = (
   state: EditorStore
 ): EditorElement | null =>
   selectElements(state).find(
     (element) => element.id === state.selectedElementId
   ) ?? null;
+
+/** El elemento seleccionado ya está delante (o detrás) de todos los demás. */
+const isSelectedAtStackEdge = (state: EditorStore, edge: StackEdge) => {
+  const selected = selectSelectedElement(state);
+  return (
+    selected !== null && isAtStackEdge(selectElements(state), selected, edge)
+  );
+};
+
+/** El elemento seleccionado ya está delante de todos: «Traer al frente» no haría nada. */
+export const selectIsSelectedAtFront = (state: EditorStore) =>
+  isSelectedAtStackEdge(state, "front");
+
+/** El elemento seleccionado ya está detrás de todos: «Enviar atrás» no haría nada. */
+export const selectIsSelectedAtBack = (state: EditorStore) =>
+  isSelectedAtStackEdge(state, "back");
 
 /** El texto que se está escribiendo, o null si no se edita ninguno. */
 export const selectEditingText = (state: EditorStore) => {
@@ -81,6 +115,10 @@ export const selectSelectedText = (state: EditorStore) => {
   const element = selectSelectedElement(state);
   return isTextElement(element) ? element : null;
 };
+
+/** Si ya hay tantos textos con «Fondo líquido» como se permiten en este equipo (`maxGooeyTexts`). */
+export const selectIsGooeyLimitReached = (state: EditorStore) =>
+  isGooeyLimitReached(state.log);
 
 /** Ajustes (tamaño, opacidad, estabilización) del preset actual. */
 export const selectCurrentBrush = (state: EditorStore) =>
@@ -100,6 +138,14 @@ export const selectCanUndo = (state: EditorStore) => state.past.length > 0;
 export const selectVideo = (state: EditorStore) => state.photo.video;
 
 /**
+ * Las animaciones del lienzo (GIFs, stickers, manchas) se mueven: el editor
+ * está abierto y no se está exportando un video (la exportación pinta sus
+ * fotogramas aparte, y el lienzo no debe quitarle tiempo).
+ */
+export const selectAreAnimationsPlaying = (state: EditorStore) =>
+  state.mode !== "home" && state.status !== "exportingVideo";
+
+/**
  * Hay algún GIF o sticker que se mueve: un lienzo o una foto se pueden
  * exportar como video. En Safari, solo con stickers (los GIFs no se mueven).
  */
@@ -107,6 +153,13 @@ export const selectHasAnimatedElements = (state: EditorStore) =>
   selectElements(state).some(
     (element) => element.whatTask === "image" && element.animation !== "none"
   );
+
+/**
+ * Algo del documento se mueve (un GIF, un sticker o unas manchas animadas):
+ * un lienzo o una foto se pueden exportar como video.
+ */
+export const selectHasAnimation = (state: EditorStore) =>
+  selectHasAnimatedElements(state) || isFillAnimated(state.backdrop.fill);
 
 /** El documento tiene de fondo una foto. */
 export const selectHasPhoto = (state: EditorStore) =>

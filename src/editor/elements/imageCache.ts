@@ -27,3 +27,12 @@ export const loadImage = (src: string): Promise<HTMLImageElement> => {
 
 /** La imagen si ya terminó de cargar (sin esperar). */
 export const getLoadedImage = (src: string) => ready.get(src) ?? null;
+
+/**
+ * Olvida la imagen de `src` cuando ya no la usa ningún elemento, para que el
+ * navegador pueda liberarla.
+ */
+export const releaseImage = (src: string) => {
+  loading.delete(src);
+  ready.delete(src);
+};

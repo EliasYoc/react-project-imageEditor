@@ -22,5 +22,7 @@ export interface BrushStroke {
   hasPressure: boolean;
   /** Figura del pincel de formas (sin ella, círculos). */
   shape?: StampShape;
+  /** Cubre todo el lienzo en vez de seguir `points` (botón «Rellenar»). */
+  isFill?: boolean;
   points: StrokePoint[];
 }

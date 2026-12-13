@@ -6,6 +6,8 @@
   height: var(--vertical-slider-height, 200px);
   overflow: hidden;
   border-radius: 10px;
+  /* Sombra muy ligera para que el borde se distinga sobre un documento claro. */
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.15);
   touch-action: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

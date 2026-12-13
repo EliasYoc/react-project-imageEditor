@@ -1,0 +1,67 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.picker :global(.react-colorful) {
+  width: 100%;
+  height: auto;
+  gap: var(--space-3);
+}
+
+.picker :global(.react-colorful__saturation) {
+  aspect-ratio: 4 / 3;
+  border-bottom: none;
+  border-radius: var(--radius-sm);
+}
+
+.picker :global(.react-colorful__hue),
+.picker :global(.react-colorful__alpha) {
+  height: 22px;
+  border-radius: var(--radius-sm);
+}
+
+.hexField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.hex {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-strong);
+  font: inherit;
+  text-transform: uppercase;
+}
+
+.hex:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+  gap: var(--space-2);
+}
+
+/* El color de cada muestra va en su `style`. */
+.swatch {
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

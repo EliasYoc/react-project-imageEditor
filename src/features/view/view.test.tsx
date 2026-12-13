@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uiStore } from "../../app/uiStore";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { NO_INSETS } from "../../editor/engine/viewport";
@@ -120,5 +120,35 @@ describe("ViewMenu", () => {
     );
     expect(uiStore.getState().areBarsHidden).toBe(false);
     expect(header).not.toHaveAttribute("inert");
+  });
+
+  it("«Pantalla completa» pide la del navegador; donde no existe, no sale", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<ViewMenu />);
+    await openMenu(user);
+    // jsdom no tiene la API, como el Safari del iPhone.
+    expect(
+      screen.queryByRole("menuitem", { name: "Pantalla completa" })
+    ).toBeNull();
+    unmount();
+
+    // Se simula solo lo que usa el menú.
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document, "fullscreenEnabled", {
+      value: true,
+      configurable: true,
+    });
+    document.documentElement.requestFullscreen = requestFullscreen;
+    try {
+      render(<ViewMenu />);
+      await openMenu(user);
+      await user.click(
+        screen.getByRole("menuitem", { name: "Pantalla completa" })
+      );
+      expect(requestFullscreen).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(document, "fullscreenEnabled");
+      Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+    }
   });
 });

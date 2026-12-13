@@ -83,6 +83,7 @@ describe("readableBackdrop", () => {
           color: boxColor,
           padding: 0.25,
           radius: 0.2,
+          isGooey: false,
         },
       });
     // Caja clara: sobre blanco no se vería.

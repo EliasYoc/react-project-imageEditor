@@ -51,6 +51,17 @@ describe("getShortcutAction", () => {
     expect(getShortcutAction(key("Delete"), "draw")).toBeNull();
   });
 
+  it("Ctrl/⌘ + D duplica el elemento, solo en modo Texto", () => {
+    expect(getShortcutAction(key("d", { ctrlKey: true }), "text")).toEqual({
+      type: "duplicateElement",
+    });
+    expect(getShortcutAction(key("D", { metaKey: true }), "text")).toEqual({
+      type: "duplicateElement",
+    });
+    expect(getShortcutAction(key("d", { ctrlKey: true }), "draw")).toBeNull();
+    expect(getShortcutAction(key("d"), "text")).toBeNull();
+  });
+
   it("B y E alternan pincel y borrador solo en modo Dibujar y sin modificadores", () => {
     expect(getShortcutAction(key("e"), "draw")).toEqual({ type: "eraser" });
     expect(getShortcutAction(key("B"), "draw")).toEqual({ type: "drawBrush" });

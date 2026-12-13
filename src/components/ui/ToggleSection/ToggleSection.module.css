@@ -2,6 +2,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* La tarjeta de la sección suelta. En un `ToggleSectionGroup` la pone el
+   grupo, una para todas. */
+.card {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.04);
@@ -28,4 +33,13 @@
   flex-direction: column;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
+}
+
+/* Título con algo al lado (`titleAction`), p. ej. el icono de ayuda. Su área
+   de toque (--size-touch) es más alta que la fila: el margen negativo deja la
+   sección del mismo alto que las demás, como en `Section`. */
+.titleRow {
+  display: flex;
+  align-items: center;
+  margin-block: calc((32px - var(--size-touch)) / 2);
 }

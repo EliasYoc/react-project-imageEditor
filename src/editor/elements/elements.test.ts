@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { ensureFont, isFontReady, resetFontLoader } from "./fontLoader";
 import { FONTS, SYSTEM_FONT_FAMILY, getFont } from "./fonts";
 import { createDefaultTextStyle } from "../model/factories";
@@ -18,10 +19,12 @@ const text = (extra: Partial<TextNodeInput> = {}): TextNodeInput => ({
   y: 20,
   rotation: 30,
   scale: 2,
+  isFlipped: false,
   text: "Hola",
   fontId: "pacifico",
   fontSize: 100,
   fontWeight: 900,
+  align: "left",
   color: { r: 255, g: 0, b: 0, a: 1 },
   width: null,
   ...extra,
@@ -67,6 +70,13 @@ describe("textNodeConfig", () => {
     });
     expect(textNodeConfig(text(noBox)).tag.fill).toBeUndefined();
     expect(textNodeConfig(text({ width: 400 })).text.width).toBe(400);
+  });
+
+  it("con «Color propio», pinta ese color y no el automático", () => {
+    const customColor = { r: 0, g: 122, b: 255, a: 0.8 };
+    expect(textNodeConfig(text({ customColor })).text.fill).toBe(
+      "rgba(0, 122, 255, 0.8)"
+    );
   });
 
   it("contorno por fuera, proporcional al tamaño de letra", () => {
@@ -116,6 +126,7 @@ describe("textNodeConfig", () => {
         color: { r: 255, g: 255, b: 0, a: 0.8 },
         padding: 0.3,
         radius: 0.25,
+        isGooey: false,
       },
     });
     const config = textNodeConfig(element);
@@ -125,6 +136,17 @@ describe("textNodeConfig", () => {
     });
     expect(config.text).toMatchObject({ padding: 30, align: "center" });
     expect(textPadding(element)).toBe(30);
+    // La caja sigue las líneas; volteado, en espejo (otro dibujo).
+    expect(config.tag.sceneFunc).toBe(drawTextLineBackground);
+    expect(
+      textNodeConfig({ ...element, isFlipped: true }).tag.sceneFunc
+    ).not.toBe(drawTextLineBackground);
+    // En un grupo con «Fondo líquido», la caja la pinta el grupo: el Tag no
+    // la pinta, pero el margen y el radio (para el contorno) siguen igual.
+    const shared = textNodeConfig(element, true);
+    expect(shared.tag.fill).toBeUndefined();
+    expect(shared.tag.cornerRadius).toBe(25);
+    expect(shared.text.padding).toBe(30);
   });
 
   it("las imágenes llevan su tamaño en píxeles del documento", () => {
@@ -135,10 +157,50 @@ describe("textNodeConfig", () => {
         y: 0,
         rotation: 0,
         scale: 1.5,
+        isFlipped: false,
         width: 300,
         height: 200,
       })
     ).toMatchObject({ width: 300, height: 200, scaleX: 1.5, scaleY: 1.5 });
+  });
+
+  it("un elemento volteado se pinta en espejo dentro de su caja, sin cambiar el nodo", () => {
+    const image = {
+      id: "i1",
+      x: 0,
+      y: 0,
+      rotation: 0,
+      scale: 1.5,
+      width: 300,
+      height: 200,
+    };
+    const flipped = imageNodeConfig({ ...image, isFlipped: true });
+    expect(imageNodeConfig({ ...image, isFlipped: false }).sceneFunc).toBe(
+      undefined
+    );
+    expect(textNodeConfig(text()).text.sceneFunc).toBe(undefined);
+    expect(flipped).toMatchObject({ x: 0, scaleX: 1.5, scaleY: 1.5 });
+    expect(textNodeConfig(text({ isFlipped: true })).text.sceneFunc).toBe(
+      flipped.sceneFunc
+    );
+
+    // Voltea alrededor del centro de la caja y luego pinta como siempre.
+    const calls: string[] = [];
+    const context = {
+      translate: (x: number, y: number) => calls.push(`translate ${x} ${y}`),
+      scale: (x: number, y: number) => calls.push(`scale ${x} ${y}`),
+    };
+    const shape = {
+      width: () => 300,
+      _sceneFunc: () => calls.push("dibujo propio"),
+    };
+    // Solo lo que usa el dibujo en espejo (no hace falta un canvas).
+    type SceneFunc = NonNullable<typeof flipped.sceneFunc>;
+    flipped.sceneFunc?.(
+      context as unknown as Parameters<SceneFunc>[0],
+      shape as unknown as Parameters<SceneFunc>[1]
+    );
+    expect(calls).toEqual(["translate 300 0", "scale -1 1", "dibujo propio"]);
   });
 });
 

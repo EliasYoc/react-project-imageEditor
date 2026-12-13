@@ -1,10 +1,22 @@
-.group {
+.group,
+.track {
   display: inline-flex;
   align-self: center;
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* Con opciones aparte, como el centro de la cabecera: el fondo gris solo
+   detrás de las demás (`.track`), las de aparte a su lado (como ⋮ junto a
+   «Dibujar | Texto») y todo en una cápsula con el fondo de las barras. */
+.group.hasApartItems {
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .item {
@@ -69,4 +81,21 @@
 
 .md {
   font-size: var(--font-size-md);
+}
+
+/* Apretadas (`isCompact`): va después de los tamaños, para ganarles. */
+.compact .item {
+  gap: 2px;
+  padding: 0 var(--space-1);
+}
+
+.compact .item svg {
+  width: 0.875em;
+  height: 0.875em;
+}
+
+/* Una opción debajo de otra: en píldora quedaría casi un óvalo. */
+.vertical {
+  flex-direction: column;
+  border-radius: var(--radius-md);
 }

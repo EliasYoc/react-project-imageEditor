@@ -1,0 +1,18 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Como la etiqueta de un slider (`Slider`). */
+.label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+/* Cada muestra lleva su propio margen a los lados: así la primera queda alineada con la etiqueta. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 calc(-1 * var(--space-1));
+}

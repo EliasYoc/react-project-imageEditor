@@ -6,6 +6,7 @@
  * exportación no cambian el dibujo.
  */
 
+import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
 export type Mode = "home" | "draw" | "text";
@@ -107,6 +108,11 @@ export interface StrokeEntry {
   hasPressure: boolean;
   /** Figura estampada: solo en los trazos del pincel de formas. */
   shape?: StampShape;
+  /**
+   * Botón «Rellenar»: el trazo cubre todo el lienzo (no sigue `points`, que
+   * va vacío). Pinta, desenfoca o borra según el pincel, con su opacidad.
+   */
+  isFill?: boolean;
   points: StrokePoint[];
 }
 
@@ -127,6 +133,8 @@ interface BaseElement {
   rotation: number;
   /** Escala uniforme. */
   scale: number;
+  /** Volteado en horizontal (en espejo), sin moverse de su sitio. */
+  isFlipped: boolean;
 }
 
 export type TextAlign = "left" | "center" | "right";
@@ -159,6 +167,11 @@ export interface TextBackground {
   padding: number;
   /** Radio de las esquinas respecto al tamaño de letra. */
   radius: number;
+  /**
+   * «Fondo líquido»: al acercarse a la caja de otro texto que también lo
+   * tiene, las dos se funden.
+   */
+  isGooey: boolean;
 }
 
 export interface TextStyle {
@@ -167,7 +180,16 @@ export interface TextStyle {
   /** Tamaño de letra en píxeles del documento. */
   fontSize: number;
   fontWeight: number;
+  /**
+   * Color automático: blanco o negro según la caja de fondo (lo pone
+   * `editElement` del store). Se pinta solo si no hay `customColor`.
+   */
   color: Rgba;
+  /**
+   * «Color propio» elegido en «Fuente y estilo»: se pinta en lugar de
+   * `color`, y la caja ya no lo cambia. null = color automático.
+   */
+  customColor: Rgba | null;
   align: TextAlign;
   /** Interlineado (1 = líneas pegadas). */
   lineHeight: number;
@@ -209,6 +231,15 @@ export interface ImageElement extends BaseElement {
  */
 export type ImageAnimation = "none" | "frames" | "lottie";
 
+/** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
+export interface NewImage {
+  src: string;
+  width: number;
+  height: number;
+  center: Point;
+  animation: ImageAnimation;
+}
+
 export type EditorElement = TextElement | ImageElement;
 
 /** Contenido del documento, en orden: trazos y elementos (texto, imágenes). */
@@ -223,6 +254,34 @@ export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
 export const isTextElement = (
   entry: LogEntry | null | undefined
 ): entry is TextElement => entry?.whatTask === "text";
+
+/** Un texto con caja de fondo y «Fondo líquido»: se puede fundir con otro. */
+export const isGooeyText = (
+  entry: LogEntry | null | undefined
+): entry is TextElement =>
+  isTextElement(entry) &&
+  entry.background.isEnabled &&
+  entry.background.isGooey;
+
+/**
+ * Cuántos textos pueden tener «Fondo líquido» a la vez, en un móvil o una
+ * tableta (`touch`) y en un ordenador. Cada píxel del efecto mira todas las
+ * cajas que tiene cerca: con muchas amontonadas, en un equipo lento el
+ * arrastre iría a saltos. En un móvil lento ya se notaba con 5.
+ */
+export const MAX_GOOEY_TEXTS = { touch: 5, desktop: 8 } as const;
+
+/** Cuántos textos pueden tener «Fondo líquido» en este equipo (`MAX_GOOEY_TEXTS`). */
+export const maxGooeyTexts = () =>
+  isTouchDevice() ? MAX_GOOEY_TEXTS.touch : MAX_GOOEY_TEXTS.desktop;
+
+/** Si ya hay `maxGooeyTexts()` textos con «Fondo líquido», sin contar `exceptId`. */
+export const isGooeyLimitReached = (
+  log: readonly LogEntry[],
+  exceptId?: string
+) =>
+  log.filter((entry) => entry.id !== exceptId && isGooeyText(entry)).length >=
+  maxGooeyTexts();
 
 // ---------------------------------------------------------------- fondo
 
@@ -262,6 +321,13 @@ export interface Photo {
 
 export type GradientType = "linear" | "radial" | "conic";
 
+/**
+ * Forma del degradado radial, como en CSS (`farthest-corner`): un óvalo con
+ * las proporciones del documento o un círculo, los dos hasta la esquina más
+ * lejana del centro.
+ */
+export type RadialShape = "ellipse" | "circle";
+
 /** Parada de color de un degradado. */
 export interface ColorStop {
   id: string;
@@ -281,10 +347,201 @@ export interface Gradient {
   angle: number;
   /** Centro del radial y del cónico, en proporción del documento (0–1). */
   center: Point;
+  /**
+   * Forma del radial en el fondo; sin ella, óvalo. El texto no la usa: su
+   * radial siempre es un círculo (Konva no deforma el degradado).
+   */
+  radialShape?: RadialShape;
+  /**
+   * Solo el cónico del fondo: cuántas veces se repiten los colores en la
+   * vuelta, de 1 a 12 (sin él, 1).
+   */
+  repetitions?: number;
+  /** Solo el cónico del fondo: cada color, sin mezclarse, en su porción (como un gráfico de tarta). */
+  hasHardEdges?: boolean;
+  /** Solo el cónico del fondo: media vuelta con los colores y la otra media al revés, sin corte. */
+  isMirrored?: boolean;
+  /**
+   * Solo el fondo: el id del preset del que salió, para que «Restablecer»
+   * vuelva a él aunque se hayan cambiado sus colores (sin él, al primer preset
+   * de su forma).
+   */
+  presetId?: string;
 }
 
+/**
+ * Mancha de un degradado de manchas: un círculo de color que se desvanece
+ * hacia fuera, sin borde.
+ */
+export interface MeshBlob {
+  id: string;
+  /** Su transparencia no cuenta: la da `intensity`. */
+  color: Rgba;
+  /** Centro en proporción del documento (0–1). */
+  center: Point;
+  /**
+   * Radio donde la mancha queda a la mitad de su intensidad, en proporción
+   * del lado mayor del documento (así siempre es un círculo).
+   */
+  size: number;
+  /** Opacidad en el centro, de 0 a 1. */
+  intensity: number;
+  /** Con el degradado animado: lo rápido que gira esta mancha, de 0 a 1. */
+  speed: number;
+  /** Con el degradado animado: cuánto se aleja esta mancha de su centro, de 0 a 1. */
+  travel: number;
+}
+
+/**
+ * El movimiento de todas las manchas. Velocidad y recorrido multiplican los
+ * de cada mancha. Se guardan aunque esté quieto: al volver a animarlo, siguen.
+ */
+export interface MeshMotion {
+  isAnimated: boolean;
+  /** De 0 a 1. */
+  speed: number;
+  /** De 0 a 1. */
+  travel: number;
+}
+
+/** Un color base y, encima, manchas de color que se mezclan entre sí. */
+export interface MeshGradient {
+  base: Rgba;
+  /** De 1 a 7, de abajo arriba. */
+  blobs: MeshBlob[];
+  /** Difuminado del borde de todas las manchas: de 0 (definido) a 1. */
+  blur: number;
+  /** Cantidad de grano, de 0 a 1. */
+  grain: number;
+  motion: MeshMotion;
+  /**
+   * El id del preset del que salió, para que «Restablecer» vuelva a él aunque
+   * se hayan cambiado sus manchas (sin él, al primer preset).
+   */
+  presetId?: string;
+}
+
+// ---------------------------------------------------------------- filtros de foto
+
+/**
+ * Los ajustes de cada filtro de foto (ver editor/engine/filters). Los números
+ * de 0 a 1 son proporciones, que el panel muestra en %; `colorLevels`, el
+ * número de tonos que se ve. Burbujas, Luces difusas, Lluvia y Nubes tienen
+ * sus propias medidas.
+ */
+export interface PhotoFilterSettings {
+  drawing: { inkWidth: number; colorLevels: number; detail: number };
+  pencil: { graphite: number; hatchSpacing: number; color: number };
+  retro: {
+    pixelSize: number;
+    colorLevels: number;
+    hasDither: boolean;
+    hasGrid: boolean;
+  };
+  tv: { interference: number; curvature: number; isBlackAndWhite: boolean };
+  stainedGlass: { glassSize: number; leadWidth: number; flicker: number };
+  fisheye: { curvature: number; vignette: number; aberration: number };
+  wet: {
+    waveStrength: number;
+    highlights: number;
+    hasDrops: boolean;
+    isCold: boolean;
+  };
+  bubbles: {
+    /** Cuántas burbujas hay. */
+    count: number;
+    /** Por cuánto se multiplica el tamaño de todas (de 1 a 3). */
+    size: number;
+    /** La velocidad de todas: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Lo rápido que se balancean de lado a lado, sobre `speed`: 1 = lo de
+     * partida, 0 = suben rectas.
+     */
+    swaySpeed: number;
+    /** Si unas suben y otras caen; si no, todas suben. */
+    canFall: boolean;
+  };
+  bokeh: {
+    /**
+     * Cuántas luces hay, de 0 a 1. Con 1 tienen luz las celdas de
+     * `BOKEH_MAX_CELL_SHARE` (ver `shaderParams.ts`).
+     */
+    density: number;
+    /** Por cuánto se multiplica el tamaño de todas (de 0,5 a 2). */
+    size: number;
+    /**
+     * Lo rápido que se apagan y vuelven a encenderse: 1 = la de partida (el
+     * panel la muestra en %).
+     */
+    glowSpeed: number;
+    /** De 0 (borde nítido) a 1 (borde muy difuminado). */
+    blur: number;
+    /** Cuánto se oscurece la foto bajo las luces: 0 = nada, 1 = negra. */
+    darkening: number;
+    /** Los colores de las luces: cada una sale de uno de los cuatro, al azar. */
+    colors: BokehColors;
+  };
+  rain: {
+    /** Cuánta lluvia, de 0 a 1: de llovizna a tormenta. */
+    density: number;
+    /** La velocidad de las gotas: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Hacia dónde cae: de -1 (45° hacia la izquierda) a 1 (45° hacia la
+     * derecha); 0 = recta.
+     */
+    wind: number;
+    /** Cuánto se oscurece la foto: 0 = nada, 1 = negra. */
+    darkening: number;
+    /** Si de vez en cuando un relámpago ilumina la foto. */
+    hasLightning: boolean;
+  };
+  clouds: {
+    /** Cuántas nubes, de 0 a 1: de unas pocas sueltas a casi cubierto. */
+    density: number;
+    /** Lo rápido que pasan y cambian de forma: 1 = la de partida (el panel la muestra en %). */
+    speed: number;
+    /**
+     * Hacia dónde van y con qué fuerza: de -1 (a la izquierda) a 1 (a la
+     * derecha); con 0 no avanzan, solo cambian de forma.
+     */
+    wind: number;
+    /** De 0 (nubes blancas) a 1 (grises oscuras, de tormenta). */
+    storm: number;
+    /** Por qué parte de la foto pasan. */
+    position: CloudPosition;
+  };
+}
+
+/** Por dónde pasan las nubes: por arriba, por abajo o por los dos lados. */
+export type CloudPosition = "top" | "bottom" | "both";
+
+/** Los cuatro colores de «Luces difusas» (ver `BOKEH_COLOR_COUNT`). */
+export type BokehColors = readonly [Rgba, Rgba, Rgba, Rgba];
+
+export type PhotoFilterId = keyof PhotoFilterSettings;
+
+/** Un filtro aplicado a la foto, con sus ajustes. */
+export type PhotoFilter = {
+  [Id in PhotoFilterId]: {
+    id: Id;
+    settings: PhotoFilterSettings[Id];
+    /**
+     * Solo en los filtros animados: el segundo en que se pausó (se ve y se
+     * exporta ese fotograma). null = se mueve.
+     */
+    pausedAt: number | null;
+  };
+}[PhotoFilterId];
+
+/** Lo que pinta la capa: un color, un degradado o la foto con un filtro. */
 export type Fill =
-  { kind: "color"; color: Rgba } | { kind: "gradient"; gradient: Gradient };
+  | { kind: "color"; color: Rgba }
+  | { kind: "gradient"; gradient: Gradient }
+  | { kind: "mesh"; mesh: MeshGradient }
+  /** Solo con una foto de fondo: la capa es la foto filtrada. */
+  | { kind: "filter"; filter: PhotoFilter };
 
 export type BackdropBlend =
   "source-over" | "multiply" | "screen" | "overlay" | "soft-light" | "color";
@@ -292,6 +549,8 @@ export type BackdropBlend =
 /**
  * Capa de color o degradado. Sin foto es el fondo del lienzo; con foto va
  * encima como un filtro (con su opacidad y modo de fusión), sin reemplazarla.
+ * Con una foto puede ser también la propia foto con un filtro de foto: con
+ * opacidad, se mezcla con la original.
  */
 export interface Backdrop {
   fill: Fill | null;

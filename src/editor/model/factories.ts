@@ -11,8 +11,8 @@ import type {
   BrushSettings,
   BrushState,
   Backdrop,
-  ImageAnimation,
   ImageElement,
+  NewImage,
   Point,
   Rgba,
   Size,
@@ -32,7 +32,8 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   fontId: DEFAULT_FONT_ID,
   fontWeight: 500,
   color: { r: 0, g: 0, b: 0, a: 1 },
-  align: "left",
+  customColor: null,
+  align: "center",
   lineHeight: 1.15,
   stroke: {
     isEnabled: false,
@@ -50,11 +51,10 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
     color: { r: 255, g: 255, b: 255, a: 0.6 },
     padding: 0.25,
     radius: 0.2,
+    isGooey: false,
   },
   gradient: null,
 });
-
-export const DEFAULT_TEXT_STYLE = createDefaultTextStyle();
 
 /** Límites del tamaño de texto que ofrece el slider (píxeles del documento). */
 export const TEXT_SIZE_RANGE = { min: 8, max: 600 } as const;
@@ -123,24 +123,32 @@ export const createTextElement = ({
   zIndex,
   position,
   fontSize,
+  isGooey = false,
 }: {
   id: string;
   zIndex: number;
   position: Point;
   fontSize: number;
-}): TextElement => ({
-  ...createDefaultTextStyle(),
-  whatTask: "text",
-  id,
-  zIndex,
-  x: position.x,
-  y: position.y,
-  rotation: 0,
-  scale: 1,
-  fontSize,
-  text: "",
-  width: null,
-});
+  /** Con «Fondo líquido» (y su caja de fondo, que ya sale activada). */
+  isGooey?: boolean;
+}): TextElement => {
+  const style = createDefaultTextStyle();
+  return {
+    ...style,
+    background: { ...style.background, isGooey },
+    whatTask: "text",
+    id,
+    zIndex,
+    x: position.x,
+    y: position.y,
+    rotation: 0,
+    scale: 1,
+    isFlipped: false,
+    fontSize,
+    text: "",
+    width: null,
+  };
+};
 
 /** Imagen nueva centrada en `center`. */
 export const createImageElement = ({
@@ -151,15 +159,7 @@ export const createImageElement = ({
   height,
   center,
   animation,
-}: {
-  id: string;
-  zIndex: number;
-  src: string;
-  width: number;
-  height: number;
-  center: Point;
-  animation: ImageAnimation;
-}): ImageElement => ({
+}: NewImage & { id: string; zIndex: number }): ImageElement => ({
   whatTask: "image",
   id,
   zIndex,
@@ -171,4 +171,5 @@ export const createImageElement = ({
   y: center.y - height / 2,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
 });

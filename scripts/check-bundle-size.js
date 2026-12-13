@@ -47,12 +47,133 @@
 //   mide 147,1). Repartir EditorStage en hooks (usePaintRasters,
 //   useBackdropCanvas, useBackgroundBlur) suma 0,2 kB: los nombres de las
 //   opciones y de lo que devuelven no se acortan al minificar.
+// - 120 / 149 / Video 119 / Stickers 59: la barra de Texto y el slider de
+//   tamaño se usan mientras se escribe (el editor mide 148,3). Saber qué
+//   controles no terminan la edición (TextEditingControls) y escuchar el foco
+//   y los toques fuera suman 0,3 kB; que la vista previa muestre lo escrito
+//   (textDraftStore) y que el editor crezca con el tamaño, 0,1 kB.
+// - 121 / 150 / Video 119 / Stickers 59: la rama fix/editor-issues (miden
+//   120,3 y 149,2): pausar stickers y GIFs, seguir en Texto al terminar de
+//   escribir y la transición entre las barras de abajo (FooterToolbar).
+//   Inicio ya pasaba de 120 antes de la rama (120,05): su chunk lleva React
+//   y el store, que comparte con el editor.
+// - 121 / 153 / Video 119 / Stickers 59: el degradado de manchas del panel
+//   Fondo (el editor mide 152,9; Inicio no cambia). Suman 3,7 kB: el motor
+//   (la caída, el pintado en canvas y en CSS, el grano y las operaciones) y
+//   el panel (la vista previa, el editor y 10 presets). Cargar el panel bajo
+//   demanda no ayuda (seguiría contando en Editor).
+// - 121 / 154 / Video 119 / Stickers 59: las opciones del degradado cónico
+//   (el editor mide 153,7; Inicio no cambia). Suman 0,7 kB: repeticiones
+//   (0,2), bordes duros con la casilla Checkbox (0,2), cinco presets (0,2)
+//   y espejo (0,1).
+// - 121 / 155 / Video 119 / Stickers 59: ajustes del panel Fondo y de la
+//   lista de fuentes (el editor mide 154,1; Inicio no cambia). Las flechas
+//   que siguen la pantalla en la lista de fuentes suman 0,2 kB y centrar la
+//   fuente elegida al abrir, 0,1; meter la papelera en GradientStopsBar
+//   ahorra 0,05.
+// - 121 / 156 / Video 119 / Stickers 59: más ajustes del panel Fondo (el
+//   editor mide 155,0; Inicio, 120,5). Los títulos de los grupos de presets,
+//   el color en un globo (ColorPopover) y apartar el panel al arrastrar
+//   Opacidad o Grano. useActivity va en Inicio (+0,2), porque lo usan los
+//   atajos de teclado.
+// - 121 / 158 / Video 119 / Stickers 59: el degradado de manchas animado
+//   (el editor mide 157,4; Inicio, 120,6). El pintor WebGL con su shader,
+//   el movimiento, el lienzo que se mueve y los sliders de animación suman
+//   2,2 kB. `isFillAnimated` va solo en su archivo: los selectores están en
+//   Inicio, y desde meshMotion.ts arrastraba todo el movimiento (+0,4).
+// - 121 / 170 / Video 119 / Stickers 59: los filtros de foto (el editor mide
+//   166,5; Inicio, 120,7). Suman 9,1 kB: el motor con el shader WebGL de los
+//   siete filtros (4,5; el GLSL son 3,4), la pestaña Filtros (2,5), Comparar,
+//   Pausar, Restablecer y Pantalla completa (1,4) y los atajos (0,7). Quitar
+//   los comentarios del GLSL al compilar ahorraría 0,6 y pediría un plugin de
+//   Vite. El límite deja margen para lo que venga (lo eligió el dueño).
+// - 121 / 207 / Video 119 / Stickers 59: ordenar las manchas arrastrándolas
+//   con dnd kit (`@dnd-kit/react` 0.5.3, la versión nueva, que eligió el
+//   dueño; el editor mide 206,1; Inicio, 120,9). Suma 37,7 kB, casi todo la
+//   biblioteca: su DragDropManager carga siempre sus plugins por defecto
+//   (autoscroll, feedback, cursor…) y no se quitan con tree-shaking. dnd kit
+//   clásico (core + sortable) habría sumado unos 17–19 kB.
+// - 121 / 208 / Video 119 / Stickers 59: los arreglos del panel Fondo en
+//   fix/edition-issues (el editor mide 207,0). Suman 0,9 kB desde dnd kit:
+//   «Restablecer» con su diálogo, que se desactiva sin cambios (isDeepEqual e
+//   isSameGradient), «Manchas» aparte en el selector de forma y la opacidad
+//   propia de Manchas.
+// - 122 / 208 / Video 119 / Stickers 59: bloquear el zoom de pellizco de la
+//   página (blockPinchZoom, en main.tsx). Inicio mide 121,0 (+0,1): tiene que
+//   cargarse al empezar porque protege toda la app, incluida la de inicio.
+// - 122 / 209 / Video 119 / Stickers 59: soltar los archivos insertados que
+//   ya no usa el documento ni su historial (el editor mide 208,0; +0,4): el
+//   registro de sus URL, la vigilancia del historial y cerrar los GIFs y
+//   stickers. No hay imports nuevos: las cachés ya estaban en el editor.
+// - 122 / 210 / Video 119 / Stickers 59: las muestras de «Manchas» solo se
+//   arrastran en horizontal (el editor mide 209,1; +0,6): el modificador
+//   `RestrictToElement` de `@dnd-kit/dom/modifiers`, que ya era dependencia.
+// - 122 / 211 / Video 119 / Stickers 59: la caja de fondo de un texto sigue
+//   cada línea, como en Instagram (el editor mide 210,9; +1,0): la geometría
+//   del contorno y su dibujo (lib/textLineBackground). No hay imports
+//   nuevos: Konva y su Label ya estaban en el editor.
+// - 122 / 215 / Video 119 / Stickers 59: «Fondo líquido», las cajas de texto
+//   que se funden (el editor mide 214,6; +3,7). El shader WebGL 2 (1,2 de
+//   GLSL), su pintor, la geometría de las cajas y su forma de Konva, y el
+//   botón de la barra de Texto. No hay imports nuevos. Los comentarios del
+//   GLSL van fuera del texto del shader (ahorra 0,6).
+// - 122 / 216 / Video 119 / Stickers 59: «Fondo líquido» en la barra del
+//   elemento, con su aviso sin WebGL 2 (el editor mide 215,4; +0,8). El código
+//   nuevo son 0,26 kB sin comprimir; el resto es gzip: al importar
+//   `canPaintGooey` desde la barra, el pintor y el shader pasan a ir junto al
+//   código de las features (más arriba en el trozo), lejos de la geometría
+//   con la que comparten nombres, y se comprimen peor (+0,5). Importarlo
+//   desde gooeyShape, que mueve todo el efecto, fue peor (216,0).
+// - 122 / 217 / Video 119 / Stickers 59: el fondo líquido funde todos los
+//   textos con el efecto, cada caja a su altura (el editor mide 216,1; +0,7):
+//   el shader pinta solo la parte de cada caja, el atlas que las pinta todas
+//   de una vez y la escena guardada por grupo. No hay imports nuevos.
+// - 122 / 218 / Video 119 / Stickers 59: el fondo líquido se calcula una vez
+//   por escena (el editor mide 217,1; +1,0): un segundo shader que recorta la
+//   parte de cada texto, el framebuffer con dos texturas donde se guarda el
+//   cálculo y el alcance de cada caja. No hay imports nuevos.
+// - 123 / 218 / Video 119 / Stickers 59: como mucho 8 textos con «Fondo
+//   líquido» (el inicio mide 122,0; +0,1). El store, que va en el inicio,
+//   lo comprueba en todo lo que puede dárselo (`limitGooeyText`): el
+//   botón, un texto nuevo, una copia y volver a poner la caja. No hay
+//   imports nuevos.
+// - 123 / 220 / Video 119 / Stickers 59: el filtro «Burbujas» (el editor
+//   mide 219,0; +1,5): su rama del shader, `placeBubbles` (dónde está cada
+//   burbuja), el slider de pasos (×1 a ×3) y sus textos. El inicio no cambia
+//   (122,0). No hay imports nuevos (usa `createRandom` y `lerp` de los
+//   pinceles, que ya estaban en el editor).
+// - 123 / 222 / Video 119 / Stickers 59: el filtro «Luces difusas» (el
+//   editor mide 220,8; antes 219,2, +1,6): su rama del shader (con sus
+//   comentarios, que van en el texto del GLSL), la entrada del catálogo con
+//   sus cinco sliders y sus textos. El inicio no cambia (122,0). No hay
+//   imports nuevos.
+// - 123 / 224 / Video 119 / Stickers 59: el filtro «Lluvia» (el editor mide
+//   222,9; antes 221,3 con los colores de Luces difusas, +1,6): su rama del
+//   shader (con sus comentarios), la entrada del catálogo, el slider de
+//   dirección (Viento) y la tecla 0. El inicio no cambia (122,0). No hay
+//   imports nuevos.
+// - 123 / 227 / Video 119 / Stickers 59: el filtro «Nubes» (el editor mide
+//   225,7; antes 222,9, +2,8): su rama del shader (los comentarios del GLSL
+//   van dentro del texto, así que también cuentan), la entrada del catálogo
+//   y el control de opciones «Dónde pasan» (`FilterChoice`, con el
+//   `Segmented` que el editor ya tenía). El inicio no cambia (122,0). No hay
+//   imports nuevos.
+// - 123 / 228 / Video 119 / Stickers 59: la capa del resaltador se monta
+//   solo al usarlo (el editor mide 227,2; antes 227,006, ya 6 bytes por
+//   encima por los últimos cambios de fix/editor-issues-2; +0,2):
+//   `HighlightLayer` y su montaje diferido. El inicio mide 122,6 (+0,07,
+//   `selectNeedsHighlightLayer` va con el store). No hay imports nuevos.
+// - 124 / 228 / Video 119 / Stickers 59: un aviso junto a la descripción del
+//   inicio (exportar como video puede fallar en algunos móviles). El inicio
+//   mide 123,0 (antes ~122,6, +0,4): `InfoTooltip`, que antes solo usaba el
+//   editor, ahora va en el inicio, con el texto del aviso. Radix Tooltip ya
+//   iba allí (`TooltipProvider`, en App.tsx). El editor mide 227,5.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 120, Editor: 148, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 124, Editor: 228, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

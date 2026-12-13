@@ -2,7 +2,9 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useRef, type PointerEvent, type ReactNode } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
+import { useIsAdjusting } from "../adjusting";
 import { IconButton, type IconComponent } from "../Button";
+import { useCountOpenOverlay } from "../openOverlays";
 import { useReturnFocus } from "../useReturnFocus";
 import styles from "./Panel.module.css";
 
@@ -19,6 +21,8 @@ export interface PanelProps {
    */
   icon?: IconComponent;
   description?: string;
+  /** En la cabecera, entre el título y ✕ (p. ej. un icono de ayuda). */
+  headerAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -32,6 +36,10 @@ export interface PanelProps {
  *   puede seguir dibujando o elegir otro texto con el panel abierto. Se
  *   cierra con ✕ o Escape (tocar fuera no lo cierra: sería al dibujar).
  *
+ * Mientras se arrastra un ajuste que se ve en el lienzo (la opacidad o el
+ * grano del fondo), desaparece para dejarlo ver entero: solo queda a la
+ * vista el slider que se arrastra.
+ *
  * Es un diálogo de Radix: tiene título accesible y devuelve el foco al botón
  * que lo abrió. Las animaciones son de entrada y salida (CSS), y si no hay
  * animación (p. ej. "reducir movimiento") se cierra igual: antes la hoja
@@ -43,10 +51,13 @@ export function Panel({
   title,
   icon: Icon,
   description,
+  headerAction,
   children,
 }: PanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isAdjusting = useIsAdjusting();
   const returnFocus = useReturnFocus();
+  useCountOpenOverlay(open);
   const contentRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startY: number; pointerId: number } | null>(null);
 
@@ -80,10 +91,20 @@ export function Panel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!isDesktop}>
       <Dialog.Portal>
-        {!isDesktop && <Dialog.Overlay className={styles.overlay} />}
+        {!isDesktop && (
+          <Dialog.Overlay
+            className={styles.overlay}
+            data-adjusting={isAdjusting || undefined}
+            // Transparente, tampoco recibe el puntero: lo que se ajusta puede
+            // estar en el lienzo (la línea de Comparar de los filtros). Va en
+            // `style` porque Radix le pone ahí `pointer-events: auto`.
+            style={isAdjusting ? { pointerEvents: "none" } : undefined}
+          />
+        )}
         <Dialog.Content
           ref={contentRef}
           className={isDesktop ? styles.side : styles.sheet}
+          data-adjusting={isAdjusting || undefined}
           // Sin descripción no se enlaza ninguna (Radix avisaría).
           {...(!description && { "aria-describedby": undefined })}
           {...returnFocus}
@@ -115,6 +136,7 @@ export function Panel({
               {Icon && <Icon aria-hidden="true" />}
               {title}
             </Dialog.Title>
+            {headerAction}
             <Dialog.Close asChild>
               <IconButton icon={X} aria-label="Cerrar" shortcut="Esc" />
             </Dialog.Close>

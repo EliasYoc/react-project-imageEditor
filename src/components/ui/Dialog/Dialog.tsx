@@ -1,6 +1,7 @@
 import { AlertDialog, Dialog as RadixDialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { Button, type IconComponent } from "../Button";
+import { useCountOpenOverlay } from "../openOverlays";
 import { useReturnFocus } from "../useReturnFocus";
 import styles from "./Dialog.module.css";
 
@@ -30,6 +31,7 @@ export function Dialog({
   children,
 }: DialogProps) {
   const returnFocus = useReturnFocus();
+  useCountOpenOverlay(open);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -90,6 +92,7 @@ export function ConfirmDialog({
   isDestructive = false,
 }: ConfirmDialogProps) {
   const returnFocus = useReturnFocus();
+  useCountOpenOverlay(open);
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>

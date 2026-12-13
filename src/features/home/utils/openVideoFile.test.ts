@@ -6,6 +6,17 @@ import {
 } from "../../../test/video";
 import { isVideoFile, openVideoFile, VideoOpenError } from "./openVideoFile";
 
+const canUseScratchFiles = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock("../../../lib/scratchDirectory", () => ({ canUseScratchFiles }));
+
+/** Un ordenador o un móvil, que deja o no escribir en el disco. */
+const setDevice = ({ disk, touch }: { disk: boolean; touch: boolean }) => {
+  canUseScratchFiles.mockResolvedValue(disk);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: touch && query === "(pointer: coarse)",
+  }));
+};
+
 const file = new File(["x"], "playa.mp4", { type: "video/mp4" });
 
 /** Hace que el próximo `<video>` que cree el código sea uno simulado. */
@@ -24,6 +35,8 @@ let urls: ReturnType<typeof mockObjectUrls>;
 beforeEach(() => {
   urls = mockObjectUrls();
   vi.stubGlobal("VideoEncoder", class {});
+  // Como jsdom: sin disco, el video exportado se arma en memoria.
+  canUseScratchFiles.mockReset().mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -120,7 +133,7 @@ describe("abrir un video", () => {
     );
   });
 
-  it("un video demasiado largo se rechaza con su aviso", async () => {
+  it("un video demasiado largo se rechaza con su aviso (sin disco, más de 2 minutos)", async () => {
     nextVideo({ duration: 121.5 });
     await expect(openVideoFile(file)).rejects.toThrow(
       "El video dura más de 2 minutos"
@@ -130,6 +143,27 @@ describe("abrir un video", () => {
     // Las décimas de más de un video "de 2 minutos" no cuentan.
     nextVideo({ duration: 120.4 });
     await expect(openVideoFile(file)).resolves.toBeDefined();
+  });
+
+  it("si el video exportado se escribe en el disco, admite 20 minutos en un ordenador y 10 en un móvil", async () => {
+    setDevice({ disk: true, touch: false });
+    nextVideo({ duration: 19 * 60 });
+    await expect(openVideoFile(file)).resolves.toBeDefined();
+    vi.restoreAllMocks();
+    nextVideo({ duration: 20 * 60 + 2 });
+    await expect(openVideoFile(file)).rejects.toThrow(
+      "El video dura más de 20 minutos"
+    );
+
+    vi.restoreAllMocks();
+    setDevice({ disk: true, touch: true });
+    nextVideo({ duration: 9 * 60 });
+    await expect(openVideoFile(file)).resolves.toBeDefined();
+    vi.restoreAllMocks();
+    nextVideo({ duration: 10 * 60 + 2 });
+    await expect(openVideoFile(file)).rejects.toThrow(
+      "El video dura más de 10 minutos"
+    );
   });
 
   it("sin WebCodecs avisa al abrir de que no se podrá exportar", async () => {

@@ -39,6 +39,37 @@
   font-size: var(--font-size-sm);
 }
 
+/* La descripción con el aviso al lado. */
+.subtitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/*
+ * El botón del aviso mide lo que pide el dedo (--size-touch), más que la
+ * línea de texto: los márgenes negativos evitan que la descripción crezca.
+ */
+.subtitleRow > button {
+  margin-block: -12px;
+}
+
+/* El texto del aviso, dentro del tooltip: párrafos y una lista de motivos. */
+.exportWarning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.exportWarning ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
 /* Botones grandes de ancho completo (cómodos para el dedo). */
 .card .action {
   justify-content: flex-start;

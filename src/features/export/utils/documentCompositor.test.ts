@@ -135,7 +135,11 @@ const stateWith = ({
   hasPhoto = true,
   hasVideo = false,
   fill = null,
-}: { hasPhoto?: boolean; hasVideo?: boolean; fill?: string | null } = {}) =>
+}: {
+  hasPhoto?: boolean;
+  hasVideo?: boolean;
+  fill?: string | object | null;
+} = {}) =>
   ({
     canvasSize: DOC,
     photo: {
@@ -270,6 +274,35 @@ describe("createDocumentCompositor", () => {
       into: fakes.blurred,
     });
     expect(steps(first)).toHaveLength(10);
+  });
+
+  it("unas manchas animadas se repintan en cada fotograma, en su momento y debajo de todo", async () => {
+    const animatedMesh = {
+      kind: "mesh",
+      mesh: { motion: { isAnimated: true } },
+    };
+    fakes.layers.paint = [{ id: "p" }];
+    const compositor = await createDocumentCompositor(
+      stateWith({ fill: animatedMesh }),
+      OUTPUT
+    );
+    const fill = canvasAt(2);
+    // Todavía no: se pinta en cada fotograma.
+    expect(paintFill).not.toHaveBeenCalled();
+
+    await compositor.render(paintWhite, 1.5);
+    const output = await compositor.render(paintWhite, 4);
+
+    expect(vi.mocked(paintFill).mock.calls.map((call) => call[3])).toEqual([
+      1.5, 4,
+    ]);
+    expect(vi.mocked(paintFill).mock.calls[1][2]).toEqual(OUTPUT);
+    // Se borra antes de repintar (el color base puede ser transparente).
+    expect(steps(fill)).toEqual(["clear", "fill", "clear", "fill"]);
+    expect(steps(output).slice(-2)).toEqual([
+      `draw canvas${fill.id} overlay 0.5`,
+      `draw canvas${canvasAt(3).id} source-over 1`,
+    ]);
   });
 
   it("sin foto, la capa de color se pinta en modo normal", async () => {

@@ -12,10 +12,55 @@ export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
  */
 export const SETTLE_MS = 1000;
 
+/**
+ * Lo que respondió la búsqueda de una versión nueva pedida desde el menú:
+ * - `upToDate`: no hay ninguna;
+ * - `downloading`: hay una y se está descargando; al terminar aparece
+ *   "Actualizar";
+ * - `ready`: ya estaba descargada ("Actualizar" está a la vista);
+ * - `offline` y `failed`: no se pudo preguntar.
+ */
+export type UpdateCheckResult =
+  "upToDate" | "downloading" | "ready" | "offline" | "failed";
+
 let applyCurrentUpdate: () => void = () => {};
+let checkCurrentRegistration: () => Promise<UpdateCheckResult> = async () =>
+  "failed";
 
 /** Aplica la versión nueva: recarga la página (el documento abierto se pierde). */
 export const applyUpdate = () => applyCurrentUpdate();
+
+/**
+ * Busca una versión nueva en el momento, sin esperar a la comprobación de
+ * cada hora. Mientras dura, `isChecking` está activo.
+ */
+export const checkForUpdates = async (): Promise<UpdateCheckResult> => {
+  updateStore.setState({ isChecking: true });
+  try {
+    return await checkCurrentRegistration();
+  } finally {
+    updateStore.setState({ isChecking: false });
+  }
+};
+
+const checkRegistration = async (
+  registration: ServiceWorkerRegistration
+): Promise<UpdateCheckResult> => {
+  if (updateStore.getState().isReady) return "ready";
+  if (!navigator.onLine) return "offline";
+  try {
+    await registration.update();
+  } catch {
+    return "failed";
+  }
+  if (updateStore.getState().isReady) return "ready";
+  // Con una versión nueva, `update()` termina cuando empieza a descargarse
+  // (`installing`). Al acabar pasa a `waiting` y `onNeedRefresh` muestra
+  // "Actualizar".
+  return registration.installing || registration.waiting
+    ? "downloading"
+    : "upToDate";
+};
 
 /**
  * Recargar no pierde nada: se está en el inicio, sin documento y sin abrir una
@@ -38,6 +83,9 @@ const canReloadSafely = () => {
  * - si recargar no pierde nada (inicio sin documento), se aplica sola;
  * - si no, la cabecera muestra "Actualizar" y se vuelve a intentar al volver
  *   a la app o al inicio.
+ *
+ * Pregunta al abrir la página, al volver a ella y cada hora; desde el menú ⋮
+ * también se puede preguntar en el momento (`checkForUpdates`).
  *
  * El service worker nuevo espera (`registerType: "prompt"`) hasta que se le
  * pide tomar el control; entonces la página se recarga para usar la versión
@@ -111,6 +159,8 @@ export function registerUpdates(reload = () => window.location.reload()) {
           if (navigator.onLine) registration.update().catch(() => {});
         };
         checkTimer = setInterval(check, CHECK_INTERVAL_MS);
+        checkCurrentRegistration = () => checkRegistration(registration);
+        updateStore.setState({ canCheck: true });
       },
     });
   }, console.error);
@@ -125,6 +175,8 @@ export function registerUpdates(reload = () => window.location.reload()) {
   return () => {
     isStopped = true;
     applyCurrentUpdate = () => {};
+    checkCurrentRegistration = async () => "failed";
+    updateStore.setState({ canCheck: false });
     clearTimeout(settleTimer);
     clearInterval(checkTimer);
     window.removeEventListener("focus", retryLater);

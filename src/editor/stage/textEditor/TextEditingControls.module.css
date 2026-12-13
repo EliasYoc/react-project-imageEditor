@@ -1,0 +1,5 @@
+/* Sin caja propia: los controles siguen en la barra (o donde estén) como si
+   no los envolviera nada. */
+.controls {
+  display: contents;
+}

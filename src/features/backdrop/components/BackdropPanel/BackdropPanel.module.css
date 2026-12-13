@@ -12,22 +12,36 @@
   text-align: center;
 }
 
-.gradientRow {
+/* La vista previa va sola en su fila, centrada. */
+.previewRow {
+  display: flex;
+  justify-content: center;
+}
+
+/* Debajo de la vista previa: «Óvalo | Círculo» (en el radial) y Restablecer. */
+.previewActions {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-}
-
-.stopEditor {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
   gap: var(--space-2);
 }
 
-.stopEditor > button {
-  align-self: center;
+/* Pegada a la barra de paradas, que ya deja su margen encima. */
+.stopsHint {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+/* El dial del ángulo, solo en su fila. */
+.shapeControl {
+  display: flex;
+  justify-content: center;
+}
+
+/* Opciones que solo tiene el cónico, debajo del dial. */
+.conicOptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .section {

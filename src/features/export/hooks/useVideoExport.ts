@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "../../../components/ui/Toast";
 import { useEditorStore } from "../../../editor/store/editorStore";
+import { VIDEO_EXPORT_UNSUPPORTED_MESSAGE } from "../../../lib/messages";
 import { saveImage, sharesFile } from "../../../lib/saveImage";
-import type { EncodeVideoResult } from "../utils/encodeVideo";
 import type { ExportVideoOptions } from "../utils/exportVideo";
+import type { ExportVideoResult } from "../utils/videoExportFile";
 
 /** Un video ya exportado, a falta de entregarlo. */
 export interface ReadyVideo {
@@ -13,7 +14,7 @@ export interface ReadyVideo {
 
 interface VideoExportOptions {
   /** Exporta el video y dice cómo terminó. */
-  runExport: (options: ExportVideoOptions) => Promise<EncodeVideoResult>;
+  runExport: (options: ExportVideoOptions) => Promise<ExportVideoResult>;
   /** Se llama al terminar, bien o mal: el diálogo se cierra. */
   onDone: () => void;
   /** Avisa al empezar y al acabar (mientras, el diálogo no se cierra). */
@@ -79,7 +80,11 @@ export const useVideoExport = ({
     }
     if (result.status === "canceled") return onDone();
     if (result.status === "unsupported") {
-      toast.error("Este navegador no puede exportar este video");
+      toast.error(VIDEO_EXPORT_UNSUPPORTED_MESSAGE);
+      return onDone();
+    }
+    if (result.status === "noSpace") {
+      toast.error("No hay espacio libre para exportar este video");
       return onDone();
     }
     if (result.hasLostSound) toast.error("El video se exportó sin sonido");

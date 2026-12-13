@@ -54,10 +54,19 @@
   font-size: var(--font-size-md);
 }
 
-.icon {
+/* Tamaños de IconButton. */
+.iconMd {
   width: var(--size-touch);
   height: var(--size-touch);
   font-size: var(--font-size-icon);
+}
+
+/* Sin relleno: con el de .button, el icono no cabría en 32px. */
+.iconSm {
+  width: var(--size-icon-button-sm);
+  height: var(--size-icon-button-sm);
+  padding: 0;
+  font-size: var(--font-size-icon-sm);
 }
 
 /* Los iconos (lucide o SVG propios) se dibujan al tamaño del texto. */

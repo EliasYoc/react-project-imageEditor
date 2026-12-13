@@ -1,0 +1,15 @@
+/* Una tarjeta para todo el grupo, como la de una `ToggleSection` suelta, con
+   una línea entre sección y sección. */
+.group {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.group > * + * {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}

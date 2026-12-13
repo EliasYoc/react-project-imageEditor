@@ -1,5 +1,6 @@
 import type { ScreenRect, View } from "../engine/viewport";
 import type { Point, Size } from "../model/types";
+import type { ElementTransform } from "./nodeConfig";
 
 /**
  * El editor queda a esta fracción del alto libre, contando desde arriba: un
@@ -29,11 +30,15 @@ export interface VisibleBand {
 export const WHOLE_SCREEN: VisibleBand = { top: -Infinity, bottom: Infinity };
 
 /**
- * Cuánto mide en pantalla cada píxel del editor: el texto se escribe siempre
- * al tamaño de un texto nuevo (`defaultFontSize`, en píxeles del documento),
- * aunque sea más grande o más pequeño o esté escalado; al terminar vuelve a
- * su tamaño. El editor conserva las medidas del texto (tamaño de letra,
- * ancho, márgenes), así que las líneas se cortan igual: solo cambia la escala.
+ * Cuánto mide en pantalla cada píxel del editor: el texto se abre al tamaño
+ * de un texto nuevo (`defaultFontSize`, en píxeles del documento), aunque sea
+ * más grande o más pequeño o esté escalado; al terminar vuelve a su tamaño.
+ * El editor conserva las medidas del texto (tamaño de letra, ancho,
+ * márgenes), así que las líneas se cortan igual: solo cambia la escala.
+ *
+ * `fontSize` es el tamaño de letra con que se abrió el editor: la escala no
+ * cambia mientras se escribe, así que si se cambia el tamaño (con el slider),
+ * el editor crece o encoge con él.
  */
 export const textEditingScale = (
   fontSize: number,
@@ -128,3 +133,29 @@ export const newTextPosition = (
   x: (editor.left - view.x) / view.scale - (contentWidth * elementScale) / 2,
   y: (editor.top - view.y) / view.scale,
 });
+
+/**
+ * Dónde queda un texto que ya existía después de editarlo: su caja crece o
+ * encoge alrededor de su centro, que no se mueve. Así un texto centrado sigue
+ * centrado aunque se escriba algo más largo.
+ *
+ * La posición es la esquina de arriba a la izquierda y el texto gira y escala
+ * alrededor de ella (como en Konva): por eso la mitad de lo que cambió el
+ * tamaño (`before` → `after`, sin escalar) se escala y se gira antes de
+ * sumarla.
+ */
+export const editedTextPosition = (
+  { x, y, rotation, scale }: Omit<ElementTransform, "id">,
+  before: Size,
+  after: Size
+): Point => {
+  const shiftX = ((before.width - after.width) / 2) * scale;
+  const shiftY = ((before.height - after.height) / 2) * scale;
+  const angle = (rotation * Math.PI) / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    x: x + shiftX * cos - shiftY * sin,
+    y: y + shiftX * sin + shiftY * cos,
+  };
+};

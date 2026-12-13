@@ -5,8 +5,6 @@
   gap: var(--space-3);
   max-height: min(70dvh, 600px);
   overflow-y: auto;
-  /* Barra de desplazamiento oscura, a juego con el diálogo. */
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   scrollbar-width: thin;
 }
 

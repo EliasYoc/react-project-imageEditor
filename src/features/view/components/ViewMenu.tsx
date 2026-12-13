@@ -1,4 +1,13 @@
-import { Ellipsis, Eye, EyeOff, Scan, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  Ellipsis,
+  Expand,
+  Eye,
+  EyeOff,
+  Scan,
+  Shrink,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { useUiStore } from "../../../app/uiStore";
 import { IconButton } from "../../../components/ui/Button";
 import { Menu, type MenuItem } from "../../../components/ui/Menu";
@@ -7,14 +16,15 @@ import { ZOOM_STEP, useViewStore } from "../../../editor/stage/viewStore";
 import { useEditorStore } from "../../../editor/store/editorStore";
 import { HOVER_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { SHORTCUT_LABELS } from "../../shortcuts";
+import { useFullscreen } from "../hooks/useFullscreen";
 import styles from "./ViewMenu.module.css";
 
 /**
  * Controles de la vista, en la esquina de abajo a la derecha:
  * - un botón para ocultar o mostrar las barras (cabecera y barra inferior);
  *   sigue a la vista con las barras ocultas, para volver a mostrarlas;
- * - el menú "…" con el nivel de zoom, acercar, alejar y ajustar a la
- *   pantalla.
+ * - el menú "…" con el nivel de zoom, acercar, alejar, ajustar a la
+ *   pantalla y la pantalla completa del navegador (donde exista).
  *
  * Acercar y alejar dejan el menú abierto: se pueden pulsar varias veces
  * viendo cómo cambia el porcentaje. El 100 % es el tamaño real: 1 píxel de
@@ -32,6 +42,7 @@ const ViewMenu = () => {
   // Los atajos solo tienen sentido con teclado y ratón (no en el móvil).
   const hasKeyboard = useMediaQuery(HOVER_QUERY);
   const shortcut = (label: string) => (hasKeyboard ? label : undefined);
+  const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
 
   const limits = zoomLimits(stageSize, canvasSize, insets);
   // Margen pequeño: la escala límite puede no coincidir exactamente.
@@ -61,11 +72,23 @@ const ViewMenu = () => {
       shortcut: shortcut(SHORTCUT_LABELS.fit),
       onSelect: fitToScreen,
     },
+    ...(canFullscreen
+      ? [
+          {
+            label: isFullscreen
+              ? "Salir de la pantalla completa"
+              : "Pantalla completa",
+            icon: isFullscreen ? Shrink : Expand,
+            onSelect: toggleFullscreen,
+          },
+        ]
+      : []),
   ];
 
   return (
     <div className={styles.controls}>
       <IconButton
+        size="sm"
         icon={areBarsHidden ? Eye : EyeOff}
         aria-label={areBarsHidden ? "Mostrar las barras" : "Ocultar las barras"}
         shortcut={SHORTCUT_LABELS.toggleBars}
@@ -74,7 +97,11 @@ const ViewMenu = () => {
       />
       <Menu
         trigger={
-          <IconButton icon={Ellipsis} aria-label="Más opciones de la vista" />
+          <IconButton
+            size="sm"
+            icon={Ellipsis}
+            aria-label="Más opciones de la vista"
+          />
         }
         label={`Zoom: ${Math.round(scale * 100)} %`}
         items={items}

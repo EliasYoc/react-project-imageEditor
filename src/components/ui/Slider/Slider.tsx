@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { classNames } from "../../../lib/classNames";
 import { SliderBar } from "../SliderBar";
 import styles from "./Slider.module.css";
@@ -11,10 +12,18 @@ export interface SliderProps {
   step?: number;
   onChange: (value: number) => void;
   /**
+   * Al empezar y al terminar de arrastrarlo (ver `SliderBar`). Mientras
+   * dura, el slider lleva `data-dragging`: un `Panel` apartado lo deja a la
+   * vista.
+   */
+  onDraggingChange?: (isDragging: boolean) => void;
+  /**
    * Valor para mostrar y para el lector de pantalla (p. ej. "50 %" o
    * "16 px"). Útil cuando `value` es una posición y no el valor real.
    */
   valueText?: string;
+  /** Una línea debajo de la barra que explica qué hace el control. */
+  description?: string;
   className?: string;
 }
 
@@ -30,11 +39,24 @@ export function Slider({
   max,
   step = 1,
   onChange,
+  onDraggingChange,
   valueText,
+  description,
   className,
 }: SliderProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const descriptionId = useId();
+
+  const changeDragging = (nextIsDragging: boolean) => {
+    setIsDragging(nextIsDragging);
+    onDraggingChange?.(nextIsDragging);
+  };
+
   return (
-    <div className={classNames(styles.field, className)}>
+    <div
+      className={classNames(styles.field, className)}
+      data-dragging={isDragging || undefined}
+    >
       <span className={styles.label}>{label}</span>
       <output className={styles.value}>{valueText ?? value}</output>
       <SliderBar
@@ -45,8 +67,16 @@ export function Slider({
         max={max}
         step={step}
         valueText={valueText}
+        describedBy={description ? descriptionId : undefined}
         onChange={onChange}
+        // Solo si a alguien le importa: si no, sin pintar de más al arrastrar.
+        onDraggingChange={onDraggingChange && changeDragging}
       />
+      {description && (
+        <p id={descriptionId} className={styles.description}>
+          {description}
+        </p>
+      )}
     </div>
   );
 }

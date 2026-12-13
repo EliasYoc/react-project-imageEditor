@@ -1,0 +1,7 @@
+/* Sobre el área del lienzo; deja pasar el puntero salvo donde haya algo. */
+.slot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}

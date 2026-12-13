@@ -1,0 +1,35 @@
+.hint {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* Cómo funciona el filtro: el nombre y el texto, en letra pequeña. */
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-active);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.description {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+/* La línea de los atajos (solo con teclado). */
+.shortcuts {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+}

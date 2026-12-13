@@ -1,18 +1,21 @@
 import { rgbaToCss } from "../../model/color";
-import type { ColorStop, Fill, Gradient, Size } from "../../model/types";
+import type { Fill, Gradient, Size } from "../../model/types";
+import type { FilterPhoto } from "../filters/filterWebGl";
+import { paintPhotoFilter, type FilterTarget } from "../filters/paintFilter";
 import {
   conicStartAngle,
   linearGradientLine,
   radialGradientEllipse,
 } from "./geometry";
-import { sortStops } from "./stops";
+import { paintMesh } from "./paintMesh";
+import { conicStops, sortStops, type PaintStop } from "./stops";
 
 /** El navegador sabe hacer degradados cónicos (Chrome 99, Safari 16.1, Firefox 112). */
 export const supportsConicGradient = () =>
   typeof CanvasRenderingContext2D !== "undefined" &&
   "createConicGradient" in CanvasRenderingContext2D.prototype;
 
-const addStops = (gradient: CanvasGradient, stops: readonly ColorStop[]) => {
+const addStops = (gradient: CanvasGradient, stops: readonly PaintStop[]) => {
   for (const stop of sortStops(stops)) {
     gradient.addColorStop(
       Math.min(1, Math.max(0, stop.offset)),
@@ -26,7 +29,11 @@ const paintRadial = (
   gradient: Gradient,
   size: Size
 ) => {
-  const { cx, cy, rx, ry } = radialGradientEllipse(gradient.center, size);
+  const { cx, cy, rx, ry } = radialGradientEllipse(
+    gradient.center,
+    size,
+    gradient.radialShape
+  );
   // Elipse: se dibuja un círculo de radio rx en un espacio escalado en y.
   const squash = rx > 0 ? ry / rx : 1;
   ctx.translate(cx, cy);
@@ -40,17 +47,35 @@ const paintRadial = (
 /**
  * Pinta una capa de color o degradado que ocupa `size` (en las unidades del
  * contexto). La geometría es la de CSS y no depende de la resolución: el
- * lienzo y la exportación a la resolución de la foto se ven igual.
+ * lienzo y la exportación a la resolución de la foto se ven igual. Un
+ * degradado de manchas o un filtro animados se pintan como se ven a los
+ * `seconds` segundos.
+ *
+ * Un filtro pinta `photo` filtrada: la foto del fondo, del tamaño de la
+ * salida o con sus proporciones. Sin foto no pinta nada. En el lienzo
+ * (`target`), un filtro que se mueve puede pintarse con menos resolución.
  */
 export const paintFill = (
   ctx: CanvasRenderingContext2D,
   fill: Fill,
-  size: Size
+  size: Size,
+  seconds: number,
+  photo: FilterPhoto | null,
+  target: FilterTarget = "export"
 ) => {
+  if (fill.kind === "filter") {
+    if (photo) paintPhotoFilter(ctx, fill.filter, photo, size, seconds, target);
+    return;
+  }
   ctx.save();
   if (fill.kind === "color") {
     ctx.fillStyle = rgbaToCss(fill.color);
     ctx.fillRect(0, 0, size.width, size.height);
+    ctx.restore();
+    return;
+  }
+  if (fill.kind === "mesh") {
+    paintMesh(ctx, fill.mesh, size, seconds);
     ctx.restore();
     return;
   }
@@ -68,7 +93,7 @@ export const paintFill = (
       gradient.center.x * size.width,
       gradient.center.y * size.height
     );
-    addStops(conic, gradient.stops);
+    addStops(conic, conicStops(gradient));
     ctx.fillStyle = conic;
     ctx.fillRect(0, 0, size.width, size.height);
   } else {
