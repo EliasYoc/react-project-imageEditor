@@ -1,6 +1,7 @@
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
+import type { RefObject } from "react";
 import { get2dContext } from "../../lib/canvas";
-import { strokeLayers } from "../engine/brushes/layers";
+import { isOnlyInHighlightLayer, strokeLayers } from "../engine/brushes/layers";
 import {
   createLiveRenderer,
   strokeBlend,
@@ -28,10 +29,14 @@ interface ActiveStroke {
   startedAt: number;
 }
 
-/** Nodos de Konva que muestran `liveCanvas`, uno en cada capa de trazos. */
+/**
+ * Nodos de Konva que muestran `liveCanvas`, uno en cada capa de trazos. Van
+ * en refs porque la capa del resaltador se monta más tarde, al elegirlo: se
+ * leen al empezar cada trazo.
+ */
 export interface LiveNodes {
-  paint: KonvaImageNode | null;
-  highlight: KonvaImageNode | null;
+  paint: RefObject<KonvaImageNode | null>;
+  highlight: RefObject<KonvaImageNode | null>;
 }
 
 /** Lo que el trazo en curso necesita del lienzo para el desenfoque. */
@@ -118,15 +123,15 @@ export const createStrokeSession = ({
       const layers = strokeLayers(stroke);
       const isBlur = strokeEffect(stroke) === "blur";
       // La capa del resaltador se oculta mientras está vacía.
-      if (layers.isInHighlightLayer && !layers.isInPaintLayer) {
-        liveNodes.highlight?.getLayer()?.visible(true);
+      if (isOnlyInHighlightLayer(stroke)) {
+        liveNodes.highlight.current?.getLayer()?.visible(true);
       }
       const isInLayer = {
         paint: layers.isInPaintLayer,
         highlight: layers.isInHighlightLayer,
       };
       for (const layer of ["paint", "highlight"] as const) {
-        const node = liveNodes[layer];
+        const node = liveNodes[layer].current;
         // El desenfoque en curso es una imagen de todo lo que se ve: va una
         // sola vez, encima (en la capa de pintura).
         node?.visible(isBlur ? layer === "paint" : isInLayer[layer]);

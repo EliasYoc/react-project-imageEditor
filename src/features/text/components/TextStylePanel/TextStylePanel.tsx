@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
+import { ToggleSectionGroup } from "../../../../components/ui/ToggleSectionGroup";
 import { ColorField } from "../../../../components/ui/ColorField";
+import { InfoTooltip } from "../../../../components/ui/Tooltip";
+import { paintedTextColor } from "../../../../editor/elements/boxTextColor";
+import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import type {
   Gradient,
+  Rgba,
   TextBackground,
   TextElement,
   TextStyle,
@@ -13,12 +18,15 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
+import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
+import { activeTextFill, type TextFill } from "../../utils/textFill";
 
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
- * Sección «Estilo» del texto seleccionado: interlineado, degradado, contorno,
- * sombra y caja de fondo. Las medidas van en % del tamaño de letra.
+ * Sección «Estilo» del texto seleccionado: interlineado, color propio o
+ * degradado, contorno, sombra y caja de fondo. Las medidas van en % del
+ * tamaño de letra.
  *
  * Arrastrar un slider o un selector de color crea un solo paso del historial
  * (mergeKey por ajuste).
@@ -27,7 +35,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
   // El degradado que había al desactivarlo: al volver a activarlo no se pierde.
   // Se guarda al desactivarlo, no en cada cambio, porque también se edita
-  // desde el botón de color de la barra (`TextColorControl`).
+  // desde el botón de color de la barra (`TextGradientControl`).
   const [lastGradient, setLastGradient] = useState<Gradient>(
     text.gradient ?? DEFAULT_TEXT_GRADIENT
   );
@@ -35,17 +43,28 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   const edit = (patch: Partial<TextStyle>, mergeKey?: string) =>
     editElement(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
   // El margen de la caja de fondo y activarla o quitarla cambian el tamaño de
-  // la caja del texto: se hace sin mover su centro. El color y las esquinas no
-  // lo cambian, y van por `edit`.
+  // la caja del texto: se hace sin mover su centro. Las esquinas no lo
+  // cambian, y van por `edit`.
   const editBox = (background: TextBackground, mergeKey?: string) =>
     editTextStyle(
       text.id,
       { background },
       mergeKey && `${mergeKey}:${text.id}`
     );
-  const toggleGradient = (isEnabled: boolean) => {
+  // Igual con el color propio: al volver a activarlo sale el último elegido.
+  // La primera vez, el que ya se ve, para que activarlo no cambie nada.
+  const [lastCustomColor, setLastCustomColor] = useState<Rgba>(
+    paintedTextColor(text)
+  );
+  // «Color propio» y «Degradado» van en un grupo: solo uno a la vez (o
+  // ninguno). Cambiar de uno a otro es un solo paso del historial.
+  const changeFill = (fill: TextFill | null) => {
     if (text.gradient) setLastGradient(text.gradient);
-    edit({ gradient: isEnabled ? lastGradient : null });
+    if (text.customColor) setLastCustomColor(text.customColor);
+    edit({
+      customColor: fill === "customColor" ? lastCustomColor : null,
+      gradient: fill === "gradient" ? lastGradient : null,
+    });
   };
 
   const { stroke, shadow, background } = text;
@@ -62,18 +81,42 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         onChange={(value) => edit({ lineHeight: value / 100 }, "lineHeight")}
       />
 
-      <ToggleSection
-        title="Degradado"
-        isEnabled={text.gradient !== null}
-        onToggle={toggleGradient}
-      >
-        {text.gradient && (
-          <TextGradientEditor
-            gradient={text.gradient}
-            onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
-          />
-        )}
-      </ToggleSection>
+      <ToggleSectionGroup
+        label="Relleno del texto"
+        activeId={activeTextFill(text)}
+        onChange={changeFill}
+        items={[
+          {
+            id: "customColor",
+            title: "Color propio",
+            titleAction: (
+              <InfoTooltip label="Sobre Color propio" side="top">
+                Al activarlo, se desactiva el contraste automático: el texto ya
+                no cambia solo a blanco o negro según el color de la caja de
+                fondo.
+              </InfoTooltip>
+            ),
+            content: text.customColor && (
+              <ColorField
+                label="Color del texto"
+                color={text.customColor}
+                swatches={COLOR_PRESETS}
+                onChange={(customColor) => edit({ customColor }, "customColor")}
+              />
+            ),
+          },
+          {
+            id: "gradient",
+            title: "Degradado",
+            content: text.gradient && (
+              <TextGradientEditor
+                gradient={text.gradient}
+                onChange={(gradient, mergeKey) => edit({ gradient }, mergeKey)}
+              />
+            ),
+          },
+        ]}
+      />
 
       <ToggleSection
         title="Contorno"
@@ -134,17 +177,11 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       </ToggleSection>
 
       <ToggleSection
-        title="Caja de fondo"
+        title={BOX_TOGGLE_LABEL}
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
       >
-        <ColorField
-          label="Color de la caja"
-          color={background.color}
-          onChange={(color) =>
-            edit({ background: { ...background, color } }, "backgroundColor")
-          }
-        />
+        {/* El color de la caja va en la barra del texto (`TextBoxColorControl`). */}
         <Slider
           label="Margen"
           min={15}

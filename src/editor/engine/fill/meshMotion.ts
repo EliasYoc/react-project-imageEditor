@@ -35,6 +35,13 @@ const MOTION_DEFAULT = 0.5;
 const MAX_SPEED_FACTOR = 4;
 const MAX_TRAVEL_FACTOR = 2;
 
+/**
+ * Lo mínimo que dejan los sliders de velocidad y de recorrido, de la mancha y
+ * de todas. Por debajo, el movimiento casi no se nota.
+ */
+export const MIN_MOTION_SPEED = 0.45;
+export const MIN_MOTION_TRAVEL = 0.2;
+
 /** El movimiento con el que empieza un degradado de manchas: quieto. */
 export const STILL_MOTION: MeshMotion = {
   isAnimated: false,
@@ -45,7 +52,8 @@ export const STILL_MOTION: MeshMotion = {
 /**
  * Velocidad y recorrido de cada mancha del ejemplo, en el orden de sus
  * manchas (velocidades de 0,09 a 0,17 rad/s y recorridos de 0,10 a 0,14),
- * más dos para llegar a 7. Una mancha nueva toma los de su posición.
+ * más dos para llegar a 7. Una mancha nueva toma los de su posición. Las
+ * que quedan por debajo del mínimo de los sliders suben a ese mínimo.
  */
 const EXAMPLE_BLOB_MOTIONS: readonly Pick<MeshBlob, "speed" | "travel">[] = [
   { speed: 0.13, travel: 0.1 },
@@ -56,8 +64,8 @@ const EXAMPLE_BLOB_MOTIONS: readonly Pick<MeshBlob, "speed" | "travel">[] = [
   { speed: 0.12, travel: 0.13 },
   { speed: 0.16, travel: 0.11 },
 ].map(({ speed, travel }) => ({
-  speed: speed / MAX_BLOB_ANGULAR_SPEED,
-  travel: travel / MAX_BLOB_TRAVEL,
+  speed: Math.max(MIN_MOTION_SPEED, speed / MAX_BLOB_ANGULAR_SPEED),
+  travel: Math.max(MIN_MOTION_TRAVEL, travel / MAX_BLOB_TRAVEL),
 }));
 
 /** Velocidad y recorrido iniciales de la mancha número `index` (desde 0). */

@@ -80,3 +80,8 @@
     animation: none;
   }
 }
+
+/* PinnedTooltip: no recibe toques (pasan a lo que tenga debajo). */
+.pinned {
+  pointer-events: none;
+}

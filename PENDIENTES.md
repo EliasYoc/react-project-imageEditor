@@ -28,11 +28,16 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
    - **Ya hecho aparte** (03/12/2026): mientras se aprieta el lienzo (dibujar, arrastrar, pellizcar), los GIFs y los stickers se quedan quietos (`holdAnimations`), y con un panel abierto se pausan. Este punto sigue haciendo falta para el resto del tiempo: un sticker pesado que se reproduce mientras se usan los botones o la barra de herramientas.
    - **Descartado por ahora** (03/12/2026): pintarlos en un _worker_ (la versión para _worker_ de lottie-web usa `eval`, y hacerlo con la versión sin `eval` es un trabajo grande).
 
+7. **Memoria y repintado de los lienzos: para investigar** (12/12/2026). Medido con el volcado de memoria de Chrome (_memory-infra_; ventana de 1536 × 770, densidad 1,25, lienzo en blanco «Pantalla»): cada capa de Konva ocupa 7 MB. Un lienzo solo reserva memoria cuando se pinta o se limpia por primera vez, así que los rasters de pintura y resaltador y el del trazo en curso no ocupan nada hasta el primer trazo. Desde el 12/12/2026 la capa del resaltador se monta al elegirlo (`HighlightLayer.tsx`) y el relleno de Fondo no se limpia si nunca se pintó: el lienzo en blanco pasó de 42,3 a 28,2 MB. Hoy no hay ningún problema medido; si un móvil se queda sin memoria (Safari tiene un tope para el total de los lienzos), se mide allí primero. De menos a más trabajo:
+   1. **Comprobar si los trazos usan `getCoalescedEvents()`.** Recoge todos los puntos del puntero, no uno por fotograma: mejor calidad del trazo, no menos memoria.
+   2. **Rasters por rectángulos sucios o por teselas** (como Krita o Photoshop): una capa vacía no ocupa nada y un trazo solo repinta lo que toca. Refactor grande del motor de pinceles.
+   3. **Un solo lienzo WebGL en lugar de Konva** (como Figma o Photoshop web): cada capa como una textura y los modos de fusión en un shader. Supone reescribir el núcleo; Konva fue una decisión del plan aprobado.
+
 ## Ideas de funciones nuevas
 
 Cada una necesita un plan propio, aprobado antes de empezar:
 
-- capas.
+- capas. Cada capa del usuario no debería ser una `Layer` de Konva (cada una es otro lienzo a pantalla completa): grupos dentro de las capas actuales, o rasters por teselas (ver «Memoria y repintado de los lienzos» en las mejoras opcionales).
 - **Guardar el documento en el navegador (IndexedDB)** (idea del 08/12/2026): que recargar, cerrar la pestaña o salir no pierda el dibujo, también en el móvil. Se descartó a cambio un aviso al recargar (`beforeunload`): el navegador solo muestra su propio diálogo, no se puede personalizar y en el móvil casi no sale.
   - **Qué se guarda:** el log (trazos como puntos y pincel, textos y elementos), el fondo, el tamaño del lienzo y los archivos (foto, imágenes, GIFs y stickers) como Blobs. Sin el historial de deshacer.
   - **Cuándo:** un momento después de cada cambio (p. ej. 1 s sin tocar nada) y al salir de la pestaña.

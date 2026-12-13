@@ -357,6 +357,31 @@ describe("ColorField", () => {
     expect(screen.queryByRole("dialog", { name: "Color" })).toBeNull();
     expect(button).toHaveFocus();
   });
+
+  it("pasa al selector lo suyo: header arriba, footer abajo y sin «Hex» si se pide", async () => {
+    const user = userEvent.setup();
+    render(
+      <ColorField
+        label="Color"
+        color={{ r: 255, g: 0, b: 0, a: 1 }}
+        onChange={() => {}}
+        hasHexInput={false}
+        header={<p>Arriba</p>}
+        footer={<p>Abajo</p>}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Color" }));
+    const popover = screen.getByRole("dialog", { name: "Color" });
+    const [colorArea] = within(popover).getAllByRole("slider");
+    const isBefore = (first: Node, second: Node) =>
+      Boolean(
+        first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+      );
+
+    expect(isBefore(within(popover).getByText("Arriba"), colorArea)).toBe(true);
+    expect(isBefore(colorArea, within(popover).getByText("Abajo"))).toBe(true);
+    expect(within(popover).queryByLabelText("Hex")).toBeNull();
+  });
 });
 
 describe("color", () => {
@@ -388,6 +413,15 @@ describe("color", () => {
     expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 1 });
   });
 
+  it("el campo «Hex» sale por defecto y se oculta con hasHexInput={false}", () => {
+    const { rerender } = render(<ColorPicker color={red} onChange={vi.fn()} />);
+    expect(screen.getByLabelText("Hex")).toBeInTheDocument();
+    rerender(
+      <ColorPicker color={red} onChange={vi.fn()} hasHexInput={false} />
+    );
+    expect(screen.queryByLabelText("Hex")).toBeNull();
+  });
+
   it("sin transparencia, el color elegido siempre es opaco", () => {
     const onChange = vi.fn();
     render(<ColorPicker color={red} onChange={onChange} />);
@@ -417,6 +451,36 @@ describe("color", () => {
       "aria-valuenow",
       "240"
     );
+  });
+
+  it("con minAlpha, la transparencia no baja del mínimo (barra y muestras)", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const Harness = () => {
+      const [color, setColor] = useState<Rgba>({ ...red, a: 0.6 });
+      return (
+        <ColorPicker
+          color={color}
+          onChange={(next) => {
+            onChange(next);
+            setColor(next);
+          }}
+          hasAlpha
+          minAlpha={0.5}
+          swatches={[{ r: 0, g: 0, b: 255, a: 0.2 }]}
+        />
+      );
+    };
+    render(<Harness />);
+    const alpha = screen.getByRole("slider", { name: "Alpha" });
+    for (let step = 0; step < 20; step++) {
+      fireEvent.keyDown(alpha, { key: "ArrowLeft", keyCode: 37 });
+    }
+    expect(onChange).toHaveBeenLastCalledWith({ r: 255, g: 0, b: 0, a: 0.5 });
+    expect(alpha).toHaveAttribute("aria-valuenow", "50");
+
+    await user.click(screen.getByRole("button", { name: "Color #0000ff" }));
+    expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 0.5 });
   });
 
   it("el botón de color es un botón real que abre el selector", async () => {

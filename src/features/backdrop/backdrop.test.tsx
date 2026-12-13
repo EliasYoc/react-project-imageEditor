@@ -22,7 +22,7 @@ import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
 import { mockMediaQueries } from "../../test/media";
 import BackdropHelp from "./components/BackdropHelp/BackdropHelp";
 import BackdropPanel from "./components/BackdropPanel/BackdropPanel";
-import { DEFAULT_MESH } from "./constants/meshPresets";
+import { DEFAULT_MESH, MESH_PRESETS } from "./constants/meshPresets";
 
 /** Toca «Restablecer» y responde al diálogo que pregunta si se está seguro. */
 const resetAndAnswer = async (
@@ -558,6 +558,20 @@ describe("BackdropPanel: manchas", () => {
     });
   });
 
+  it("«Restablecer» deja el preset de manchas elegido, como es; recién elegido, está desactivado", async () => {
+    await chooseMesh();
+    const resetButton = screen.getByRole("button", { name: "Restablecer" });
+    await userEvent.click(screen.getByRole("button", { name: "Neón" }));
+    expect(resetButton).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Mezclar" }));
+    expect(resetButton).toBeEnabled();
+    await resetAndAnswer("¿Restablecer las manchas?", "Restablecer");
+    const neon = MESH_PRESETS.find(({ id }) => id === "neon");
+    expect(currentMesh()).toEqual({ ...neon?.mesh, presetId: "neon" });
+    expect(resetButton).toBeDisabled();
+  });
+
   it("tocar una muestra de la fila de colores abre su color en un globo", async () => {
     await chooseMesh();
     expect(screen.queryByLabelText("Hex")).toBeNull();
@@ -647,15 +661,32 @@ describe("BackdropPanel: filtros", () => {
     });
   });
 
-  it("mover un slider es un solo paso del historial", async () => {
+  it("los números se eligen entre 5 niveles, con el de partida entre ellos; elegir uno es un solo paso del historial", async () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
-    screen.getByRole("slider", { name: "Grosor de tinta" }).focus();
-    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.queryByRole("slider")).toBeNull();
+    // El de partida (70 %) ocupa el lugar del 75 %.
+    const ink = screen.getByRole("radiogroup", { name: "Grosor de tinta" });
+    expect(
+      within(ink)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent)
+    ).toEqual(["0 %", "25 %", "50 %", "70 %", "100 %"]);
+    expect(within(ink).getByRole("radio", { name: "70 %" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    // Los tonos, en número.
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Tonos" }))
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent)
+    ).toEqual(["2", "4", "7", "10", "12"]);
 
-    expect(currentFilter().settings).toMatchObject({ inkWidth: 0.72 });
-    // «Filtros» y el slider.
+    await userEvent.click(within(ink).getByRole("radio", { name: "100 %" }));
+    expect(currentFilter().settings).toMatchObject({ inkWidth: 1 });
+    // «Filtros» y el nivel.
     expect(editorStore.getState().past).toHaveLength(2);
   });
 
@@ -720,6 +751,39 @@ describe("BackdropPanel: filtros", () => {
     now.mockRestore();
   });
 
+  it("en el móvil, mientras un filtro animado se mueve, un aviso junto a Pausar dice que hay que cerrar el panel; en pausa o en escritorio, no", async () => {
+    openPhoto();
+    const hint = "Para ver el filtro en movimiento tendrás que cerrar el panel";
+    // En jsdom no hay medidas: Radix lo cree fuera de la vista y lo oculta
+    // (`hideWhenDetached`). Lo que cuenta aquí es si está o no.
+    const getHint = () => screen.getByRole("tooltip", { hidden: true });
+    const chooseBubbles = async () => {
+      await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+      await userEvent.click(
+        screen.getByRole("radio", { name: "Burbujas, animado" })
+      );
+    };
+
+    mockMediaQueries(() => false);
+    const { unmount } = renderPanel();
+    await chooseBubbles();
+    expect(getHint()).toHaveTextContent(hint);
+    expect(
+      screen.getByRole("button", { name: "Pausar" })
+    ).toHaveAccessibleDescription(hint);
+
+    await userEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reanudar" }));
+    expect(getHint()).toHaveTextContent(hint);
+    unmount();
+
+    mockMediaQueries((query) => query === DESKTOP_QUERY);
+    renderPanel();
+    await chooseBubbles();
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+  });
+
   it("Nubes: «Dónde pasan» elige por dónde van las nubes", async () => {
     openPhoto();
     renderPanel();
@@ -736,6 +800,40 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().settings).toMatchObject({ position: "bottom" });
   });
 
+  it("Nubes: los números se eligen entre 5 niveles en %, cada toque un paso del historial; el viento dice hacia dónde", async () => {
+    openPhoto();
+    renderPanel();
+    await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Nubes, animado" })
+    );
+    expect(screen.queryByRole("slider")).toBeNull();
+
+    const amount = screen.getByRole("radiogroup", { name: "Cantidad" });
+    expect(
+      within(amount)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent)
+    ).toEqual(["10 %", "25 %", "50 %", "75 %", "100 %"]);
+    expect(within(amount).getByRole("radio", { name: "50 %" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    const pastLength = editorStore.getState().past.length;
+    await userEvent.click(within(amount).getByRole("radio", { name: "100 %" }));
+    expect(currentFilter().settings).toMatchObject({ density: 1 });
+    expect(editorStore.getState().past).toHaveLength(pastLength + 1);
+
+    const wind = screen.getByRole("radiogroup", { name: "Viento" });
+    expect(
+      within(wind).getByRole("radio", { name: "50 % a la derecha" })
+    ).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(
+      within(wind).getByRole("radio", { name: "100 % a la izquierda" })
+    );
+    expect(currentFilter().settings).toMatchObject({ wind: -1 });
+  });
+
   it("Pausar deja quieto un filtro animado; Restablecer vuelve a los ajustes de partida, al modo de fusión normal y deja de comparar", async () => {
     openPhoto();
     renderPanel();
@@ -748,8 +846,11 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().pausedAt).toEqual(expect.any(Number));
     expect(screen.getByRole("button", { name: "Reanudar" })).toBeEnabled();
 
-    screen.getByRole("slider", { name: "Interferencia" }).focus();
-    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.click(
+      within(
+        screen.getByRole("radiogroup", { name: "Interferencia" })
+      ).getByRole("radio", { name: "100 %" })
+    );
     await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
     expect(comparisonStore.getState().isComparing).toBe(true);
     // «Tele» tiene modo de fusión.
@@ -835,7 +936,7 @@ describe("BackdropPanel: filtros", () => {
     );
   });
 
-  it("los atajos eligen filtro y comparan; las flechas no, con el foco en un slider", async () => {
+  it("los atajos eligen filtro y comparan; las flechas no, con el foco en unos niveles", async () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
@@ -852,11 +953,15 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.keyboard("c");
     expect(comparisonStore.getState().isComparing).toBe(true);
 
-    screen.getByRole("slider", { name: "Interferencia" }).focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(currentFilter()).toMatchObject({
-      id: "tv",
-      settings: { interference: 0.76 },
+    // Las flechas pasan a la opción de al lado, no al filtro de al lado.
+    const interference = screen.getByRole("radiogroup", {
+      name: "Interferencia",
     });
+    within(interference).getByRole("radio", { name: "75 %" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(currentFilter().id).toBe("tv");
+    expect(
+      within(interference).getByRole("radio", { name: "100 %" })
+    ).toHaveFocus();
   });
 });

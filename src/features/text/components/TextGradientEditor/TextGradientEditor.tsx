@@ -1,12 +1,13 @@
 import { AngleDial } from "../../../../components/ui/AngleDial";
-import { ColorField } from "../../../../components/ui/ColorField";
 import {
+  GradientStopsHint,
   GradientStopsBar,
+  StopColorPopover,
+  useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
 import { Segmented } from "../../../../components/ui/Segmented";
-import { setStopColor } from "../../../../editor/engine/fill/stops";
 import { textGradientCss } from "../../../../editor/elements/textGradient";
 import type { Gradient, GradientType } from "../../../../editor/model/types";
 import styles from "./TextGradientEditor.module.css";
@@ -25,15 +26,17 @@ interface TextGradientEditorProps {
 
 /**
  * Degradado del texto: forma (lineal o radial), ángulo, paradas y presets.
- * Reutiliza la barra de paradas y el dial del editor de fondo. Sale en la
+ * Reutiliza la barra de paradas y el dial del editor de fondo; como allí,
+ * tocar una parada abre su color en un globo junto a ella. Sale en la
  * sección «Degradado» de "Fuente y estilo" y, con el degradado activado, en
- * el botón de color de la barra (`TextColorControl`).
+ * el botón de color de la barra (`TextGradientControl`).
  */
 const TextGradientEditor = ({
   gradient,
   onChange,
 }: TextGradientEditorProps) => {
   const { selectedStop, selectStop } = useSelectedStop(gradient);
+  const { openStop, anchorFor, closeStop } = useOpenStop(selectStop);
 
   return (
     <>
@@ -64,23 +67,22 @@ const TextGradientEditor = ({
         )}
       </div>
 
+      <GradientStopsHint />
       <GradientStopsBar
         gradient={gradient}
         selectedId={selectedStop?.id ?? null}
         onSelect={selectStop}
         onChange={onChange}
+        onStopClick={openStop}
       />
 
       {selectedStop && (
-        <ColorField
-          label="Color de la parada"
-          color={selectedStop.color}
-          onChange={(color) =>
-            onChange(
-              setStopColor(gradient, selectedStop.id, color),
-              `gradientStopColor:${selectedStop.id}`
-            )
-          }
+        <StopColorPopover
+          gradient={gradient}
+          stop={selectedStop}
+          anchor={anchorFor(selectedStop.id)}
+          onClose={closeStop}
+          onChange={onChange}
         />
       )}
 

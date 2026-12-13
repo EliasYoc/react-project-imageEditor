@@ -47,7 +47,11 @@ import { classNames } from "../../../../lib/classNames";
 import { createId } from "../../../../lib/createId";
 import { DEFAULT_MESH, MESH_PRESETS } from "../../constants/meshPresets";
 import { ResetButton } from "../../../../components/ui/ResetButton";
-import { STILL_MOTION } from "../../../../editor/engine/fill/meshMotion";
+import {
+  MIN_MOTION_SPEED,
+  MIN_MOTION_TRAVEL,
+  STILL_MOTION,
+} from "../../../../editor/engine/fill/meshMotion";
 import { isDeepEqual } from "../../../../lib/isDeepEqual";
 import MeshMotionHelp from "../MeshMotionHelp/MeshMotionHelp";
 import MeshPreview from "../MeshPreview/MeshPreview";
@@ -234,14 +238,18 @@ const MeshEditor = ({
   };
 
   /**
-   * Vuelve a las manchas de partida, con la velocidad y el recorrido de
-   * todas al 50 %. Si se animaban, se siguen animando: es una elección
-   * aparte, como al elegir un preset.
+   * A lo que vuelve «Restablecer»: el preset elegido como es, con la
+   * velocidad y el recorrido de todas al 50 %. Sin preset elegido, el
+   * primero. Si se animaban, se siguen animando: es una elección aparte,
+   * como al elegir un preset.
    */
-  // Si se animaban, siguen animadas al restablecer.
+  const chosenPreset = MESH_PRESETS.find(
+    (preset) => preset.id === mesh.presetId
+  );
   const meshAtStart: MeshGradient = {
-    ...DEFAULT_MESH,
+    ...(chosenPreset?.mesh ?? DEFAULT_MESH),
     motion: { ...STILL_MOTION, isAnimated },
+    presetId: mesh.presetId,
   };
   const isAtStart = isLayerAtStart && isDeepEqual(mesh, meshAtStart);
 
@@ -281,7 +289,11 @@ const MeshEditor = ({
         isScrollable
         onSelect={(preset) => {
           // Un preset cambia las manchas, no si se mueven ni cuánto.
-          onChange({ ...preset.mesh, motion: mesh.motion });
+          onChange({
+            ...preset.mesh,
+            motion: mesh.motion,
+            presetId: preset.id,
+          });
           setSelectedId(preset.mesh.blobs[0].id);
         }}
       />
@@ -430,7 +442,7 @@ const MeshEditor = ({
             <>
               <Slider
                 label="Velocidad"
-                min={0}
+                min={percent(MIN_MOTION_SPEED)}
                 max={100}
                 value={percent(selectedBlob.speed)}
                 valueText={`${percent(selectedBlob.speed)} %`}
@@ -447,7 +459,7 @@ const MeshEditor = ({
               />
               <Slider
                 label="Recorrido"
-                min={0}
+                min={percent(MIN_MOTION_TRAVEL)}
                 max={100}
                 value={percent(selectedBlob.travel)}
                 valueText={`${percent(selectedBlob.travel)} %`}
@@ -499,7 +511,7 @@ const MeshEditor = ({
           <>
             <Slider
               label="Velocidad"
-              min={0}
+              min={percent(MIN_MOTION_SPEED)}
               max={100}
               value={percent(mesh.motion.speed)}
               valueText={`${percent(mesh.motion.speed)} %`}
@@ -510,7 +522,7 @@ const MeshEditor = ({
             />
             <Slider
               label="Recorrido"
-              min={0}
+              min={percent(MIN_MOTION_TRAVEL)}
               max={100}
               value={percent(mesh.motion.travel)}
               valueText={`${percent(mesh.motion.travel)} %`}

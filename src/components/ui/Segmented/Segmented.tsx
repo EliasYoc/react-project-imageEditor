@@ -8,6 +8,11 @@ export interface SegmentedItem<T extends string> {
   value: T;
   label: string;
   icon?: IconComponent;
+  /**
+   * El nombre para el lector de pantalla, si el texto y el icono no bastan
+   * (p. ej. «50 % a la izquierda» para una flecha y «50 %»).
+   */
+  accessibleLabel?: string;
   disabled?: boolean;
   /**
    * Va fuera del fondo gris, a su derecha (como ⋮ junto a «Dibujar | Texto»),
@@ -33,6 +38,11 @@ export interface SegmentedProps<T extends string> {
   /** Solo iconos: el texto queda como nombre accesible y tooltip. */
   isIconOnly?: boolean;
   size?: "sm" | "md";
+  /**
+   * Opciones apretadas: menos margen y el icono más pequeño y pegado al
+   * texto. Así caben cinco con icono, como «← 100 %», en un móvil de 320 px.
+   */
+  isCompact?: boolean;
   /** Las opciones una debajo de otra (las flechas arriba y abajo cambian de opción). */
   isVertical?: boolean;
   className?: string;
@@ -53,6 +63,7 @@ export function Segmented<T extends string>({
   items,
   isIconOnly = false,
   size = "md",
+  isCompact = false,
   isVertical = false,
   className,
 }: SegmentedProps<T>) {
@@ -60,6 +71,7 @@ export function Segmented<T extends string>({
     value: itemValue,
     label: itemLabel,
     icon: Icon,
+    accessibleLabel,
     disabled,
   }: SegmentedItem<T>) => {
     const item = (
@@ -67,7 +79,7 @@ export function Segmented<T extends string>({
         key={itemValue}
         value={itemValue}
         disabled={disabled}
-        aria-label={isIconOnly ? itemLabel : undefined}
+        aria-label={isIconOnly ? itemLabel : accessibleLabel}
         className={styles.item}
         onClick={onItemPress && (() => onItemPress(itemValue))}
         onPointerDown={
@@ -102,6 +114,7 @@ export function Segmented<T extends string>({
       className={classNames(
         styles.group,
         styles[size],
+        isCompact && styles.compact,
         isVertical && styles.vertical,
         hasApartItems && styles.hasApartItems,
         className

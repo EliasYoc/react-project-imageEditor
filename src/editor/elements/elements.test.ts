@@ -72,6 +72,13 @@ describe("textNodeConfig", () => {
     expect(textNodeConfig(text({ width: 400 })).text.width).toBe(400);
   });
 
+  it("con «Color propio», pinta ese color y no el automático", () => {
+    const customColor = { r: 0, g: 122, b: 255, a: 0.8 };
+    expect(textNodeConfig(text({ customColor })).text.fill).toBe(
+      "rgba(0, 122, 255, 0.8)"
+    );
+  });
+
   it("contorno por fuera, proporcional al tamaño de letra", () => {
     const config = textNodeConfig(
       text({

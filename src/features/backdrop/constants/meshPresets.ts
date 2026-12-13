@@ -186,5 +186,5 @@ export const MESH_PRESETS: readonly MeshPreset[] = [
   },
 ];
 
-/** Con lo que empiezan las manchas, y a lo que vuelve «Restablecer». */
+/** Con lo que empiezan las manchas, y a lo que vuelve «Restablecer» sin preset elegido. */
 export const DEFAULT_MESH = MESH_PRESETS[0].mesh;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ColorButton } from "../ColorButton";
+import { ColorButton, type ColorButtonProps } from "../ColorButton";
 import { ColorPicker, type ColorPickerProps } from "../ColorPicker";
 import { ResponsivePopover } from "../ResponsivePopover";
 import { ToolbarButton } from "../Toolbar";
@@ -10,6 +10,10 @@ export interface ColorControlProps extends ColorPickerProps {
   disabled?: boolean;
   /** El botón entra en el recorrido con flechas de la `Toolbar` que lo contiene. */
   isToolbarItem?: boolean;
+  /** Tamaño del botón (ver `ColorButton`). */
+  size?: ColorButtonProps["size"];
+  /** Forma del botón (ver `ColorButton`). */
+  shape?: ColorButtonProps["shape"];
 }
 
 /**
@@ -20,12 +24,16 @@ export function ColorControl({
   label,
   disabled = false,
   isToolbarItem = false,
+  size,
+  shape,
   ...pickerProps
 }: ColorControlProps) {
   const [isOpen, setIsOpen] = useState(false);
   const button = (
     <ColorButton
       label={label}
+      size={size}
+      shape={shape}
       color={disabled ? null : pickerProps.color}
       disabled={disabled}
     />

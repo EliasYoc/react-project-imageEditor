@@ -1,0 +1,9 @@
+/**
+ * Opacidad mínima del color de la caja de fondo: más transparente, el texto
+ * (blanco o negro según la caja) se leería según la foto de debajo, no según
+ * la caja.
+ */
+export const MIN_BOX_ALPHA = 0.5;
+
+/** Casilla que pone o quita la caja, en «Fuente y estilo» y en la barra. */
+export const BOX_TOGGLE_LABEL = "Caja de fondo";

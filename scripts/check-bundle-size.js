@@ -158,12 +158,22 @@
 //   y el control de opciones «Dónde pasan» (`FilterChoice`, con el
 //   `Segmented` que el editor ya tenía). El inicio no cambia (122,0). No hay
 //   imports nuevos.
+// - 123 / 228 / Video 119 / Stickers 59: la capa del resaltador se monta
+//   solo al usarlo (el editor mide 227,2; antes 227,006, ya 6 bytes por
+//   encima por los últimos cambios de fix/editor-issues-2; +0,2):
+//   `HighlightLayer` y su montaje diferido. El inicio mide 122,6 (+0,07,
+//   `selectNeedsHighlightLayer` va con el store). No hay imports nuevos.
+// - 124 / 228 / Video 119 / Stickers 59: un aviso junto a la descripción del
+//   inicio (exportar como video puede fallar en algunos móviles). El inicio
+//   mide 123,0 (antes ~122,6, +0,4): `InfoTooltip`, que antes solo usaba el
+//   editor, ahora va en el inicio, con el texto del aviso. Radix Tooltip ya
+//   iba allí (`TooltipProvider`, en App.tsx). El editor mide 227,5.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 123, Editor: 227, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 124, Editor: 228, Video: 119, Stickers: 59 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

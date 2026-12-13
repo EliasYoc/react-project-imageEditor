@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { HexColorInput, RgbColorPicker, RgbaColorPicker } from "react-colorful";
 import { hexToRgb, rgbaToCss, rgbaToHex } from "../../../editor/model/color";
 import type { Rgba } from "../../../editor/model/types";
@@ -9,6 +9,13 @@ export interface ColorPickerProps {
   onChange: (color: Rgba) => void;
   /** Con control de transparencia (si no, el color siempre es opaco). */
   hasAlpha?: boolean;
+  /**
+   * Opacidad mínima (de 0 a 1) con `hasAlpha`: la barra de transparencia no
+   * baja de ahí (el punto se para en ella).
+   */
+  minAlpha?: number;
+  /** Con el campo «Hex» para escribir el código del color (por defecto, sí). */
+  hasHexInput?: boolean;
   /** Muestras rápidas debajo del selector. */
   swatches?: readonly Rgba[];
   /**
@@ -17,6 +24,14 @@ export interface ColorPickerProps {
    * apartado (`setAdjusting`) la deja a la vista.
    */
   onDraggingChange?: (isDragging: boolean) => void;
+  /**
+   * Contenido de quien usa el selector, arriba y abajo de él (p. ej. una
+   * casilla o un texto de ayuda), con la misma separación que sus partes. El
+   * selector no sabe qué es: lo decide la feature, y llega igual a través de
+   * `ColorControl`, `ColorPopover` y `ColorField`.
+   */
+  header?: ReactNode;
+  footer?: ReactNode;
 }
 
 /** Selector de color: área de tono, código hex y muestras rápidas. */
@@ -24,10 +39,18 @@ export function ColorPicker({
   color,
   onChange,
   hasAlpha = false,
+  minAlpha = 0,
+  hasHexInput = true,
   swatches = [],
   onDraggingChange,
+  header,
+  footer,
 }: ColorPickerProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const withMinAlpha = (next: Rgba): Rgba => ({
+    ...next,
+    a: Math.max(minAlpha, next.a),
+  });
 
   // react-colorful no avisa de cuándo se suelta: se escucha en la ventana,
   // porque el dedo puede soltarse fuera del área. Al desmontarse a mitad de
@@ -54,13 +77,17 @@ export function ColorPicker({
 
   return (
     <div className={styles.picker}>
+      {header}
       <div
         data-dragging={isDragging || undefined}
         // Solo si a alguien le importa: si no, sin pintar de más al arrastrar.
         onPointerDown={onDraggingChange && (() => setIsDragging(true))}
       >
         {hasAlpha ? (
-          <RgbaColorPicker color={color} onChange={onChange} />
+          <RgbaColorPicker
+            color={color}
+            onChange={(next) => onChange(withMinAlpha(next))}
+          />
         ) : (
           <RgbColorPicker
             color={rgb}
@@ -68,18 +95,20 @@ export function ColorPicker({
           />
         )}
       </div>
-      <label className={styles.hexField}>
-        <span>Hex</span>
-        <HexColorInput
-          className={styles.hex}
-          color={rgbaToHex(color)}
-          prefixed
-          onChange={(hex) => {
-            const rgb = hexToRgb(hex);
-            if (rgb) onChange({ ...rgb, a: hasAlpha ? color.a : 1 });
-          }}
-        />
-      </label>
+      {hasHexInput && (
+        <label className={styles.hexField}>
+          <span>Hex</span>
+          <HexColorInput
+            className={styles.hex}
+            color={rgbaToHex(color)}
+            prefixed
+            onChange={(hex) => {
+              const rgb = hexToRgb(hex);
+              if (rgb) onChange({ ...rgb, a: hasAlpha ? color.a : 1 });
+            }}
+          />
+        </label>
+      )}
       {swatches.length > 0 && (
         <div
           className={styles.swatches}
@@ -94,12 +123,13 @@ export function ColorPicker({
               style={{ background: rgbaToCss(swatch) }}
               aria-label={`Color ${rgbaToHex(swatch)}`}
               onClick={() =>
-                onChange({ ...swatch, a: hasAlpha ? swatch.a : 1 })
+                onChange(hasAlpha ? withMinAlpha(swatch) : { ...swatch, a: 1 })
               }
             />
           ))}
         </div>
       )}
+      {footer}
     </div>
   );
 }

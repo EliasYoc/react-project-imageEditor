@@ -16,6 +16,7 @@ import type {
   PhotoFilter,
   PhotoFilterId,
 } from "../../../../editor/model/types";
+import { useIsAdjusting } from "../../../../components/ui/adjusting";
 import { Kbd } from "../../../../components/ui/Kbd";
 import {
   DESKTOP_QUERY,
@@ -97,6 +98,10 @@ const FilterEditor = ({
     if (!isMoving) return;
     return isDesktop ? keepAnimationsRunning() : pauseAnimations();
   }, [isMoving, isDesktop]);
+  // Por eso, en el móvil, un aviso junto a Pausar lo explica. Con el panel
+  // apartado (al arrastrar un ajuste o al comparar), el aviso no.
+  const isAdjusting = useIsAdjusting();
+  const hasMovingHint = isMoving && !isDesktop && !isAdjusting;
 
   // Al cambiar de filtro sigue la pausa: la del ejemplo es de todos.
   const chooseFilter = (id: PhotoFilterId) =>
@@ -136,6 +141,7 @@ const FilterEditor = ({
         onToggleComparing={toggleComparing}
         onTogglePause={togglePause}
         isPanelAside={isPanelAside}
+        hasMovingHint={hasMovingHint}
       />
       <section className={styles.about} aria-labelledby={aboutTitleId}>
         <h3 id={aboutTitleId} className={styles.title}>

@@ -19,16 +19,21 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
-import TextColorControl from "../TextColorControl/TextColorControl";
+import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
+import TextGradientControl from "../TextGradientControl/TextGradientControl";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: fuente y estilo, grosor, alineación y color (o
- * degradado, ver `TextColorControl`) del texto seleccionado. Solo sale con un
- * texto seleccionado, como el slider de tamaño (`FooterToolbar` no la muestra
- * sin él). Un texto nuevo se agrega con «Texto» del selector de modo
- * (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar van en la barra de
+ * Barra del modo Texto: fuente y estilo, grosor, alineación y color de la caja
+ * de fondo (`TextBoxColorControl`) del texto seleccionado y, si tiene
+ * degradado, su círculo (`TextGradientControl`).
+ * Solo sale con un texto seleccionado, como el slider de tamaño
+ * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
+ * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
+ * el store), salvo con «Color propio» en «Fuente y estilo». Un texto nuevo
+ * se agrega con «Texto» del selector de modo (`ModeSwitcher`); «Fondo
+ * líquido», duplicar y eliminar van en la barra de
  * debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
@@ -99,7 +104,13 @@ const TextToolbar = () => {
             }
           />
         </ToolbarButton>
-        <TextColorControl text={selectedText} />
+        <TextBoxColorControl text={selectedText} />
+        {selectedText.gradient && (
+          <TextGradientControl
+            text={selectedText}
+            gradient={selectedText.gradient}
+          />
+        )}
         <Panel
           open={isTextPanelOpen}
           onOpenChange={setIsTextPanelOpen}

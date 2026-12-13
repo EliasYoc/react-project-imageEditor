@@ -687,7 +687,7 @@ test.describe("Texto", () => {
       .toBeGreaterThan(50);
   });
 
-  test("con «Degradado», el botón de color lo muestra y abre su editor; sin él, el selector", async ({
+  test("con «Degradado», el botón de color sale, lo muestra y abre su editor; sin él, no sale", async ({
     page,
     isMobile,
   }) => {
@@ -698,9 +698,6 @@ test.describe("Texto", () => {
     const fontButton = page.getByRole("button", { name: /^Fuente:/ });
     const stylePanel = page.getByRole("dialog", { name: "Fuente y estilo" });
     const colorMenu = page.getByRole("dialog", { name: "Color del texto" });
-    const gradientShapes = colorMenu.getByRole("radiogroup", {
-      name: "Forma del degradado",
-    });
     const setGradient = async (isEnabled: boolean) => {
       await fontButton.click();
       await stylePanel
@@ -711,21 +708,75 @@ test.describe("Texto", () => {
     };
 
     await setGradient(true);
-    // El círculo del botón pasa del negro del texto al degradado.
     const buttonBox = (await colorButton.boundingBox()) as Rect;
     await expect
       .poll(() => countPixels(page, buttonBox, isColorful))
       .toBeGreaterThan(50);
     await colorButton.click();
-    await expect(gradientShapes).toBeVisible();
-    await expect(colorMenu.getByLabel("Hex")).toBeHidden();
+    await expect(
+      colorMenu.getByRole("radiogroup", { name: "Forma del degradado" })
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(colorMenu).toBeHidden();
 
     await setGradient(false);
-    await colorButton.click();
-    await expect(colorMenu.getByLabel("Hex")).toBeVisible();
-    await expect(gradientShapes).toBeHidden();
+    await expect(colorButton).toHaveCount(0);
+  });
+
+  test("sin botón de color del texto: con una caja oscura (desde la barra), el texto pasa a blanco", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const area = await addText(page, doc, isMobile);
+    await expect
+      .poll(() => countPixels(page, area, isDark))
+      .toBeGreaterThan(50);
+
+    await tapAt(page, centerOf(area), isMobile);
+    await expect(
+      page.getByRole("button", { name: "Color del texto" })
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Color de la caja" }).click();
+    const picker = page.getByRole("dialog", { name: "Color de la caja" });
+    await picker.getByLabel("Hex").fill("1e2878");
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+
+    // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
+    // negras, quedarían píxeles oscuros.
+    await expect.poll(() => countPixels(page, area, isDark)).toBeLessThan(10);
+  });
+
+  test("con «Color propio» en «Fuente y estilo», el texto se pinta del color elegido", async ({
+    page,
+    isMobile,
+  }) => {
+    // El azul de los colores rápidos (#007aff).
+    const isSwatchBlue = ({ r, g, b }: Rgba) =>
+      b > 200 && r < 60 && g > 90 && g < 160;
+    const doc = await documentRect(page);
+    const area = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(area), isMobile);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await expect(
+      panel.getByRole("button", { name: "Sobre Color propio" })
+    ).toBeVisible();
+    await panel.getByRole("checkbox", { name: "Color propio" }).check();
+    await panel.getByRole("button", { name: "Color del texto" }).click();
+    const picker = page.getByRole("dialog", { name: "Color del texto" });
+    await picker.getByRole("button", { name: "Color #007aff" }).click();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+
+    await expect
+      .poll(() => countPixels(page, area, isSwatchBlue))
+      .toBeGreaterThan(50);
   });
 
   test("en «Fuente y estilo», el color del contorno se abre en un globo junto a su botón", async ({
@@ -824,13 +875,15 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     const center = centerOf(where);
-    // Solo la franja del texto (crece hacia abajo y a la derecha): medir
-    // todo el documento es lento en escritorio.
+    // Solo una franja por el centro del texto, de lado a lado del documento:
+    // medir todo el documento es lento en escritorio. El texto crece hacia
+    // los dos lados desde su centro, y la franja no llega a la barra de
+    // debajo del texto seleccionado (sus botones oscuros contarían como texto).
     const band = {
-      x: where.x,
-      width: doc.x + doc.width - where.x,
-      y: where.y,
-      height: Math.min(where.height * 3, doc.y + doc.height - where.y),
+      x: doc.x,
+      width: doc.width,
+      y: center.y - where.height / 4,
+      height: where.height / 2,
     };
     // El texto se pinta en el siguiente frame: sin él, el ancho sería NaN.
     await expect.poll(() => textWidth(page, band)).toBeGreaterThan(0);

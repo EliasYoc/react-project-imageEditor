@@ -239,6 +239,25 @@ test.describe("Dibujo", () => {
     expect(isColorful(exported.at(40, 0))).toBe(true);
   });
 
+  test("la capa del resaltador se crea al elegirlo, debajo de la pintura", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    // Cada capa es un <canvas> del tamaño de la pantalla, que ocupa memoria
+    // aunque esté vacío: sin el resaltador, su capa no existe.
+    const layers = page.locator(".konvajs-content > canvas");
+    await expect(layers).toHaveCount(4);
+
+    await page.getByRole("button", { name: "Pincel: Pluma" }).click();
+    await page
+      .getByRole("dialog", { name: "Pinceles" })
+      .getByRole("button", { name: "Resaltador", exact: true })
+      .click();
+    await expect(layers).toHaveCount(5);
+    // Entre el fondo y la pintura, multiplicada con el fondo.
+    await expect(layers.nth(1)).toHaveCSS("mix-blend-mode", "multiply");
+  });
+
   test("acerca y aleja el lienzo", async ({ page, isMobile }) => {
     await openBlankCanvas(page);
     const viewMenu = page.getByRole("button", {

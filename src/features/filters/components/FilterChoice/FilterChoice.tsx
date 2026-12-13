@@ -1,23 +1,29 @@
-import { Segmented } from "../../../../components/ui/Segmented";
+import {
+  Segmented,
+  type SegmentedItem,
+} from "../../../../components/ui/Segmented";
 import styles from "./FilterChoice.module.css";
 
 interface FilterChoiceProps {
   label: string;
   value: string;
-  /** El texto de cada opción, por su valor, en el orden del panel. */
-  options: Readonly<Record<string, string>>;
+  /** Las opciones, en el orden del panel. */
+  items: readonly SegmentedItem<string>[];
+  /** Opciones apretadas, para que quepan cinco con flecha (ver `Segmented`). */
+  isCompact?: boolean;
   onChange: (value: string) => void;
 }
 
 /**
  * Un ajuste con varias opciones excluyentes (como por dónde pasan las
- * nubes): su etiqueta, como la de un slider, y debajo las opciones a todo el
- * ancho.
+ * nubes, o un número por niveles): su etiqueta, como la de un slider, y
+ * debajo las opciones a todo el ancho.
  */
 const FilterChoice = ({
   label,
   value,
-  options,
+  items,
+  isCompact,
   onChange,
 }: FilterChoiceProps) => (
   <div className={styles.field}>
@@ -29,10 +35,8 @@ const FilterChoice = ({
       size="sm"
       value={value}
       onChange={onChange}
-      items={Object.entries(options).map(([optionValue, optionLabel]) => ({
-        value: optionValue,
-        label: optionLabel,
-      }))}
+      items={items}
+      isCompact={isCompact}
       className={styles.options}
     />
   </div>

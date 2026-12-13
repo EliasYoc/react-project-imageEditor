@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
-import { ColorPopover } from "../../../../components/ui/ColorPopover";
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
@@ -13,10 +12,7 @@ import {
   DEFAULT_GRADIENTS,
   GRADIENT_PRESETS,
 } from "../../../../editor/engine/fill/presets";
-import {
-  MAX_REPETITIONS,
-  setStopColor,
-} from "../../../../editor/engine/fill/stops";
+import { MAX_REPETITIONS } from "../../../../editor/engine/fill/stops";
 import type {
   Backdrop,
   BackdropBlend,
@@ -33,7 +29,6 @@ import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
 import { isSameGradient } from "../../../../editor/engine/fill/compare";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
-import { classNames } from "../../../../lib/classNames";
 import styles from "./BackdropPanel.module.css";
 import { DEFAULT_MESH } from "../../constants/meshPresets";
 import { ResetButton } from "../../../../components/ui/ResetButton";
@@ -41,7 +36,10 @@ import GradientPreview from "../GradientPreview/GradientPreview";
 import MeshEditor from "../MeshEditor/MeshEditor";
 import { AngleDial } from "../../../../components/ui/AngleDial";
 import {
+  GradientStopsHint,
   GradientStopsBar,
+  StopColorPopover,
+  useOpenStop,
   useSelectedStop,
 } from "../../../../components/ui/GradientStopsBar";
 import { GradientPresets } from "../../../../components/ui/GradientPresets";
@@ -185,11 +183,7 @@ const BackdropPanel = () => {
   );
   const gradient = fill?.kind === "gradient" ? fill.gradient : lastGradient;
   const { selectedStop, selectStop } = useSelectedStop(gradient);
-  // La parada con el selector de color abierto, y su elemento (al que apunta).
-  const [openStop, setOpenStop] = useState<{
-    stopId: string;
-    element: HTMLElement;
-  } | null>(null);
+  const { openStop, anchorFor, closeStop } = useOpenStop(selectStop);
 
   // Con el foco en «Modo de fusión», el panel se aparta (como al arrastrar la
   // opacidad) y se ve el lienzo entero mientras se prueban los modos.
@@ -467,37 +461,22 @@ const BackdropPanel = () => {
             />
           </div>
 
-          <p className={classNames(styles.hint, styles.stopsHint)}>
-            Toca la barra de colores para añadir una parada. Selecciona una
-            parada para cambiar su color.
-          </p>
+          <GradientStopsHint className={styles.stopsHint} />
           <GradientStopsBar
             gradient={gradient}
             selectedId={selectedStop?.id ?? null}
             onSelect={selectStop}
             onChange={setGradient}
-            onStopClick={(stopId, element) => {
-              selectStop(stopId);
-              setOpenStop({ stopId, element });
-            }}
+            onStopClick={openStop}
           />
 
           {selectedStop && (
-            <ColorPopover
-              label={`Color de la parada ${gradient.stops.indexOf(selectedStop) + 1}`}
-              // Si la parada ya no existe (p. ej. al deshacer), se cierra.
-              anchor={
-                openStop?.stopId === selectedStop.id ? openStop.element : null
-              }
-              onClose={() => setOpenStop(null)}
-              color={selectedStop.color}
-              hasAlpha
-              onChange={(color) =>
-                setGradient(
-                  setStopColor(gradient, selectedStop.id, color),
-                  `stopColor:${selectedStop.id}`
-                )
-              }
+            <StopColorPopover
+              gradient={gradient}
+              stop={selectedStop}
+              anchor={anchorFor(selectedStop.id)}
+              onClose={closeStop}
+              onChange={setGradient}
             />
           )}
 

@@ -9,9 +9,10 @@ import "konva/lib/shapes/Image";
 import "konva/lib/shapes/Rect";
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
-  useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 // Versión mínima de react-konva: solo se registran las formas que se usan
@@ -26,11 +27,13 @@ import {
 } from "react-konva/lib/ReactKonvaCore";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { whilePressed } from "../../lib/whilePressed";
-import type { Point } from "../model/types";
+import type { Point, Size } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import {
   selectBackgroundImage,
   selectElements,
+  selectHasHighlightStrokes,
+  selectNeedsHighlightLayer,
   selectStrokeLayers,
   selectVideo,
 } from "../store/selectors";
@@ -40,6 +43,7 @@ import { elementAtPoint } from "./elementAtPoint";
 import styles from "./EditorStage.module.css";
 import { startElementPinch, type Touch } from "./elementPinch";
 import ElementsLayer from "./ElementsLayer";
+import HighlightLayer from "./HighlightLayer";
 import SelectionOverlay from "./SelectionOverlay";
 import TextEditorOverlay from "./textEditor/TextEditorOverlay";
 import { useAnimatedBackdrop } from "./useAnimatedBackdrop";
@@ -62,7 +66,8 @@ import { useViewStore, viewStore } from "./viewStore";
  *   o un rectángulo blanco, la capa de color o degradado y, donde pasó el
  *   pincel de desenfoque, ese mismo fondo desenfocado;
  * - resaltador: sus trazos, en un raster aparte cuyo <canvas> se MULTIPLICA
- *   con el fondo (`mix-blend-mode`): tiñe la foto como un rotulador real;
+ *   con el fondo (`mix-blend-mode`): tiñe la foto como un rotulador real.
+ *   Se monta al elegir el resaltador (ver HighlightLayer);
  * - pintura: los trazos terminados (raster en caché) y el trazo en curso.
  *   Al estar separadas, el borrador quita pintura sin tocar la foto.
  *
@@ -133,17 +138,27 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     highlightLayerRef.current?.batchDraw();
   }, [backgroundBlur]);
 
-  // Las capas del documento siguen la vista fuera de React.
+  // Las capas del documento siguen la vista fuera de React (la del
+  // resaltador, desde HighlightLayer).
   useViewTransform(backgroundLayerRef);
-  useViewTransform(highlightLayerRef);
   useViewTransform(paintLayerRef);
 
-  useLayoutEffect(function multiplyHighlightLayer() {
-    // El <canvas> de la capa se multiplica con lo que tiene debajo (el fondo):
-    // el blanco no cambia nada y el color tiñe la foto sin taparla.
-    const canvas = highlightLayerRef.current?.getNativeCanvasElement();
-    if (canvas) canvas.style.mixBlendMode = "multiply";
-  }, []);
+  // La capa del resaltador se monta cuando hace falta y sigue montada hasta
+  // el siguiente documento (un `canvasSize` nuevo, como los rasters): así
+  // deshacer y rehacer no la crean y destruyen cada vez.
+  const needsHighlightLayer = useEditorStore(selectNeedsHighlightLayer);
+  const [highlightLayerDocument, setHighlightLayerDocument] =
+    useState<Size | null>(null);
+  if (needsHighlightLayer && highlightLayerDocument !== canvasSize) {
+    setHighlightLayerDocument(canvasSize);
+  }
+  // Se monta después de pintar la respuesta al toque (la tarjeta del pincel
+  // marcada): crearla costaba ~30 ms más en un móvil lento (CPU ×6). Da
+  // tiempo de sobra antes del primer trazo, y si no, el trazo se guarda igual
+  // y se ve al montarse la capa.
+  const hasHighlightLayer = useDeferredValue(
+    needsHighlightLayer || highlightLayerDocument === canvasSize
+  );
 
   useResizeObserver(containerRef, function measureStage({ contentRect }) {
     const { width, height } = contentRect;
@@ -162,13 +177,12 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
       // Fuera de React: los trazos no pasan por el render, el raster se pone
       // al día directamente cuando cambia el documento (dibujar, deshacer...).
       const sync = () => {
-        const { paint, highlight, blur } = selectStrokeLayers(
-          editorStore.getState()
-        );
+        const state = editorStore.getState();
+        const { paint, highlight, blur } = selectStrokeLayers(state);
         raster.sync(paint);
         highlightRaster.sync(highlight);
         // Sin resaltador, su capa no se compone (ni se multiplica) en cada frame.
-        highlightLayerRef.current?.visible(highlight.length > 0);
+        highlightLayerRef.current?.visible(selectHasHighlightStrokes(state));
         backgroundBlur.sync(blur);
         showBackgroundBlur();
         requestDraw();
@@ -314,20 +328,15 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
               visible={false}
             />
           </Layer>
-          <Layer ref={highlightLayerRef} listening={false}>
-            <KonvaImage
-              image={highlightRaster.canvas}
-              width={canvasSize.width}
-              height={canvasSize.height}
+          {hasHighlightLayer && (
+            <HighlightLayer
+              layerRef={highlightLayerRef}
+              liveNodeRef={highlightLiveNodeRef}
+              raster={highlightRaster.canvas}
+              liveCanvas={liveCanvas}
+              canvasSize={canvasSize}
             />
-            <KonvaImage
-              ref={highlightLiveNodeRef}
-              image={liveCanvas}
-              width={canvasSize.width}
-              height={canvasSize.height}
-              visible={false}
-            />
-          </Layer>
+          )}
           <Layer ref={paintLayerRef} listening={false}>
             <KonvaImage
               image={raster.canvas}

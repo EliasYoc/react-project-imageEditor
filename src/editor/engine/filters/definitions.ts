@@ -13,20 +13,29 @@ import { MAX_BUBBLES } from "./shaderParams";
 type ChoiceOptions<Value extends string> = Readonly<Record<Value, string>>;
 
 /**
- * Cómo se muestra un slider: una proporción entre `min` y `max` en %
- * (`percent`), un número entero entre `min` y `max` (`count`), uno de los
- * `steps`, como «×1.5» (`multiplier`), o una proporción hacia un lado, en %:
- * negativa a la izquierda y positiva a la derecha (`direction`).
+ * Cómo se muestran las opciones de un ajuste por niveles: en % (`percent`),
+ * en % hacia un lado, negativo a la izquierda y positivo a la derecha
+ * (`direction`), como un número (`count`) o como un multiplicador, «×1.5»
+ * (`multiplier`).
  */
-export type SliderRange =
-  | { unit: "percent"; min: number; max: number }
-  | { unit: "count"; min: number; max: number }
-  | { unit: "multiplier"; steps: readonly number[] }
-  | { unit: "direction"; min: number; max: number };
+export type LevelUnit = "percent" | "direction" | "count" | "multiplier";
+
+/**
+ * Un número que se elige entre unos pocos valores (`values`, de menor a
+ * mayor: el primero es el mínimo y el último, el máximo), con unas opciones
+ * como las de «Dónde pasan». El valor de partida es siempre uno de ellos.
+ */
+interface LevelsControl<Key extends string> {
+  kind: "levels";
+  key: Key;
+  label: string;
+  unit: LevelUnit;
+  values: readonly number[];
+}
 
 /** El control de un ajuste de cualquier filtro. */
 export type FilterControl =
-  | { kind: "slider"; key: string; label: string; range: SliderRange }
+  | LevelsControl<string>
   | { kind: "checkbox"; key: string; label: string }
   | { kind: "colors"; key: string; label: string }
   | {
@@ -43,7 +52,7 @@ export type FilterControl =
 export type SettingValue = number | boolean | string | readonly Rgba[];
 
 /**
- * Los controles de unos ajustes: un slider para cada número, una casilla
+ * Los controles de unos ajustes: unos niveles para cada número, una casilla
  * para cada sí/no, unas opciones para cada texto (con el de cada valor: el
  * compilador avisa si falta uno) y una fila de muestras para cada lista de
  * colores, con las claves de esos ajustes.
@@ -60,7 +69,7 @@ type ControlOf<Settings> = {
             label: string;
             options: ChoiceOptions<Settings[Key]>;
           }
-        : { kind: "slider"; key: Key; label: string; range: SliderRange };
+        : LevelsControl<Key>;
 }[keyof Settings & string];
 
 interface FilterDefinition<Id extends PhotoFilterId> {
@@ -78,16 +87,33 @@ interface FilterDefinition<Id extends PhotoFilterId> {
   controls: readonly ControlOf<PhotoFilterSettings[Id]>[];
 }
 
-const PERCENT: SliderRange = { unit: "percent", min: 0, max: 1 };
+/*
+ * Los niveles de los ajustes numéricos: cinco, del mínimo al máximo que
+ * tenía su slider. Si el valor de partida no cae en uno, ocupa el lugar del
+ * más cercano: así cada filtro se ve como antes al elegirlo. Los que se
+ * repiten van aquí; los demás, en su ajuste.
+ */
+
+/** De 0 % a 100 %, de cuarto en cuarto. */
+const QUARTERS = [0, 0.25, 0.5, 0.75, 1];
+
+/** La cantidad de Lluvia y Nubes: de 10 % a 100 %. */
+const AMOUNTS = [0.1, 0.25, 0.5, 0.75, 1];
+
+/** Las velocidades: de 10 % a 200 %. */
+const SPEEDS = [0.1, 0.5, 1, 1.5, 2];
+
+/** El viento de Lluvia y Nubes: hasta 100 % a cada lado. */
+const WINDS = [-1, -0.5, 0, 0.5, 1];
 
 /** Los tamaños de «Burbujas», que multiplican el de cada burbuja. */
-const BUBBLE_SIZES = [1, 1.2, 1.5, 1.8, 2, 2.2, 2.5, 2.8, 3];
+const BUBBLE_SIZES = [1, 1.5, 2, 2.5, 3];
 
 /**
  * Los tamaños de «Luces difusas». No pasan de ×2: con más, una luz
  * saldría de las celdas que mira el shader y se vería cortada.
  */
-const BOKEH_SIZES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const BOKEH_SIZES = [0.5, 0.75, 1, 1.5, 2];
 
 /**
  * Los colores de partida de «Luces difusas», medidos en el video de
@@ -124,18 +150,26 @@ export const PHOTO_FILTERS: {
     defaults: { inkWidth: 0.7, colorLevels: 7, detail: 0.5 },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "inkWidth",
         label: "Grosor de tinta",
-        range: PERCENT,
+        unit: "percent",
+        values: [0, 0.25, 0.5, 0.7, 1],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "colorLevels",
         label: "Tonos",
-        range: { unit: "count", min: 2, max: 12 },
+        unit: "count",
+        values: [2, 4, 7, 10, 12],
       },
-      { kind: "slider", key: "detail", label: "Detalle", range: PERCENT },
+      {
+        kind: "levels",
+        key: "detail",
+        label: "Detalle",
+        unit: "percent",
+        values: QUARTERS,
+      },
     ],
   },
   pencil: {
@@ -146,18 +180,26 @@ export const PHOTO_FILTERS: {
     defaults: { graphite: 0.6, hatchSpacing: 0.5, color: 0 },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "graphite",
         label: "Cantidad de grafito",
-        range: PERCENT,
+        unit: "percent",
+        values: [0, 0.25, 0.6, 0.75, 1],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "hatchSpacing",
         label: "Separación del rayado",
-        range: PERCENT,
+        unit: "percent",
+        values: QUARTERS,
       },
-      { kind: "slider", key: "color", label: "Color", range: PERCENT },
+      {
+        kind: "levels",
+        key: "color",
+        label: "Color",
+        unit: "percent",
+        values: QUARTERS,
+      },
     ],
   },
   retro: {
@@ -173,16 +215,18 @@ export const PHOTO_FILTERS: {
     },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "pixelSize",
         label: "Tamaño de píxel",
-        range: PERCENT,
+        unit: "percent",
+        values: [0, 0.25, 0.45, 0.75, 1],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "colorLevels",
         label: "Tonos",
-        range: { unit: "count", min: 2, max: 8 },
+        unit: "count",
+        values: [2, 3, 4, 6, 8],
       },
       { kind: "checkbox", key: "hasDither", label: "Tramado" },
       { kind: "checkbox", key: "hasGrid", label: "Rejilla" },
@@ -196,12 +240,19 @@ export const PHOTO_FILTERS: {
     defaults: { interference: 0.75, curvature: 0.75, isBlackAndWhite: false },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "interference",
         label: "Interferencia",
-        range: { unit: "percent", min: 0.15, max: 1 },
+        unit: "percent",
+        values: [0.15, 0.35, 0.55, 0.75, 1],
       },
-      { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
+      {
+        kind: "levels",
+        key: "curvature",
+        label: "Curvatura",
+        unit: "percent",
+        values: QUARTERS,
+      },
       { kind: "checkbox", key: "isBlackAndWhite", label: "Blanco y negro" },
     ],
   },
@@ -213,22 +264,25 @@ export const PHOTO_FILTERS: {
     defaults: { glassSize: 0.45, leadWidth: 0.5, flicker: 0.5 },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "glassSize",
         label: "Tamaño de vidrio",
-        range: PERCENT,
+        unit: "percent",
+        values: [0, 0.25, 0.45, 0.75, 1],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "leadWidth",
         label: "Grosor del plomo",
-        range: PERCENT,
+        unit: "percent",
+        values: QUARTERS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "flicker",
         label: "Titileo",
-        range: { unit: "percent", min: 0.3, max: 1 },
+        unit: "percent",
+        values: [0.3, 0.5, 0.65, 0.8, 1],
       },
     ],
   },
@@ -239,13 +293,26 @@ export const PHOTO_FILTERS: {
     defaults: { curvature: 0.6, vignette: 0.55, aberration: 0.5 },
     hasBlendMode: false,
     controls: [
-      { kind: "slider", key: "curvature", label: "Curvatura", range: PERCENT },
-      { kind: "slider", key: "vignette", label: "Viñeta", range: PERCENT },
       {
-        kind: "slider",
+        kind: "levels",
+        key: "curvature",
+        label: "Curvatura",
+        unit: "percent",
+        values: [0, 0.25, 0.6, 0.75, 1],
+      },
+      {
+        kind: "levels",
+        key: "vignette",
+        label: "Viñeta",
+        unit: "percent",
+        values: [0, 0.25, 0.55, 0.75, 1],
+      },
+      {
+        kind: "levels",
         key: "aberration",
         label: "Aberración de color",
-        range: PERCENT,
+        unit: "percent",
+        values: QUARTERS,
       },
     ],
   },
@@ -262,12 +329,19 @@ export const PHOTO_FILTERS: {
     },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "waveStrength",
         label: "Fuerza de las ondas",
-        range: { unit: "percent", min: 0.15, max: 1 },
+        unit: "percent",
+        values: [0.15, 0.35, 0.6, 0.8, 1],
       },
-      { kind: "slider", key: "highlights", label: "Reflejos", range: PERCENT },
+      {
+        kind: "levels",
+        key: "highlights",
+        label: "Reflejos",
+        unit: "percent",
+        values: QUARTERS,
+      },
       { kind: "checkbox", key: "hasDrops", label: "Gotas" },
       { kind: "checkbox", key: "isCold", label: "Tinte frío" },
     ],
@@ -286,28 +360,32 @@ export const PHOTO_FILTERS: {
     },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "count",
         label: "Cantidad",
-        range: { unit: "count", min: 3, max: MAX_BUBBLES },
+        unit: "count",
+        values: [3, 5, 10, 15, MAX_BUBBLES],
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "size",
         label: "Tamaño",
-        range: { unit: "multiplier", steps: BUBBLE_SIZES },
+        unit: "multiplier",
+        values: BUBBLE_SIZES,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "speed",
         label: "Velocidad",
-        range: { unit: "percent", min: 0.1, max: 2 },
+        unit: "percent",
+        values: SPEEDS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "swaySpeed",
         label: "Velocidad del balanceo",
-        range: { unit: "percent", min: 0, max: 0.8 },
+        unit: "percent",
+        values: [0, 0.2, 0.4, 0.6, 0.8],
       },
       { kind: "checkbox", key: "canFall", label: "Arriba y abajo" },
     ],
@@ -327,30 +405,40 @@ export const PHOTO_FILTERS: {
     },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "density",
         label: "Cantidad",
-        range: { unit: "percent", min: 0.1, max: 1 },
+        unit: "percent",
+        values: [0.1, 0.25, 0.5, 0.7, 1],
       },
       { kind: "colors", key: "colors", label: "Colores" },
       {
-        kind: "slider",
+        kind: "levels",
         key: "size",
         label: "Tamaño",
-        range: { unit: "multiplier", steps: BOKEH_SIZES },
+        unit: "multiplier",
+        values: BOKEH_SIZES,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "glowSpeed",
         label: "Velocidad del brillo",
-        range: { unit: "percent", min: 0.1, max: 2 },
+        unit: "percent",
+        values: SPEEDS,
       },
-      { kind: "slider", key: "blur", label: "Desenfoque", range: PERCENT },
       {
-        kind: "slider",
+        kind: "levels",
+        key: "blur",
+        label: "Desenfoque",
+        unit: "percent",
+        values: QUARTERS,
+      },
+      {
+        kind: "levels",
         key: "darkening",
         label: "Oscurecer la foto",
-        range: PERCENT,
+        unit: "percent",
+        values: [0, 0.25, 0.4, 0.75, 1],
       },
     ],
   },
@@ -368,28 +456,32 @@ export const PHOTO_FILTERS: {
     },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "density",
         label: "Cantidad",
-        range: { unit: "percent", min: 0.1, max: 1 },
+        unit: "percent",
+        values: AMOUNTS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "speed",
         label: "Velocidad",
-        range: { unit: "percent", min: 0.1, max: 2 },
+        unit: "percent",
+        values: SPEEDS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "wind",
         label: "Viento",
-        range: { unit: "direction", min: -1, max: 1 },
+        unit: "direction",
+        values: WINDS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "darkening",
         label: "Oscurecer la foto",
-        range: PERCENT,
+        unit: "percent",
+        values: [0, 0.3, 0.5, 0.75, 1],
       },
       { kind: "checkbox", key: "hasLightning", label: "Relámpagos" },
     ],
@@ -408,24 +500,33 @@ export const PHOTO_FILTERS: {
     },
     controls: [
       {
-        kind: "slider",
+        kind: "levels",
         key: "density",
         label: "Cantidad",
-        range: { unit: "percent", min: 0.1, max: 1 },
+        unit: "percent",
+        values: AMOUNTS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "speed",
         label: "Velocidad",
-        range: { unit: "percent", min: 0.1, max: 2 },
+        unit: "percent",
+        values: SPEEDS,
       },
       {
-        kind: "slider",
+        kind: "levels",
         key: "wind",
         label: "Viento",
-        range: { unit: "direction", min: -1, max: 1 },
+        unit: "direction",
+        values: WINDS,
       },
-      { kind: "slider", key: "storm", label: "Tormenta", range: PERCENT },
+      {
+        kind: "levels",
+        key: "storm",
+        label: "Tormenta",
+        unit: "percent",
+        values: QUARTERS,
+      },
       {
         kind: "choice",
         key: "position",

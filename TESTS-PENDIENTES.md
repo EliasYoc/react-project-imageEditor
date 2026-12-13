@@ -1084,3 +1084,76 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `paintGooeyScene` estira una escena de media resolución al
   doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
   al atlas (con un WebGL de mentira).
+
+## Color del texto según la caja de fondo
+
+- **unit:** `readableTextColor` da negro con la caja blanca por defecto y
+  blanco con una caja de luminosidad justo por debajo del cruce (~0,18).
+- **unit:** activar «Fondo líquido» en un texto sin caja (la activa) pone el
+  texto blanco o negro según su caja.
+- **unit:** cambiar solo la transparencia de la caja no cambia el color
+  elegido (la transparencia no cuenta), y un texto con degradado guarda el
+  color para cuando se quite el degradado.
+- **e2e (móvil):** con la barra del texto sin el círculo de color, la barra
+  sigue cabiendo en una fila con la pantalla más estrecha.
+
+## «Color de la caja» en la barra del texto
+
+- **unit:** con la caja ya activada, arrastrar en el selector de la barra es
+  un solo paso del historial, y se junta con el mismo ajuste del panel.
+- **e2e:** elegir un color en la barra mientras se escribe el texto no
+  termina la edición.
+- **e2e (móvil):** con degradado, la barra cabe en una fila a 320 px (se
+  midió a mano: 247 px).
+
+## Casilla «Caja de fondo» en el selector de la barra
+
+- **unit:** al quitar la caja desde la casilla de la barra, el texto
+  conserva su color; al volver a ponerla, pasa a blanco o negro según la caja.
+- **e2e:** quitar la caja desde la casilla no mueve el centro del texto.
+
+## «Color propio» en «Fuente y estilo»
+
+- **unit:** `readableBackdrop` usa el color propio: un texto sin caja con
+  color propio claro sale sobre gris oscuro en la vista previa.
+- **unit:** «Deshacer» después de activar «Color propio» vuelve al color
+  automático.
+- **e2e:** el ⓘ se abre al tocarlo en el móvil y se cierra al tocar fuera,
+  sin marcar la casilla.
+- **e2e:** el color propio sale igual en la imagen exportada.
+
+## «Color propio» y «Degradado» en un grupo
+
+- **unit:** `activeTextFill` da el degradado si un texto tuviera los dos.
+- **unit:** pasar de «Degradado» a «Color propio» recupera el último color
+  propio, y al volver, el último degradado (también el editado desde la barra).
+- **e2e (móvil):** el grupo cabe en la hoja y se usa con el dedo.
+
+## Color de la parada en un globo (degradado del texto)
+
+- **unit:** al deshacer con el globo abierto y la parada ya quitada, el globo
+  se cierra.
+- **e2e:** arrastrar en el selector del globo es un solo paso del historial.
+
+## Capa del resaltador solo cuando se usa
+
+- **e2e:** después de resaltar, elegir otro pincel y deshacer y rehacer
+  mantiene la capa (sigue habiendo 5 lienzos) y el trazo se ve.
+- **e2e:** un documento nuevo, con otro pincel elegido, vuelve a tener 4
+  lienzos; con el resaltador aún elegido, 5.
+- **e2e:** un borrador o un desenfoque sin resaltador antes no crean la capa.
+- **unit:** `selectNeedsHighlightLayer` es verdadero con el resaltador elegido
+  o con trazos suyos, y falso con un borrador sin resaltador antes.
+- **e2e:** quitar el relleno de Fondo (después de ponerlo) deja el fondo
+  limpio; sin relleno nunca, el lienzo del relleno no se pinta.
+
+## Ajustes de los filtros por niveles en vez de sliders
+
+- **unit:** «Restablecer» vuelve los niveles al de partida (p. ej. Grosor de
+  tinta a 70 % después de elegir 100 %).
+- **unit:** `Segmented` usa `accessibleLabel` como nombre de la opción y,
+  con `isIconOnly`, sigue usando el texto.
+- **unit:** Tamaño de Burbujas y de Luces difusas se muestran como «×1.5»,
+  y la cantidad de Burbujas como número.
+- **e2e (móvil):** las cinco opciones del Viento (Lluvia y Nubes) caben en
+  la hoja a 320 px sin salirse de su grupo.

@@ -3,6 +3,7 @@ import type { Shape } from "konva/lib/Shape";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
 import type { TextStyle } from "../model/types";
+import { paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
@@ -129,7 +130,7 @@ export const textNodeConfig = (
       fontSize,
       // Konva admite el peso como número en fontStyle ("500", "900"…).
       fontStyle: String(element.fontWeight),
-      fill: rgbaToCss(element.color),
+      fill: rgbaToCss(paintedTextColor(element)),
       width: element.width ?? undefined,
       wrap: "word",
       align: element.align,

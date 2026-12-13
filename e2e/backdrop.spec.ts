@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   colorDistance,
   documentRect,
@@ -26,6 +26,16 @@ import {
 const PINK = { r: 255, g: 59, b: 96 };
 /** Una de las manchas del preset «Neón». */
 const CYAN = { r: 0, g: 229, b: 255 };
+
+/** Elige el nivel más alto de un ajuste de filtro (la última opción). */
+const chooseHighestLevel = async (panel: Locator, name: string) => {
+  const highest = panel
+    .getByRole("radiogroup", { name })
+    .getByRole("radio")
+    .last();
+  await highest.click();
+  await expect(highest).toHaveAttribute("aria-checked", "true");
+};
 
 /** Abre el panel Fondo, elige el tipo y lo cierra. */
 const chooseBackdrop = async (
@@ -572,16 +582,19 @@ test.describe("Fondo", () => {
     expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
-  // Los sliders que se llevan al máximo, para que siempre haya algo sobre la foto.
-  for (const { name: filterName, sliders } of [
-    { name: "Burbujas", sliders: ["Cantidad", "Tamaño"] },
-    { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"] },
-    { name: "Lluvia", sliders: ["Cantidad"] },
-    { name: "Nubes", sliders: ["Cantidad"] },
+  // Los ajustes que se llevan al máximo, para que siempre haya algo sobre la foto.
+  for (const { name: filterName, levels } of [
+    { name: "Burbujas", levels: ["Cantidad", "Tamaño"] },
+    { name: "Luces difusas", levels: ["Cantidad", "Tamaño"] },
+    { name: "Lluvia", levels: ["Cantidad"] },
+    { name: "Nubes", levels: ["Cantidad"] },
   ]) {
     test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
       page,
     }) => {
+      // En la CI no hay GPU: el WebGL se pinta en la CPU y un filtro animado
+      // la ocupa casi entera. Cada paso va lento y 30 s no bastan.
+      test.slow();
       await openPhoto(page);
       const photo = await photoRect(page);
       const panel = page.getByRole("dialog", { name: "Fondo" });
@@ -599,14 +612,7 @@ test.describe("Fondo", () => {
 
       await openFilters();
       await panel.getByRole("radio", { name: filterName }).click();
-      for (const name of sliders) {
-        const slider = panel.getByRole("slider", { name });
-        await slider.press("End");
-        await expect(slider).toHaveAttribute(
-          "aria-valuenow",
-          (await slider.getAttribute("aria-valuemax")) ?? ""
-        );
-      }
+      for (const name of levels) await chooseHighestLevel(panel, name);
       await closePanel();
 
       const first = await screenPixels(page, photo);
@@ -636,7 +642,7 @@ test.describe("Fondo", () => {
       .getByRole("radio", { name: "Filtros" })
       .click();
     await panel.getByRole("radio", { name: "Burbujas, animado" }).click();
-    await panel.getByRole("slider", { name: "Cantidad" }).press("End");
+    await chooseHighestLevel(panel, "Cantidad");
     // No está en pausa: el botón sigue en «Pausar».
     await expect(
       panel.getByRole("button", { name: "Pausar", exact: true })
@@ -665,6 +671,8 @@ test.describe("Fondo", () => {
   test("filtros: «Luces difusas» pinta las luces con los colores elegidos", async ({
     page,
   }) => {
+    // Va lento sin GPU, como los de «se mueve y, en pausa, se queda quieto».
+    test.slow();
     await openPhoto(page);
     const photo = await photoRect(page);
     await page.getByRole("button", { name: "Fondo" }).click();
@@ -676,7 +684,7 @@ test.describe("Fondo", () => {
     await panel.getByRole("radio", { name: "Luces difusas" }).click();
     // Muchas, grandes y sobre negro: solo se ve el color de las luces.
     for (const name of ["Cantidad", "Tamaño", "Oscurecer la foto"]) {
-      await panel.getByRole("slider", { name }).press("End");
+      await chooseHighestLevel(panel, name);
     }
     for (const index of [1, 2, 3, 4]) {
       await panel.getByRole("button", { name: `Color ${index}` }).click();

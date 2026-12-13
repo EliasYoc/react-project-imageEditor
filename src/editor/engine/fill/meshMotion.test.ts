@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { MeshBlob, MeshGradient, Size } from "../../model/types";
 import { GAUSSIAN_BLUR } from "./mesh";
 import {
+  MIN_MOTION_SPEED,
+  MIN_MOTION_TRAVEL,
   STILL_MOTION,
   animatedCenter,
   defaultBlobMotion,
@@ -89,5 +91,13 @@ describe("movimiento de las manchas", () => {
     const mesh = animated(blob("a"), blob("b"));
     const [a, b] = meshAtTime(mesh, 3, WIDE).blobs;
     expect(a.center).not.toEqual(b.center);
+  });
+
+  it("las manchas de partida no bajan del mínimo de los sliders", () => {
+    for (let index = 0; index < 7; index += 1) {
+      const { speed, travel } = defaultBlobMotion(index);
+      expect(speed).toBeGreaterThanOrEqual(MIN_MOTION_SPEED);
+      expect(travel).toBeGreaterThanOrEqual(MIN_MOTION_TRAVEL);
+    }
   });
 });

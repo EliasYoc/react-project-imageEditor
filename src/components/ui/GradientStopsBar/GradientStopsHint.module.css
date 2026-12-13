@@ -1,0 +1,11 @@
+.hint {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* Sin especificidad: el `className` de un panel puede cambiar el margen,
+   cargue antes o después este CSS. */
+:where(.hint) {
+  margin: 0;
+}

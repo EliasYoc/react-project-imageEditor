@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -25,6 +25,8 @@ import ElementActions from "./components/ElementActions/ElementActions";
 import FontPicker from "./components/FontPicker/FontPicker";
 import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
+import { TooltipProvider } from "../../components/ui/Tooltip";
+import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -38,11 +40,17 @@ import {
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
 import { toastStore } from "../../components/ui/Toast/toastStore";
+import { paintedTextColor } from "../../editor/elements/boxTextColor";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
+
+// Como en la app (`App`): el icono de ayuda de «Color propio» (`InfoTooltip`)
+// necesita el proveedor de tooltips.
+const renderWithTooltips = (ui: ReactElement) =>
+  render(ui, { wrapper: TooltipProvider });
 
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
-  render(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
+  renderWithTooltips(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
 
 // Las fuentes no se descargan en los tests.
 // jsdom no tiene WebGL: cada test dice si el navegador puede pintar el
@@ -110,7 +118,7 @@ describe("FontPicker", () => {
 
 describe("TextPanel", () => {
   it("junta fuente y estilo: vista previa arriba, fuentes y la sección «Estilo»; grosor y alineación ya no están", () => {
-    render(<TextPanel text={text()} />);
+    renderWithTooltips(<TextPanel text={text()} />);
     const preview = screen.getByRole("img", { name: "Vista previa del texto" });
     const fonts = screen.getByRole("radiogroup", { name: "Fuentes" });
     expect(
@@ -124,7 +132,13 @@ describe("TextPanel", () => {
     expect(
       within(style).getByRole("slider", { name: "Interlineado" })
     ).toBeVisible();
-    for (const effect of ["Degradado", "Contorno", "Sombra", "Caja de fondo"]) {
+    for (const effect of [
+      "Color propio",
+      "Degradado",
+      "Contorno",
+      "Sombra",
+      "Caja de fondo",
+    ]) {
       expect(
         within(style).getByRole("checkbox", { name: effect })
       ).toBeVisible();
@@ -134,7 +148,7 @@ describe("TextPanel", () => {
 
 describe("TextStylePanel", () => {
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     expect(screen.queryByRole("slider", { name: "Grosor" })).toBeNull();
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Contorno" }));
@@ -153,7 +167,7 @@ describe("TextStylePanel", () => {
   });
 
   it("caja de fondo: viene activada, se cambia el margen y se desactiva", async () => {
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Caja de fondo" });
     expect(toggle).toBeChecked();
     screen.getByRole("slider", { name: "Margen" }).focus();
@@ -178,7 +192,7 @@ describe("TextStylePanel", () => {
     editorStore.getState().editElement(text().id, { text: "Hola" });
     const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
     const before = centerX();
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
 
     const pastBefore = editorStore.getState().past.length;
     screen.getByRole("slider", { name: "Margen" }).focus();
@@ -198,7 +212,7 @@ describe("TextStylePanel", () => {
   });
 
   it("degradado: activarlo, cambiar la forma y recuperarlo al reactivarlo", async () => {
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Degradado" });
     expect(text().gradient).toBeNull();
 
@@ -224,11 +238,94 @@ describe("TextStylePanel", () => {
     expect(text().gradient?.type).toBe("radial");
   });
 
+  it("color propio: se pinta en lugar del automático, la caja ya no lo cambia y al quitarlo vuelve el que toca", async () => {
+    const user = userEvent.setup();
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    const pink = { r: 255, g: 59, b: 96, a: 1 };
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    const toggle = screen.getByRole("checkbox", { name: "Color propio" });
+    // El icono de ayuda va junto a la casilla, sin marcarla al tocarlo.
+    await user.click(
+      screen.getByRole("button", { name: "Sobre Color propio" })
+    );
+    expect(toggle).not.toBeChecked();
+
+    // Al activarlo sale el color que ya se ve: nada cambia todavía.
+    await user.click(toggle);
+    expect(text().customColor).toEqual(black);
+    refresh();
+    await user.click(screen.getByRole("button", { name: "Color del texto" }));
+    const picker = await screen.findByRole("dialog", {
+      name: "Color del texto",
+    });
+    await user.click(
+      within(picker).getByRole("button", { name: "Color #ff3b60" })
+    );
+    expect(paintedTextColor(text())).toEqual(pink);
+
+    // Una caja oscura cambia el color automático, pero se sigue viendo el propio.
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        background: {
+          ...text().background,
+          color: { r: 20, g: 20, b: 20, a: 1 },
+        },
+      });
+    });
+    expect(paintedTextColor(text())).toEqual(pink);
+
+    // Al quitarlo, vuelve el automático de esa caja; al reactivarlo, el último.
+    refresh();
+    await user.click(toggle);
+    expect(text().customColor).toBeNull();
+    expect(paintedTextColor(text())).toEqual(white);
+    refresh();
+    await user.click(toggle);
+    expect(paintedTextColor(text())).toEqual(pink);
+  });
+
+  it("«Color propio» y «Degradado» van en un grupo: empiezan sin marcar y marcar uno desmarca el otro, en un solo paso", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    const group = screen.getByRole("group", { name: "Relleno del texto" });
+    const customColor = within(group).getByRole("checkbox", {
+      name: "Color propio",
+    });
+    const gradient = within(group).getByRole("checkbox", {
+      name: "Degradado",
+    });
+    expect(customColor).not.toBeChecked();
+    expect(gradient).not.toBeChecked();
+
+    await user.click(customColor);
+    refresh();
+    expect(customColor).toBeChecked();
+
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(gradient);
+    refresh();
+    expect(gradient).toBeChecked();
+    expect(customColor).not.toBeChecked();
+    expect(text().customColor).toBeNull();
+    expect(text().gradient).toEqual(DEFAULT_TEXT_GRADIENT);
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    // Desmarcar el activado deja los dos sin marcar.
+    await user.click(gradient);
+    refresh();
+    expect(gradient).not.toBeChecked();
+    expect(customColor).not.toBeChecked();
+    expect(text().gradient).toBeNull();
+  });
+
   it("degradado: lo cambiado fuera del panel (el botón de color) se conserva al desactivarlo y reactivarlo", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     editorStore.getState().editElement(text().id, {
       gradient: { ...DEFAULT_TEXT_GRADIENT, type: "radial" },
     });
@@ -246,7 +343,7 @@ describe("TextStylePanel", () => {
     editorStore.getState().editElement(text().id, {
       gradient: { ...DEFAULT_TEXT_GRADIENT, type: "linear", angle: 90 },
     });
-    const { rerender } = render(<TextStylePanel text={text()} />);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const pastBefore = editorStore.getState().past.length;
 
     screen.getByRole("slider", { name: "Ángulo" }).focus();
@@ -259,25 +356,45 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
-  it("degradado: «Quitar parada» va junto a la barra de paradas, antes del color", () => {
+  it("degradado: como en «Fondo», tocar una parada abre su color en un globo, que cambia esa parada", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    render(<TextStylePanel text={text()} />);
-    const stop = screen.getAllByRole("slider", { name: /parada/i })[0];
-    const remove = screen.getByRole("button", { name: "Quitar parada" });
-    const color = screen.getByRole("button", { name: "Color de la parada" });
-    const before = (a: Element, b: Element) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(before(stop, remove)).toBe(true);
-    expect(before(remove, color)).toBe(true);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    // Ya no hay un botón aparte: la ayuda explica que se toca la parada.
+    expect(
+      screen.queryByRole("button", { name: /^Color de la parada/ })
+    ).toBeNull();
+    const hint = screen.getByText(GRADIENT_STOPS_HINT);
+    const stop = screen.getByRole("slider", { name: "Parada 2" });
+    expect(
+      hint.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    await userEvent.click(stop);
+    const popover = screen.getByRole("dialog", {
+      name: "Color de la parada 2",
+    });
+    fireEvent.change(within(popover).getByLabelText("Hex"), {
+      target: { value: "00ff00" },
+    });
+    expect(text().gradient?.stops[1].color).toEqual({
+      r: 0,
+      g: 255,
+      b: 0,
+      a: DEFAULT_TEXT_GRADIENT.stops[1].color.a,
+    });
+    rerender(<TextStylePanel text={text()} />);
+    expect(
+      screen.getByRole("dialog", { name: "Color de la parada 2" })
+    ).toBeVisible();
   });
 
   it("degradado: un preset reemplaza las paradas", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
-    render(<TextStylePanel text={text()} />);
+    renderWithTooltips(<TextStylePanel text={text()} />);
     const presets = screen.getByRole("group", { name: "Degradados" });
     // Sin cónicos ni la viñeta.
     expect(
@@ -384,13 +501,68 @@ describe("TextToolbar", () => {
     expect(font).toHaveAccessibleName("Fuente: Sistema");
   });
 
-  it("con «Degradado», el botón de color abre el editor del degradado; sin él, vuelve el selector", async () => {
+  it("«Color de la caja» de la barra pone la caja si no la tiene, y el texto pasa a blanco, en un solo paso", async () => {
     const user = userEvent.setup();
-    editorStore.getState().editElement(text().id, {
-      gradient: DEFAULT_TEXT_GRADIENT,
+    const { background } = text();
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        background: { ...background, isEnabled: false },
+      });
     });
     renderInToolbar(<TextToolbar />);
 
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color de la caja",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Color #000000" })
+    );
+    expect(text().background).toMatchObject({
+      isEnabled: true,
+      color: { r: 0, g: 0, b: 0, a: 1 },
+    });
+    expect(text().color).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+
+    act(() => editorStore.getState().undo());
+    expect(text().background.isEnabled).toBe(false);
+    expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+  });
+
+  it("debajo del selector de «Color de la caja», la casilla «Caja de fondo» la quita y la pone", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Color de la caja",
+    });
+    const toggle = within(dialog).getByRole("checkbox", {
+      name: "Caja de fondo",
+    });
+    expect(toggle).toBeChecked();
+
+    await user.click(toggle);
+    expect(text().background.isEnabled).toBe(false);
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+    expect(text().background.isEnabled).toBe(true);
+    expect(toggle).toBeChecked();
+  });
+
+  it("el botón de color solo sale con «Degradado», y abre el editor del degradado", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(
+      screen.queryByRole("button", { name: "Color del texto" })
+    ).toBeNull();
+
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        gradient: DEFAULT_TEXT_GRADIENT,
+      });
+    });
     await user.click(screen.getByRole("button", { name: "Color del texto" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Color del texto",
@@ -399,13 +571,12 @@ describe("TextToolbar", () => {
     await user.click(within(dialog).getByRole("radio", { name: "Radial" }));
     expect(text().gradient?.type).toBe("radial");
 
-    // Se desactiva en "Fuente y estilo": el mismo menú pasa al selector.
+    // Al quitarlo en "Fuente y estilo", el botón desaparece.
     act(() => {
       editorStore.getState().editElement(text().id, { gradient: null });
     });
-    expect(within(dialog).getByLabelText("Hex")).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole("radiogroup", { name: "Forma del degradado" })
+      screen.queryByRole("button", { name: "Color del texto" })
     ).toBeNull();
   });
 
