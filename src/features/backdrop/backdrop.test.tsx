@@ -661,15 +661,32 @@ describe("BackdropPanel: filtros", () => {
     });
   });
 
-  it("mover un slider es un solo paso del historial", async () => {
+  it("los números se eligen entre 5 niveles, con el de partida entre ellos; elegir uno es un solo paso del historial", async () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
-    screen.getByRole("slider", { name: "Grosor de tinta" }).focus();
-    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.queryByRole("slider")).toBeNull();
+    // El de partida (70 %) ocupa el lugar del 75 %.
+    const ink = screen.getByRole("radiogroup", { name: "Grosor de tinta" });
+    expect(
+      within(ink)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent)
+    ).toEqual(["0 %", "25 %", "50 %", "70 %", "100 %"]);
+    expect(within(ink).getByRole("radio", { name: "70 %" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    // Los tonos, en número.
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Tonos" }))
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent)
+    ).toEqual(["2", "4", "7", "10", "12"]);
 
-    expect(currentFilter().settings).toMatchObject({ inkWidth: 0.72 });
-    // «Filtros» y el slider.
+    await userEvent.click(within(ink).getByRole("radio", { name: "100 %" }));
+    expect(currentFilter().settings).toMatchObject({ inkWidth: 1 });
+    // «Filtros» y el nivel.
     expect(editorStore.getState().past).toHaveLength(2);
   });
 
@@ -829,8 +846,11 @@ describe("BackdropPanel: filtros", () => {
     expect(currentFilter().pausedAt).toEqual(expect.any(Number));
     expect(screen.getByRole("button", { name: "Reanudar" })).toBeEnabled();
 
-    screen.getByRole("slider", { name: "Interferencia" }).focus();
-    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.click(
+      within(
+        screen.getByRole("radiogroup", { name: "Interferencia" })
+      ).getByRole("radio", { name: "100 %" })
+    );
     await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
     expect(comparisonStore.getState().isComparing).toBe(true);
     // «Tele» tiene modo de fusión.
@@ -916,7 +936,7 @@ describe("BackdropPanel: filtros", () => {
     );
   });
 
-  it("los atajos eligen filtro y comparan; las flechas no, con el foco en un slider", async () => {
+  it("los atajos eligen filtro y comparan; las flechas no, con el foco en unos niveles", async () => {
     openPhoto();
     renderPanel();
     await userEvent.click(screen.getByRole("radio", { name: "Filtros" }));
@@ -933,11 +953,15 @@ describe("BackdropPanel: filtros", () => {
     await userEvent.keyboard("c");
     expect(comparisonStore.getState().isComparing).toBe(true);
 
-    screen.getByRole("slider", { name: "Interferencia" }).focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(currentFilter()).toMatchObject({
-      id: "tv",
-      settings: { interference: 0.76 },
+    // Las flechas pasan a la opción de al lado, no al filtro de al lado.
+    const interference = screen.getByRole("radiogroup", {
+      name: "Interferencia",
     });
+    within(interference).getByRole("radio", { name: "75 %" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(currentFilter().id).toBe("tv");
+    expect(
+      within(interference).getByRole("radio", { name: "100 %" })
+    ).toHaveFocus();
   });
 });

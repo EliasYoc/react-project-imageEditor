@@ -1147,13 +1147,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** quitar el relleno de Fondo (después de ponerlo) deja el fondo
   limpio; sin relleno nunca, el lienzo del relleno no se pinta.
 
-## Nubes con niveles en vez de sliders (prueba)
+## Ajustes de los filtros por niveles en vez de sliders
 
-- **unit:** «Restablecer» vuelve los niveles de Nubes a los de partida
-  (50 %, 100 %, → 50 %, 0 %).
-- **unit:** con el foco en unos niveles, ← → cambian de opción y no de
-  filtro.
+- **unit:** «Restablecer» vuelve los niveles al de partida (p. ej. Grosor de
+  tinta a 70 % después de elegir 100 %).
 - **unit:** `Segmented` usa `accessibleLabel` como nombre de la opción y,
   con `isIconOnly`, sigue usando el texto.
-- **e2e (móvil):** las cinco opciones del Viento caben en la hoja a 320 px
-  sin salirse de su grupo.
+- **unit:** Tamaño de Burbujas y de Luces difusas se muestran como «×1.5»,
+  y la cantidad de Burbujas como número.
+- **e2e (móvil):** las cinco opciones del Viento (Lluvia y Nubes) caben en
+  la hoja a 320 px sin salirse de su grupo.

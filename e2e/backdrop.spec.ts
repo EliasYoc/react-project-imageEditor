@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   colorDistance,
   documentRect,
@@ -26,6 +26,16 @@ import {
 const PINK = { r: 255, g: 59, b: 96 };
 /** Una de las manchas del preset «Neón». */
 const CYAN = { r: 0, g: 229, b: 255 };
+
+/** Elige el nivel más alto de un ajuste de filtro (la última opción). */
+const chooseHighestLevel = async (panel: Locator, name: string) => {
+  const highest = panel
+    .getByRole("radiogroup", { name })
+    .getByRole("radio")
+    .last();
+  await highest.click();
+  await expect(highest).toHaveAttribute("aria-checked", "true");
+};
 
 /** Abre el panel Fondo, elige el tipo y lo cierra. */
 const chooseBackdrop = async (
@@ -572,13 +582,12 @@ test.describe("Fondo", () => {
     expect(isDark(exported.at(0, 0))).toBe(true);
   });
 
-  // Los ajustes que se llevan al máximo, para que siempre haya algo sobre la
-  // foto: con su slider o, en Nubes, con la última de sus opciones.
-  for (const { name: filterName, sliders, levels } of [
-    { name: "Burbujas", sliders: ["Cantidad", "Tamaño"], levels: [] },
-    { name: "Luces difusas", sliders: ["Cantidad", "Tamaño"], levels: [] },
-    { name: "Lluvia", sliders: ["Cantidad"], levels: [] },
-    { name: "Nubes", sliders: [], levels: ["Cantidad"] },
+  // Los ajustes que se llevan al máximo, para que siempre haya algo sobre la foto.
+  for (const { name: filterName, levels } of [
+    { name: "Burbujas", levels: ["Cantidad", "Tamaño"] },
+    { name: "Luces difusas", levels: ["Cantidad", "Tamaño"] },
+    { name: "Lluvia", levels: ["Cantidad"] },
+    { name: "Nubes", levels: ["Cantidad"] },
   ]) {
     test(`filtros: «${filterName}» se mueve y, en pausa, se queda quieto`, async ({
       page,
@@ -600,22 +609,7 @@ test.describe("Fondo", () => {
 
       await openFilters();
       await panel.getByRole("radio", { name: filterName }).click();
-      for (const name of sliders) {
-        const slider = panel.getByRole("slider", { name });
-        await slider.press("End");
-        await expect(slider).toHaveAttribute(
-          "aria-valuenow",
-          (await slider.getAttribute("aria-valuemax")) ?? ""
-        );
-      }
-      for (const name of levels) {
-        const highest = panel
-          .getByRole("radiogroup", { name })
-          .getByRole("radio")
-          .last();
-        await highest.click();
-        await expect(highest).toHaveAttribute("aria-checked", "true");
-      }
+      for (const name of levels) await chooseHighestLevel(panel, name);
       await closePanel();
 
       const first = await screenPixels(page, photo);
@@ -645,7 +639,7 @@ test.describe("Fondo", () => {
       .getByRole("radio", { name: "Filtros" })
       .click();
     await panel.getByRole("radio", { name: "Burbujas, animado" }).click();
-    await panel.getByRole("slider", { name: "Cantidad" }).press("End");
+    await chooseHighestLevel(panel, "Cantidad");
     // No está en pausa: el botón sigue en «Pausar».
     await expect(
       panel.getByRole("button", { name: "Pausar", exact: true })
@@ -685,7 +679,7 @@ test.describe("Fondo", () => {
     await panel.getByRole("radio", { name: "Luces difusas" }).click();
     // Muchas, grandes y sobre negro: solo se ve el color de las luces.
     for (const name of ["Cantidad", "Tamaño", "Oscurecer la foto"]) {
-      await panel.getByRole("slider", { name }).press("End");
+      await chooseHighestLevel(panel, name);
     }
     for (const index of [1, 2, 3, 4]) {
       await panel.getByRole("button", { name: `Color ${index}` }).click();

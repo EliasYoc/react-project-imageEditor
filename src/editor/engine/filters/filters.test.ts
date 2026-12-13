@@ -27,7 +27,7 @@ import {
 vi.mock("./filterWebGl", () => ({ paintFilterWithWebGl: vi.fn() }));
 
 describe("catálogo de filtros", () => {
-  it("cada ajuste tiene su control, del tipo de su valor y con el valor dentro del rango (o entre sus niveles)", () => {
+  it("cada ajuste tiene su control, del tipo de su valor; cada número, 5 niveles de menor a mayor con el de partida entre ellos", () => {
     for (const id of PHOTO_FILTER_IDS) {
       const filter = createPhotoFilter(id);
       const controls = controlsOf(filter);
@@ -49,20 +49,12 @@ describe("catálogo de filtros", () => {
           continue;
         }
         expect(typeof value).toBe("number");
-        // El valor de partida es una de las opciones, de menor a mayor.
-        if (control.kind === "levels") {
-          expect(control.values).toContain(value);
-          expect(control.values.toSorted((a, b) => a - b)).toEqual(
-            control.values
-          );
-          continue;
-        }
-        if (control.range.unit === "multiplier") {
-          expect(control.range.steps).toContain(value);
-          continue;
-        }
-        expect(value).toBeGreaterThanOrEqual(control.range.min);
-        expect(value).toBeLessThanOrEqual(control.range.max);
+        expect(control.values).toHaveLength(5);
+        expect(control.values).toContain(value);
+        // De menor a mayor y sin repetir ninguno.
+        control.values.slice(1).forEach((level, index) => {
+          expect(level).toBeGreaterThan(control.values[index]);
+        });
       }
     }
   });
