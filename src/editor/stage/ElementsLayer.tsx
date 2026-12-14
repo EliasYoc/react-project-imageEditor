@@ -28,6 +28,7 @@ import {
   Text,
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
+import { ROTATION_SNAP_TOLERANCE, ROTATION_SNAPS } from "../elements/angles";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
@@ -343,7 +344,8 @@ const ElementsLayer = ({
           }
           keepRatio
           flipEnabled={false}
-          rotationSnaps={[0, 90, 180, 270]}
+          rotationSnaps={ROTATION_SNAPS}
+          rotationSnapTolerance={ROTATION_SNAP_TOLERANCE}
           rotateAnchorOffset={28}
           anchorSize={14}
           anchorCornerRadius={7}

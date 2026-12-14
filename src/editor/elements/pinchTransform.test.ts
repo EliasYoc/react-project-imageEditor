@@ -56,6 +56,33 @@ describe("transformByPinch", () => {
     expect(result.rotation).toBeCloseTo(-100);
   });
 
+  it("cerca de 90° el giro encaja en 90°, girando alrededor del punto medio", () => {
+    // Los dedos giran 87°: el elemento queda en 90° y donde estaría con 90°.
+    const turn = (87 * Math.PI) / 180;
+    const result = transformByPinch({ ...start, x: 120 }, fingers, [
+      { x: 100 - 10 * Math.cos(turn), y: 100 - 10 * Math.sin(turn) },
+      { x: 100 + 10 * Math.cos(turn), y: 100 + 10 * Math.sin(turn) },
+    ]);
+    expect(result.rotation).toBe(90);
+    expect(result.x).toBeCloseTo(100);
+    expect(result.y).toBeCloseTo(120);
+  });
+
+  it("encaja a menos de 5° de un ángulo recto, y lejos no", () => {
+    const result = transformByPinch(
+      { ...start, rotation: 80 },
+      fingers,
+      fingers
+    );
+    expect(result.rotation).toBeCloseTo(80);
+    const nearZero = transformByPinch(
+      { ...start, rotation: -4 },
+      fingers,
+      fingers
+    );
+    expect(nearZero.rotation).toBe(0);
+  });
+
   it("la escala no pasa de sus límites, y la posición sigue a la escala real", () => {
     const tiny = transformByPinch({ ...start, x: 80 }, fingers, [
       { x: 99.99, y: 100 },
