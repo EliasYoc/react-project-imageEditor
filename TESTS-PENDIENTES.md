@@ -1168,3 +1168,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   el lienzo al mismo tamaño que en el editor (no salta).
 - **e2e:** editar un texto que ya existe con el zoom al máximo abre el editor
   a un tamaño que cabe en la pantalla.
+
+## Con zoom, una imagen insertada mide como mucho la mitad de lo que se ve
+
+- **e2e:** con el zoom al máximo, un GIF y un sticker Lottie insertados
+  tampoco tapan toda la pantalla.
+- **e2e:** al insertar varios archivos con el zoom al máximo, la cascada
+  sigue separándolos (24 px de pantalla).

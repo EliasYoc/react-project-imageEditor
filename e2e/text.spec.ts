@@ -13,6 +13,7 @@ import {
   screenPixels,
   stageRect,
   tapAt,
+  zoomToMax,
   type Point,
   type Rect,
   type Rgba,
@@ -869,21 +870,7 @@ test.describe("Texto", () => {
     page,
   }) => {
     const stage = await stageRect(page);
-    const viewMenu = page.getByRole("button", {
-      name: "Más opciones de la vista",
-    });
-    await viewMenu.click();
-    const zoomIn = page.getByRole("menuitem", { name: "Acercar" });
-    // Acercar deja el menú abierto: se pulsa hasta que ya no se puede.
-    for (let press = 0; press < 40; press++) {
-      if ((await zoomIn.getAttribute("aria-disabled")) === "true") break;
-      await zoomIn.click();
-    }
-    await expect(page.getByRole("menu").getByText(/^Zoom:/)).toHaveText(
-      "Zoom: 1600 %"
-    );
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toBeHidden();
+    await zoomToMax(page);
 
     await textButton(page).click();
     const editor = page.getByRole("textbox", { name: "Texto" });

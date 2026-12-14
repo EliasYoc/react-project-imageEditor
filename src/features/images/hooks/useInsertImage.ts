@@ -8,13 +8,17 @@ import type { ImageAnimation, Point, Size } from "../../../editor/model/types";
 import {
   cascadeOffset,
   documentPointAtViewCenter,
+  documentSizeInView,
 } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { INSERTABLE_FILE_TYPES } from "../constants/insertableFiles";
 import { isStickerFile } from "../utils/isStickerFile";
 import { objectUrlFor, type ObjectUrl } from "../utils/objectUrlFor";
 
-/** Como mucho la mitad del documento, para que la imagen entre entera. */
+/**
+ * Como mucho la mitad de lo que se ve del documento, para que la imagen entre
+ * entera y, con zoom, no salga enorme.
+ */
 const MAX_DOCUMENT_FRACTION = 0.5;
 
 /** Lo que se sabe de un archivo al leerlo, o por qué no se puede insertar. */
@@ -86,12 +90,18 @@ const openFile = async (file: File): Promise<OpenedFile> => {
   }
 };
 
-/** Su tamaño inicial en el documento: el natural, si cabe. */
-const fitInDocument = ({ width, height }: Size, canvasSize: Size): Size => {
+/**
+ * Su tamaño inicial en el documento: el natural, si cabe en lo que se ve del
+ * documento (`visibleDocumentSize`).
+ */
+const fitInVisibleDocument = (
+  { width, height }: Size,
+  visibleDocument: Size
+): Size => {
   const fit = Math.min(
     1,
-    (canvasSize.width * MAX_DOCUMENT_FRACTION) / width,
-    (canvasSize.height * MAX_DOCUMENT_FRACTION) / height
+    (visibleDocument.width * MAX_DOCUMENT_FRACTION) / width,
+    (visibleDocument.height * MAX_DOCUMENT_FRACTION) / height
   );
   return { width: width * fit, height: height * fit };
 };
@@ -124,13 +134,14 @@ const insertFiles = async (files: File[]) => {
   for (const message of messages) toast.error(message);
   if (ready.length === 0) return;
 
-  const { canvasSize, addImages, setMode } = editorStore.getState();
+  const { addImages, setMode } = editorStore.getState();
   const start = documentPointAtViewCenter();
+  const visibleDocument = documentSizeInView();
   const offset = cascadeOffset();
   addImages(
     ready.map((file, index) => ({
       src: file.url.src,
-      ...fitInDocument(file.size, canvasSize),
+      ...fitInVisibleDocument(file.size, visibleDocument),
       center: cascadeCenter(start, offset, index),
       animation: file.animation,
     }))
