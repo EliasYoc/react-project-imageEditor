@@ -115,7 +115,8 @@ export const startElementPinch = (
       setTransform(transformByPinch(start, startFingers, toDocument(p, q)));
       // Cada movimiento sale de la posición sin ajustar (la de los dedos):
       // el imán no se acumula y, al alejar los dedos, el elemento se suelta.
-      snapNodeToDocument(node);
+      // Al pellizcar solo se pega al centro: los bordes del lienzo estorban.
+      snapNodeToDocument(node, false);
       redraw();
     },
     finish: () => {

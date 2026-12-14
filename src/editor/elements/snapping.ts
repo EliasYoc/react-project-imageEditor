@@ -45,20 +45,24 @@ const nearest = (
  * Ajuste ("snapping") de un elemento a los bordes y al centro del documento.
  * `threshold` va en píxeles del documento (quien llama lo convierte desde
  * píxeles de pantalla, para que el imán se sienta igual con cualquier zoom).
+ * Con `canSnapToEdges` en false, solo se ajusta al centro del documento.
  */
 export const snapToDocument = (
   box: Box,
   doc: Size,
-  threshold: number
+  threshold: number,
+  canSnapToEdges = true
 ): SnapResult => {
+  const linesOf = (length: number) =>
+    canSnapToEdges ? [0, length / 2, length] : [length / 2];
   const x = nearest(
     [box.x, box.x + box.width / 2, box.x + box.width],
-    [0, doc.width / 2, doc.width],
+    linesOf(doc.width),
     threshold
   );
   const y = nearest(
     [box.y, box.y + box.height / 2, box.y + box.height],
-    [0, doc.height / 2, doc.height],
+    linesOf(doc.height),
     threshold
   );
   return {

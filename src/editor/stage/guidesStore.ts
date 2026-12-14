@@ -31,14 +31,16 @@ export const useGuidesStore = <T>(selector: (state: GuidesState) => T): T =>
 /**
  * Pega el nodo a los bordes y al centro del documento si está cerca, y
  * muestra las guías de ese ajuste. Se llama en cada movimiento del gesto.
+ * El pellizco pasa `canSnapToEdges` en false: solo se pega al centro.
  */
-export const snapNodeToDocument = (node: KonvaNode) => {
+export const snapNodeToDocument = (node: KonvaNode, canSnapToEdges = true) => {
   const layer = node.getLayer();
   if (!layer) return;
   const snap = snapToDocument(
     node.getClientRect({ relativeTo: layer }),
     editorStore.getState().canvasSize,
-    SNAP_SCREEN_PX / viewStore.getState().view.scale
+    SNAP_SCREEN_PX / viewStore.getState().view.scale,
+    canSnapToEdges
   );
   if (snap.dx || snap.dy) {
     node.position({ x: node.x() + snap.dx, y: node.y() + snap.dy });
