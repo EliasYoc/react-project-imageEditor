@@ -349,7 +349,7 @@ convertirlo en e2e.
 - **e2e:** al hacer zoom, el sticker se repinta a más resolución (sin verse
   vacío al cambiar de escalón).
 - **e2e:** sin `ImageDecoder` (Safari simulado), el sticker sí se mueve.
-- **Rendimiento:** repetir la medición del README (30 copias y 9 distintos,
+- **Rendimiento:** repetir la medición de `docs/gifs-y-stickers.md` (30 copias y 9 distintos,
   móvil con CPU ×4) en un teléfono de verdad.
 
 ## Los stickers Lottie se exportan

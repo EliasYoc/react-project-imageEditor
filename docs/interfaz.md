@@ -1,0 +1,39 @@
+# Interfaz
+
+[← Volver al README](../README.md)
+
+## Inicio y avisos
+
+- **Pantalla de inicio** (`features/home/components/HomeScreen.tsx`):
+  - junto a la descripción, un **aviso** (icono de advertencia con `InfoTooltip`): en algunos teléfonos no se puede exportar como video, con los dos motivos posibles explicados para el usuario (el codificador del teléfono no admite ese tamaño, ver `encodeFrames`, o el navegador no tiene WebCodecs) y qué probar (otro navegador, un ordenador o exportar como imagen). El texto del error vive en `lib/messages.ts`, para que el aviso y el error digan lo mismo;
+  - **Seguir editando**, si ya hay un documento;
+  - **Abrir una foto**, con el botón, arrastrándola a la ventana o pegándola;
+  - **Agregar video**, con el botón (ver [Video](video.md));
+  - **Lienzo en blanco** en tres tamaños: Pantalla, Historia 1080×1920 y Horizontal 1920×1080.
+  - **Lienzos por red social**, una sección cada una (`home/constants/canvasPresets.ts`): Instagram, Facebook, WhatsApp, Telegram, X y YouTube. Cada título lleva el logo de la red (`home/constants/networkIcons.ts`: trazados de simple-icons, licencia CC0, sin instalar nada). Ningún tamaño se repite en el inicio (un test lo vigila): las historias y el estado usan «Historia».
+- **Empezar otro documento** borra el actual y su historial (`newDocument` / `loadPhoto`). Si tenía algo (un dibujo, una foto, un video o un fondo), se pide confirmación antes.
+- **Soltar un archivo** sobre la app nunca hace que el navegador lo abra (y se salga del editor).
+- **Avisos** (`components/ui/Toast`, Radix Toast):
+  - `toast.success(…)` y `toast.error(…)` desde cualquier parte;
+  - se usan al descargar la imagen y cuando falla exportar o abrir una imagen o un video.
+- **Diálogos globales:** los que se abren desde un botón y un atajo (exportar y la lista de atajos) viven en `app/uiStore.ts`.
+
+## Interfaz (Radix UI)
+
+Las piezas interactivas de `components/ui` se apoyan en [Radix UI](https://www.radix-ui.com/) (paquete `radix-ui`), que resuelve el foco, el teclado y el ARIA:
+
+- **`Panel`**: en el móvil es una **hoja inferior modal**, de hasta el 90 % del alto (`--sheet-max-height`) (se cierra con ✕, Escape, tocando fuera o deslizándola hacia abajo); en escritorio (≥ 900 px) es un **panel lateral no modal**: el lienzo sigue a la vista y se puede dibujar o elegir otro texto con él abierto. Al cerrarse, el foco vuelve al botón que lo abrió (`useReturnFocus`).
+- **`Dialog`** y **`ConfirmDialog`** (exportar, borrar el dibujo), **`Menu`** (⋮; no es modal, para que una opción pueda abrir un diálogo, así que lleva debajo una capa invisible, `OverlayBackdrop`, que se queda con el toque de fuera: solo cierra el menú, sin dibujar en el lienzo ni pulsar otro botón; la llevan también los globos de color, y el de una parada deja un hueco sobre ella para poder arrastrarla con el globo abierto), **`ChoiceMenu`** (un menú para elegir una opción entre varias, con la elegida marcada: la figura del pincel Formas), **`Segmented`** (opciones excluyentes: un grupo de radio que se recorre con flechas; una opción con `isApart` va fuera del fondo gris, a su derecha, como ⋮ junto a «Dibujar | Texto», pero en el mismo grupo; entonces todo va en una cápsula con el fondo y el borde de las barras, como el centro de la cabecera), **`ResponsivePopover`** (un botón que abre un globo en escritorio y una hoja inferior en el móvil) y **`ColorControl`** (`ColorButton` que abre un `ColorPicker`, con campo hex, en un `ResponsivePopover`), **`ColorPopover`** (el selector en un globo que apunta a un elemento que ya existe, igual en escritorio y en el móvil: dentro de una hoja, otra hoja taparía lo que se edita) y **`ColorField`** (una muestra con su nombre, dentro de un panel, que abre su selector en un `ColorPopover`: los colores de «Fuente y estilo» y el de la parada del degradado del texto).
+- **Añadir algo a un globo de color** (una casilla, un botón, un texto de ayuda): se pasa en `header` (arriba) o `footer` (abajo) de `ColorPicker`, con la misma separación que sus partes. `ColorControl`, `ColorPopover` y `ColorField` le pasan todas las props del selector, así que llega desde cualquiera de ellos. El selector no sabe qué es: lo decide la feature (mejor con los componentes de `components/ui`, como `Checkbox`). No se añaden al selector props con nombre de una feature (p. ej. `showBoxToggle`). `hasHexInput={false}` oculta el campo «Hex».
+- **Iconos en los títulos:** `Panel` y `Dialog` aceptan `icon`, el del botón o la opción de menú que los abre (Fondo, Pinceles con el pincel activo, Exportar, Atajos de teclado, ¿Qué puedo insertar?). Es solo visual: el nombre accesible sigue siendo el título. Los que se abren desde un botón sin icono (Fuente y estilo, el color) y las confirmaciones no llevan. En la lista de atajos, cada atajo lleva también el icono de su botón o, si no tiene, uno de lucide que lo explique.
+- **`Tooltip`**: solo con ratón o teclado, con el atajo de cada botón. No aparece cuando un panel devuelve el foco a su botón.
+- Con un video: **`Slider`** de Radix en la barra de tiempo y **`ProgressBar`** (Radix Progress) en el avance de la exportación.
+- Los atajos de teclado no actúan sobre la selección (Supr, Escape) si el foco está dentro de un panel o un menú.
+
+## Estilos
+
+- Los valores de diseño (colores, espaciado, radios, z-index) viven en `src/styles/tokens.css` y se usan con `var(--…)`.
+- Todo el CSS son **CSS Modules** (`*.module.css`) y tokens; no hay CSS en JS.
+- Iconos de **lucide-react** (cada uno se importa por separado). Si falta uno, se crea con `createLucideIcon` y el mismo trazo (ver `features/drawing/constants/brushIcons.ts`).
+- Para botones usa `Button` o `IconButton` de `components/ui/Button`: son `<button>` reales, accesibles con teclado. `IconButton` exige `aria-label` y acepta `shortcut` para su tooltip, y `size`: `md` (por defecto, 45 px, cómodo para tocar) o `sm` (32 px, para barras compactas).
+- Para valores numéricos usa `Slider` (Radix, con etiqueta y valor y el aspecto de siempre: pista de 6 px y pulgar blanco) y, en el borde del lienzo, `VerticalSlider` (barra al estilo de iOS, sin pulgar visible).
