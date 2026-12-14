@@ -76,6 +76,25 @@ export const documentToScreen = (point: Point, view: View): Point => ({
   y: point.y * view.scale + view.y,
 });
 
+/**
+ * Cuánto se ve del documento, en píxeles del documento: el área libre a la
+ * escala de la vista, sin pasar del documento. Con el documento entero a la
+ * vista es el documento; con zoom, solo lo que cabe en la pantalla. Los
+ * elementos nuevos se miden con esto, para que con zoom no salgan enormes.
+ */
+export const visibleDocumentSize = (
+  doc: Size,
+  area: Size,
+  scale: number
+): Size =>
+  // Sin área medida (jsdom, antes de medir), el documento entero.
+  area.width > 0 && area.height > 0
+    ? {
+        width: Math.min(doc.width, area.width / scale),
+        height: Math.min(doc.height, area.height / scale),
+      }
+    : doc;
+
 /** Rectángulo que ocupa el documento en pantalla. */
 export const documentRectOnScreen = (doc: Size, view: View) => ({
   left: view.x,

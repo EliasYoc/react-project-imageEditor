@@ -1157,3 +1157,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y la cantidad de Burbujas como número.
 - **e2e (móvil):** las cinco opciones del Viento (Lluvia y Nubes) caben en
   la hoja a 320 px sin salirse de su grupo.
+
+## Con zoom, un texto nuevo mide un 8 % de lo que se ve
+
+- **unit:** `documentSizeInView` usa lo que tapa la cabecera (`insets`) y el
+  tamaño del documento del store.
+- **e2e:** con un zoom intermedio (p. ej. 400 %), el texto nuevo se ve en
+  pantalla más o menos como con el documento ajustado (no en el mínimo).
+- **e2e:** con el zoom al máximo, al terminar de escribir el texto queda en
+  el lienzo al mismo tamaño que en el editor (no salta).
+- **e2e:** editar un texto que ya existe con el zoom al máximo abre el editor
+  a un tamaño que cabe en la pantalla.

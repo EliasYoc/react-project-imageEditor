@@ -865,6 +865,43 @@ test.describe("Texto", () => {
       .toBeGreaterThan(50);
   });
 
+  test("con el zoom al máximo, un texto nuevo no sale enorme", async ({
+    page,
+  }) => {
+    const stage = await stageRect(page);
+    const viewMenu = page.getByRole("button", {
+      name: "Más opciones de la vista",
+    });
+    await viewMenu.click();
+    const zoomIn = page.getByRole("menuitem", { name: "Acercar" });
+    // Acercar deja el menú abierto: se pulsa hasta que ya no se puede.
+    for (let press = 0; press < 40; press++) {
+      if ((await zoomIn.getAttribute("aria-disabled")) === "true") break;
+      await zoomIn.click();
+    }
+    await expect(page.getByRole("menu").getByText(/^Zoom:/)).toHaveText(
+      "Zoom: 1600 %"
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+
+    await textButton(page).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+    // Lo que se ve del documento es tan poco que sale el mínimo del slider.
+    const slider = page.getByRole("slider", { name: "Tamaño del texto" });
+    await expect(slider).toHaveAttribute("aria-valuetext", /^8\b/);
+    // La letra en pantalla, la del editor por su escala: antes salía casi del
+    // alto de la pantalla.
+    const editorFontOnScreen = await editor.evaluate(
+      (element: HTMLTextAreaElement) =>
+        parseFloat(getComputedStyle(element).fontSize) *
+        (element.getBoundingClientRect().width / element.offsetWidth)
+    );
+    expect(editorFontOnScreen).toBeLessThan(stage.height / 4);
+  });
+
   test("un texto agrandado se edita al tamaño de uno nuevo y vuelve con su tamaño", async ({
     page,
     isMobile,
