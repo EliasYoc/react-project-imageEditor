@@ -951,6 +951,75 @@ test.describe("Texto", () => {
     expect(await countPixels(page, where, isDark)).toBe(0);
   });
 
+  test("un dedo que se suelta fuera del lienzo al cerrarse el editor no hace que el siguiente arrastre gire el texto", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Solo con dedos: el ratón no pellizca");
+    const doc = await documentRect(page);
+    await textButton(page).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+    const where = (await editor.boundingBox()) as Rect;
+
+    // Con el foco en el slider de tamaño (la edición sigue), tocar fuera
+    // cierra el editor al apoyar el dedo, no al soltarlo.
+    const slider = page.getByRole("slider", { name: "Tamaño del texto" });
+    const thumb = centerOf((await slider.boundingBox()) as Rect);
+    await page.touchscreen.tap(thumb.x, thumb.y);
+    await expect(slider).toBeFocused();
+    await expect(editor).toBeVisible();
+
+    // El dedo sigue apoyado mientras el editor se va y se suelta sobre la
+    // barra del pie: el `pointerup` llega a la barra, fuera del lienzo.
+    const cdp = await page.context().newCDPSession(page);
+    const touchEvent = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      touchPoints: Point[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await touchEvent("touchStart", [pointIn(doc, 0.5, 0.75)]);
+    await expect(editor).toBeHidden();
+    const bar = page.getByRole("toolbar", { name: "Herramientas de texto" });
+    await touchEvent("touchMove", [
+      centerOf((await bar.boundingBox()) as Rect),
+    ]);
+    await touchEvent("touchEnd", []);
+    await cdp.detach();
+
+    // Una franja de lado a lado del documento con todo el texto y aire por
+    // arriba, sin llegar a la barra de acciones (debajo del texto): el texto
+    // se arrastra hacia la derecha, sin salir de ella.
+    const center = centerOf(where);
+    const band = {
+      x: doc.x,
+      width: doc.width,
+      y: where.y - where.height,
+      height: where.height * 2,
+    };
+    const lettersSize = async () => {
+      const bounds = await darkBounds(page, band);
+      return {
+        left: bounds.left,
+        width: bounds.right - bounds.left,
+        height: bounds.bottom - bounds.top,
+      };
+    };
+    await expect.poll(() => textWidth(page, band)).toBeGreaterThan(0);
+    const before = await lettersSize();
+
+    // Arrastrarlo con un dedo solo lo mueve: antes, el dedo que se soltó
+    // fuera seguía contando como apoyado, este era el segundo de un
+    // pellizco y el texto crecía y giraba.
+    await drag(page, [center, { x: center.x + 100, y: center.y }], true);
+    await expect
+      .poll(async () => (await lettersSize()).left)
+      .toBeGreaterThan(before.left + 70);
+    const after = await lettersSize();
+    expect(Math.abs(after.width - before.width)).toBeLessThan(3);
+    expect(Math.abs(after.height - before.height)).toBeLessThan(3);
+  });
+
   test("al terminar de escribir tocando fuera, se sigue en modo Texto", async ({
     page,
     isMobile,

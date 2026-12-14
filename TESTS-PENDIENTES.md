@@ -1175,3 +1175,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   tampoco tapan toda la pantalla.
 - **e2e:** al insertar varios archivos con el zoom al máximo, la cascada
   sigue separándolos (24 px de pantalla).
+
+## Un dedo que se suelta fuera del lienzo deja de contar (`useStageInput`)
+
+- **e2e (móvil):** después de soltar fuera del lienzo ese dedo, un arrastre
+  con un dedo en una zona vacía tampoco hace zoom.
+- **e2e (móvil):** un dedo de un pellizco (zoom o del elemento) que se suelta
+  sobre una barra termina el pellizco, y el siguiente toque de un dedo no es
+  un pellizco.
+- **manual (iPhone):** repetir los pasos del arreglo en Safari, que puede
+  mandar el `pointerup` al elemento que se quitó en vez del de debajo.
