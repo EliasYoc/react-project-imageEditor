@@ -1,0 +1,38 @@
+# Rendimiento y PWA
+
+[← Volver al README](../README.md)
+
+## Rendimiento
+
+- **El editor se carga bajo demanda** (`src/app/EditorShell.tsx`).
+  - **Qué lleva:** todo lo que usa Konva (y el reconciliador de react-konva), en su propio archivo.
+  - **El inicio** solo descarga el JS principal (~115 KB gzip; el motor de pinceles va con el editor) y, cuando el navegador está libre, **precarga el editor** en segundo plano.
+  - **Con una red lenta**, si se entra antes de que llegue, se ve "Cargando el editor" un momento.
+- **Caché:** los archivos de `/assets` llevan hash y Vercel los sirve con caché de un año (`headers` en `vercel.json`).
+- **Medido en Edge** con el build de producción y la red limitada a 150 ms / 1,6 Mbps:
+
+  |                      | Antes (un solo JS) | Después |
+  | -------------------- | ------------------ | ------- |
+  | JS del inicio (gzip) | 240 KB             | 118 KB  |
+  | Primer pintado (FCP) | 1,95 s             | 1,30 s  |
+  | Inicio usable        | 1,65 s             | 1,0 s   |
+
+- **Dibujar** no tiene tareas largas ni con la CPU 4× más lenta (frames de ~7 ms, p95). El cuello de botella era la descarga, no la ejecución.
+
+## PWA (instalable y sin conexión)
+
+- **Plugin:** `vite-plugin-pwa` (configuración en `vite.config.js`) genera el `manifest.webmanifest` y el service worker (`sw.js`, con Workbox). El navegador ofrece instalar la app con su icono (`public/pwa-*.png`, `maskable-512x512.png`, `favicon.svg`).
+- **Sin conexión:**
+  - toda la app (también el editor y el codificador de video, que se cargan aparte) queda en caché al instalarse el service worker, unos 1,3 MB (de ellos, unos 440 KB son el codificador de video). Así también se puede exportar un video sin conexión;
+  - las **fuentes** se guardan la primera vez que se usan, o al abrir el panel «Fuente y estilo», y desde ahí también funcionan sin conexión.
+- **Actualizaciones** (`features/update`): una versión nueva se descarga en segundo plano y se aplica **sin cerrar las pestañas**. El dibujo vive en memoria y recargar lo perdería, así que:
+  - si no hay nada que perder (inicio sin documento), la app se recarga sola con la versión nueva; si se está eligiendo una foto, espera a que termine;
+  - si hay algo abierto, la cabecera muestra **Actualizar**; con un dibujo, pide confirmación antes de recargar;
+  - la app pregunta si hay versión nueva al abrirse, cada hora y al volver a su pestaña;
+  - en el editor, **Buscar actualizaciones** (menú ⋮) pregunta en el momento y un aviso dice lo que encontró. Solo aparece con el service worker registrado (no en `npm run dev`).
+  - al final del menú ⋮ se ve la versión que se está usando: la fecha y la hora de su build (`__BUILD_TIME__`, que pone `vite.config.js`).
+- **Hosting (Vercel, configurado en `vercel.json`):**
+  - hace falta **HTTPS** (en `localhost` funciona sin él); Vercel lo da siempre;
+  - `sw.js` e `index.html` **no** deben tener caché larga, porque si no las versiones nuevas tardan en llegar. Vercel ya los sirve así por defecto (`max-age=0, must-revalidate`), por eso `vercel.json` solo cambia la caché de `/assets`;
+  - `outputDirectory: "build"` hace falta porque Vercel busca `dist/` en los proyectos de Vite;
+  - en otro hosting la app funciona igual, pero hay que repetir estas dos cosas en su configuración.
