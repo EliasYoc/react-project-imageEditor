@@ -1185,3 +1185,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   un pellizco.
 - **manual (iPhone):** repetir los pasos del arreglo en Safari, que puede
   mandar el `pointerup` al elemento que se quitó en vez del de debajo.
+
+## El pellizco encaja el giro y se pega al lienzo como el arrastre
+
+- **unit:** `snapRotation` cerca de 180° (y de -180°) da 180, y a 5° justos
+  no encaja (el margen es estricto, como en Konva).
+- **e2e (móvil):** el pellizco pega el texto a un borde del lienzo, y en
+  vertical cuando su centro pasa cerca del centro.
+- **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
+  soltar desaparece; al alejar los dedos, el texto se suelta del imán.
+- **e2e (móvil):** un pellizco que el sistema cancela quita las guías.

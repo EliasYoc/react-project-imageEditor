@@ -1375,6 +1375,42 @@ test.describe("Texto con dos dedos", () => {
     await expect(page.getByRole("textbox", { name: "Texto" })).toBeHidden();
   });
 
+  test("el pellizco pega el texto al centro del lienzo, como el arrastre", async ({
+    page,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, true);
+    const center = centerOf(where);
+    await tapAt(page, center, true); // lo selecciona
+    // Un texto nuevo sale centrado en horizontal (en vertical, no).
+    const before = await darkBounds(page, doc);
+
+    // Los dos dedos lo mueven 6 px (el imán actúa a menos de 8 px).
+    const cdp = await page.context().newCDPSession(page);
+    const fingersAt = (offset: number) => [
+      { x: center.x - 30 + offset, y: center.y + offset, id: 0 },
+      { x: center.x + 30 + offset, y: center.y + offset, id: 1 },
+    ];
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: fingersAt(0),
+    });
+    for (let offset = 1; offset <= 6; offset++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: fingersAt(offset),
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+
+    const after = await darkBounds(page, doc);
+    expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(1);
+  });
+
   test("un dedo arrastra el texto y un segundo dedo, fuera de él, lo agranda", async ({
     page,
   }) => {

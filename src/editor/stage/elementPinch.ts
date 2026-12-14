@@ -9,6 +9,7 @@ import {
 import { screenToDocument, type View } from "../engine/viewport";
 import type { Point } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { hideGuides, snapNodeToDocument } from "./guidesStore";
 
 /**
  * Margen (en píxeles de pantalla) alrededor del elemento en el que un dedo
@@ -86,7 +87,7 @@ export const startElementPinch = (
   const startFingers = toDocument(a, b);
   const start = readTransform(node);
 
-  const apply = (transform: PinchableTransform) => {
+  const setTransform = (transform: PinchableTransform) =>
     node.setAttrs({
       x: transform.x,
       y: transform.y,
@@ -94,19 +95,31 @@ export const startElementPinch = (
       scaleX: transform.scale,
       scaleY: transform.scale,
     });
-    // El marco de selección sigue al nodo solo, pero está en otra capa.
+
+  const redraw = () => {
     node.getLayer()?.batchDraw();
+    // El marco de selección sigue al nodo solo, pero está en otra capa.
     for (const transformer of stage.find("Transformer")) {
       transformer.getLayer()?.batchDraw();
     }
   };
 
+  const endGesture = () => {
+    node.draggable(wasDraggable);
+    endNodeGesture(node);
+    hideGuides();
+  };
+
   return {
-    update: (p, q) =>
-      apply(transformByPinch(start, startFingers, toDocument(p, q))),
+    update: (p, q) => {
+      setTransform(transformByPinch(start, startFingers, toDocument(p, q)));
+      // Cada movimiento sale de la posición sin ajustar (la de los dedos):
+      // el imán no se acumula y, al alejar los dedos, el elemento se suelta.
+      snapNodeToDocument(node);
+      redraw();
+    },
     finish: () => {
-      node.draggable(wasDraggable);
-      endNodeGesture(node);
+      endGesture();
       const end = readTransform(node);
       // Un toque con dos dedos sin moverlos no deja un paso vacío.
       const hasChanged = (
@@ -115,9 +128,9 @@ export const startElementPinch = (
       if (hasChanged) editorStore.getState().editElement(elementId, end);
     },
     cancel: () => {
-      node.draggable(wasDraggable);
-      endNodeGesture(node);
-      apply(start);
+      endGesture();
+      setTransform(start);
+      redraw();
     },
   };
 };

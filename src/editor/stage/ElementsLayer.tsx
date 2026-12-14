@@ -14,7 +14,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -45,7 +44,8 @@ import {
   useLoadedImage,
   useMaxTextWidth,
 } from "./elementHooks";
-import { NO_GUIDES, useElementHandlers } from "./useElementHandlers";
+import { useGuidesStore } from "./guidesStore";
+import { useElementHandlers } from "./useElementHandlers";
 import { useViewTransform } from "./useViewTransform";
 import { useViewStore } from "./viewStore";
 
@@ -194,8 +194,8 @@ const ElementsLayer = ({
   const selectedId = useEditorStore((state) => state.selectedElementId);
   const editingId = useEditorStore((state) => state.editingTextId);
   const layerRef = useRef<KonvaLayer>(null);
-  const [guides, setGuides] = useState(NO_GUIDES);
-  const handlers = useElementHandlers(setGuides);
+  const guides = useGuidesStore((state) => state);
+  const handlers = useElementHandlers();
   useViewTransform(layerRef);
 
   const drawItems = useMemo(
