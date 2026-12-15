@@ -14,7 +14,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -28,6 +27,7 @@ import {
   Text,
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
+import { ROTATION_SNAP_TOLERANCE, ROTATION_SNAPS } from "../elements/angles";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
@@ -44,7 +44,8 @@ import {
   useLoadedImage,
   useMaxTextWidth,
 } from "./elementHooks";
-import { NO_GUIDES, useElementHandlers } from "./useElementHandlers";
+import { useGuidesStore } from "./guidesStore";
+import { useElementHandlers } from "./useElementHandlers";
 import { useViewTransform } from "./useViewTransform";
 import { useViewStore } from "./viewStore";
 
@@ -193,8 +194,8 @@ const ElementsLayer = ({
   const selectedId = useEditorStore((state) => state.selectedElementId);
   const editingId = useEditorStore((state) => state.editingTextId);
   const layerRef = useRef<KonvaLayer>(null);
-  const [guides, setGuides] = useState(NO_GUIDES);
-  const handlers = useElementHandlers(setGuides);
+  const guides = useGuidesStore((state) => state);
+  const handlers = useElementHandlers();
   useViewTransform(layerRef);
 
   const drawItems = useMemo(
@@ -343,7 +344,8 @@ const ElementsLayer = ({
           }
           keepRatio
           flipEnabled={false}
-          rotationSnaps={[0, 90, 180, 270]}
+          rotationSnaps={ROTATION_SNAPS}
+          rotationSnapTolerance={ROTATION_SNAP_TOLERANCE}
           rotateAnchorOffset={28}
           anchorSize={14}
           anchorCornerRadius={7}

@@ -60,8 +60,10 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
 export const TEXT_SIZE_RANGE = { min: 8, max: 600 } as const;
 
 /**
- * Tamaño de letra de un texto nuevo: un 8 % del lado menor del documento, así
- * se lee igual en un lienzo pequeño que en una foto de 4000 px.
+ * Tamaño de letra de un texto nuevo: un 8 % del lado menor de lo que se ve del
+ * documento (`visibleDocumentSize`). Así se lee igual en un lienzo pequeño que
+ * en una foto de 4000 px, y con zoom no sale enorme (con mucho zoom se queda
+ * en el mínimo del slider).
  */
 export const defaultFontSize = ({ width, height }: Size) =>
   Math.min(

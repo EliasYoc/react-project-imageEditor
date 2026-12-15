@@ -1157,3 +1157,41 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y la cantidad de Burbujas como número.
 - **e2e (móvil):** las cinco opciones del Viento (Lluvia y Nubes) caben en
   la hoja a 320 px sin salirse de su grupo.
+
+## Con zoom, un texto nuevo mide un 8 % de lo que se ve
+
+- **unit:** `documentSizeInView` usa lo que tapa la cabecera (`insets`) y el
+  tamaño del documento del store.
+- **e2e:** con un zoom intermedio (p. ej. 400 %), el texto nuevo se ve en
+  pantalla más o menos como con el documento ajustado (no en el mínimo).
+- **e2e:** con el zoom al máximo, al terminar de escribir el texto queda en
+  el lienzo al mismo tamaño que en el editor (no salta).
+- **e2e:** editar un texto que ya existe con el zoom al máximo abre el editor
+  a un tamaño que cabe en la pantalla.
+
+## Con zoom, una imagen insertada mide como mucho la mitad de lo que se ve
+
+- **e2e:** con el zoom al máximo, un GIF y un sticker Lottie insertados
+  tampoco tapan toda la pantalla.
+- **e2e:** al insertar varios archivos con el zoom al máximo, la cascada
+  sigue separándolos (24 px de pantalla).
+
+## Un dedo que se suelta fuera del lienzo deja de contar (`useStageInput`)
+
+- **e2e (móvil):** después de soltar fuera del lienzo ese dedo, un arrastre
+  con un dedo en una zona vacía tampoco hace zoom.
+- **e2e (móvil):** un dedo de un pellizco (zoom o del elemento) que se suelta
+  sobre una barra termina el pellizco, y el siguiente toque de un dedo no es
+  un pellizco.
+- **manual (iPhone):** repetir los pasos del arreglo en Safari, que puede
+  mandar el `pointerup` al elemento que se quitó en vez del de debajo.
+
+## El pellizco encaja el giro y se pega al lienzo como el arrastre
+
+- **unit:** `snapRotation` cerca de 180° (y de -180°) da 180, y a 5° justos
+  no encaja (el margen es estricto, como en Konva).
+- **e2e (móvil):** el pellizco pega el texto al centro en vertical, y cerca
+  de un borde del lienzo no lo pega (el arrastre con un dedo, sí).
+- **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
+  soltar desaparece; al alejar los dedos, el texto se suelta del imán.
+- **e2e (móvil):** un pellizco que el sistema cancela quita las guías.

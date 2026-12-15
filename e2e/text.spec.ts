@@ -13,6 +13,7 @@ import {
   screenPixels,
   stageRect,
   tapAt,
+  zoomToMax,
   type Point,
   type Rect,
   type Rgba,
@@ -865,6 +866,29 @@ test.describe("Texto", () => {
       .toBeGreaterThan(50);
   });
 
+  test("con el zoom al máximo, un texto nuevo no sale enorme", async ({
+    page,
+  }) => {
+    const stage = await stageRect(page);
+    await zoomToMax(page);
+
+    await textButton(page).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+    // Lo que se ve del documento es tan poco que sale el mínimo del slider.
+    const slider = page.getByRole("slider", { name: "Tamaño del texto" });
+    await expect(slider).toHaveAttribute("aria-valuetext", /^8\b/);
+    // La letra en pantalla, la del editor por su escala: antes salía casi del
+    // alto de la pantalla.
+    const editorFontOnScreen = await editor.evaluate(
+      (element: HTMLTextAreaElement) =>
+        parseFloat(getComputedStyle(element).fontSize) *
+        (element.getBoundingClientRect().width / element.offsetWidth)
+    );
+    expect(editorFontOnScreen).toBeLessThan(stage.height / 4);
+  });
+
   test("un texto agrandado se edita al tamaño de uno nuevo y vuelve con su tamaño", async ({
     page,
     isMobile,
@@ -925,6 +949,75 @@ test.describe("Texto", () => {
       .poll(() => countPixels(page, shifted(where, start, target), isDark))
       .toBeGreaterThan(50);
     expect(await countPixels(page, where, isDark)).toBe(0);
+  });
+
+  test("un dedo que se suelta fuera del lienzo al cerrarse el editor no hace que el siguiente arrastre gire el texto", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Solo con dedos: el ratón no pellizca");
+    const doc = await documentRect(page);
+    await textButton(page).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("Hola");
+    const where = (await editor.boundingBox()) as Rect;
+
+    // Con el foco en el slider de tamaño (la edición sigue), tocar fuera
+    // cierra el editor al apoyar el dedo, no al soltarlo.
+    const slider = page.getByRole("slider", { name: "Tamaño del texto" });
+    const thumb = centerOf((await slider.boundingBox()) as Rect);
+    await page.touchscreen.tap(thumb.x, thumb.y);
+    await expect(slider).toBeFocused();
+    await expect(editor).toBeVisible();
+
+    // El dedo sigue apoyado mientras el editor se va y se suelta sobre la
+    // barra del pie: el `pointerup` llega a la barra, fuera del lienzo.
+    const cdp = await page.context().newCDPSession(page);
+    const touchEvent = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      touchPoints: Point[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await touchEvent("touchStart", [pointIn(doc, 0.5, 0.75)]);
+    await expect(editor).toBeHidden();
+    const bar = page.getByRole("toolbar", { name: "Herramientas de texto" });
+    await touchEvent("touchMove", [
+      centerOf((await bar.boundingBox()) as Rect),
+    ]);
+    await touchEvent("touchEnd", []);
+    await cdp.detach();
+
+    // Una franja de lado a lado del documento con todo el texto y aire por
+    // arriba, sin llegar a la barra de acciones (debajo del texto): el texto
+    // se arrastra hacia la derecha, sin salir de ella.
+    const center = centerOf(where);
+    const band = {
+      x: doc.x,
+      width: doc.width,
+      y: where.y - where.height,
+      height: where.height * 2,
+    };
+    const lettersSize = async () => {
+      const bounds = await darkBounds(page, band);
+      return {
+        left: bounds.left,
+        width: bounds.right - bounds.left,
+        height: bounds.bottom - bounds.top,
+      };
+    };
+    await expect.poll(() => textWidth(page, band)).toBeGreaterThan(0);
+    const before = await lettersSize();
+
+    // Arrastrarlo con un dedo solo lo mueve: antes, el dedo que se soltó
+    // fuera seguía contando como apoyado, este era el segundo de un
+    // pellizco y el texto crecía y giraba.
+    await drag(page, [center, { x: center.x + 100, y: center.y }], true);
+    await expect
+      .poll(async () => (await lettersSize()).left)
+      .toBeGreaterThan(before.left + 70);
+    const after = await lettersSize();
+    expect(Math.abs(after.width - before.width)).toBeLessThan(3);
+    expect(Math.abs(after.height - before.height)).toBeLessThan(3);
   });
 
   test("al terminar de escribir tocando fuera, se sigue en modo Texto", async ({
@@ -1280,6 +1373,42 @@ test.describe("Texto con dos dedos", () => {
     await expect.poll(() => textWidth(page, doc)).toBeGreaterThan(before * 2);
     await expectNoZoom(page, doc);
     await expect(page.getByRole("textbox", { name: "Texto" })).toBeHidden();
+  });
+
+  test("el pellizco pega el texto al centro del lienzo, como el arrastre", async ({
+    page,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, true);
+    const center = centerOf(where);
+    await tapAt(page, center, true); // lo selecciona
+    // Un texto nuevo sale centrado en horizontal (en vertical, no).
+    const before = await darkBounds(page, doc);
+
+    // Los dos dedos lo mueven 6 px (el imán actúa a menos de 8 px).
+    const cdp = await page.context().newCDPSession(page);
+    const fingersAt = (offset: number) => [
+      { x: center.x - 30 + offset, y: center.y + offset, id: 0 },
+      { x: center.x + 30 + offset, y: center.y + offset, id: 1 },
+    ];
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: fingersAt(0),
+    });
+    for (let offset = 1; offset <= 6; offset++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: fingersAt(offset),
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+
+    const after = await darkBounds(page, doc);
+    expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(1);
   });
 
   test("un dedo arrastra el texto y un segundo dedo, fuera de él, lo agranda", async ({

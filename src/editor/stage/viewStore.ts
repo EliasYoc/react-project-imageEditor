@@ -8,6 +8,7 @@ import {
   panBy,
   screenToDocument,
   visibleArea,
+  visibleDocumentSize,
   zoomAt,
   zoomLimits,
   type Insets,
@@ -121,6 +122,16 @@ export const viewStore = createViewStore();
 export const documentPointAtViewCenter = (
   state: ViewState = viewStore.getState()
 ) => screenToDocument(visibleCenter(state), state.view);
+
+/** Cuánto se ve ahora del documento (`visibleDocumentSize`). */
+export const documentSizeInView = (
+  state: ViewState = viewStore.getState()
+): Size =>
+  visibleDocumentSize(
+    documentSize(),
+    visibleArea(state.stageSize, state.insets),
+    state.view.scale
+  );
 
 /**
  * Cuánto se separa un elemento nuevo del anterior (hacia abajo y a la

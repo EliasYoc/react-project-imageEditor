@@ -396,6 +396,24 @@ export async function openBlankCanvas(
   await expectDocumentVisible(page);
 }
 
+/**
+ * Acerca el lienzo hasta el zoom máximo (1600 %) con «Acercar» del menú de la
+ * vista, y cierra el menú.
+ */
+export async function zoomToMax(page: Page) {
+  await page.getByRole("button", { name: "Más opciones de la vista" }).click();
+  const menu = page.getByRole("menu");
+  const zoomIn = menu.getByRole("menuitem", { name: "Acercar" });
+  // Acercar deja el menú abierto: se pulsa hasta que ya no se puede.
+  for (let press = 0; press < 40; press++) {
+    if ((await zoomIn.getAttribute("aria-disabled")) === "true") break;
+    await zoomIn.click();
+  }
+  await expect(menu.getByText(/^Zoom:/)).toHaveText("Zoom: 1600 %");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+}
+
 /** Abre la foto de prueba con el botón "Abrir una foto". */
 export async function openPhoto(page: Page) {
   await page.goto("/");
