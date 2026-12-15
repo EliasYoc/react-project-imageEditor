@@ -163,6 +163,9 @@ test.describe("Stickers", () => {
     // Antes del sticker: `documentRect` mide lo blanco que pasa por el centro.
     const doc = await documentRect(page);
     await insertFile(page, STICKERS[0]);
+    // Mientras se abre, el sticker no está en el lienzo (`ElementsLayer`): el
+    // arrastre tocaría el fondo. Con el worker tarda algo más en abrirse.
+    await expectBothColorsAt(page, await fittedCenter(page));
     // El editor de texto sale en el centro, encima: el sticker se lleva a la
     // izquierda, donde solo lo tapa la capa oscura.
     const stickerSpot = pointIn(doc, 0.2, 0.5);
