@@ -1,6 +1,0 @@
-/* En pantallas muy estrechas se queda solo con el icono. */
-@media (max-width: 359px) {
-  .label {
-    display: none;
-  }
-}

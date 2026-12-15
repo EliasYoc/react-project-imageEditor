@@ -6,7 +6,6 @@ import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectHasDocumentContent } from "../../../editor/store/selectors";
 import { useUpdateStore } from "../stores/updateStore";
 import { applyUpdate } from "../utils/registerUpdates";
-import styles from "./UpdateButton.module.css";
 
 /**
  * "Actualizar": solo aparece cuando hay una versión nueva que no se aplicó
@@ -25,12 +24,11 @@ const UpdateButton = () => {
       <Button
         variant="primary"
         size="sm"
-        // El texto se oculta en pantallas muy estrechas: el nombre no.
         aria-label="Actualizar a la versión nueva"
         onClick={() => (hasContent ? setIsConfirmOpen(true) : applyUpdate())}
       >
         <RefreshCw aria-hidden="true" />
-        <span className={styles.label}>Actualizar</span>
+        Actualizar
       </Button>
       <ConfirmDialog
         open={isConfirmOpen}
