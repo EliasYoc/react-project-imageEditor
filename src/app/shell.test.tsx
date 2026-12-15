@@ -5,7 +5,8 @@ import { Toaster, toastStore } from "../components/ui/Toast";
 import { TooltipProvider } from "../components/ui/Tooltip";
 import { createStroke } from "../editor/model/factories";
 import { createInitialState, editorStore } from "../editor/store/editorStore";
-import { SizeSlider } from "../features/drawing";
+import { BackdropButton } from "../features/backdrop";
+import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { defaultExportName } from "../features/export";
 import { ShortcutsDialog, useKeyboardShortcuts } from "../features/shortcuts";
@@ -99,11 +100,16 @@ describe("avisos", () => {
 });
 
 describe("cabecera", () => {
-  it("Fondo está a la vista y abre su panel", async () => {
+  it("Fondo, junto a Texto, abre su panel sin cambiar de modo", async () => {
     const user = userEvent.setup();
-    renderHeader();
+    render(
+      <TooltipProvider>
+        <ModeSwitcher trailing={<BackdropButton />} />
+      </TooltipProvider>
+    );
     await user.click(screen.getByRole("button", { name: "Fondo" }));
     expect(screen.getByRole("dialog", { name: "Fondo" })).toBeInTheDocument();
+    expect(state().mode).toBe("draw");
   });
 
   it("borrar el dibujo pide confirmación (y se puede deshacer)", async () => {

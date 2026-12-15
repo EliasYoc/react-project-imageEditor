@@ -4,7 +4,6 @@ import {
   EllipsisVertical,
   House,
   Keyboard,
-  Layers,
   Redo2,
   Trash2,
   Undo2,
@@ -14,7 +13,6 @@ import { useUiStore } from "../../../app/uiStore";
 import { IconButton } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { Menu, type MenuItem } from "../../../components/ui/Menu";
-import { Panel } from "../../../components/ui/Panel";
 import { Toolbar, ToolbarButton } from "../../../components/ui/Toolbar";
 import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectCanRedo, selectCanUndo } from "../../../editor/store/selectors";
@@ -24,7 +22,6 @@ import {
   HOVER_QUERY,
   useMediaQuery,
 } from "../../../hooks/useMediaQuery";
-import { BackdropHelp, BackdropPanel } from "../../backdrop";
 import { ExportDialog } from "../../export";
 import { SHORTCUT_LABELS } from "../../shortcuts";
 import {
@@ -40,11 +37,11 @@ import styles from "./EditorHeader.module.css";
  * de los lados son del tamaño «md» de `IconButton` en escritorio y «sm» en el
  * móvil. Se oculta con las barras (menú de la vista → "Ocultar las barras").
  * - a la izquierda, deshacer y rehacer;
- * - en el centro, lo que pase el shell (el selector de modo y el menú "Más
- *   opciones" para insertar archivos) y, flotando debajo sin ocupar sitio en
- *   la cabecera, "Actualizar" (solo si hay una versión nueva de la app);
- * - a la derecha, el fondo (siempre a la vista) y el menú ⋮, con buscar una
- *   versión nueva de la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al
+ * - en el centro, lo que pase el shell (el selector de modo con "Fondo" y el
+ *   menú "Más opciones" para insertar archivos) y, flotando debajo sin ocupar
+ *   sitio en la cabecera, "Actualizar" (solo si hay una versión nueva de la
+ *   app);
+ * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al
  *   inicio (el documento se conserva), los atajos, borrar el dibujo (se puede
  *   deshacer) y borrar todo definitivamente (también el fondo de color y el
  *   historial). Al final, la versión de la app (fecha y hora de su build).
@@ -78,7 +75,6 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const hasKeyboard = useMediaQuery(HOVER_QUERY);
   const iconSize = useMediaQuery(DESKTOP_QUERY) ? "md" : "sm";
 
-  const [isBackdropOpen, setIsBackdropOpen] = useState(false);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
   const checkForUpdatesItem = useCheckForUpdatesItem();
@@ -169,16 +165,6 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
 
       <div className={styles.end}>
         <Toolbar label="Opciones del documento" className={styles.group}>
-          <ToolbarButton>
-            <IconButton
-              icon={Layers}
-              size={iconSize}
-              aria-label="Fondo"
-              title="Color, degradado o filtro de fondo"
-              aria-haspopup="dialog"
-              onClick={() => setIsBackdropOpen(true)}
-            />
-          </ToolbarButton>
           <Menu
             trigger={
               <ToolbarButton>
@@ -195,15 +181,6 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         </Toolbar>
       </div>
 
-      <Panel
-        open={isBackdropOpen}
-        onOpenChange={setIsBackdropOpen}
-        title="Fondo"
-        icon={Layers}
-        headerAction={<BackdropHelp />}
-      >
-        <BackdropPanel />
-      </Panel>
       <ExportDialog
         open={isExportOpen}
         onOpenChange={(open) => (open ? openDialog("export") : closeDialog())}

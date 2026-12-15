@@ -9,6 +9,7 @@ import { viewStore } from "../editor/stage/viewStore";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { endMergeOnRelease } from "../editor/store/endMergeOnRelease";
 import { selectVideo } from "../editor/store/selectors";
+import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
@@ -43,8 +44,8 @@ setTextBoxMeasurer(measureTextBox);
  * vista (derecha), colocados por encima de la barra inferior con su altura
  * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
  * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
- * cabecera: con texto en escritorio y solo con iconos en el móvil. A su
- * derecha, en los dos modos, el menú "Más opciones" para insertar archivos.
+ * cabecera, con el botón "Fondo" al lado de "Texto": con texto en escritorio y
+ * solo con iconos en el móvil. A su derecha, en los dos modos, el menú "Más opciones" para insertar archivos.
  * Con un video abierto, la barra de reproducción va encima de las
  * herramientas (`FooterToolbar`). En modo Texto, las herramientas solo salen
  * con un texto seleccionado, como el slider de tamaño.
@@ -115,7 +116,10 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         <EditorHeader
           center={
             <div className={styles.headerCenter}>
-              <ModeSwitcher isIconOnly={!isDesktop} />
+              <ModeSwitcher
+                isIconOnly={!isDesktop}
+                trailing={<BackdropButton isIconOnly={!isDesktop} />}
+              />
               <InsertMenu />
             </div>
           }
