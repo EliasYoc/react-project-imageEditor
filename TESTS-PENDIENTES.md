@@ -398,7 +398,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
-- **e2e:** «Insertar una imagen» (menú «Más opciones» del modo Texto) la
+- **e2e:** «Insertar una imagen» (menú «Insertar» de la cabecera) la
   muestra en el lienzo, y la imagen exportada la incluye. Hoy ningún e2e
   inserta una imagen como elemento: solo hay un test unitario que comprueba
   que se abre el selector de archivos.
@@ -549,7 +549,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   vuelve al editor y se sigue escribiendo.
 - **e2e:** con el foco en el slider, tocar fuera o Escape termina y guarda el
   texto; Ctrl/⌘ + D no lo duplica.
-- **e2e:** «Más opciones» mientras se escribe guarda el texto y termina la
+- **e2e:** «Insertar» mientras se escribe guarda el texto y termina la
   edición.
 - **e2e:** Tab desde el editor llega al slider sin terminar la edición.
 - **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.
@@ -559,7 +559,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** cuando un componente lo use, el botón mide 32 × 32 px con el icono
   de 18 px centrado, y el foco con teclado se ve completo.
 
-## «Más opciones» de insertar, en la cabecera (`InsertMenu`)
+## El menú «Insertar», en la cabecera (`InsertMenu`)
 
 - **e2e:** está en la cabecera, a la derecha del selector de modo, en los
   dos modos, y la barra inferior ya no lo tiene.

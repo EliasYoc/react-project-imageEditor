@@ -34,7 +34,7 @@ import styles from "./TextToolbar.module.css";
  * el store), salvo con «Color propio» en «Fuente y estilo». Un texto nuevo
  * se agrega con «Texto» del selector de modo (`ModeSwitcher`); «Fondo
  * líquido», duplicar y eliminar van en la barra de
- * debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
+ * debajo del elemento (`ElementActions`), y el menú "Insertar", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
  * negrita; centrado → izquierda → derecha) y el icono muestra el actual.

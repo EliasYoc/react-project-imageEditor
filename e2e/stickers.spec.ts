@@ -108,11 +108,7 @@ test.describe("Stickers", () => {
     await expectBothColorsAt(page, center);
 
     // El menú de insertar se abre bajo la cabecera, lejos del sticker.
-    await page
-      .getByRole("banner")
-      .getByRole("button", { name: "Más opciones", exact: true })
-      .first()
-      .click();
+    await page.getByRole("button", { name: "Insertar", exact: true }).click();
     await expect(page.getByRole("menu")).toBeVisible();
     // Cambia de color cada 200 ms: en 600 ms se vería cambiar.
     const colors = await stickerColorsDuring(page, center, 600);

@@ -45,7 +45,8 @@ setTextBoxMeasurer(measureTextBox);
  * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
  * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
  * cabecera, con el botón "Fondo" al lado de "Texto": con texto en escritorio y
- * solo con iconos en el móvil. A su derecha, en los dos modos, el menú "Más opciones" para insertar archivos.
+ * solo con iconos en el móvil. A su derecha, en los dos modos, el menú
+ * "Insertar" (+).
  * Con un video abierto, la barra de reproducción va encima de las
  * herramientas (`FooterToolbar`). En modo Texto, las herramientas solo salen
  * con un texto seleccionado, como el slider de tamaño.

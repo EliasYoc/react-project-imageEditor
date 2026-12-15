@@ -33,13 +33,10 @@ test.describe("Teclado", () => {
     // El foco vuelve al botón que abrió el panel.
     await expect(backdrop).toBeFocused();
 
-    // Después, los dos «Más opciones»: el de insertar y el del documento.
+    // Después, «Insertar» y el menú ⋮ del documento.
     await page.keyboard.press("Tab");
     await expect(
-      page
-        .getByRole("banner")
-        .getByRole("button", { name: "Más opciones", exact: true })
-        .first()
+      page.getByRole("button", { name: "Insertar", exact: true })
     ).toBeFocused();
     await page.keyboard.press("Tab");
     const more = page

@@ -38,12 +38,12 @@ import styles from "./EditorHeader.module.css";
  * móvil. Se oculta con las barras (menú de la vista → "Ocultar las barras").
  * - a la izquierda, deshacer y rehacer;
  * - en el centro, lo que pase el shell (el selector de modo con "Fondo" y el
- *   menú "Más opciones" para insertar archivos) y, flotando debajo sin ocupar
- *   sitio en la cabecera, "Actualizar" (solo si hay una versión nueva de la
- *   app);
- * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay service worker), Exportar (también Ctrl/⌘ + S), volver al
- *   inicio (el documento se conserva), los atajos, borrar el dibujo (se puede
- *   deshacer) y borrar todo definitivamente (también el fondo de color y el
+ *   menú "Insertar") y, flotando debajo sin ocupar sitio en la cabecera,
+ *   "Actualizar" (solo si hay una versión nueva de la app);
+ * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay
+ *   service worker), Exportar (también Ctrl/⌘ + S), volver al inicio (el
+ *   documento se conserva), los atajos, borrar el dibujo (se puede deshacer)
+ *   y borrar todo definitivamente (también el fondo de color y el
  *   historial). Al final, la versión de la app (fecha y hora de su build).
  */
 const EditorHeader = ({ center }: { center?: ReactNode }) => {

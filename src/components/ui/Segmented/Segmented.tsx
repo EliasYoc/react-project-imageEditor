@@ -16,7 +16,7 @@ export interface SegmentedItem<T extends string> {
   accessibleLabel?: string;
   disabled?: boolean;
   /**
-   * Va fuera del fondo gris, a su derecha (como ⋮ junto a «Dibujar | Texto»),
+   * Va fuera del fondo gris, a su derecha (como + junto a «Dibujar | Texto»),
    * pero sigue en el mismo grupo: las flechas también llegan a ella.
    */
   isApart?: boolean;
