@@ -175,6 +175,12 @@ export interface AnimationReader {
   readonly canvas: HTMLCanvasElement;
   /** Pinta en `canvas` el fotograma del segundo `seconds`. */
   drawFrameAt: (seconds: number) => Promise<void>;
+  /**
+   * Empieza ya a preparar el fotograma del segundo `seconds`, para que el
+   * siguiente `drawFrameAt(seconds)` no tenga que esperarlo. Un lector que
+   * pinta en el momento (un GIF, o un sticker en la página) no hace nada.
+   */
+  prefetchFrameAt: (seconds: number) => void;
   /** Suelta el decodificador. */
   close: () => void;
 }
@@ -197,6 +203,8 @@ export const openAnimationReader = async (
       await drawFrame(decoder, canvas, frameIndex);
       shownIndex = frameIndex;
     },
+    // Cada fotograma se decodifica cuando se pide.
+    prefetchFrameAt: () => {},
     close: () => decoder.close(),
   };
 };

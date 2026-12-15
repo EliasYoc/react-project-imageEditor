@@ -9,9 +9,12 @@
 //   y el codificador (encodeVideo-*.js, con mediabunny), que llega al
 //   exportar. Va aparte para que Editor siga midiendo lo que tarda en cargar
 //   el editor cuando no se usa video.
-// - Stickers: lo que solo se descarga con el primer sticker Lottie: lottie-web
-//   (lottieSticker-*.js) y la lectura del archivo (lottieFile-*.js). Va aparte
-//   por lo mismo que Video.
+// - Stickers: lo que solo se descarga con el primer sticker Lottie: el
+//   sticker del lienzo (lottieSticker-*.js), la lectura del archivo
+//   (lottieFile-*.js) y lottie-web, que va dos veces: en el worker que pinta
+//   los stickers (stickerWorker-*.js) y en la página, para cuando no se puede
+//   usar un worker (mainThreadSticker-*.js). Cada usuario descarga solo una
+//   de las dos, pero aquí se suman. Va aparte por lo mismo que Video.
 //
 // Se mide comprimido con gzip, como lo envía el servidor. Si un cambio
 // necesita de verdad más espacio, se sube el límite aquí, en la misma PR,
@@ -168,16 +171,23 @@
 //   mide 123,0 (antes ~122,6, +0,4): `InfoTooltip`, que antes solo usaba el
 //   editor, ahora va en el inicio, con el texto del aviso. Radix Tooltip ya
 //   iba allí (`TooltipProvider`, en App.tsx). El editor mide 227,5.
+// - 124 / 228 / Video 119 / Stickers 121: los stickers se pintan en workers
+//   (Stickers mide 114,8; antes 56,8). lottie-web va ahora dos veces: en el
+//   worker (stickerWorker, 56,4) y en la página, para cuando no hay workers
+//   (mainThreadSticker, 55,7). Cada usuario descarga solo una. El límite es
+//   lo que mide más un 5 %. El editor mide 227,7 (+0,1): `stickerCanvasSize`
+//   va en stickerResolution.ts, que ya estaba en el editor.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 124, Editor: 228, Video: 119, Stickers: 59 };
+const BUDGETS_KB = { Inicio: 124, Editor: 228, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
-const STICKER_CHUNK = /^assets\/(lottieSticker|lottieFile)-/;
+const STICKER_CHUNK =
+  /^assets\/(lottieSticker|lottieFile|mainThreadSticker|stickerWorker)-/;
 
 const gzipKb = (file) =>
   gzipSync(readFileSync(join(BUILD_DIR, file)), { level: 9 }).length / 1000;

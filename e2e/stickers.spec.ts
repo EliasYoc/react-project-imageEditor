@@ -69,6 +69,36 @@ test.describe("Stickers", () => {
     });
   }
 
+  test("el sticker se pinta en un worker, sin errores", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await openBlankCanvas(page);
+    await insertFile(page, STICKERS[0]);
+    await expectBothColorsAt(page, await fittedCenter(page));
+    expect(
+      page.workers().some((worker) => worker.url().includes("stickerWorker"))
+    ).toBe(true);
+    // Si el worker fallara, el sticker se pintaría en la página y lo diría
+    // en la consola.
+    expect(errors).toEqual([]);
+  });
+
+  test("sin workers, el sticker se pinta en la página y se mueve", async ({
+    page,
+  }) => {
+    // Como sin OffscreenCanvas (Safari antes de la 16.4): el mismo camino.
+    // OffscreenCanvas no se quita porque lo usan los helpers de los tests.
+    await page.addInitScript(() => {
+      delete (window as { Worker?: unknown }).Worker;
+    });
+    await openBlankCanvas(page);
+    await insertFile(page, STICKERS[0]);
+    await expectBothColorsAt(page, await fittedCenter(page));
+    expect(page.workers()).toEqual([]);
+  });
+
   test("con un menú abierto, el sticker se queda quieto y al cerrarlo sigue", async ({
     page,
   }) => {
@@ -133,6 +163,9 @@ test.describe("Stickers", () => {
     // Antes del sticker: `documentRect` mide lo blanco que pasa por el centro.
     const doc = await documentRect(page);
     await insertFile(page, STICKERS[0]);
+    // Mientras se abre, el sticker no está en el lienzo (`ElementsLayer`): el
+    // arrastre tocaría el fondo. Con el worker tarda algo más en abrirse.
+    await expectBothColorsAt(page, await fittedCenter(page));
     // El editor de texto sale en el centro, encima: el sticker se lleva a la
     // izquierda, donde solo lo tapa la capa oscura.
     const stickerSpot = pointIn(doc, 0.2, 0.5);

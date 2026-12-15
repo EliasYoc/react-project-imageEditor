@@ -16,6 +16,8 @@ export interface LottieData extends LottieTiming {
   layers: unknown[];
   /** Imágenes incrustadas y composiciones (con sus propias capas). */
   assets?: unknown;
+  /** Las fuentes de sus textos. */
+  fonts?: unknown;
 }
 
 export type LottieFileResult =
@@ -130,20 +132,57 @@ const usesOnlyEmbeddedFiles = (data: Record<string, unknown>) => {
   return areAssetsEmbedded && areFontsLocal;
 };
 
-/** Una capa que solo se ve dentro (o fuera) de la de encima: `tt` de 1 a 4. */
-const hasTrackMatte = (layer: unknown) =>
-  isRecord(layer) && typeof layer.tt === "number" && layer.tt > 0;
+const assetsOf = (data: LottieData): unknown[] =>
+  Array.isArray(data.assets) ? data.assets : [];
+
+/** Las capas del sticker y las de sus composiciones. */
+const allLayers = (data: LottieData) => [
+  ...data.layers,
+  ...assetsOf(data).flatMap((asset) =>
+    isRecord(asset) && Array.isArray(asset.layers) ? asset.layers : []
+  ),
+];
+
+/** El tipo de máscara de capa (`tt`): 0 si no lleva. */
+const trackMatteOf = (layer: unknown) =>
+  isRecord(layer) && typeof layer.tt === "number" ? layer.tt : 0;
 
 /**
- * El sticker usa máscaras de capa (track mattes), en sus capas o en las de
- * sus composiciones.
+ * El sticker usa máscaras de capa (track mattes): capas que solo se ven
+ * dentro (o fuera) de la de encima, en sus capas o en las de sus
+ * composiciones.
  */
-export const hasTrackMattes = (data: LottieData) => {
-  const assets: unknown[] = Array.isArray(data.assets) ? data.assets : [];
-  const compositionLayers = assets.flatMap((asset) =>
-    isRecord(asset) && Array.isArray(asset.layers) ? asset.layers : []
+export const hasTrackMattes = (data: LottieData) =>
+  allLayers(data).some((layer) => trackMatteOf(layer) > 0);
+
+/** El tipo (`ty`) de una capa de texto. */
+const TEXT_LAYER = 5;
+/** Las máscaras de luminancia son las de `tt` 3 y 4. */
+const FIRST_LUMA_MATTE = 3;
+
+/** Una capa que lottie-web solo sabe pintar en la página. */
+const needsPage = (layer: unknown) =>
+  (isRecord(layer) && layer.ty === TEXT_LAYER) ||
+  trackMatteOf(layer) >= FIRST_LUMA_MATTE;
+
+/**
+ * lottie-web puede pintar el sticker en un worker, donde no hay DOM. No
+ * puede si lleva:
+ *
+ * - imágenes: las carga con elementos `<img>`;
+ * - textos o fuentes: mide las fuentes con elementos de la página;
+ * - máscaras de luminancia: usan un filtro SVG que añade a la página.
+ */
+export const canPaintInWorker = (data: LottieData) => {
+  const hasImages = assetsOf(data).some(
+    (asset) =>
+      isRecord(asset) &&
+      typeof asset.p === "string" &&
+      !Array.isArray(asset.layers)
   );
-  return [...data.layers, ...compositionLayers].some(hasTrackMatte);
+  const fonts = isRecord(data.fonts) ? data.fonts.list : undefined;
+  const hasFonts = Array.isArray(fonts) && fonts.length > 0;
+  return !hasImages && !hasFonts && !allLayers(data).some(needsPage);
 };
 
 /** Comprueba los bytes de un .json o un .tgs y devuelve sus datos. */
