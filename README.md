@@ -78,7 +78,7 @@ src/
       fill/     Fondo: color, degradados, manchas (estáticas y animadas con WebGL) y grano
       filters/  Filtros de foto: un programa WebGL con una rama por filtro
       gooey/    Fondo líquido de los textos (WebGL)
-    elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados
+    elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
       textEditor/  El editor de un texto mientras se escribe y su barra
   features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, video, view.
@@ -161,7 +161,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                       |
 | [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                 |
 | [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, color automático                                |
-| [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs, stickers Lottie y cómo se reparten el tiempo de pintado                                     |
+| [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                |
 | [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                       |
 | [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                        |
 | [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                        |

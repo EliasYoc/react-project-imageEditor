@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { hasTrackMattes, parseLottie, type LottieData } from "./lottieFile";
+import {
+  canPaintInWorker,
+  hasTrackMattes,
+  parseLottie,
+  type LottieData,
+} from "./lottieFile";
 
 /** Comprime con gzip, con el `CompressionStream` del navegador (un .tgs). */
 const gzip = async (bytes: Uint8Array<ArrayBuffer>) => {
@@ -157,5 +162,56 @@ describe("hasTrackMattes", () => {
       ],
     });
     expect(hasTrackMattes(inComposition)).toBe(true);
+  });
+});
+
+describe("canPaintInWorker", () => {
+  const data = (changes: Record<string, unknown>) =>
+    lottie(changes) as unknown as LottieData;
+  const shape = { ty: 4 };
+
+  it("deja en un worker los stickers de formas, con composiciones y máscaras", () => {
+    expect(canPaintInWorker(data({ layers: [shape] }))).toBe(true);
+    const withMatteInComposition = data({
+      layers: [{ ty: 0, refId: "c" }],
+      assets: [
+        {
+          id: "c",
+          layers: [
+            { ty: 4, td: 1 },
+            { ty: 4, tt: 2 },
+          ],
+        },
+      ],
+      fonts: { list: [] },
+    });
+    expect(canPaintInWorker(withMatteInComposition)).toBe(true);
+  });
+
+  it("deja en la página los que necesitan el DOM", () => {
+    const image = { id: "i", w: 8, h: 8, e: 1, p: "data:image/png;base64,AA" };
+    expect(canPaintInWorker(data({ layers: [shape], assets: [image] }))).toBe(
+      false
+    );
+    expect(canPaintInWorker(data({ layers: [shape, { ty: 5 }] }))).toBe(false);
+    expect(
+      canPaintInWorker(
+        data({ layers: [shape], fonts: { list: [{ fFamily: "Arial" }] } })
+      )
+    ).toBe(false);
+    // Una máscara de luminancia (`tt` 3), dentro de una composición.
+    const lumaMatte = data({
+      layers: [{ ty: 0, refId: "c" }],
+      assets: [
+        {
+          id: "c",
+          layers: [
+            { ty: 4, td: 1 },
+            { ty: 4, tt: 3 },
+          ],
+        },
+      ],
+    });
+    expect(canPaintInWorker(lumaMatte)).toBe(false);
   });
 });

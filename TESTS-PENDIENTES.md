@@ -352,6 +352,24 @@ convertirlo en e2e.
 - **Rendimiento:** repetir la medición de `docs/gifs-y-stickers.md` (30 copias y 9 distintos,
   móvil con CPU ×4) en un teléfono de verdad.
 
+## Los stickers se pintan en workers
+
+- **unitario:** el pintor del worker (`createWorkerPainter`) pide un fotograma
+  a la vez y, de los que se quisieron ver mientras tanto, solo el último.
+- **e2e:** más stickers distintos que workers: todos se mueven.
+- **e2e:** un sticker con una imagen incrustada, un texto o una máscara de
+  luminancia se pinta en la página (sin worker) y se ve.
+- **e2e:** si el script del worker no carga, el sticker se pinta en la
+  página, y los siguientes también.
+- **e2e:** al hacer zoom, un sticker pintado en un worker se repinta a más
+  resolución sin verse vacío.
+- **Safari (iPhone):** con Safari 16.4 o más, los stickers van en workers y
+  se ven bien (también los de máscaras de capa); antes de la 16.4, en la página.
+- **Rendimiento:** en un móvil de verdad (Android e iPhone), con 8 stickers:
+  a cuántos fps se mueve cada uno y cuánto tarda el video de 15 s (antes,
+  móvil emulado: ~5 fps y ~42 s). Chrome no frena los workers al emular un
+  móvil, así que no se puede medir en el ordenador.
+
 ## Los stickers Lottie se exportan
 
 Comprobado a mano en Edge (20/11/2026) con tres stickers reales: la imagen
