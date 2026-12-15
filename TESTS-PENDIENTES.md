@@ -363,6 +363,11 @@ convertirlo en e2e.
   página, y los siguientes también.
 - **e2e:** al hacer zoom, un sticker pintado en un worker se repinta a más
   resolución sin verse vacío.
+- **unitario:** el lector del worker para exportar (`openWorkerReader`) usa
+  una sola vez el fotograma pedido por adelantado; si se pide otro, suelta
+  (`close`) el adelantado; y al cerrarlo suelta el que aún no ha llegado.
+- **e2e:** exportar el video de un documento de video con un sticker: los
+  fotogramas siguen el reloj del video aunque su paso no sea fijo.
 - **Safari (iPhone):** con Safari 16.4 o más, los stickers van en workers y
   se ven bien (también los de máscaras de capa); antes de la 16.4, en la página.
 - **Rendimiento:** en un móvil de verdad (Android e iPhone), con 8 stickers:

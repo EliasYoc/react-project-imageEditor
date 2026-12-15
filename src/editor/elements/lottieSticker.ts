@@ -242,20 +242,60 @@ export const openLottieSticker = async (
   };
 };
 
-/** Un sticker para exportar, pintado en un worker. */
+/**
+ * Un sticker para exportar, pintado en un worker. Mientras la página compone
+ * y codifica un fotograma, el worker ya puede ir pintando el siguiente
+ * (`prefetchFrameAt`).
+ */
 const openWorkerReader = async (
   data: LottieData,
   size: Size
 ): Promise<AnimationReader> => {
   const sticker = await openWorkerSticker(data, size);
   const canvas = createCanvas(size);
+  /** El fotograma de lottie-web pedido por adelantado. */
+  let prefetched: { frame: number; bitmap: Promise<ImageBitmap> } | null = null;
+
+  /** Suelta el fotograma pedido por adelantado: ya no hace falta. */
+  const dropPrefetched = () => {
+    prefetched?.bitmap.then(
+      (bitmap) => bitmap.close(),
+      () => {}
+    );
+    prefetched = null;
+  };
+
+  /** El fotograma `frame`: el pedido por adelantado o uno que se pide ya. */
+  const takeBitmap = (frame: number) => {
+    if (prefetched?.frame === frame) {
+      const { bitmap } = prefetched;
+      prefetched = null;
+      return bitmap;
+    }
+    dropPrefetched();
+    return sticker.draw(frame, size);
+  };
+
   return {
     canvas,
     drawFrameAt: async (seconds) => {
-      const bitmap = await sticker.draw(lottieFrameAt(data, seconds), size);
+      const bitmap = await takeBitmap(lottieFrameAt(data, seconds));
       showBitmap(canvas, bitmap);
     },
-    close: sticker.close,
+    prefetchFrameAt: (seconds) => {
+      const frame = lottieFrameAt(data, seconds);
+      if (prefetched?.frame === frame) return;
+      dropPrefetched();
+      const bitmap = sticker.draw(frame, size);
+      // Si falla, el error llega con el `drawFrameAt` que lo espere; si no
+      // lo espera nadie, no es un error.
+      bitmap.catch(() => {});
+      prefetched = { frame, bitmap };
+    },
+    close: () => {
+      dropPrefetched();
+      sticker.close();
+    },
   };
 };
 

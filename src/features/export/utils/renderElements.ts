@@ -178,10 +178,26 @@ export const createElementsRenderer = async (
     }
   }
 
+  /** El segundo del `render` anterior: con él se adivina el siguiente. */
+  let previousSeconds: number | null = null;
+  /**
+   * Al exportar un video, los fotogramas van a paso fijo. Mientras se compone
+   * y se codifica este, los stickers ya pintan el siguiente en su worker. Si
+   * no se acierta, ese fotograma se tira y se pide el bueno.
+   */
+  const prefetchNextFrame = (seconds: number) => {
+    if (previousSeconds !== null && seconds > previousSeconds) {
+      const nextSeconds = seconds + (seconds - previousSeconds);
+      for (const gif of animations) gif.prefetchFrameAt(nextSeconds);
+    }
+    previousSeconds = seconds;
+  };
+
   return {
     isAnimated: animations.length > 0,
     render: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
+      prefetchNextFrame(seconds);
       layer.draw();
       return layer.getNativeCanvasElement();
     },

@@ -142,6 +142,8 @@ export const openMainThreadReader = async (
     canvas,
     drawFrameAt: async (seconds) =>
       player.drawFrame(lottieFrameAt(data, seconds)),
+    // En la página se pinta en el momento: no hay otro hilo que adelante.
+    prefetchFrameAt: () => {},
     close: player.destroy,
   };
 };
