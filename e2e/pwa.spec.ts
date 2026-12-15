@@ -138,6 +138,12 @@ test.describe("PWA", () => {
       name: "Actualizar a la versión nueva",
     });
     await expect(update).toBeVisible();
+    // Flota debajo del selector de modo, no en la fila de la cabecera.
+    const modeBox = await page
+      .getByRole("radiogroup", { name: "Modo" })
+      .boundingBox();
+    const updateBox = await update.boundingBox();
+    expect(updateBox!.y).toBeGreaterThan(modeBox!.y + modeBox!.height);
     // No se recargó: el dibujo sigue ahí y la versión nueva espera.
     expect(await isMarked(page)).toBe(true);
     expect(await controllerUrl(page)).not.toContain("version=2");

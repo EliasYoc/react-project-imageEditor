@@ -25,7 +25,6 @@ const UpdateButton = () => {
       <Button
         variant="primary"
         size="sm"
-        className={styles.button}
         // El texto se oculta en pantallas muy estrechas: el nombre no.
         aria-label="Actualizar a la versión nueva"
         onClick={() => (hasContent ? setIsConfirmOpen(true) : applyUpdate())}
