@@ -1185,7 +1185,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** `documentSizeInView` usa lo que tapa la cabecera (`insets`) y el
   tamaño del documento del store.
-- **e2e:** con un zoom intermedio (p. ej. 400 %), el texto nuevo se ve en
+- **e2e:** con un zoom intermedio (p. ej. 200 %), el texto nuevo se ve en
   pantalla más o menos como con el documento ajustado (no en el mínimo).
 - **e2e:** con el zoom al máximo, al terminar de escribir el texto queda en
   el lienzo al mismo tamaño que en el editor (no salta).

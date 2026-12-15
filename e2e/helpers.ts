@@ -397,7 +397,7 @@ export async function openBlankCanvas(
 }
 
 /**
- * Acerca el lienzo hasta el zoom máximo (1600 %) con «Acercar» del menú de la
+ * Acerca el lienzo hasta el zoom máximo (400 %) con «Acercar» del menú de la
  * vista, y cierra el menú.
  */
 export async function zoomToMax(page: Page) {
@@ -409,7 +409,7 @@ export async function zoomToMax(page: Page) {
     if ((await zoomIn.getAttribute("aria-disabled")) === "true") break;
     await zoomIn.click();
   }
-  await expect(menu.getByText(/^Zoom:/)).toHaveText("Zoom: 1600 %");
+  await expect(menu.getByText(/^Zoom:/)).toHaveText("Zoom: 400 %");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 }

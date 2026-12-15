@@ -876,9 +876,10 @@ test.describe("Texto", () => {
     const editor = page.getByRole("textbox", { name: "Texto" });
     await expect(editor).toBeFocused();
     await page.keyboard.type("Hola");
-    // Lo que se ve del documento es tan poco que sale el mínimo del slider.
+    // Se ve poco documento y el texto mide un 8 % de eso: de 8 a 19 px, según
+    // la pantalla. Con el documento ajustado serían 86.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    await expect(slider).toHaveAttribute("aria-valuetext", /^8\b/);
+    await expect(slider).toHaveAttribute("aria-valuetext", /^([89]|1\d)\b/);
     // La letra en pantalla, la del editor por su escala: antes salía casi del
     // alto de la pantalla.
     const editorFontOnScreen = await editor.evaluate(
