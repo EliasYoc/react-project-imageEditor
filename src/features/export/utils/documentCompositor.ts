@@ -105,7 +105,7 @@ const drawLayer = (
  * 3. el resaltador, MULTIPLICADO con el fondo;
  * 4. la pintura (el resto de trazos) y los textos e imágenes, con Konva.
  *
- * Lo que no depende del fondo (la capa de color, la máscara del desenfoque,
+ * Lo que no depende del fondo (el degradado, la máscara del desenfoque,
  * el resaltador, la pintura y los elementos) se pinta UNA vez, aquí. `render`
  * solo repite lo que cambia con el fondo, así que sirve igual para una imagen
  * (una llamada) que para cada fotograma de un video. Con GIFs, los elementos
@@ -125,7 +125,10 @@ export const createDocumentCompositor = async (
   // Búfer de cada trazo, a la resolución de salida (opacidad y modo de fusión).
   const scratch = createCanvas(output);
 
-  const fill = backdrop.fill ? createCanvas(output) : null;
+  // Un color liso no necesita su propia capa: en cada `render` se pinta
+  // directamente sobre el fondo (ver `drawFill`).
+  const isPlainColor = backdrop.fill?.kind === "color";
+  const fill = backdrop.fill && !isPlainColor ? createCanvas(output) : null;
   const isFillChanging = isFillAnimated(backdrop.fill);
   // Un filtro filtra la foto original, escalada una sola vez a la salida.
   const filterPhoto =
@@ -147,6 +150,16 @@ export const createDocumentCompositor = async (
   if (!isFillChanging) paintFillAt(0);
   // El modo de fusión solo tiene sentido sobre una foto o un video.
   const fillBlend = selectHasBackground(state) ? backdrop.blend : "source-over";
+  /** Pone la capa de color, degradado o filtro encima del fondo. */
+  const drawFill = () => {
+    if (!backdrop.fill) return;
+    ctx.save();
+    ctx.globalAlpha = backdrop.opacity;
+    ctx.globalCompositeOperation = fillBlend;
+    if (fill) ctx.drawImage(fill, 0, 0);
+    else paintFill(ctx, backdrop.fill, output, 0, null);
+    ctx.restore();
+  };
 
   // Como en el lienzo (backgroundBlur.ts): la máscara de los trazos de
   // desenfoque, que en cada `render` se rellena con el fondo desenfocado.
@@ -190,13 +203,7 @@ export const createDocumentCompositor = async (
       get2dContext(fill).clearRect(0, 0, output.width, output.height);
       paintFillAt(seconds);
     }
-    if (fill) {
-      ctx.save();
-      ctx.globalAlpha = backdrop.opacity;
-      ctx.globalCompositeOperation = fillBlend;
-      ctx.drawImage(fill, 0, 0);
-      ctx.restore();
-    }
+    drawFill();
 
     if (blurMask) {
       blurred = blurLayers([{ image: canvas }], output, { into: blurred });

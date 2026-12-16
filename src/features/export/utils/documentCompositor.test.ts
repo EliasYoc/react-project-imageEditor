@@ -317,6 +317,24 @@ describe("createDocumentCompositor", () => {
     ]);
   });
 
+  it("un color liso se pinta directamente sobre el fondo, sin una capa propia", async () => {
+    const color = { kind: "color", color: { r: 255, g: 0, b: 0, a: 1 } };
+    const compositor = await createDocumentCompositor(
+      stateWith({ fill: color }),
+      OUTPUT
+    );
+    vi.mocked(paintFill).mockImplementationOnce((ctx) => {
+      steps(ctx.canvas).push(
+        `color ${ctx.globalCompositeOperation} ${ctx.globalAlpha}`
+      );
+    });
+    const result = await compositor.render(paintWhite, 0);
+
+    // Solo el resultado y el búfer de trazo.
+    expect(fakes.canvases).toHaveLength(2);
+    expect(steps(result)).toEqual(["rect white", "color overlay 0.5"]);
+  });
+
   it("sobre un video, la capa de color se funde como sobre una foto", async () => {
     const compositor = await createDocumentCompositor(
       stateWith({ hasPhoto: false, hasVideo: true, fill: "red" }),

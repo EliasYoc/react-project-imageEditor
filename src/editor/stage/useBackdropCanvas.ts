@@ -1,17 +1,25 @@
 import type { Layer as KonvaLayer } from "konva/lib/Layer";
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
-import { createCanvas, get2dContext } from "../../lib/canvas";
+import { useCallback, useEffect, useState, type RefObject } from "react";
+import { createCanvas, get2dContext, resizeCanvas } from "../../lib/canvas";
 import { paintFill } from "../engine/fill/paintFill";
 import type { Fill, Size } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import { selectVideo } from "../store/selectors";
 import { currentAnimationTime } from "./animationClock";
 
+/** Lo que mide el canvas mientras no se usa: así no ocupa memoria. */
+const UNUSED_SIZE: Size = { width: 1, height: 1 };
+
 /**
- * La capa de color o degradado: un canvas por tamaño de documento que se
- * repinta al cambiar (no se crea uno nuevo en cada movimiento de un control).
- * Al repintarlo se pide un frame a la capa de fondo de Konva, que lo muestra.
- * Un filtro de foto pinta en ella la copia de la foto del lienzo, filtrada.
+ * La capa de degradado, manchas o filtro: un canvas del tamaño del documento
+ * que se repinta al cambiar (no se crea uno nuevo en cada movimiento de un
+ * control). Al repintarlo se pide un frame a la capa de fondo de Konva, que lo
+ * muestra. Un filtro de foto pinta en él la copia de la foto del lienzo,
+ * filtrada.
+ *
+ * Un color liso no lo usa: `EditorStage` lo pinta con un rectángulo. Sus
+ * píxeles ocupan ancho × alto × 4 bytes (14 MB en un lienzo de 1440 × 2560),
+ * así que solo tiene el tamaño del documento mientras hace falta.
  *
  * Devuelve el canvas y `paintFillAt`, que lo repinta como se ve a los
  * `seconds` segundos (para el degradado de manchas y los filtros animados).
@@ -21,25 +29,30 @@ export const useBackdropCanvas = (
   fill: Fill | null,
   backgroundLayerRef: RefObject<KonvaLayer | null>
 ) => {
-  const fillCanvas = useMemo(() => createCanvas(canvasSize), [canvasSize]);
+  const [fillCanvas] = useState(() => createCanvas(UNUSED_SIZE));
   const photo = useEditorStore((state) => state.photo.preview);
-  const paintedCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const needsCanvas = fill !== null && fill.kind !== "color";
 
   const paintFillAt = useCallback(
     (seconds: number) => {
-      // Un canvas nuevo ya está vacío, y limpiarlo le reservaría la memoria
-      // de sus píxeles (ancho × alto × 4 bytes): sin relleno, solo se limpia
-      // si ya se pintó en él.
-      if (!fill && paintedCanvasRef.current !== fillCanvas) return;
+      if (!fill || !needsCanvas) return;
       const ctx = get2dContext(fillCanvas);
       ctx.clearRect(0, 0, fillCanvas.width, fillCanvas.height);
-      if (fill) {
-        paintFill(ctx, fill, canvasSize, seconds, photo, "canvas");
-        paintedCanvasRef.current = fillCanvas;
-      }
+      paintFill(ctx, fill, canvasSize, seconds, photo, "canvas");
       backgroundLayerRef.current?.batchDraw();
     },
-    [fillCanvas, fill, canvasSize, photo, backgroundLayerRef]
+    [fillCanvas, fill, needsCanvas, canvasSize, photo, backgroundLayerRef]
+  );
+
+  // Va antes de `paintBackdrop` (los efectos van en orden): el canvas ya
+  // tiene su tamaño cuando se pinta en él.
+  useEffect(
+    function reserveCanvasWhileNeeded() {
+      if (!needsCanvas) return;
+      resizeCanvas(fillCanvas, canvasSize);
+      return () => resizeCanvas(fillCanvas, UNUSED_SIZE);
+    },
+    [fillCanvas, needsCanvas, canvasSize]
   );
 
   useEffect(
