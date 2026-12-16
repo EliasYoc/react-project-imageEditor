@@ -9,8 +9,9 @@ import { gradientToCss } from "../../../../editor/engine/fill/css";
 import { supportsConicGradient } from "../../../../editor/engine/fill/paintFill";
 import {
   COLOR_PRESETS,
-  DEFAULT_GRADIENTS,
+  DEFAULT_GRADIENT,
   GRADIENT_PRESETS,
+  gradientFromPreset,
 } from "../../../../editor/engine/fill/presets";
 import { MAX_REPETITIONS } from "../../../../editor/engine/fill/stops";
 import type {
@@ -158,7 +159,7 @@ const BackdropPanel = () => {
     fill?.kind === "color" ? fill.color : DEFAULT_COLOR
   );
   const [lastGradient, setLastGradient] = useState<Gradient>(
-    fill?.kind === "gradient" ? fill.gradient : DEFAULT_GRADIENTS.linear
+    fill?.kind === "gradient" ? fill.gradient : DEFAULT_GRADIENT
   );
   const [lastMesh, setLastMesh] = useState<MeshGradient>(
     fill?.kind === "mesh" ? fill.mesh : DEFAULT_MESH
@@ -294,16 +295,14 @@ const BackdropPanel = () => {
 
   /**
    * A lo que vuelve «Restablecer»: el preset elegido como es (sus colores,
-   * paradas y ángulo), en la forma que tenga ahora. Sin preset elegido, el
-   * primero de esa forma.
+   * paradas y ángulo), en la forma que tenga ahora.
    */
   const chosenPreset = GRADIENT_PRESETS.find(
     (preset) => preset.id === gradient.presetId
   );
   const gradientAtStart: Gradient = {
-    ...(chosenPreset?.gradient ?? DEFAULT_GRADIENTS[gradient.type]),
+    ...(chosenPreset ? gradientFromPreset(chosenPreset) : DEFAULT_GRADIENT),
     type: gradient.type,
-    presetId: gradient.presetId,
   };
   const isGradientAtStart =
     isLayerAtStart && isSameGradient(gradient, gradientAtStart);
@@ -415,14 +414,13 @@ const BackdropPanel = () => {
             minSize={48}
             isScrollable
             groupOf={(preset) => SHAPE_LABELS[preset.gradient.type]}
-            onSelect={({ id, gradient: preset }) => {
+            onSelect={(preset) => {
               // Óvalo o círculo es una elección aparte: un preset no la cambia.
               setGradient({
-                ...preset,
+                ...gradientFromPreset(preset),
                 radialShape: gradient.radialShape,
-                presetId: id,
               });
-              selectStop(preset.stops[0].id);
+              selectStop(preset.gradient.stops[0].id);
             }}
           />
 

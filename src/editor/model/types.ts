@@ -368,8 +368,7 @@ export interface Gradient {
   isMirrored?: boolean;
   /**
    * Solo el fondo: el id del preset del que salió, para que «Restablecer»
-   * vuelva a él aunque se hayan cambiado sus colores (sin él, al primer preset
-   * de su forma).
+   * vuelva a él aunque se hayan cambiado sus colores o su forma.
    */
   presetId?: string;
 }
