@@ -89,6 +89,17 @@ test.describe("PWA", () => {
     await expectColorAt(page, pointIn(doc, 0.5, 0.5), isDark);
   });
 
+  test("las licencias de las fuentes se abren, también con la app instalada", async ({
+    page,
+  }) => {
+    await installApp(page);
+    // El service worker responde a las demás rutas con la app.
+    await page.goto("/licencias.txt");
+    const text = page.locator("body");
+    await expect(text).toContainText("SIL OPEN FONT LICENSE Version 1.1");
+    await expect(text).toContainText("Apache License");
+  });
+
   test("sin documento, la versión nueva se aplica sola", async ({ page }) => {
     await installApp(page);
     await markPage(page);

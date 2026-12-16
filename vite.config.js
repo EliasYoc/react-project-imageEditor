@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { FONT_LICENSES_FILE, fontLicenses } from "./scripts/font-licenses.js";
 
 // Los index.ts que solo reexportan: el de cada feature
 // (src/features/<feature>/index.ts) y el de cada componente de la interfaz
@@ -16,6 +17,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    fontLicenses(),
     // PWA: se puede instalar y funciona sin conexión.
     VitePWA({
       // La versión nueva se descarga en segundo plano y ESPERA a que la app le
@@ -68,6 +70,8 @@ export default defineConfig({
         ],
         // Las rutas de la app sin conexión responden con index.html.
         navigateFallback: "/index.html",
+        // Menos las licencias: son un archivo de texto, no una ruta de la app.
+        navigateFallbackDenylist: [new RegExp(`^/${FONT_LICENSES_FILE}$`)],
         cleanupOutdatedCaches: true,
       },
     }),
