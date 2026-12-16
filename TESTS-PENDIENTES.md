@@ -1248,3 +1248,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   sin caja, con su contorno negro, sale sobre gris oscuro.
 - **unit:** con «Contraste automático» desmarcado, deshacer vuelve a
   marcarla (un solo paso del historial).
+
+## Transparencia en la barra de paradas (`GradientStopsBar`)
+
+- **e2e:** con «Viñeta», la parte transparente de la barra se ve con cuadros;
+  con «Clásico», la barra no los muestra.

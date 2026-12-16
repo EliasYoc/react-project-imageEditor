@@ -5,14 +5,23 @@
   gap: var(--space-1);
 }
 
-/* Barra de paradas: el degradado de izquierda a derecha. */
+/* Barra de paradas: el degradado (`--stops-gradient`) de izquierda a derecha,
+   sobre cuadros para que se vea su transparencia, como en `ColorField`. Cada
+   cuadro mide 5 px. */
 .stopsBar {
+  --checker: 10px;
   position: relative;
   flex: 1;
   min-width: 0;
   height: 28px;
   margin: var(--space-2) 14px;
   border-radius: var(--radius-sm);
+  background:
+    var(--stops-gradient),
+    var(--checker-image) 0 0 / var(--checker) var(--checker),
+    var(--checker-image) calc(var(--checker) / 2) calc(var(--checker) / 2) /
+      var(--checker) var(--checker),
+    var(--checker-base);
   cursor: copy;
   touch-action: none;
 }

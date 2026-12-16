@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import {
   useRef,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -134,7 +135,9 @@ export const GradientStopsBar = ({
       <div
         ref={barRef}
         className={styles.stopsBar}
-        style={{ backgroundImage: stopsToCss(gradient.stops) }}
+        style={
+          { "--stops-gradient": stopsToCss(gradient.stops) } as CSSProperties
+        }
         onPointerDown={onBarPointerDown}
         title="Toca la barra para añadir una parada"
       >
