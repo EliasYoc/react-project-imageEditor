@@ -155,7 +155,8 @@ export const GradientStopsBar = ({
             className={styles.stop}
             style={{
               left: `${stop.offset * 100}%`,
-              backgroundColor: rgbaToCss(stop.color),
+              // Sólido: su transparencia ya se ve en la barra.
+              backgroundColor: rgbaToCss({ ...stop.color, a: 1 }),
             }}
             onPointerDown={(event) => onStopPointerDown(event, stop.id)}
             onPointerMove={onStopPointerMove}
