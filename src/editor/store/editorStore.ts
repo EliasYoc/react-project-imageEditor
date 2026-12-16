@@ -2,7 +2,10 @@ import { useStore } from "zustand";
 import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
-import { textColorForBoxChange } from "../elements/boxTextColor";
+import {
+  strokeColorForTextColor,
+  textColorForBoxChange,
+} from "../elements/boxTextColor";
 import { getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
@@ -282,8 +285,10 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
 
 /**
  * `patch` con el color del texto que se lee sobre su caja de fondo, si el
- * cambio la activa o le cambia el color (ver `textColorForBoxChange`). Va en
- * el mismo cambio: un solo paso del historial.
+ * cambio la activa o le cambia el color (ver `textColorForBoxChange`), y con
+ * el contorno que contrasta con ese color si es blanco o negro (ver
+ * `strokeColorForTextColor`). Va en el mismo cambio: un solo paso del
+ * historial.
  */
 const withBoxTextColor = (
   log: LogEntry[],
@@ -299,7 +304,12 @@ const withBoxTextColor = (
     return patch;
   }
   const color = textColorForBoxChange(element.background, patch.background);
-  return color ? { ...patch, color } : patch;
+  if (!color) return patch;
+  const stroke = patch.stroke ?? element.stroke;
+  const strokeColor = strokeColorForTextColor(stroke.color, color);
+  return strokeColor
+    ? { ...patch, color, stroke: { ...stroke, color: strokeColor } }
+    : { ...patch, color };
 };
 
 /**

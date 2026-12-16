@@ -1227,3 +1227,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   de «Fuente y estilo», y al revés.
 - **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
   sola fila.
+
+## El contorno sigue al color automático del texto
+
+- **e2e:** con el contorno activado, al elegir una caja clara desde la barra
+  el texto pasa a negro y el contorno se ve blanco en el lienzo.
+- **unit:** con «Color propio», cambiar la caja también da la vuelta al
+  contorno blanco o negro (sigue al automático, no al propio).
+- **unit:** quitar la caja o cambiar su margen no toca el contorno.

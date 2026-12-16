@@ -1557,7 +1557,8 @@ test("mientras se escribe, el editor dibuja el texto como el lienzo: con degrada
   await expect(editor).toBeFocused();
   await page.keyboard.type("Hola");
 
-  // Sin caja, con degradado y con el contorno, que es blanco.
+  // Sin caja, con degradado y con el contorno, que es negro (el de un texto
+  // nuevo, blanco sobre su caja negra; quitar la caja no lo cambia).
   await page.getByRole("button", { name: /^Fuente:/ }).click();
   const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
   await panel.getByRole("checkbox", { name: "Caja de fondo" }).uncheck();
@@ -1568,15 +1569,15 @@ test("mientras se escribe, el editor dibuja el texto como el lienzo: con degrada
   await expect(editor).toBeFocused();
 
   // El dibujo debajo del textarea (el textarea tiene las letras
-  // transparentes): las letras de colores y, alrededor, el contorno blanco.
+  // transparentes): las letras de colores y, alrededor, el contorno negro.
   const paintedPixels = () =>
     editor.evaluate((textarea) => {
       const canvas = textarea.parentElement?.querySelector("canvas");
       const context = canvas?.getContext("2d");
-      if (!canvas || !context) return { colorful: 0, white: 0 };
+      if (!canvas || !context) return { colorful: 0, black: 0 };
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
       let colorful = 0;
-      let white = 0;
+      let black = 0;
       for (let i = 0; i < data.length; i += 4) {
         const [r, g, b, alpha] = [
           data[i],
@@ -1586,14 +1587,14 @@ test("mientras se escribe, el editor dibuja el texto como el lienzo: con degrada
         ];
         if (alpha < 200) continue;
         if (Math.max(r, g, b) - Math.min(r, g, b) > 60) colorful++;
-        else if (Math.min(r, g, b) > 230) white++;
+        else if (Math.max(r, g, b) < 25) black++;
       }
-      return { colorful, white };
+      return { colorful, black };
     });
   await expect
     .poll(async () => (await paintedPixels()).colorful)
     .toBeGreaterThan(50);
-  expect((await paintedPixels()).white).toBeGreaterThan(50);
+  expect((await paintedPixels()).black).toBeGreaterThan(50);
 });
 
 test("mientras se escribe, la caja de fondo sigue cada línea: la corta no lleva la caja de la larga", async ({

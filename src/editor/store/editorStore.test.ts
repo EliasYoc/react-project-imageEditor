@@ -391,6 +391,41 @@ describe("elementos", () => {
     expect(text().color).toEqual(white);
   });
 
+  it("el contorno blanco o negro sigue al texto (el contrario, en el mismo paso); uno de otro color no cambia", () => {
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const red = { r: 230, g: 30, b: 30, a: 1 };
+    const id = addText();
+    const text = () => selectSelectedText(state()) as TextElement;
+    const editBox = (patch: Partial<TextElement["background"]>) =>
+      state().editElement(id, {
+        background: { ...text().background, ...patch },
+      });
+
+    // Un texto nuevo: blanco, con el contorno negro.
+    expect(text().stroke.color).toEqual(black);
+
+    editBox({ color: { r: 250, g: 220, b: 60, a: 1 } });
+    expect(text().color).toEqual(black);
+    expect(text().stroke.color).toEqual(white);
+    state().undo();
+    expect(text().stroke.color).toEqual(black);
+    state().redo();
+
+    // Con transparencia, la conserva.
+    state().editElement(id, {
+      stroke: { ...text().stroke, color: { ...white, a: 0.5 } },
+    });
+    editBox({ color: { r: 20, g: 20, b: 20, a: 1 } });
+    expect(text().stroke.color).toEqual({ ...black, a: 0.5 });
+
+    // Un color elegido a mano se respeta.
+    state().editElement(id, { stroke: { ...text().stroke, color: red } });
+    editBox({ color: { r: 250, g: 220, b: 60, a: 1 } });
+    expect(text().color).toEqual(black);
+    expect(text().stroke.color).toEqual(red);
+  });
+
   it.each([
     { device: "un ordenador", isTouch: false, limit: MAX_GOOEY_TEXTS.desktop },
     { device: "un móvil", isTouch: true, limit: MAX_GOOEY_TEXTS.touch },

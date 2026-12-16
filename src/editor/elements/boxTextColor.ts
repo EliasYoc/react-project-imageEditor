@@ -42,3 +42,27 @@ export const textColorForBoxChange = (
   if (before.isEnabled && isSameColor(before.color, after.color)) return null;
   return readableTextColor(after.color);
 };
+
+const isBlackOrWhite = ({ r, g, b }: Rgba) =>
+  (r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255);
+
+/**
+ * El contorno que contrasta con el color automático del texto: negro con el
+ * texto blanco y blanco con el negro.
+ */
+export const contrastingStrokeColor = (textColor: Rgba): Rgba =>
+  isSameColor(textColor, WHITE_TEXT) ? BLACK_TEXT : WHITE_TEXT;
+
+/**
+ * El color del contorno cuando el color automático del texto pasa a
+ * `textColor`: el que contrasta con él, con la transparencia que ya tenía.
+ * Solo si el contorno es blanco o negro; si es de otro color, lo eligió el
+ * usuario y se respeta (null).
+ */
+export const strokeColorForTextColor = (
+  strokeColor: Rgba,
+  textColor: Rgba
+): Rgba | null =>
+  isBlackOrWhite(strokeColor)
+    ? { ...contrastingStrokeColor(textColor), a: strokeColor.a }
+    : null;
