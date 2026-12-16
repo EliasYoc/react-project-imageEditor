@@ -852,7 +852,11 @@ test.describe("Texto", () => {
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Contorno" }).check();
 
-    const button = panel.getByRole("button", { name: "Color del contorno" });
+    // Exacto: el icono de ayuda de al lado se llama «Sobre Color del contorno».
+    const button = panel.getByRole("button", {
+      name: "Color del contorno",
+      exact: true,
+    });
     await button.scrollIntoViewIfNeeded();
     await button.click();
     const popover = page.getByRole("dialog", { name: "Color del contorno" });
