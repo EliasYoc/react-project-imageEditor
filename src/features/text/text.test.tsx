@@ -212,6 +212,23 @@ describe("TextStylePanel", () => {
     expect(text().stroke.customColor).toEqual(green);
   });
 
+  it("en «Caja de fondo», «Color de la caja» cambia su color y el texto pasa a negro o blanco, en un solo paso", async () => {
+    const user = userEvent.setup();
+    renderWithTooltips(<TextStylePanel text={text()} />);
+    const pastBefore = editorStore.getState().past.length;
+
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    const picker = await screen.findByRole("dialog", {
+      name: "Color de la caja",
+    });
+    await user.click(
+      within(picker).getByRole("button", { name: "Color #ffffff" })
+    );
+    expect(text().background.color).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+  });
+
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     expect(screen.queryByRole("slider", { name: "Grosor" })).toBeNull();

@@ -22,7 +22,11 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
-import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
+import {
+  BOX_COLOR_LABEL,
+  BOX_TOGGLE_LABEL,
+  MIN_BOX_ALPHA,
+} from "../../constants/textBackground";
 import {
   STROKE_AUTO_CONTRAST_LABEL,
   STROKE_TOGGLE_LABEL,
@@ -220,7 +224,17 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
       >
-        {/* El color de la caja va en la barra del texto (`TextBoxColorControl`). */}
+        {/* Como el de la barra (`TextBoxColorControl`): mismos colores rápidos
+            y mínimo de opacidad, y el texto pasa solo a blanco o negro. */}
+        <ColorField
+          label={BOX_COLOR_LABEL}
+          color={background.color}
+          minAlpha={MIN_BOX_ALPHA}
+          swatches={COLOR_PRESETS}
+          onChange={(color) =>
+            edit({ background: { ...background, color } }, "backgroundColor")
+          }
+        />
         <Slider
           label="Margen"
           min={15}

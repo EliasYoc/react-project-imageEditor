@@ -7,3 +7,6 @@ export const MIN_BOX_ALPHA = 0.5;
 
 /** Casilla que pone o quita la caja, en «Fuente y estilo» y en la barra. */
 export const BOX_TOGGLE_LABEL = "Caja de fondo";
+
+/** Selector del color de la caja, en «Fuente y estilo» y en la barra. */
+export const BOX_COLOR_LABEL = "Color de la caja";
