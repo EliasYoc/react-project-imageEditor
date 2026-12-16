@@ -48,8 +48,9 @@ import { createId } from "../../../../lib/createId";
 import { DEFAULT_MESH, MESH_PRESETS } from "../../constants/meshPresets";
 import { ResetButton } from "../../../../components/ui/ResetButton";
 import {
-  MIN_MOTION_SPEED,
-  MIN_MOTION_TRAVEL,
+  MIN_BLOB_SPEED,
+  MIN_OVERALL_SPEED,
+  MIN_TRAVEL,
   STILL_MOTION,
 } from "../../../../editor/engine/fill/meshMotion";
 import { isDeepEqual } from "../../../../lib/isDeepEqual";
@@ -239,7 +240,7 @@ const MeshEditor = ({
 
   /**
    * A lo que vuelve «Restablecer»: el preset elegido como es, con la
-   * velocidad y el recorrido de todas al 50 %. Sin preset elegido, el
+   * velocidad y el recorrido de todas de partida. Sin preset elegido, el
    * primero. Si se animaban, se siguen animando: es una elección aparte,
    * como al elegir un preset.
    */
@@ -442,7 +443,7 @@ const MeshEditor = ({
             <>
               <Slider
                 label="Velocidad"
-                min={percent(MIN_MOTION_SPEED)}
+                min={percent(MIN_BLOB_SPEED)}
                 max={100}
                 value={percent(selectedBlob.speed)}
                 valueText={`${percent(selectedBlob.speed)} %`}
@@ -459,7 +460,7 @@ const MeshEditor = ({
               />
               <Slider
                 label="Recorrido"
-                min={percent(MIN_MOTION_TRAVEL)}
+                min={percent(MIN_TRAVEL)}
                 max={100}
                 value={percent(selectedBlob.travel)}
                 valueText={`${percent(selectedBlob.travel)} %`}
@@ -511,7 +512,7 @@ const MeshEditor = ({
           <>
             <Slider
               label="Velocidad"
-              min={percent(MIN_MOTION_SPEED)}
+              min={percent(MIN_OVERALL_SPEED)}
               max={100}
               value={percent(mesh.motion.speed)}
               valueText={`${percent(mesh.motion.speed)} %`}
@@ -522,7 +523,7 @@ const MeshEditor = ({
             />
             <Slider
               label="Recorrido"
-              min={percent(MIN_MOTION_TRAVEL)}
+              min={percent(MIN_TRAVEL)}
               max={100}
               value={percent(mesh.motion.travel)}
               valueText={`${percent(mesh.motion.travel)} %`}

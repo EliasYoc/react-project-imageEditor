@@ -4,8 +4,8 @@ import styles from "./MeshMotionHelp.module.css";
 /**
  * El icono de ayuda de «Todas las manchas», con las manchas animadas: cómo
  * se juntan su Velocidad y su Recorrido con los de cada mancha. Sale de
- * `meshMotion.ts`: al 50 % (el valor inicial), cada mancha se mueve con lo
- * suyo, sin aumentar ni reducir.
+ * `meshMotion.ts`: al 50 %, cada mancha se mueve con lo suyo, sin aumentar
+ * ni reducir.
  */
 const MeshMotionHelp = () => (
   <InfoTooltip label="Sobre el movimiento de todas las manchas">
