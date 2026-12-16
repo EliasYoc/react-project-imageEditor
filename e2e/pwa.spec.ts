@@ -89,7 +89,7 @@ test.describe("PWA", () => {
     await expectColorAt(page, pointIn(doc, 0.5, 0.5), isDark);
   });
 
-  test("las licencias de las fuentes se abren, también con la app instalada", async ({
+  test("las licencias se abren, también con la app instalada", async ({
     page,
   }) => {
     await installApp(page);
@@ -98,6 +98,9 @@ test.describe("PWA", () => {
     const text = page.locator("body");
     await expect(text).toContainText("SIL OPEN FONT LICENSE Version 1.1");
     await expect(text).toContainText("Apache License");
+    // Una biblioteca de la app y una del service worker.
+    await expect(text).toContainText("react-dom");
+    await expect(text).toContainText("workbox-core");
   });
 
   test("sin documento, la versión nueva se aplica sola", async ({ page }) => {
