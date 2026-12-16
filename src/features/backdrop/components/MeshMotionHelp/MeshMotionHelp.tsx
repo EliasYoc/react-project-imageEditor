@@ -16,8 +16,7 @@ const MeshMotionHelp = () => (
       </p>
       <p>
         Con 50&nbsp;%, cada mancha se mueve tal como la configuraste. Más de
-        50&nbsp;% aumenta el movimiento de todas; menos, lo reduce. Con 0&nbsp;%
-        no se mueve ninguna.
+        50&nbsp;% aumenta el movimiento de todas; menos, lo reduce.
       </p>
       <p>
         Por ejemplo: si una mancha tiene Velocidad 50&nbsp;% y aquí pones
