@@ -252,9 +252,10 @@ describe("TextStylePanel", () => {
     );
     expect(toggle).not.toBeChecked();
 
-    // Al activarlo sale el color que ya se ve: nada cambia todavía.
+    // Al activarlo sale el color que ya se ve (blanco, sobre la caja negra
+    // de un texto nuevo): nada cambia todavía.
     await user.click(toggle);
-    expect(text().customColor).toEqual(black);
+    expect(text().customColor).toEqual(white);
     refresh();
     await user.click(screen.getByRole("button", { name: "Color del texto" }));
     const picker = await screen.findByRole("dialog", {
@@ -265,12 +266,12 @@ describe("TextStylePanel", () => {
     );
     expect(paintedTextColor(text())).toEqual(pink);
 
-    // Una caja oscura cambia el color automático, pero se sigue viendo el propio.
+    // Una caja clara cambia el color automático, pero se sigue viendo el propio.
     act(() => {
       editorStore.getState().editElement(text().id, {
         background: {
           ...text().background,
-          color: { r: 20, g: 20, b: 20, a: 1 },
+          color: { r: 250, g: 220, b: 60, a: 1 },
         },
       });
     });
@@ -280,7 +281,7 @@ describe("TextStylePanel", () => {
     refresh();
     await user.click(toggle);
     expect(text().customColor).toBeNull();
-    expect(paintedTextColor(text())).toEqual(white);
+    expect(paintedTextColor(text())).toEqual(black);
     refresh();
     await user.click(toggle);
     expect(paintedTextColor(text())).toEqual(pink);
@@ -523,9 +524,11 @@ describe("TextToolbar", () => {
   it("«Color de la caja» de la barra pone la caja si no la tiene, y el texto pasa a blanco, en un solo paso", async () => {
     const user = userEvent.setup();
     const { background } = text();
+    // Sin caja y en negro: al ponerle la caja negra, el texto cambia a blanco.
     act(() => {
       editorStore.getState().editElement(text().id, {
         background: { ...background, isEnabled: false },
+        color: { r: 0, g: 0, b: 0, a: 1 },
       });
     });
     renderInToolbar(<TextToolbar />);

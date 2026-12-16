@@ -1,4 +1,5 @@
 import { createId } from "../../lib/createId";
+import { readableTextColor } from "../elements/boxTextColor";
 import { DEFAULT_FONT_ID } from "../elements/fonts";
 import {
   BRUSH_PRESETS,
@@ -25,13 +26,19 @@ import type {
 export const DEFAULT_CANVAS_SIZE: Size = { width: 1440, height: 2560 };
 
 /**
- * Estilo de un texto nuevo (el tamaño depende del documento): negro sobre
- * una caja blanca semitransparente, que se lee sobre cualquier foto.
+ * Caja de fondo de un texto nuevo: negra al 50 %, se lee sobre cualquier
+ * foto.
+ */
+const DEFAULT_BOX_COLOR: Rgba = { r: 0, g: 0, b: 0, a: 0.5 };
+
+/**
+ * Estilo de un texto nuevo (el tamaño depende del documento): sobre la caja
+ * negra semitransparente, con el color automático que le toca (blanco).
  */
 export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   fontId: DEFAULT_FONT_ID,
   fontWeight: 500,
-  color: { r: 0, g: 0, b: 0, a: 1 },
+  color: readableTextColor(DEFAULT_BOX_COLOR),
   customColor: null,
   align: "center",
   lineHeight: 1.15,
@@ -48,7 +55,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   },
   background: {
     isEnabled: true,
-    color: { r: 255, g: 255, b: 255, a: 0.6 },
+    color: DEFAULT_BOX_COLOR,
     padding: 0.25,
     radius: 0.2,
     isGooey: false,
