@@ -19,6 +19,7 @@ import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
+import { STROKE_TOGGLE_LABEL } from "../../constants/textStroke";
 import { activeTextFill, type TextFill } from "../../utils/textFill";
 
 const percent = (value: number) => `${Math.round(value)} %`;
@@ -119,7 +120,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       />
 
       <ToggleSection
-        title="Contorno"
+        title={STROKE_TOGGLE_LABEL}
         isEnabled={stroke.isEnabled}
         onToggle={(isEnabled) => edit({ stroke: { ...stroke, isEnabled } })}
       >

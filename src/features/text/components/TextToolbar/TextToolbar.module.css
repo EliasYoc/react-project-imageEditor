@@ -20,3 +20,9 @@
 .weightButton[data-weight="bold"] svg {
   stroke-width: 3.25;
 }
+
+/* Contorno activo: fondo resaltado, como la herramienta elegida en la barra
+   de dibujo. */
+.toggleButton[aria-pressed="true"] {
+  background: var(--color-surface-active);
+}

@@ -471,6 +471,25 @@ describe("TextToolbar", () => {
     }
   });
 
+  it("«Contorno» es un interruptor: pone y quita el contorno sin perder su color ni su grosor", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const { color, width } = text().stroke;
+    const toggle = screen.getByRole("button", { name: "Contorno" });
+    expect(text().stroke.isEnabled).toBe(false);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(toggle);
+    expect(text().stroke).toEqual({ isEnabled: true, color, width });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(toggle);
+    expect(text().stroke).toEqual({ isEnabled: false, color, width });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+  });
+
   it("grosor y alineación son un solo paso del historial cada uno", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);

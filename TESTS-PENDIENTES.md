@@ -1218,3 +1218,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
   soltar desaparece; al alejar los dedos, el texto se suelta del imán.
 - **e2e (móvil):** un pellizco que el sistema cancela quita las guías.
+
+## Botón «Contorno» en la barra del texto
+
+- **e2e:** al pulsarlo, el contorno se ve en el lienzo (píxeles del color del
+  contorno junto a una letra) y al pulsarlo otra vez desaparece.
+- **unit:** activarlo desde la barra se refleja en el interruptor «Contorno»
+  de «Fuente y estilo», y al revés.
+- **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
+  sola fila.
