@@ -10,23 +10,48 @@ export const paintedTextColor = ({
   customColor,
 }: Pick<TextStyle, "color" | "customColor">): Rgba => customColor ?? color;
 
-const WHITE_TEXT: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-const BLACK_TEXT: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 
-/**
- * Blanco o negro: el que tiene más contraste (WCAG) con `color`. Su
- * transparencia no cuenta: no se sabe qué hay debajo.
- */
-const contrastingBlackOrWhite = (color: Rgba): Rgba => {
-  const luminance = relativeLuminance(color);
-  const withWhite = contrastRatio(luminance, relativeLuminance(WHITE_TEXT));
-  const withBlack = contrastRatio(luminance, relativeLuminance(BLACK_TEXT));
-  return withWhite > withBlack ? WHITE_TEXT : BLACK_TEXT;
+/** Blanco o negro: el que tiene más contraste (WCAG) con `luminance`. */
+const contrastingBlackOrWhite = (luminance: number): Rgba => {
+  const withWhite = contrastRatio(luminance, relativeLuminance(WHITE));
+  const withBlack = contrastRatio(luminance, relativeLuminance(BLACK));
+  return withWhite > withBlack ? WHITE : BLACK;
 };
 
-/** El color automático del texto: blanco o negro, el que se lee sobre la caja. */
+/**
+ * El color automático del texto: blanco o negro, el que se lee sobre la caja.
+ * La transparencia de la caja no cuenta: no se sabe qué hay debajo.
+ */
 export const readableTextColor = (boxColor: Rgba): Rgba =>
-  contrastingBlackOrWhite(boxColor);
+  contrastingBlackOrWhite(relativeLuminance(boxColor));
+
+const average = (values: number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/**
+ * Luminosidad de lo que se ve dentro de las letras: la del color con que se
+ * pinta el texto o, con degradado, la media de sus colores. La transparencia
+ * no cuenta.
+ */
+export const fillLuminance = (
+  style: Pick<TextStyle, "color" | "customColor" | "gradient">
+): number =>
+  style.gradient
+    ? average(style.gradient.stops.map((stop) => relativeLuminance(stop.color)))
+    : relativeLuminance(paintedTextColor(style));
+
+/**
+ * El color con que se pinta el contorno: el elegido o, con «Contraste
+ * automático» (sin color elegido), negro o blanco, el que contrasta con el
+ * relleno del texto (`fillLuminance`). Se calcula al pintar, así que sigue
+ * solo al texto: a la caja, a «Color propio» y al degradado.
+ */
+export const paintedStrokeColor = (
+  style: Pick<TextStyle, "color" | "customColor" | "gradient" | "stroke">
+): Rgba =>
+  style.stroke.customColor ?? contrastingBlackOrWhite(fillLuminance(style));
 
 const isSameColor = (a: Rgba, b: Rgba) =>
   a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
@@ -45,34 +70,4 @@ export const textColorForBoxChange = (
   if (!after.isEnabled) return null;
   if (before.isEnabled && isSameColor(before.color, after.color)) return null;
   return readableTextColor(after.color);
-};
-
-const isBlackOrWhite = ({ r, g, b }: Rgba) =>
-  (r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255);
-
-/**
- * El contorno que contrasta con el color con que se pinta el texto: negro con
- * uno claro y blanco con uno oscuro.
- */
-export const contrastingStrokeColor = (paintedColor: Rgba): Rgba =>
-  contrastingBlackOrWhite(paintedColor);
-
-type TextColors = Pick<TextStyle, "color" | "customColor">;
-
-/**
- * El color del contorno cuando cambia el color con que se pinta el texto (el
- * propio o, sin él, el automático; ver `paintedTextColor`): el que contrasta
- * con el nuevo, con la transparencia que ya tenía. Null si lo que se pinta no
- * cambia, o si el contorno no es blanco ni negro: ese color lo eligió el
- * usuario y se respeta.
- */
-export const strokeColorForTextChange = (
-  before: TextColors,
-  after: TextColors & Pick<TextStyle, "stroke">
-): Rgba | null => {
-  const painted = paintedTextColor(after);
-  const strokeColor = after.stroke.color;
-  if (isSameColor(paintedTextColor(before), painted)) return null;
-  if (!isBlackOrWhite(strokeColor)) return null;
-  return { ...contrastingStrokeColor(painted), a: strokeColor.a };
 };

@@ -1228,10 +1228,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
   sola fila.
 
-## El contorno sigue al color automático del texto
+## «Contraste automático» del contorno
 
 - **e2e:** con el contorno activado, al elegir una caja clara desde la barra
   el texto pasa a negro y el contorno se ve blanco en el lienzo.
 - **e2e:** con «Color propio» amarillo y el contorno activado, el contorno
   se ve negro; al elegir azul marino, blanco.
-- **unit:** quitar la caja o cambiar su margen no toca el contorno.
+- **e2e:** una imagen exportada lleva el contorno automático (el mismo color
+  que en el lienzo).
+- **unit:** `readableBackdrop` con el contorno automático: un texto blanco
+  sin caja, con su contorno negro, sale sobre gris oscuro.
+- **unit:** con «Contraste automático» desmarcado, deshacer vuelve a
+  marcarla (un solo paso del historial).

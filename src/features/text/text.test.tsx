@@ -160,11 +160,56 @@ describe("TextStylePanel", () => {
       screen.getByRole("button", { name: "Sobre Color del contorno" })
     );
     expect(
-      (await screen.findAllByText(/cambia solo para contrastar/)).length
+      (await screen.findAllByText(/cambia solo al cambiar el texto/)).length
     ).toBeGreaterThan(0);
     expect(
       screen.queryByRole("dialog", { name: "Color del contorno" })
     ).toBeNull();
+  });
+
+  it("«Contraste automático» empieza marcado; elegir un color lo desmarca, y al desmarcarlo sale el último elegido", async () => {
+    const user = userEvent.setup();
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const green = { r: 0, g: 255, b: 0, a: 1 };
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        stroke: { ...text().stroke, isEnabled: true },
+      });
+    });
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    const autoContrast = () =>
+      screen.getByRole("checkbox", { name: "Contraste automático" });
+    expect(autoContrast()).toBeChecked();
+
+    // La primera vez, desmarcarla fija el color que ya se ve: nada cambia.
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toEqual(black);
+    refresh();
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toBeNull();
+    refresh();
+
+    // Elegir un color la desmarca.
+    await user.click(
+      screen.getByRole("button", { name: "Color del contorno" })
+    );
+    const picker = await screen.findByRole("dialog", {
+      name: "Color del contorno",
+    });
+    fireEvent.change(within(picker).getByLabelText("Hex"), {
+      target: { value: "00ff00" },
+    });
+    expect(text().stroke.customColor).toEqual(green);
+    refresh();
+    expect(autoContrast()).not.toBeChecked();
+
+    // Marcarla vuelve al automático; desmarcarla, al verde elegido.
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toBeNull();
+    refresh();
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toEqual(green);
   });
 
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
@@ -495,18 +540,18 @@ describe("TextToolbar", () => {
   it("«Contorno» es un interruptor: pone y quita el contorno sin perder su color ni su grosor", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
-    const { color, width } = text().stroke;
+    const { customColor, width } = text().stroke;
     const toggle = screen.getByRole("button", { name: "Contorno" });
     expect(text().stroke.isEnabled).toBe(false);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
 
     await user.click(toggle);
-    expect(text().stroke).toEqual({ isEnabled: true, color, width });
+    expect(text().stroke).toEqual({ isEnabled: true, customColor, width });
     expect(toggle).toHaveAttribute("aria-pressed", "true");
 
     const pastBefore = editorStore.getState().past.length;
     await user.click(toggle);
-    expect(text().stroke).toEqual({ isEnabled: false, color, width });
+    expect(text().stroke).toEqual({ isEnabled: false, customColor, width });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });

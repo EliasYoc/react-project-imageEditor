@@ -3,7 +3,7 @@ import type { Shape } from "konva/lib/Shape";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
 import type { TextStyle } from "../model/types";
-import { paintedTextColor } from "./boxTextColor";
+import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
@@ -139,7 +139,7 @@ export const textNodeConfig = (
       // Contorno POR FUERA: se pinta primero y el relleno tapa su mitad
       // interior (si no, el contorno se come la letra).
       strokeEnabled: stroke.isEnabled,
-      stroke: rgbaToCss(stroke.color),
+      stroke: rgbaToCss(paintedStrokeColor(element)),
       // ×2: la mitad interior del trazo queda tapada por el relleno.
       strokeWidth: fontSize * stroke.width * 2,
       fillAfterStrokeEnabled: true,

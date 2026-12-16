@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { Checkbox } from "../../../../components/ui/Checkbox";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
 import { ToggleSectionGroup } from "../../../../components/ui/ToggleSectionGroup";
 import { ColorField } from "../../../../components/ui/ColorField";
 import { InfoTooltip } from "../../../../components/ui/Tooltip";
-import { paintedTextColor } from "../../../../editor/elements/boxTextColor";
+import {
+  paintedStrokeColor,
+  paintedTextColor,
+} from "../../../../editor/elements/boxTextColor";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import type {
   Gradient,
@@ -19,7 +23,10 @@ import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 import { BOX_TOGGLE_LABEL } from "../../constants/textBackground";
-import { STROKE_TOGGLE_LABEL } from "../../constants/textStroke";
+import {
+  STROKE_AUTO_CONTRAST_LABEL,
+  STROKE_TOGGLE_LABEL,
+} from "../../constants/textStroke";
 import { activeTextFill, type TextFill } from "../../utils/textFill";
 
 const percent = (value: number) => `${Math.round(value)} %`;
@@ -69,6 +76,24 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   };
 
   const { stroke, shadow, background } = text;
+
+  // El último color elegido para el contorno: sale al desmarcar «Contraste
+  // automático». Hasta elegir uno (null), sale el que ya se ve, para que
+  // desmarcarla no cambie nada.
+  const [lastStrokeColor, setLastStrokeColor] = useState<Rgba | null>(
+    stroke.customColor
+  );
+  const setStrokeAutoContrast = (isAutomatic: boolean) => {
+    if (stroke.customColor) setLastStrokeColor(stroke.customColor);
+    edit({
+      stroke: {
+        ...stroke,
+        customColor: isAutomatic
+          ? null
+          : (lastStrokeColor ?? paintedStrokeColor(text)),
+      },
+    });
+  };
 
   return (
     <div className={styles.panel}>
@@ -124,19 +149,25 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         isEnabled={stroke.isEnabled}
         onToggle={(isEnabled) => edit({ stroke: { ...stroke, isEnabled } })}
       >
+        {/* Elegir un color desmarca «Contraste automático». */}
         <ColorField
           label="Color del contorno"
           labelAction={
             <InfoTooltip label="Sobre Color del contorno" side="top">
-              Si es blanco o negro, cambia solo para contrastar con el texto:
-              negro con un texto claro y blanco con uno oscuro. Si eliges otro
-              color, se queda el tuyo.
+              Con «{STROKE_AUTO_CONTRAST_LABEL}», el contorno es negro con un
+              texto claro y blanco con uno oscuro, y cambia solo al cambiar el
+              texto. Al elegir un color, se desactiva.
             </InfoTooltip>
           }
-          color={stroke.color}
-          onChange={(color) =>
-            edit({ stroke: { ...stroke, color } }, "strokeColor")
+          color={paintedStrokeColor(text)}
+          onChange={(customColor) =>
+            edit({ stroke: { ...stroke, customColor } }, "strokeColor")
           }
+        />
+        <Checkbox
+          label={STROKE_AUTO_CONTRAST_LABEL}
+          isChecked={stroke.customColor === null}
+          onChange={setStrokeAutoContrast}
         />
         <Slider
           label="Grosor"

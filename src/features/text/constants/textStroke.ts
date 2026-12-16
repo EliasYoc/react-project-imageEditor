@@ -4,6 +4,12 @@ import { createLucideIcon } from "lucide-react";
 export const STROKE_TOGGLE_LABEL = "Contorno";
 
 /**
+ * Casilla del contorno en «Fuente y estilo»: negro o blanco, el que contrasta
+ * con el texto (ver `paintedStrokeColor`).
+ */
+export const STROKE_AUTO_CONTRAST_LABEL = "Contraste automático";
+
+/**
  * Contorno: una «A» hueca, solo su borde (lucide no tiene una). Con el mismo
  * trazo que el resto de iconos.
  */
