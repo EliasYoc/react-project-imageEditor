@@ -4,6 +4,15 @@
   gap: var(--space-2);
 }
 
+/* Nombre con algo al lado (`labelAction`), p. ej. el icono de ayuda. Su área
+   de toque (--size-touch) es más alta que el botón (36 px): el margen
+   negativo deja la fila del mismo alto que sin él, como en `ToggleSection`. */
+.labelRow {
+  display: flex;
+  align-items: center;
+  margin-block: calc((36px - var(--size-touch)) / 2);
+}
+
 .colorButton {
   display: inline-flex;
   align-items: center;

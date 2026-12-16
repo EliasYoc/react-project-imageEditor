@@ -126,6 +126,13 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       >
         <ColorField
           label="Color del contorno"
+          labelAction={
+            <InfoTooltip label="Sobre Color del contorno" side="top">
+              Si es blanco o negro, cambia solo para contrastar con el texto:
+              negro con un texto claro y blanco con uno oscuro. Si eliges otro
+              color, se queda el tuyo.
+            </InfoTooltip>
+          }
           color={stroke.color}
           onChange={(color) =>
             edit({ stroke: { ...stroke, color } }, "strokeColor")

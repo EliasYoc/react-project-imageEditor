@@ -147,6 +147,26 @@ describe("TextPanel", () => {
 });
 
 describe("TextStylePanel", () => {
+  it("el icono de ayuda de «Color del contorno» explica el cambio automático sin abrir el selector", async () => {
+    const user = userEvent.setup();
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        stroke: { ...text().stroke, isEnabled: true },
+      });
+    });
+    renderWithTooltips(<TextStylePanel text={text()} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Sobre Color del contorno" })
+    );
+    expect(
+      (await screen.findAllByText(/cambia solo para contrastar/)).length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("dialog", { name: "Color del contorno" })
+    ).toBeNull();
+  });
+
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     expect(screen.queryByRole("slider", { name: "Grosor" })).toBeNull();
