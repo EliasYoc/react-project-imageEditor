@@ -1256,9 +1256,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## El color liso del fondo es un rectángulo
 
-- **e2e:** con una foto, un color en «Multiplicar» y un trazo de desenfoque
-  encima, la zona desenfocada lleva el mismo color que el resto, también al
-  exportar.
 - **unit:** `blurLayers` pinta un color con su opacidad y su modo de fusión.
 
 ## El color y los degradados empiezan al 50 % sobre una foto o un video
