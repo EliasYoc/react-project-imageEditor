@@ -177,12 +177,15 @@
 //   (mainThreadSticker, 55,7). Cada usuario descarga solo una. El límite es
 //   lo que mide más un 5 %. El editor mide 227,7 (+0,1): `stickerCanvasSize`
 //   va en stickerResolution.ts, que ya estaba en el editor.
+// - 124 / 229 / Video 119 / Stickers 121: el botón «Contorno» de la barra,
+//   el contorno que contrasta con el texto (también con «Color propio») y
+//   su icono de ayuda (`labelAction` de `ColorField`). El editor mide 228,1.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 124, Editor: 228, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 124, Editor: 229, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
