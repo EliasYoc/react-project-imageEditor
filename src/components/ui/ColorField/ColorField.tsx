@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { ColorPopover } from "../ColorPopover";
 import type { ColorPickerProps } from "../ColorPicker";
 import { rgbaToCss } from "../../../editor/model/color";
@@ -43,7 +43,9 @@ export const ColorField = ({
     >
       <span
         className={styles.swatch}
-        style={{ background: rgbaToCss(pickerProps.color) }}
+        style={
+          { "--swatch-color": rgbaToCss(pickerProps.color) } as CSSProperties
+        }
         aria-hidden="true"
       />
       {label}

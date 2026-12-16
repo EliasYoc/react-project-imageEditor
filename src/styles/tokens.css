@@ -27,6 +27,17 @@
   --color-focus: rgb(68, 171, 255);
   /* El lienzo en blanco (EditorStage lo pinta de blanco debajo del fondo). */
   --color-paper: #fff;
+  /*
+   * Cuadros para ver la transparencia de un color: `--checker-image` dos
+   * veces, la segunda desplazada medio cuadro, sobre `--checker-base`.
+   */
+  --checker-base: #eee;
+  --checker-image: linear-gradient(
+    45deg,
+    rgba(0, 0, 0, 0.25) 25%,
+    transparent 0 75%,
+    rgba(0, 0, 0, 0.25) 0
+  );
 
   /* Espaciado */
   --space-1: 0.25rem;

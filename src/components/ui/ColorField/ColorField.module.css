@@ -32,9 +32,18 @@
   border-radius: var(--radius-sm);
 }
 
+/* El color (`--swatch-color`) sobre cuadros: se ve su transparencia, como en
+   el botón de color de la barra (`ColorButton`). Cada cuadro mide 5 px. */
 .swatch {
+  --checker: 10px;
   width: 28px;
   height: 28px;
   border: 2px solid var(--color-text);
   border-radius: 50%;
+  background:
+    linear-gradient(var(--swatch-color), var(--swatch-color)),
+    var(--checker-image) 0 0 / var(--checker) var(--checker),
+    var(--checker-image) calc(var(--checker) / 2) calc(var(--checker) / 2) /
+      var(--checker) var(--checker),
+    var(--checker-base);
 }
