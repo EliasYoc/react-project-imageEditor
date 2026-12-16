@@ -13,6 +13,9 @@
   --color-surface-pressed: #727171; /* interruptor activo en una barra semitransparente */
   --color-surface-hover: rgba(166, 166, 166, 0.1);
   --color-backdrop: #00000091;
+  /* Apenas oscurece: los cambios se siguen viendo en vivo (debajo de las
+     hojas del móvil y de los selectores de color de los paneles). */
+  --color-overlay-light: rgba(0, 0, 0, 0.25);
   /* Texto e iconos secundarios. Opaco: el semitransparente (#a6a6a6bf) se
      quedaba en 3,9:1 sobre las barras; este da 5,3:1 o más (mínimo AA: 4,5). */
   --color-text: #9e9e9e;

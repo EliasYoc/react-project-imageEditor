@@ -4,3 +4,28 @@
   inset: 0;
   z-index: calc(var(--z-popover) - 1);
 }
+
+/* Oscurecida (`isDimmed`): el globo destaca sobre el panel. Al arrastrar un
+   ajuste que se ve en el lienzo, se aparta como el fondo de las hojas. */
+.dimmed {
+  background: var(--color-overlay-light);
+  animation: fadeIn 0.2s ease;
+  transition: opacity 0.15s ease;
+}
+
+.dimmed[data-adjusting] {
+  opacity: 0;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dimmed {
+    animation: none;
+    transition: none;
+  }
+}

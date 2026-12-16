@@ -891,6 +891,50 @@ test.describe("Texto", () => {
     await expect(panel).toBeVisible();
   });
 
+  test("con el globo de color abierto, el panel se oscurece un poco, salvo el botón que lo abrió", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(where), isMobile);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("checkbox", { name: "Contorno" }).check();
+    const button = panel.getByRole("button", {
+      name: "Color del contorno",
+      exact: true,
+    });
+    await button.scrollIntoViewIfNeeded();
+    const buttonBox = (await button.boundingBox()) as Rect;
+    const panelBox = (await panel.boundingBox()) as Rect;
+    // Fondo del panel en la fila del botón, a la derecha: el globo sale
+    // debajo (o encima) del botón y no lo tapa.
+    const panelPoint = {
+      x: panelBox.x + panelBox.width - 12,
+      y: buttonBox.y + buttonBox.height / 2,
+    };
+    // El texto del botón y el borde de su muestra (gris claro).
+    const isLightGray = ({ r, g, b }: Rgba) => Math.min(r, g, b) > 130;
+    const brightness = async () => (await screenColor(page, panelPoint)).r;
+    const before = await brightness();
+    const buttonPixels = await countPixels(page, buttonBox, isLightGray);
+    expect(buttonPixels).toBeGreaterThan(20);
+
+    await button.click();
+    const popover = page.getByRole("dialog", { name: "Color del contorno" });
+    await expect(popover).toBeVisible();
+    await expect.poll(brightness).toBeLessThan(before - 5);
+    // El botón queda en un hueco, sin oscurecer.
+    expect(await countPixels(page, buttonBox, isLightGray)).toBeGreaterThan(
+      buttonPixels * 0.8
+    );
+
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await expect.poll(brightness).toBe(before);
+  });
+
   test("la vista previa del panel muestra el texto y su estilo, y el fondo cambia para que se lea", async ({
     page,
     isMobile,

@@ -1228,6 +1228,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
   sola fila.
 
+## La capa de los globos de color se ve
+
+- **e2e:** con el globo de una parada abierto, arrastrar la parada la mueve
+  (el hueco redondeado deja pasar el toque) y el globo la sigue.
+- **e2e:** en «Fondo», al arrastrar en el área de color de un color del fondo
+  (`setAdjusting`), la capa deja de oscurecer el lienzo; al soltar, vuelve.
+- **unit:** `OverlayBackdrop` sin `isDimmed` (los menús) sigue invisible.
+
 ## «Contraste automático» del contorno
 
 - **e2e:** con el contorno activado, al elegir una caja clara desde la barra
