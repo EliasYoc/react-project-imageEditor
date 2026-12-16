@@ -3,6 +3,11 @@
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-popover) - 1);
+  /* Con una hoja modal abierta (el móvil), Radix pone `pointer-events: none`
+     en el body para que solo la hoja reciba toques. La capa cuelga del body:
+     lo heredaría y el toque pasaría a lo de detrás (una casilla del panel).
+     Radix hace lo mismo con sus capas. */
+  pointer-events: auto;
 }
 
 /* Oscurecida (`isDimmed`): el globo destaca sobre el panel. Al arrastrar un

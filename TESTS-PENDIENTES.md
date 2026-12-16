@@ -1235,6 +1235,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en «Fondo», al arrastrar en el área de color de un color del fondo
   (`setAdjusting`), la capa deja de oscurecer el lienzo; al soltar, vuelve.
 - **unit:** `OverlayBackdrop` sin `isDimmed` (los menús) sigue invisible.
+- **e2e (móvil):** un menú dentro de una hoja (p. ej. la figura del pincel
+  Formas): tocar fuera lo cierra sin pulsar lo de detrás.
 
 ## «Contraste automático» del contorno
 

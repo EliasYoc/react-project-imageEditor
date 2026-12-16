@@ -935,6 +935,54 @@ test.describe("Texto", () => {
     await expect.poll(brightness).toBe(before);
   });
 
+  test("tocar fuera del globo de color solo lo cierra: no pulsa lo de detrás ni cierra el panel", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await tapAt(page, centerOf(where), isMobile);
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("checkbox", { name: "Contorno" }).check();
+    const button = panel.getByRole("button", {
+      name: "Color del contorno",
+      exact: true,
+    });
+    const autoContrast = panel.getByRole("checkbox", {
+      name: "Contraste automático",
+    });
+    const popover = page.getByRole("dialog", { name: "Color del contorno" });
+    await button.scrollIntoViewIfNeeded();
+    await expect(autoContrast).toBeChecked();
+
+    // Una casilla del panel, detrás de la capa: en el móvil la hoja es modal,
+    // y el toque llegaba a la casilla.
+    await button.click();
+    await expect(popover).toBeVisible();
+    await tapAt(
+      page,
+      centerOf((await autoContrast.boundingBox()) as Rect),
+      isMobile
+    );
+    await expect(popover).toBeHidden();
+    await expect(autoContrast).toBeChecked();
+    await expect(panel).toBeVisible();
+
+    // Fuera del panel: tampoco lo cierra. En el móvil, justo encima de la
+    // hoja (su fondo oscuro la cerraría); en escritorio, en el lienzo, a la
+    // izquierda del panel.
+    const panelBox = (await panel.boundingBox()) as Rect;
+    const outside = isMobile
+      ? { x: panelBox.x + panelBox.width / 2, y: panelBox.y - 12 }
+      : pointIn(doc, 0.1, 0.5);
+    await button.click();
+    await expect(popover).toBeVisible();
+    await tapAt(page, outside, isMobile);
+    await expect(popover).toBeHidden();
+    await expect(panel).toBeVisible();
+  });
+
   test("la vista previa del panel muestra el texto y su estilo, y el fondo cambia para que se lea", async ({
     page,
     isMobile,
