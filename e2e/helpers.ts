@@ -687,6 +687,10 @@ export interface VideoContents {
  * Abre un video en el navegador (un `<video>` con sus bytes) y lee sus
  * medidas, su duración, los colores de algunos puntos en algunos momentos y
  * si tiene sonido. Falla si el navegador no lo puede reproducir.
+ *
+ * Cada color se lee en el aviso de `requestVideoFrameCallback`, con el
+ * fotograma ya en pantalla: tras un salto, con el evento `seeked` no basta
+ * (con mucha carga salía vacío, o el fotograma anterior).
  */
 export const readVideo = (
   page: Page,
@@ -701,6 +705,9 @@ export const readVideo = (
       const video = document.createElement("video");
       video.muted = true;
       video.preload = "auto";
+      // En la página, para que el navegador pinte cada fotograma.
+      video.style.cssText = "position: fixed; top: 0; left: 0; width: 64px";
+      document.body.append(video);
       video.src = url;
       await new Promise((resolve, reject) => {
         video.onloadeddata = resolve;
@@ -713,21 +720,26 @@ export const readVideo = (
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("Sin contexto 2D");
 
-      const colors = [];
-      for (const time of times) {
-        const seeked = new Promise((resolve) =>
-          video.addEventListener("seeked", resolve, { once: true })
-        );
-        video.currentTime = time;
-        await seeked;
+      const readPoints = () => {
         ctx.drawImage(video, 0, 0);
-        colors.push(
-          points.map(({ x, y }) => {
-            const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
-            return { r, g, b, a };
-          })
-        );
-      }
+        return points.map(({ x, y }) => {
+          const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+          return { r, g, b, a };
+        });
+      };
+      const colorsAt = (time: number) =>
+        new Promise<ReturnType<typeof readPoints>>((resolve) => {
+          const waitForFrame = () =>
+            video.requestVideoFrameCallback((_now, { mediaTime }) => {
+              // El primer aviso puede ser el del fotograma de antes del salto.
+              if (Math.abs(mediaTime - time) > 0.1) waitForFrame();
+              else resolve(readPoints());
+            });
+          waitForFrame();
+          video.currentTime = time;
+        });
+      const colors = [];
+      for (const time of times) colors.push(await colorsAt(time));
 
       let soundSeconds = 0;
       try {
@@ -737,6 +749,7 @@ export const readVideo = (
       } catch {
         // Sin pista de sonido.
       }
+      video.remove();
       URL.revokeObjectURL(url);
       return {
         width: video.videoWidth,
@@ -772,7 +785,7 @@ export interface FrameColor {
  * aviso de `requestVideoFrameCallback`, que llega con ese fotograma ya en
  * pantalla y dice su momento. Hay que hacerlo así:
  * - tras un salto, sin esperar ese aviso, el `<video>` a veces aún muestra el
- *   fotograma anterior (`readVideo`);
+ *   fotograma anterior;
  * - reproduciendo, con mucha carga, al pintar a veces ya muestra el siguiente.
  */
 export const readEveryFrame = (

@@ -368,7 +368,9 @@ test.describe("Fondo", () => {
       .click();
     await panel.getByRole("button", { name: "Atardecer" }).click();
 
-    const swatch = panel.getByRole("radio", { name: /^Mancha \d$/ }).last();
+    // La última, por su nombre: con `.last()`, al arrastrarla sería la de al
+    // lado, que ocupa su sitio.
+    const swatch = panel.getByRole("radio", { name: "Mancha 4" });
     await swatch.scrollIntoViewIfNeeded();
     // El panel cambia de alto al elegir Manchas: se espera a que la muestra
     // se quede quieta.
@@ -386,16 +388,18 @@ test.describe("Fondo", () => {
       })
       .toBe(true);
 
-    await page.mouse.move(
-      start.x + start.width / 2,
-      start.y + start.height / 2
-    );
+    const grip = pointIn(start, 0.5, 0.5);
+    const toLeft = 33;
+    await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
     // Hacia la izquierda y bien abajo: solo sigue lo horizontal.
-    await page.mouse.move(start.x - 20, start.y + 80, { steps: 10 });
+    await page.mouse.move(grip.x - toLeft, grip.y + 80, { steps: 10 });
+    // La muestra sigue al puntero en el siguiente fotograma, no al instante.
+    await expect
+      .poll(async () => Math.abs((await boxOf()).x - (start.x - toLeft)))
+      .toBeLessThan(1);
     const moved = await boxOf();
     await page.mouse.up();
-    expect(moved.x).toBeLessThan(start.x);
     expect(Math.abs(moved.y - start.y)).toBeLessThan(1);
   });
 

@@ -138,6 +138,20 @@ const boxSpans = async (page: Page, y: number, left: number, right: number) => {
 /** «Texto» del selector de modo: pulsarlo agrega un texto y abre su editor. */
 const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
 
+/**
+ * Agrega un texto con «Texto» y devuelve su editor, listo para escribir y
+ * para cerrarse. Espera también a la barra de Texto: mientras React prepara
+ * su transición descarta los eventos, y un toque fuera del editor en ese
+ * momento se perdía y lo dejaba abierto.
+ */
+const openNewText = async (page: Page) => {
+  await textButton(page).click();
+  const editor = page.getByRole("textbox", { name: "Texto" });
+  await expect(editor).toBeFocused();
+  await waitForFooterToolbar(page, "Herramientas de texto");
+  return editor;
+};
+
 /** El fondo, debajo del texto que se agrega en el centro. */
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
 
@@ -147,9 +161,7 @@ const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
  * (un texto nuevo se queda donde se escribe, no donde se crea).
  */
 const addText = async (page: Page, doc: Rect, touch: boolean) => {
-  await textButton(page).click();
-  const editor = page.getByRole("textbox", { name: "Texto" });
-  await expect(editor).toBeFocused();
+  const editor = await openNewText(page);
   await page.keyboard.type("Hola");
   const where = (await editor.boundingBox()) as Rect;
   // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
@@ -327,9 +339,7 @@ test.describe("Texto", () => {
     isMobile,
   }) => {
     const doc = await documentRect(page);
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     await page.keyboard.type("Hola");
 
     // Un botón de la barra cambia el estilo y el foco sigue en el editor.
@@ -379,9 +389,7 @@ test.describe("Texto", () => {
     isMobile,
   }) => {
     const doc = await documentRect(page);
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     await page.keyboard.type("Hola mundo");
     await page.keyboard.press("Enter");
     await page.keyboard.type("Hi");
@@ -447,9 +455,7 @@ test.describe("Texto", () => {
     // escritorio no le bastan 30 s.
     test.slow();
     const doc = await documentRect(page);
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     // Un texto algo largo: los cambios de ancho se notan más.
     await page.keyboard.type("Hola mundo");
     const where = (await editor.boundingBox()) as Rect;
@@ -573,9 +579,7 @@ test.describe("Texto", () => {
 
   test("un texto nuevo queda donde se escribió", async ({ page, isMobile }) => {
     const doc = await documentRect(page);
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     await page.keyboard.type("Hola");
     const box = (await editor.boundingBox()) as Rect;
     const area: Rect = {
@@ -618,9 +622,7 @@ test.describe("Texto", () => {
     }) => {
       const doc = await documentRect(page);
       const maxWidth = doc.width * 0.9;
-      await textButton(page).click();
-      const editor = page.getByRole("textbox", { name: "Texto" });
-      await expect(editor).toBeFocused();
+      const editor = await openNewText(page);
       await page.keyboard.type(text);
 
       // Escribiéndolo, el editor llega al máximo (no lo pasa) y ocupa varias
@@ -1033,9 +1035,7 @@ test.describe("Texto", () => {
     const stage = await stageRect(page);
     await zoomToMax(page);
 
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     await page.keyboard.type("Hola");
     // Se ve poco documento y el texto mide un 8 % de eso: de 8 a 19 px, según
     // la pantalla. Con el documento ajustado serían 86.
@@ -1112,9 +1112,7 @@ test.describe("Texto", () => {
   }) => {
     test.skip(!isMobile, "Solo con dedos: el ratón no pellizca");
     const doc = await documentRect(page);
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     await page.keyboard.type("Hola");
     const where = (await editor.boundingBox()) as Rect;
 
@@ -1188,16 +1186,14 @@ test.describe("Texto", () => {
     // Un texto nuevo que se deja vacío desaparece, sin selección. (Se toca
     // lejos del siguiente toque: dos toques seguidos en el mismo sitio son un
     // doble toque, y el segundo no cerraría el editor.)
-    await textButton(page).click();
-    await expect(editor).toBeFocused();
+    await openNewText(page);
     await tapAt(page, pointIn(doc, 0.15, 0.9), isMobile);
     await expect(editor).toBeHidden();
     await expect(textButton(page)).toBeChecked();
     await expect(actions).toBeHidden();
 
     // Con algo escrito, el texto sigue seleccionado.
-    await textButton(page).click();
-    await expect(editor).toBeFocused();
+    await openNewText(page);
     await page.keyboard.type("Hola");
     await tapAt(page, belowText(doc), isMobile);
     await expect(editor).toBeHidden();
@@ -1628,9 +1624,7 @@ test("mientras se escribe, una capa tapa el lienzo, y al terminar se quita", asy
   const probe = pointIn(doc, 0.3, 0.7);
   const before = await screenColor(page, probe);
 
-  await textButton(page).click();
-  const editor = page.getByRole("textbox", { name: "Texto" });
-  await expect(editor).toBeFocused();
+  const editor = await openNewText(page);
   await expect
     .poll(async () => colorChange(await screenColor(page, probe), before))
     .toBeGreaterThan(30);
@@ -1648,9 +1642,7 @@ test("mientras se escribe, el editor dibuja el texto como el lienzo: con degrada
   page,
 }) => {
   await openBlankCanvas(page);
-  await textButton(page).click();
-  const editor = page.getByRole("textbox", { name: "Texto" });
-  await expect(editor).toBeFocused();
+  const editor = await openNewText(page);
   await page.keyboard.type("Hola");
 
   // Sin caja, con degradado y con el contorno, que es negro (el de un texto
@@ -1700,9 +1692,7 @@ test("mientras se escribe, la caja de fondo sigue cada línea: la corta no lleva
   // caja se ve encima.
   await openBlankCanvas(page);
   const doc = await documentRect(page);
-  await textButton(page).click();
-  const editor = page.getByRole("textbox", { name: "Texto" });
-  await expect(editor).toBeFocused();
+  const editor = await openNewText(page);
   await page.keyboard.type("Hola mundo");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Hi");
@@ -1732,9 +1722,8 @@ test("«Texto» del selector de modo agrega un texto; mientras se escribe, solo 
   const editor = page.getByRole("textbox", { name: "Texto" });
 
   // Desde Dibujar: pasa a modo Texto y abre el editor de un texto nuevo.
-  await textButton(page).click();
+  await openNewText(page);
   await expect(textButton(page)).toBeChecked();
-  await expect(editor).toBeFocused();
   await expect(editor).toHaveValue("");
   await page.keyboard.type("Hola");
 
@@ -1780,9 +1769,7 @@ test.describe("Texto con el teclado del móvil", () => {
   test("un texto largo no queda debajo del teclado: el editor sube y, si no cabe, se desplaza por dentro", async ({
     page,
   }) => {
-    await textButton(page).click();
-    const editor = page.getByRole("textbox", { name: "Texto" });
-    await expect(editor).toBeFocused();
+    const editor = await openNewText(page);
     await page.evaluate((height) => {
       (
         window as unknown as { openFakeKeyboard: (height: number) => void }
@@ -1840,6 +1827,7 @@ test.describe("Transición del editor de texto", () => {
     await textButton(page).click();
     await expect(editor).toBeFocused();
     expect(await animations()).toBe(0);
+    await waitForFooterToolbar(page, "Herramientas de texto");
     await page.keyboard.type("Hola");
     const where = (await editor.boundingBox()) as Rect;
     await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
