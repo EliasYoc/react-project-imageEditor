@@ -1260,3 +1260,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   encima, la zona desenfocada lleva el mismo color que el resto, también al
   exportar.
 - **unit:** `blurLayers` pinta un color con su opacidad y su modo de fusión.
+
+## El color y los degradados empiezan al 50 % sobre una foto o un video
+
+- **unit:** con un video de fondo, el color y el degradado empiezan al 50 %.
+- **unit:** en un lienzo en blanco, una muestra de «Color» sigue siendo opaca
+  aunque antes se bajara la transparencia.

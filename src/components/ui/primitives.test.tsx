@@ -413,6 +413,27 @@ describe("color", () => {
     expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 1 });
   });
 
+  it("con swatchesKeepAlpha, una muestra conserva la transparencia, salvo que el color sea invisible", async () => {
+    const onChange = vi.fn();
+    const picker = (a: number) => (
+      <ColorPicker
+        color={{ ...red, a }}
+        onChange={onChange}
+        hasAlpha
+        swatches={[{ r: 0, g: 0, b: 255, a: 1 }]}
+        swatchesKeepAlpha
+      />
+    );
+    const { rerender } = render(picker(0.3));
+    const swatch = screen.getByRole("button", { name: "Color #0000ff" });
+    await userEvent.click(swatch);
+    expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 0.3 });
+
+    rerender(picker(0));
+    await userEvent.click(swatch);
+    expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 1 });
+  });
+
   it("el campo «Hex» sale por defecto y se oculta con hasHexInput={false}", () => {
     const { rerender } = render(<ColorPicker color={red} onChange={vi.fn()} />);
     expect(screen.getByLabelText("Hex")).toBeInTheDocument();

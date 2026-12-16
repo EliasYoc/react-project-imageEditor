@@ -95,6 +95,28 @@ test.describe("Fondo", () => {
     await expectColorAt(page, center, isWhite);
   });
 
+  test("sobre una foto, un color y un degradado dejan verla", async ({
+    page,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    // La foto es negra a la izquierda y blanca a la derecha.
+    const contrast = async () =>
+      colorDistance(
+        await screenColor(page, pointIn(photo, 0.25, 0.5)),
+        await screenColor(page, pointIn(photo, 0.75, 0.5))
+      );
+    const original = await contrast();
+
+    await chooseBackdrop(page, "Color", "Color #ff3b60");
+    await expectColorAt(page, pointIn(photo, 0.25, 0.5), isColorful);
+    expect(await contrast()).toBeGreaterThan(original * 0.4);
+
+    await chooseBackdrop(page, "Degradado");
+    await expectColorAt(page, pointIn(photo, 0.25, 0.1), isColorful);
+    expect(await contrast()).toBeGreaterThan(original * 0.2);
+  });
+
   test("radial: «Círculo» lo hace redondo en un documento alto", async ({
     page,
     isMobile,

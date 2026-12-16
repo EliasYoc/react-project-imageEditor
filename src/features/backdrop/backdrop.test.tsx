@@ -431,6 +431,64 @@ describe("BackdropPanel", () => {
     expect(editorStore.getState().backdrop.blend).toBe("multiply");
   });
 
+  describe("sobre una foto, la capa no la tapa al empezar", () => {
+    const layer = () => {
+      const { opacity, blend } = editorStore.getState().backdrop;
+      return { opacity, blend };
+    };
+    const currentColor = () => {
+      const { fill } = editorStore.getState().backdrop;
+      if (fill?.kind !== "color") throw new Error("El fondo no es un color");
+      return fill.color;
+    };
+    const choose = (name: string) =>
+      userEvent.click(screen.getByRole("radio", { name }));
+
+    beforeEach(() => {
+      editorStore.setState({
+        photo: {
+          source: document.createElement("canvas"),
+          preview: document.createElement("canvas"),
+          mimeType: "image/png",
+          fileName: "foto",
+          video: null,
+        },
+      });
+      render(
+        <TooltipProvider>
+          <BackdropPanel />
+        </TooltipProvider>
+      );
+    });
+
+    it("el color empieza al 50 % y las muestras conservan la transparencia", async () => {
+      await choose("Color");
+      expect(currentColor()).toEqual({ r: 255, g: 255, b: 255, a: 0.5 });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Color #ff3b60" })
+      );
+      expect(currentColor()).toEqual({ r: 255, g: 59, b: 96, a: 0.5 });
+    });
+
+    it("el degradado y las manchas empiezan al 50 %, y «Restablecer» vuelve ahí; un filtro es opaco", async () => {
+      await choose("Degradado");
+      expect(layer()).toEqual({ opacity: 0.5, blend: "source-over" });
+      expect(
+        screen.getByRole("button", { name: "Restablecer" })
+      ).toBeDisabled();
+
+      const { backdrop, setBackdrop } = editorStore.getState();
+      act(() => setBackdrop({ ...backdrop, opacity: 1, blend: "multiply" }));
+      await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+      expect(layer()).toEqual({ opacity: 0.5, blend: "source-over" });
+
+      await choose("Manchas");
+      expect(layer().opacity).toBe(0.5);
+      await choose("Filtros");
+      expect(layer().opacity).toBe(1);
+    });
+  });
+
   it("con un video de fondo, los textos hablan del video", async () => {
     editorStore.setState({
       photo: {
