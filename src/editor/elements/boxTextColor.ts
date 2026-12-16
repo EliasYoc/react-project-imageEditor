@@ -14,15 +14,19 @@ const WHITE_TEXT: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 const BLACK_TEXT: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 
 /**
- * Blanco o negro: el que tiene más contraste (WCAG) con el color de la caja.
- * La transparencia de la caja no cuenta: no se sabe qué hay debajo.
+ * Blanco o negro: el que tiene más contraste (WCAG) con `color`. Su
+ * transparencia no cuenta: no se sabe qué hay debajo.
  */
-export const readableTextColor = (boxColor: Rgba): Rgba => {
-  const box = relativeLuminance(boxColor);
-  const withWhite = contrastRatio(box, relativeLuminance(WHITE_TEXT));
-  const withBlack = contrastRatio(box, relativeLuminance(BLACK_TEXT));
+const contrastingBlackOrWhite = (color: Rgba): Rgba => {
+  const luminance = relativeLuminance(color);
+  const withWhite = contrastRatio(luminance, relativeLuminance(WHITE_TEXT));
+  const withBlack = contrastRatio(luminance, relativeLuminance(BLACK_TEXT));
   return withWhite > withBlack ? WHITE_TEXT : BLACK_TEXT;
 };
+
+/** El color automático del texto: blanco o negro, el que se lee sobre la caja. */
+export const readableTextColor = (boxColor: Rgba): Rgba =>
+  contrastingBlackOrWhite(boxColor);
 
 const isSameColor = (a: Rgba, b: Rgba) =>
   a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
@@ -47,22 +51,28 @@ const isBlackOrWhite = ({ r, g, b }: Rgba) =>
   (r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255);
 
 /**
- * El contorno que contrasta con el color automático del texto: negro con el
- * texto blanco y blanco con el negro.
+ * El contorno que contrasta con el color con que se pinta el texto: negro con
+ * uno claro y blanco con uno oscuro.
  */
-export const contrastingStrokeColor = (textColor: Rgba): Rgba =>
-  isSameColor(textColor, WHITE_TEXT) ? BLACK_TEXT : WHITE_TEXT;
+export const contrastingStrokeColor = (paintedColor: Rgba): Rgba =>
+  contrastingBlackOrWhite(paintedColor);
+
+type TextColors = Pick<TextStyle, "color" | "customColor">;
 
 /**
- * El color del contorno cuando el color automático del texto pasa a
- * `textColor`: el que contrasta con él, con la transparencia que ya tenía.
- * Solo si el contorno es blanco o negro; si es de otro color, lo eligió el
- * usuario y se respeta (null).
+ * El color del contorno cuando cambia el color con que se pinta el texto (el
+ * propio o, sin él, el automático; ver `paintedTextColor`): el que contrasta
+ * con el nuevo, con la transparencia que ya tenía. Null si lo que se pinta no
+ * cambia, o si el contorno no es blanco ni negro: ese color lo eligió el
+ * usuario y se respeta.
  */
-export const strokeColorForTextColor = (
-  strokeColor: Rgba,
-  textColor: Rgba
-): Rgba | null =>
-  isBlackOrWhite(strokeColor)
-    ? { ...contrastingStrokeColor(textColor), a: strokeColor.a }
-    : null;
+export const strokeColorForTextChange = (
+  before: TextColors,
+  after: TextColors & Pick<TextStyle, "stroke">
+): Rgba | null => {
+  const painted = paintedTextColor(after);
+  const strokeColor = after.stroke.color;
+  if (isSameColor(paintedTextColor(before), painted)) return null;
+  if (!isBlackOrWhite(strokeColor)) return null;
+  return { ...contrastingStrokeColor(painted), a: strokeColor.a };
+};

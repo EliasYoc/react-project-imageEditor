@@ -3,7 +3,7 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import {
-  strokeColorForTextColor,
+  strokeColorForTextChange,
   textColorForBoxChange,
 } from "../elements/boxTextColor";
 import { getBrushPreset } from "../engine/brushes/presets";
@@ -284,32 +284,33 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
   );
 
 /**
- * `patch` con el color del texto que se lee sobre su caja de fondo, si el
- * cambio la activa o le cambia el color (ver `textColorForBoxChange`), y con
- * el contorno que contrasta con ese color si es blanco o negro (ver
- * `strokeColorForTextColor`). Va en el mismo cambio: un solo paso del
- * historial.
+ * `patch` con los colores que se leen bien, en el mismo cambio (un solo paso
+ * del historial):
+ * - el del texto sobre su caja de fondo, si el cambio la activa o le cambia
+ *   el color (ver `textColorForBoxChange`);
+ * - el del contorno, si cambia el color con que se pinta el texto (la caja,
+ *   «Color propio» o su color): el que contrasta con él, si el contorno es
+ *   blanco o negro (ver `strokeColorForTextChange`).
  */
-const withBoxTextColor = (
+const withReadableTextColors = (
   log: LogEntry[],
   id: string,
   patch: ElementPatch
 ): ElementPatch => {
   const element = findElement(log, id);
-  if (
-    !isTextElement(element) ||
-    !("background" in patch) ||
-    !patch.background
-  ) {
-    return patch;
-  }
-  const color = textColorForBoxChange(element.background, patch.background);
-  if (!color) return patch;
-  const stroke = patch.stroke ?? element.stroke;
-  const strokeColor = strokeColorForTextColor(stroke.color, color);
+  if (!isTextElement(element)) return patch;
+  // El elemento es un texto, así que el cambio es de texto (TypeScript no
+  // lo deduce de `element`).
+  const textPatch = patch as Partial<TextElement>;
+  const color =
+    textPatch.background &&
+    textColorForBoxChange(element.background, textPatch.background);
+  const withColor = color ? { ...textPatch, color } : textPatch;
+  const after = { ...element, ...withColor };
+  const strokeColor = strokeColorForTextChange(element, after);
   return strokeColor
-    ? { ...patch, color, stroke: { ...stroke, color: strokeColor } }
-    : { ...patch, color };
+    ? { ...withColor, stroke: { ...after.stroke, color: strokeColor } }
+    : withColor;
 };
 
 /**
@@ -631,7 +632,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   patchElement(
                     state.log,
                     id,
-                    withBoxTextColor(state.log, id, patch)
+                    withReadableTextColors(state.log, id, patch)
                   ),
                   id
                 );

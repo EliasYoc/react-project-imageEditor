@@ -426,6 +426,41 @@ describe("elementos", () => {
     expect(text().stroke.color).toEqual(red);
   });
 
+  it("con «Color propio», el contorno contrasta con ese color, y la caja ya no lo cambia", () => {
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const yellow = { r: 255, g: 224, b: 102, a: 1 };
+    const navy = { r: 20, g: 30, b: 90, a: 1 };
+    const id = addText();
+    const text = () => selectSelectedText(state()) as TextElement;
+
+    // Un texto nuevo es blanco con el contorno negro: un propio claro lo deja
+    // negro, uno oscuro lo pasa a blanco, en el mismo paso.
+    state().editElement(id, { customColor: yellow });
+    expect(text().stroke.color).toEqual(black);
+    state().editElement(id, { customColor: navy });
+    expect(text().stroke.color).toEqual(white);
+    state().undo();
+    expect(text().stroke.color).toEqual(black);
+    state().redo();
+
+    // La caja cambia el automático, pero lo que se pinta sigue siendo el propio.
+    state().editElement(id, {
+      background: { ...text().background, color: { ...yellow, a: 1 } },
+    });
+    expect(text().color).toEqual(black);
+    expect(text().stroke.color).toEqual(white);
+
+    // Al quitar «Color propio», contrasta con el automático (negro).
+    state().editElement(id, { customColor: null });
+    expect(text().stroke.color).toEqual(white);
+    state().editElement(id, {
+      background: { ...text().background, color: { r: 0, g: 0, b: 0, a: 0.5 } },
+    });
+    expect(text().color).toEqual(white);
+    expect(text().stroke.color).toEqual(black);
+  });
+
   it.each([
     { device: "un ordenador", isTouch: false, limit: MAX_GOOEY_TEXTS.desktop },
     { device: "un móvil", isTouch: true, limit: MAX_GOOEY_TEXTS.touch },

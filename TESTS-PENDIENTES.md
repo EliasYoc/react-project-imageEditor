@@ -1232,6 +1232,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **e2e:** con el contorno activado, al elegir una caja clara desde la barra
   el texto pasa a negro y el contorno se ve blanco en el lienzo.
-- **unit:** con «Color propio», cambiar la caja también da la vuelta al
-  contorno blanco o negro (sigue al automático, no al propio).
+- **e2e:** con «Color propio» amarillo y el contorno activado, el contorno
+  se ve negro; al elegir azul marino, blanco.
 - **unit:** quitar la caja o cambiar su margen no toca el contorno.
