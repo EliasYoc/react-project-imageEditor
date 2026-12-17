@@ -1,10 +1,18 @@
 import type { Size } from "../editor/model/types";
 
-/** Canvas fuera del documento con el tamaño indicado (en píxeles enteros). */
-export const createCanvas = ({ width, height }: Size): HTMLCanvasElement => {
-  const canvas = document.createElement("canvas");
+/** Cambia el tamaño de un canvas (en píxeles enteros); queda vacío. */
+export const resizeCanvas = (
+  canvas: HTMLCanvasElement,
+  { width, height }: Size
+) => {
   canvas.width = Math.round(width);
   canvas.height = Math.round(height);
+};
+
+/** Canvas fuera del documento con el tamaño indicado (en píxeles enteros). */
+export const createCanvas = (size: Size): HTMLCanvasElement => {
+  const canvas = document.createElement("canvas");
+  resizeCanvas(canvas, size);
   return canvas;
 };
 

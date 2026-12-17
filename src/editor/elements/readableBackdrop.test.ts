@@ -38,7 +38,7 @@ describe("readableBackdrop", () => {
     const outlined = (strokeColor: Rgba) =>
       style({
         color: BLACK,
-        stroke: { isEnabled: true, color: strokeColor, width: 0.1 },
+        stroke: { isEnabled: true, customColor: strokeColor, width: 0.1 },
       });
     expect(readableBackdrop(outlined(WHITE))).toBe(DARK_BACKDROP);
     expect(readableBackdrop(outlined(BLACK))).toBe(LIGHT_BACKDROP);
@@ -47,7 +47,7 @@ describe("readableBackdrop", () => {
       readableBackdrop(
         style({
           color: BLACK,
-          stroke: { isEnabled: false, color: WHITE, width: 0.1 },
+          stroke: { isEnabled: false, customColor: WHITE, width: 0.1 },
         })
       )
     ).toBe(LIGHT_BACKDROP);

@@ -26,27 +26,33 @@ const Y_SPEED_RATIO = 0.8;
 const Y_PHASE_RATIO = 1.3;
 
 /**
- * Con la velocidad y el recorrido de todas a la mitad (el valor inicial),
- * cada mancha se mueve como en el ejemplo. Al máximo, la velocidad es 4 veces
- * la del ejemplo (crece con el cuadrado: hay más control en las lentas) y el
+ * Con la velocidad y el recorrido de todas a la mitad, cada mancha se mueve
+ * con los suyos, como en el ejemplo. Al máximo, la velocidad es 4 veces la
+ * del ejemplo (crece con el cuadrado: hay más control en las lentas) y el
  * recorrido, 2 veces.
  */
-const MOTION_DEFAULT = 0.5;
 const MAX_SPEED_FACTOR = 4;
 const MAX_TRAVEL_FACTOR = 2;
 
 /**
- * Lo mínimo que dejan los sliders de velocidad y de recorrido, de la mancha y
- * de todas. Por debajo, el movimiento casi no se nota.
+ * Lo mínimo que dejan los sliders. Unas manchas animadas se exportan como un
+ * video de 15 s: con todo al mínimo, en ese tiempo cada una se mueve más o
+ * menos una séptima parte del lado mayor. Con menos, el video parecería una
+ * imagen fija.
  */
-export const MIN_MOTION_SPEED = 0.45;
-export const MIN_MOTION_TRAVEL = 0.2;
+export const MIN_BLOB_SPEED = 0.45;
+export const MIN_OVERALL_SPEED = 0.5;
+/** El de cada mancha y el de todas. */
+export const MIN_TRAVEL = 0.4;
 
-/** El movimiento con el que empieza un degradado de manchas: quieto. */
+/**
+ * El movimiento con el que empieza un degradado de manchas: quieto y, al
+ * animarlo, algo más rápido que el ejemplo.
+ */
 export const STILL_MOTION: MeshMotion = {
   isAnimated: false,
-  speed: MOTION_DEFAULT,
-  travel: MOTION_DEFAULT,
+  speed: 0.6,
+  travel: 0.5,
 };
 
 /**
@@ -64,8 +70,8 @@ const EXAMPLE_BLOB_MOTIONS: readonly Pick<MeshBlob, "speed" | "travel">[] = [
   { speed: 0.12, travel: 0.13 },
   { speed: 0.16, travel: 0.11 },
 ].map(({ speed, travel }) => ({
-  speed: Math.max(MIN_MOTION_SPEED, speed / MAX_BLOB_ANGULAR_SPEED),
-  travel: Math.max(MIN_MOTION_TRAVEL, travel / MAX_BLOB_TRAVEL),
+  speed: Math.max(MIN_BLOB_SPEED, speed / MAX_BLOB_ANGULAR_SPEED),
+  travel: Math.max(MIN_TRAVEL, travel / MAX_BLOB_TRAVEL),
 }));
 
 /** Velocidad y recorrido iniciales de la mancha número `index` (desde 0). */

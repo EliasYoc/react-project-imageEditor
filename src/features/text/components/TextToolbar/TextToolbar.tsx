@@ -12,6 +12,10 @@ import { selectSelectedText } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { TEXT_ALIGN_OPTIONS } from "../../constants/textAlign";
+import {
+  STROKE_TOGGLE_LABEL,
+  TextStrokeIcon,
+} from "../../constants/textStroke";
 import { NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
 import {
   fontWeightLabel,
@@ -25,8 +29,8 @@ import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: fuente y estilo, grosor, alineación y color de la caja
- * de fondo (`TextBoxColorControl`) del texto seleccionado y, si tiene
+ * Barra del modo Texto: fuente y estilo, grosor, alineación, contorno y color
+ * de la caja de fondo (`TextBoxColorControl`) del texto seleccionado y, si tiene
  * degradado, su círculo (`TextGradientControl`).
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
@@ -34,10 +38,12 @@ import styles from "./TextToolbar.module.css";
  * el store), salvo con «Color propio» en «Fuente y estilo». Un texto nuevo
  * se agrega con «Texto» del selector de modo (`ModeSwitcher`); «Fondo
  * líquido», duplicar y eliminar van en la barra de
- * debajo del elemento (`ElementActions`), y el menú "Más opciones", en la
+ * debajo del elemento (`ElementActions`), y el menú "Insertar", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
  * negrita; centrado → izquierda → derecha) y el icono muestra el actual.
+ * «Contorno» es un interruptor (`aria-pressed`): lo pone o lo quita con el
+ * color y el grosor que tenga en «Fuente y estilo».
  *
  * Todo se puede cambiar mientras se escribe el texto sin terminar de editarlo
  * (`TextEditingControls`).
@@ -57,7 +63,7 @@ const TextToolbar = () => {
   if (!selectedText) return null;
 
   const font = getFont(selectedText.fontId);
-  const { fontWeight, align } = selectedText;
+  const { fontWeight, align, stroke } = selectedText;
   const weightLabel = fontWeightLabel({ fontWeight });
   const alignment = TEXT_ALIGN_OPTIONS[align];
 
@@ -101,6 +107,19 @@ const TextToolbar = () => {
             aria-label={`Alineación: ${alignment.label}`}
             onClick={() =>
               editElement(selectedText.id, { align: nextTextAlign(align) })
+            }
+          />
+        </ToolbarButton>
+        <ToolbarButton>
+          <IconButton
+            icon={TextStrokeIcon}
+            aria-label={STROKE_TOGGLE_LABEL}
+            aria-pressed={stroke.isEnabled}
+            className={styles.toggleButton}
+            onClick={() =>
+              editElement(selectedText.id, {
+                stroke: { ...stroke, isEnabled: !stroke.isEnabled },
+              })
             }
           />
         </ToolbarButton>

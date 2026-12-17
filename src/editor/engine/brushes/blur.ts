@@ -13,14 +13,11 @@ export const BLUR_AMOUNT = 0.02;
 /** Radio, en píxeles, con el que se desenfoca la copia reducida. */
 const SMALL_RADIUS = 4;
 
-/** Algo que desenfocar: una imagen (con su opacidad y fusión) o un color. */
-export type BlurSource =
-  | {
-      image: CanvasImageSource;
-      opacity?: number;
-      blend?: GlobalCompositeOperation;
-    }
-  | { color: string };
+/** Algo que desenfocar: una imagen o un color, con su opacidad y fusión. */
+export type BlurSource = ({ image: CanvasImageSource } | { color: string }) & {
+  opacity?: number;
+  blend?: GlobalCompositeOperation;
+};
 
 export interface BlurOptions {
   amount?: number;
@@ -57,12 +54,12 @@ const drawSources = (
 ) => {
   for (const source of sources) {
     ctx.save();
+    ctx.globalAlpha = source.opacity ?? 1;
+    ctx.globalCompositeOperation = source.blend ?? "source-over";
     if ("color" in source) {
       ctx.fillStyle = source.color;
       ctx.fillRect(0, 0, width, height);
     } else {
-      ctx.globalAlpha = source.opacity ?? 1;
-      ctx.globalCompositeOperation = source.blend ?? "source-over";
       ctx.drawImage(source.image, 0, 0, width, height);
     }
     ctx.restore();

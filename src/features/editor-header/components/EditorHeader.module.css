@@ -10,6 +10,8 @@
   z-index: var(--z-toolbar);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
+  /* En un móvil de 320 px los grupos llegarían a tocarse. */
+  column-gap: var(--space-1);
   align-items: center;
   height: var(--header-height);
   padding: 0 var(--space-2);
@@ -49,9 +51,26 @@
 }
 
 .center {
+  position: relative;
   grid-column: 2;
   justify-self: center;
+}
+
+.centerGroup {
   padding: 2px;
+}
+
+/*
+ * "Actualizar" flota sobre el lienzo, justo debajo del grupo del centro: al
+ * aparecer no mueve ni estrecha los botones de la cabecera.
+ */
+.update {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  pointer-events: auto;
 }
 
 .end {

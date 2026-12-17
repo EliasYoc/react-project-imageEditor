@@ -64,7 +64,7 @@ test.describe("Elementos", () => {
     // La foto (negra a la izquierda, blanca a la derecha) sale en el centro
     // de la vista, a la mitad de lo que se ve como mucho: su mitad negra se
     // ve junto al centro, y cerca del borde izquierdo sigue el lienzo blanco.
-    // Antes salía 16 veces más grande y el negro llegaba hasta el borde.
+    // Antes salía al tamaño del zoom y el negro llegaba hasta el borde.
     const center = await fittedCenter(page);
     await expectColorAt(page, { x: center.x - 20, y: center.y }, isDark);
     const stage = await stageRect(page);

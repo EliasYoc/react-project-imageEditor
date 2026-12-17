@@ -1,6 +1,6 @@
 import { contrastRatio, relativeLuminance } from "../model/color";
 import type { Rgba, TextStyle } from "../model/types";
-import { paintedTextColor } from "./boxTextColor";
+import { fillLuminance, paintedStrokeColor } from "./boxTextColor";
 
 /**
  * Fondos sobre los que se ve un texto: blanco, o gris oscuro si el texto es
@@ -15,29 +15,25 @@ type PaintedStyle = Pick<
   "color" | "customColor" | "gradient" | "stroke" | "background"
 >;
 
-const average = (values: number[]) =>
-  values.reduce((sum, value) => sum + value, 0) / values.length;
-
 /**
  * Luminosidad de los colores que se ven pintados junto al fondo: con caja,
  * solo la de la caja (las letras quedan dentro de ella); sin caja, el
  * relleno (la media de los colores de un degradado) y el contorno.
  */
 const paintedLuminances = (style: PaintedStyle): number[] => {
-  const { gradient, stroke, background } = style;
+  const { stroke, background } = style;
   if (background.isEnabled) return [relativeLuminance(background.color)];
-  const fill = gradient
-    ? average(gradient.stops.map((stop) => relativeLuminance(stop.color)))
-    : relativeLuminance(paintedTextColor(style));
-  return stroke.isEnabled ? [fill, relativeLuminance(stroke.color)] : [fill];
+  const fill = fillLuminance(style);
+  return stroke.isEnabled
+    ? [fill, relativeLuminance(paintedStrokeColor(style))]
+    : [fill];
 };
 
 /**
  * Fondo sobre el que se lee bien un texto: blanco, salvo que los colores del texto se vean
  * mejor sobre gris oscuro. Gana el fondo donde el color peor visto tiene más
- * contraste: un texto negro con contorno blanco (el de por defecto) se ve
- * sobre gris, donde ese contorno no desaparece. La sombra y la transparencia
- * no cuentan.
+ * contraste: un texto negro con contorno blanco se ve sobre gris, donde ese
+ * contorno no desaparece. La sombra y la transparencia no cuentan.
  */
 export const readableBackdrop = (style: PaintedStyle): Rgba => {
   const luminances = paintedLuminances(style);

@@ -95,6 +95,28 @@ test.describe("Fondo", () => {
     await expectColorAt(page, center, isWhite);
   });
 
+  test("sobre una foto, un color y un degradado dejan verla", async ({
+    page,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    // La foto es negra a la izquierda y blanca a la derecha.
+    const contrast = async () =>
+      colorDistance(
+        await screenColor(page, pointIn(photo, 0.25, 0.5)),
+        await screenColor(page, pointIn(photo, 0.75, 0.5))
+      );
+    const original = await contrast();
+
+    await chooseBackdrop(page, "Color", "Color #ff3b60");
+    await expectColorAt(page, pointIn(photo, 0.25, 0.5), isColorful);
+    expect(await contrast()).toBeGreaterThan(original * 0.4);
+
+    await chooseBackdrop(page, "Degradado");
+    await expectColorAt(page, pointIn(photo, 0.25, 0.1), isColorful);
+    expect(await contrast()).toBeGreaterThan(original * 0.2);
+  });
+
   test("radial: «Círculo» lo hace redondo en un documento alto", async ({
     page,
     isMobile,
@@ -368,7 +390,9 @@ test.describe("Fondo", () => {
       .click();
     await panel.getByRole("button", { name: "Atardecer" }).click();
 
-    const swatch = panel.getByRole("radio", { name: /^Mancha \d$/ }).last();
+    // La última, por su nombre: con `.last()`, al arrastrarla sería la de al
+    // lado, que ocupa su sitio.
+    const swatch = panel.getByRole("radio", { name: "Mancha 4" });
     await swatch.scrollIntoViewIfNeeded();
     // El panel cambia de alto al elegir Manchas: se espera a que la muestra
     // se quede quieta.
@@ -386,16 +410,18 @@ test.describe("Fondo", () => {
       })
       .toBe(true);
 
-    await page.mouse.move(
-      start.x + start.width / 2,
-      start.y + start.height / 2
-    );
+    const grip = pointIn(start, 0.5, 0.5);
+    const toLeft = 33;
+    await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
     // Hacia la izquierda y bien abajo: solo sigue lo horizontal.
-    await page.mouse.move(start.x - 20, start.y + 80, { steps: 10 });
+    await page.mouse.move(grip.x - toLeft, grip.y + 80, { steps: 10 });
+    // La muestra sigue al puntero en el siguiente fotograma, no al instante.
+    await expect
+      .poll(async () => Math.abs((await boxOf()).x - (start.x - toLeft)))
+      .toBeLessThan(1);
     const moved = await boxOf();
     await page.mouse.up();
-    expect(moved.x).toBeLessThan(start.x);
     expect(Math.abs(moved.y - start.y)).toBeLessThan(1);
   });
 

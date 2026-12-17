@@ -105,8 +105,8 @@ export const documentRectOnScreen = (doc: Size, view: View) => ({
 
 // ---------------------------------------------------------------- zoom
 
-/** Zoom máximo: 1 píxel del documento = 16 píxeles de pantalla. */
-export const MAX_ZOOM = 16;
+/** Zoom máximo: 1 píxel del documento = 4 píxeles de pantalla. */
+export const MAX_ZOOM = 4;
 
 export interface ZoomLimits {
   min: number;

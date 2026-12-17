@@ -18,16 +18,9 @@ test.describe("Teclado", () => {
   });
 
   test("Tab recorre la cabecera y Escape cierra el panel", async ({ page }) => {
-    // Deshacer y Rehacer están deshabilitados: el recorrido empieza en el modo,
-    // sigue en «Más opciones» (el de insertar, a su derecha) y luego en Fondo.
+    // Deshacer y Rehacer están deshabilitados: el recorrido empieza en el modo
+    // y sigue en Fondo, a la derecha de Texto.
     await page.getByRole("radio", { name: "Dibujar" }).focus();
-    await page.keyboard.press("Tab");
-    await expect(
-      page
-        .getByRole("banner")
-        .getByRole("button", { name: "Más opciones", exact: true })
-        .first()
-    ).toBeFocused();
     await page.keyboard.press("Tab");
     const backdrop = page.getByRole("button", { name: "Fondo" });
     await expect(backdrop).toBeFocused();
@@ -40,9 +33,12 @@ test.describe("Teclado", () => {
     // El foco vuelve al botón que abrió el panel.
     await expect(backdrop).toBeFocused();
 
-    // «Fondo» y «Más opciones» son una sola barra: se pasa de uno a otro con
-    // las flechas, no con Tab.
-    await page.keyboard.press("ArrowRight");
+    // Después, «Insertar» y el menú ⋮ del documento.
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Insertar", exact: true })
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
     const more = page
       .getByRole("toolbar", { name: "Opciones del documento" })
       .getByRole("button", { name: "Más opciones", exact: true });

@@ -48,22 +48,10 @@
   border-radius: var(--radius-sm);
   background:
     linear-gradient(var(--swatch-color), var(--swatch-color)),
-    linear-gradient(
-        45deg,
-        rgba(0, 0, 0, 0.25) 25%,
-        transparent 0 75%,
-        rgba(0, 0, 0, 0.25) 0
-      )
-      0 0 / var(--checker) var(--checker),
-    linear-gradient(
-        45deg,
-        rgba(0, 0, 0, 0.25) 25%,
-        transparent 0 75%,
-        rgba(0, 0, 0, 0.25) 0
-      )
-      calc(var(--checker) / 2) calc(var(--checker) / 2) / var(--checker)
-      var(--checker),
-    #eee;
+    var(--checker-image) 0 0 / var(--checker) var(--checker),
+    var(--checker-image) calc(var(--checker) / 2) calc(var(--checker) / 2) /
+      var(--checker) var(--checker),
+    var(--checker-base);
 }
 
 .swatch:focus-visible {

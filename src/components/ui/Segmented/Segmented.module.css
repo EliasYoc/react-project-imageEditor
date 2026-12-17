@@ -8,8 +8,14 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* Las opciones cuando van seguidas de `trailing`: el fondo es de los dos. */
+.options {
+  display: inline-flex;
+  gap: inherit;
+}
+
 /* Con opciones aparte, como el centro de la cabecera: el fondo gris solo
-   detrás de las demás (`.track`), las de aparte a su lado (como ⋮ junto a
+   detrás de las demás (`.track`), las de aparte a su lado (como + junto a
    «Dibujar | Texto») y todo en una cápsula con el fondo de las barras. */
 .group.hasApartItems {
   align-items: center;

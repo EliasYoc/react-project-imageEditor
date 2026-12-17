@@ -30,6 +30,10 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
   - `animado.gif`: 64 × 64, un fotograma rojo y otro azul de 200 ms, en bucle. Se generó una vez escribiendo los bytes del GIF con un script de Node (sin comprimir: los navegadores no codifican GIF);
   - `sticker.json` y `sticker.tgs`: un Lottie hecho a mano de 64 × 64, 30 fps y 12 fotogramas, rojo los 6 primeros y azul los 6 últimos (200 ms cada color, como el GIF). El `.tgs` es el mismo JSON comprimido con gzip.
 - **Si un test falla:** Playwright guarda una traza (capturas, DOM y red de cada paso) en `test-results/`. Se abre con `npx playwright show-trace <ruta>/trace.zip`. El informe HTML queda en `playwright-report/`.
+- **Si falla a ratos,** casi siempre el test va más rápido que la app con la máquina cargada. Para repetirlo: `npx playwright test <archivo> -g "<nombre>" --repeat-each=20`. Lo que ya ha pasado:
+  - **un toque que se pierde:** mientras React prepara la transición de la barra de abajo, descarta los eventos. Se espera a la barra del modo nuevo (`waitForFooterToolbar`; `openNewText` ya lo hace);
+  - **el color de un video sale vacío:** se lee con `readVideo` o `readEveryFrame`, que esperan a `requestVideoFrameCallback`; el evento `seeked` no basta;
+  - **un elemento que se arrastra no está donde debe:** se busca por su nombre, no con `.last()` (al arrastrarlo cambia el orden), y se espera con `expect.poll`.
 
 ## CI (GitHub Actions)
 

@@ -84,7 +84,7 @@ describe("textNodeConfig", () => {
       text({
         stroke: {
           isEnabled: true,
-          color: { r: 0, g: 0, b: 0, a: 1 },
+          customColor: { r: 0, g: 0, b: 0, a: 1 },
           width: 0.1,
         },
       })

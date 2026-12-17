@@ -24,7 +24,8 @@ export interface ColorPopoverProps extends ColorPickerProps {
  * Se cierra con Escape (el foco vuelve al elemento) o tocando fuera. Tocar el
  * propio elemento no lo cierra: así se puede arrastrar una parada con el
  * globo abierto. Por eso `OverlayBackdrop`, que impide que el toque de fuera
- * dibuje en el lienzo, deja un hueco sobre el elemento.
+ * dibuje en el lienzo y oscurece un poco el panel para que el globo destaque,
+ * deja un hueco sobre el elemento: se sigue viendo, sin oscurecer.
  */
 export function ColorPopover({
   label,
@@ -43,7 +44,7 @@ export function ColorPopover({
       }}
     >
       <Popover.Anchor virtualRef={{ current: anchor }} />
-      <OverlayBackdrop isOpen={isOpen} hole={anchor} />
+      <OverlayBackdrop isOpen={isOpen} hole={anchor} isDimmed />
       <Popover.Portal>
         <Popover.Content
           className={styles.popover}

@@ -398,7 +398,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
-- **e2e:** «Insertar una imagen» (menú «Más opciones» del modo Texto) la
+- **e2e:** «Insertar una imagen» (menú «Insertar» de la cabecera) la
   muestra en el lienzo, y la imagen exportada la incluye. Hoy ningún e2e
   inserta una imagen como elemento: solo hay un test unitario que comprueba
   que se abre el selector de archivos.
@@ -549,7 +549,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   vuelve al editor y se sigue escribiendo.
 - **e2e:** con el foco en el slider, tocar fuera o Escape termina y guarda el
   texto; Ctrl/⌘ + D no lo duplica.
-- **e2e:** «Más opciones» mientras se escribe guarda el texto y termina la
+- **e2e:** «Insertar» mientras se escribe guarda el texto y termina la
   edición.
 - **e2e:** Tab desde el editor llega al slider sin terminar la edición.
 - **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.
@@ -559,7 +559,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** cuando un componente lo use, el botón mide 32 × 32 px con el icono
   de 18 px centrado, y el foco con teclado se ve completo.
 
-## «Más opciones» de insertar, en la cabecera (`InsertMenu`)
+## El menú «Insertar», en la cabecera (`InsertMenu`)
 
 - **e2e:** está en la cabecera, a la derecha del selector de modo, en los
   dos modos, y la barra inferior ya no lo tiene.
@@ -597,7 +597,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## Botones de los lados de la cabecera: «md» en escritorio, «sm» en el móvil (`EditorHeader`)
 
-- **unit:** con `DESKTOP_QUERY` activa, Deshacer, Rehacer, Fondo y ⋮ llevan el
+- **unit:** con `DESKTOP_QUERY` activa, Deshacer, Rehacer y ⋮ llevan el
   tamaño «md»; sin ella, el «sm». «Actualizar» sigue en «sm» en los dos.
 - **e2e:** al pasar el ancho de la ventana por 900 px los botones cambian de
   tamaño y la cabecera no cambia de alto ni tapa el selector de modo.
@@ -888,8 +888,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
   duros; en el lineal vuelve al ángulo de «Clásico».
-- **unit:** con un preset lineal elegido y la forma cambiada a radial,
-  restablecer deja sus colores en radial (no vuelve a lineal).
 - **unit:** «Restablecer» desactivado en Manchas recién elegidas y en un
   filtro con sus ajustes de partida; se activa al cambiar la opacidad, el
   modo de fusión o un ajuste, y en el cónico al cambiar Repeticiones.
@@ -1185,7 +1183,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** `documentSizeInView` usa lo que tapa la cabecera (`insets`) y el
   tamaño del documento del store.
-- **e2e:** con un zoom intermedio (p. ej. 400 %), el texto nuevo se ve en
+- **e2e:** con un zoom intermedio (p. ej. 200 %), el texto nuevo se ve en
   pantalla más o menos como con el documento ajustado (no en el mínimo).
 - **e2e:** con el zoom al máximo, al terminar de escribir el texto queda en
   el lienzo al mismo tamaño que en el editor (no salta).
@@ -1218,3 +1216,50 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
   soltar desaparece; al alejar los dedos, el texto se suelta del imán.
 - **e2e (móvil):** un pellizco que el sistema cancela quita las guías.
+
+## Botón «Contorno» en la barra del texto
+
+- **e2e:** al pulsarlo, el contorno se ve en el lienzo (píxeles del color del
+  contorno junto a una letra) y al pulsarlo otra vez desaparece.
+- **unit:** activarlo desde la barra se refleja en el interruptor «Contorno»
+  de «Fuente y estilo», y al revés.
+- **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
+  sola fila.
+
+## La capa de los globos de color se ve
+
+- **e2e:** con el globo de una parada abierto, arrastrar la parada la mueve
+  (el hueco redondeado deja pasar el toque) y el globo la sigue.
+- **e2e:** en «Fondo», al arrastrar en el área de color de un color del fondo
+  (`setAdjusting`), la capa deja de oscurecer el lienzo; al soltar, vuelve.
+- **unit:** `OverlayBackdrop` sin `isDimmed` (los menús) sigue invisible.
+- **e2e (móvil):** un menú dentro de una hoja (p. ej. la figura del pincel
+  Formas): tocar fuera lo cierra sin pulsar lo de detrás.
+
+## «Contraste automático» del contorno
+
+- **e2e:** con el contorno activado, al elegir una caja clara desde la barra
+  el texto pasa a negro y el contorno se ve blanco en el lienzo.
+- **e2e:** con «Color propio» amarillo y el contorno activado, el contorno
+  se ve negro; al elegir azul marino, blanco.
+- **e2e:** una imagen exportada lleva el contorno automático (el mismo color
+  que en el lienzo).
+- **unit:** `readableBackdrop` con el contorno automático: un texto blanco
+  sin caja, con su contorno negro, sale sobre gris oscuro.
+- **unit:** con «Contraste automático» desmarcado, deshacer vuelve a
+  marcarla (un solo paso del historial).
+
+## Transparencia en la barra de paradas (`GradientStopsBar`)
+
+- **e2e:** con «Viñeta», la parte transparente de la barra se ve con cuadros;
+  con «Clásico», la barra no los muestra.
+
+## El color liso del fondo es un rectángulo
+
+- **unit:** `blurLayers` pinta un color con su opacidad y su modo de fusión.
+
+## El color y los degradados empiezan al 50 % sobre una foto o un video
+
+- **unit:** con un video de fondo, el color y el degradado empiezan al 50 %.
+- **unit:** en un lienzo en blanco, una muestra de «Color» sigue siendo opaca
+  aunque antes se bajara la transparencia.

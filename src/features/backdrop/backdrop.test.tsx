@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gradientToCss, stopsToCss } from "../../editor/engine/fill/css";
 import { STILL_MOTION } from "../../editor/engine/fill/meshMotion";
 import {
-  DEFAULT_GRADIENTS,
+  DEFAULT_GRADIENT,
   GRADIENT_PRESETS,
 } from "../../editor/engine/fill/presets";
 import { PHOTO_FILTERS } from "../../editor/engine/filters/definitions";
@@ -164,7 +164,7 @@ describe("BackdropPanel", () => {
     );
   });
 
-  it("«Restablecer» pregunta antes y, sin preset elegido, vuelve la forma a su primer preset, opaca y en modo normal", async () => {
+  it("«Restablecer» pregunta antes y deja el degradado con el que se empezó en la forma de ahora, opaco y en modo normal", async () => {
     render(<BackdropPanel />);
     await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
     await userEvent.click(screen.getByRole("radio", { name: "Radial" }));
@@ -189,12 +189,30 @@ describe("BackdropPanel", () => {
       opacity: 1,
       blend: "source-over",
     });
-    // El primer radial, en óvalo.
-    expect(gradient()).toEqual(DEFAULT_GRADIENTS.radial);
+    // «Clásico», en radial y en óvalo.
+    expect(gradient()).toEqual({ ...DEFAULT_GRADIENT, type: "radial" });
     expect(screen.getByRole("radio", { name: "Óvalo" })).toHaveAttribute(
       "aria-checked",
       "true"
     );
+  });
+
+  it("el degradado con el que se empieza cuenta como elegido: al pasarlo a Cónico no hay nada que restablecer, y no se cambia por el primer cónico", async () => {
+    render(<BackdropPanel />);
+    await userEvent.click(screen.getByRole("radio", { name: "Degradado" }));
+    const resetButton = screen.getByRole("button", { name: "Restablecer" });
+    expect(resetButton).toBeDisabled();
+    await userEvent.click(screen.getByRole("radio", { name: "Cónico" }));
+    expect(resetButton).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Espejo" }));
+    await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+    const clasico = GRADIENT_PRESETS.find((preset) => preset.id === "clasico");
+    expect(editorStore.getState().backdrop.fill).toEqual({
+      kind: "gradient",
+      gradient: { ...clasico?.gradient, type: "conic", presetId: "clasico" },
+    });
+    expect(resetButton).toBeDisabled();
   });
 
   it("«Restablecer» deja el preset elegido, pero con sus colores, paradas y ángulo de siempre; sin cambios, está desactivado", async () => {
@@ -411,6 +429,64 @@ describe("BackdropPanel", () => {
       "multiply"
     );
     expect(editorStore.getState().backdrop.blend).toBe("multiply");
+  });
+
+  describe("sobre una foto, la capa no la tapa al empezar", () => {
+    const layer = () => {
+      const { opacity, blend } = editorStore.getState().backdrop;
+      return { opacity, blend };
+    };
+    const currentColor = () => {
+      const { fill } = editorStore.getState().backdrop;
+      if (fill?.kind !== "color") throw new Error("El fondo no es un color");
+      return fill.color;
+    };
+    const choose = (name: string) =>
+      userEvent.click(screen.getByRole("radio", { name }));
+
+    beforeEach(() => {
+      editorStore.setState({
+        photo: {
+          source: document.createElement("canvas"),
+          preview: document.createElement("canvas"),
+          mimeType: "image/png",
+          fileName: "foto",
+          video: null,
+        },
+      });
+      render(
+        <TooltipProvider>
+          <BackdropPanel />
+        </TooltipProvider>
+      );
+    });
+
+    it("el color empieza al 50 % y las muestras conservan la transparencia", async () => {
+      await choose("Color");
+      expect(currentColor()).toEqual({ r: 255, g: 255, b: 255, a: 0.5 });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Color #ff3b60" })
+      );
+      expect(currentColor()).toEqual({ r: 255, g: 59, b: 96, a: 0.5 });
+    });
+
+    it("el degradado y las manchas empiezan al 50 %, y «Restablecer» vuelve ahí; un filtro es opaco", async () => {
+      await choose("Degradado");
+      expect(layer()).toEqual({ opacity: 0.5, blend: "source-over" });
+      expect(
+        screen.getByRole("button", { name: "Restablecer" })
+      ).toBeDisabled();
+
+      const { backdrop, setBackdrop } = editorStore.getState();
+      act(() => setBackdrop({ ...backdrop, opacity: 1, blend: "multiply" }));
+      await resetAndAnswer("¿Restablecer el degradado?", "Restablecer");
+      expect(layer()).toEqual({ opacity: 0.5, blend: "source-over" });
+
+      await choose("Manchas");
+      expect(layer().opacity).toBe(0.5);
+      await choose("Filtros");
+      expect(layer().opacity).toBe(1);
+    });
   });
 
   it("con un video de fondo, los textos hablan del video", async () => {

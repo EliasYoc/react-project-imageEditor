@@ -41,10 +41,22 @@ Si ninguna lo cubre:
   - qué paquete y qué versión;
   - para qué sirve;
   - su peso aproximado;
+  - su licencia, y si obliga a algo (ver «Licencias», abajo);
   - si hay una alternativa sin instalar nada.
 - **Si el dueño ya autorizó la instalación**, ejecuta el comando de npm sin volver a preguntar. El permiso vale solo para ese paquete y esa versión: otro paquete, otra versión o desinstalar algo se pregunta de nuevo.
 - **Elige versiones publicadas hace al menos 2 semanas** y fíjalas con `--save-exact`.
 - Estos comandos además piden confirmación por configuración (`.claude/settings.local.json`).
+
+### Licencias
+
+La app publica en `/licencias.txt` las licencias de lo que lleva dentro (`scripts/licenses.js`). Las bibliotecas y las fuentes de npm se añaden solas en cada build.
+
+- **Antes de instalar, mira la licencia del paquete** y la de los que trae consigo:
+  - **MIT, ISC, BSD, 0BSD, Apache 2.0 y OFL** (fuentes): se pueden usar; basta con decirlo.
+  - **MPL 2.0 y LGPL:** explica al dueño qué piden antes de que decida.
+  - **GPL, AGPL, «solo uso no comercial» o sin licencia:** avísale de que pueden obligar a publicar el código de la app o impedir cobrar por ella, y recomienda otra opción.
+- **Después de instalar,** haz el build y comprueba que el paquete sale en `build/licencias.txt`, si llega al navegador (las herramientas de desarrollo no salen). Si el build falla porque no trae el texto de su licencia, añádelo en `scripts/licenses.js`.
+- **Lo que no viene de npm no se añade solo:** código copiado, iconos, imágenes, sonidos o fuentes sueltas, y los paquetes del service worker (Workbox). Mira su licencia igual y, si pide conservar el aviso, añádelo a mano en `scripts/licenses.js`.
 
 ## 4. Las PR son del dueño
 

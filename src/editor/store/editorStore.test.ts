@@ -367,15 +367,17 @@ describe("elementos", () => {
         background: { ...text().background, ...patch },
       });
 
-    editBox({ color: { r: 30, g: 40, b: 120, a: 0.6 } });
+    // Un texto nuevo es blanco (su caja es negra).
     expect(text().color).toEqual(white);
-    // Un solo paso: deshacer devuelve la caja y el color juntos.
-    state().undo();
-    expect(text().color).toEqual(black);
-    state().redo();
-
     editBox({ color: { r: 250, g: 220, b: 60, a: 1 } });
     expect(text().color).toEqual(black);
+    // Un solo paso: deshacer devuelve la caja y el color juntos.
+    state().undo();
+    expect(text().color).toEqual(white);
+    state().redo();
+
+    editBox({ color: { r: 30, g: 40, b: 120, a: 0.6 } });
+    expect(text().color).toEqual(white);
 
     // Sin caja, o cambiando solo el margen, el texto conserva su color.
     editBox({ color: { r: 20, g: 20, b: 20, a: 1 } });

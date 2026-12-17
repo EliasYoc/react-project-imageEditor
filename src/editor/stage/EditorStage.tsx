@@ -27,6 +27,7 @@ import {
 } from "react-konva/lib/ReactKonvaCore";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { whilePressed } from "../../lib/whilePressed";
+import { rgbaToCss } from "../model/color";
 import type { Point, Size } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import {
@@ -126,6 +127,13 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     });
   useAnimatedBackdrop({ fill: backdrop.fill, paintFillAt, backgroundBlur });
   useComparisonClip(fillGroupRef, backgroundLayerRef, canvasSize);
+  const fillNodeProps = {
+    width: canvasSize.width,
+    height: canvasSize.height,
+    opacity: backdrop.opacity,
+    // El modo de fusión solo tiene sentido sobre una foto o un video.
+    globalCompositeOperation: background ? backdrop.blend : "source-over",
+  } as const;
 
   // batchDraw agrupa las peticiones y pinta una sola vez por frame.
   const requestDraw = useCallback(() => {
@@ -304,19 +312,19 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
               />
             )}
             {/* Sin foto ni video es el fondo del lienzo; con uno de ellos, un
-              filtro encima (el modo de fusión solo tiene sentido sobre él).
+              filtro encima. Un color liso es un rectángulo, que no ocupa
+              memoria; lo demás se pinta en un canvas (useBackdropCanvas).
               Al comparar un filtro, el grupo lo recorta (useComparisonClip). */}
             <Group ref={fillGroupRef}>
-              <KonvaImage
-                image={fillCanvas}
-                width={canvasSize.width}
-                height={canvasSize.height}
-                visible={Boolean(backdrop.fill)}
-                opacity={backdrop.opacity}
-                globalCompositeOperation={
-                  background ? backdrop.blend : "source-over"
-                }
-              />
+              {backdrop.fill?.kind === "color" && (
+                <Rect
+                  {...fillNodeProps}
+                  fill={rgbaToCss(backdrop.fill.color)}
+                />
+              )}
+              {backdrop.fill && backdrop.fill.kind !== "color" && (
+                <KonvaImage {...fillNodeProps} image={fillCanvas} />
+              )}
             </Group>
             {/* El fondo desenfocado, solo donde pasó el pincel de desenfoque
               (ver backgroundBlur.ts). Su imagen se pone desde fuera de React. */}

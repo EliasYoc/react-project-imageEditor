@@ -4,7 +4,7 @@
 
 ## GIFs animados
 
-Un GIF se inserta como cualquier imagen (**Más opciones**, en la cabecera a la derecha del selector de modo → «Insertar archivos»; desde el modo Dibujar, la app pasa a modo Texto para poder moverlo) y **se mueve** en el lienzo, la foto o el video. También los WebP y PNG animados.
+Un GIF se inserta como cualquier imagen (**Insertar**, el `+` de la cabecera, a la derecha del selector de modo → «Insertar archivos»; desde el modo Dibujar, la app pasa a modo Texto para poder moverlo) y **se mueve** en el lienzo, la foto o el video. También los WebP y PNG animados.
 
 **Varios a la vez:** el selector deja elegir varios archivos (imágenes, GIFs y stickers mezclados). Se insertan en el orden del selector, en cascada: el primero en el centro de la vista y cada siguiente 24 px de la pantalla más abajo y a la derecha, como al duplicar (`cascadeOffset`, en `editor/stage/viewStore.ts`). Van en un solo paso del historial (`addImages`), así que un «Deshacer» los quita todos, y queda seleccionado el último. Si alguno no se puede abrir, se avisa (cada aviso distinto, una vez) y los demás se insertan igual.
 

@@ -10,19 +10,48 @@ export const paintedTextColor = ({
   customColor,
 }: Pick<TextStyle, "color" | "customColor">): Rgba => customColor ?? color;
 
-const WHITE_TEXT: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-const BLACK_TEXT: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+
+/** Blanco o negro: el que tiene más contraste (WCAG) con `luminance`. */
+const contrastingBlackOrWhite = (luminance: number): Rgba => {
+  const withWhite = contrastRatio(luminance, relativeLuminance(WHITE));
+  const withBlack = contrastRatio(luminance, relativeLuminance(BLACK));
+  return withWhite > withBlack ? WHITE : BLACK;
+};
 
 /**
- * Blanco o negro: el que tiene más contraste (WCAG) con el color de la caja.
+ * El color automático del texto: blanco o negro, el que se lee sobre la caja.
  * La transparencia de la caja no cuenta: no se sabe qué hay debajo.
  */
-export const readableTextColor = (boxColor: Rgba): Rgba => {
-  const box = relativeLuminance(boxColor);
-  const withWhite = contrastRatio(box, relativeLuminance(WHITE_TEXT));
-  const withBlack = contrastRatio(box, relativeLuminance(BLACK_TEXT));
-  return withWhite > withBlack ? WHITE_TEXT : BLACK_TEXT;
-};
+export const readableTextColor = (boxColor: Rgba): Rgba =>
+  contrastingBlackOrWhite(relativeLuminance(boxColor));
+
+const average = (values: number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/**
+ * Luminosidad de lo que se ve dentro de las letras: la del color con que se
+ * pinta el texto o, con degradado, la media de sus colores. La transparencia
+ * no cuenta.
+ */
+export const fillLuminance = (
+  style: Pick<TextStyle, "color" | "customColor" | "gradient">
+): number =>
+  style.gradient
+    ? average(style.gradient.stops.map((stop) => relativeLuminance(stop.color)))
+    : relativeLuminance(paintedTextColor(style));
+
+/**
+ * El color con que se pinta el contorno: el elegido o, con «Contraste
+ * automático» (sin color elegido), negro o blanco, el que contrasta con el
+ * relleno del texto (`fillLuminance`). Se calcula al pintar, así que sigue
+ * solo al texto: a la caja, a «Color propio» y al degradado.
+ */
+export const paintedStrokeColor = (
+  style: Pick<TextStyle, "color" | "customColor" | "gradient" | "stroke">
+): Rgba =>
+  style.stroke.customColor ?? contrastingBlackOrWhite(fillLuminance(style));
 
 const isSameColor = (a: Rgba, b: Rgba) =>
   a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
