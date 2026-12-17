@@ -109,6 +109,31 @@ describe("abrir un video", () => {
     expect(video.muted).toBe(false);
   });
 
+  it("tras forzar el primer fotograma, espera a que el video vuelva al principio", async () => {
+    vi.useFakeTimers();
+    const video = nextVideo({ readyState: 1 });
+    vi.mocked(video.play).mockImplementation(async () => {
+      video.readyState = 4;
+      // El navegador solo lo avisa una vez, y aquí ya nadie lo espera.
+      video.dispatchEvent(new Event("loadeddata"));
+    });
+    // Como en Edge: al volver a 0 se queda sin fotograma hasta que llega.
+    Object.defineProperty(video, "currentTime", {
+      get: () => 0,
+      set: () => {
+        video.readyState = 1;
+        setTimeout(() => {
+          video.readyState = 4;
+          video.dispatchEvent(new Event("seeked"));
+        }, 100);
+      },
+    });
+    const opening = openVideoFile(file).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(await opening).toMatchObject({ fileName: "playa" });
+  });
+
   it("si el navegador no puede abrirlo, falla y libera el archivo", async () => {
     const video = nextVideo({ readyState: 0 });
     const opening = openVideoFile(file);

@@ -63,9 +63,12 @@ const ensureFirstFrame = async (video: HTMLVideoElement) => {
   // arranca (en silencio, que no necesita un toque del usuario) y se para.
   await video.play().catch(() => {});
   video.pause();
+  // Volver al principio deja el video un momento sin fotograma. Se espera a
+  // `seeked`, no a `loadeddata`: este solo llega una vez, y pudo llegar ya
+  // durante el `play()`.
+  const isRewound = waitForEvent(video, "seeked", FIRST_FRAME_TIMEOUT);
   video.currentTime = 0;
-  if (hasFrame()) return;
-  if (!(await waitForEvent(video, "loadeddata", FIRST_FRAME_TIMEOUT))) {
+  if (!(await isRewound) && !hasFrame()) {
     throw new VideoOpenError(MESSAGES.unreadable);
   }
 };
