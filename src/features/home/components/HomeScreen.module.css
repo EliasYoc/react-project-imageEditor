@@ -161,6 +161,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Al final de la tarjeta: abrir las novedades, también sin el aviso. */
+.footer {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-active);
+}
+
+.footer button {
+  min-height: var(--size-touch);
+  margin: 0;
+  padding-inline: var(--space-3);
+}
+
+.footer svg {
+  font-size: var(--font-size-icon-sm);
+}
+
 /* Aviso mientras se arrastra un archivo sobre la ventana. */
 .dropOverlay {
   position: fixed;

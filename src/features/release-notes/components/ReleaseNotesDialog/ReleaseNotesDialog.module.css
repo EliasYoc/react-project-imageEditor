@@ -1,0 +1,65 @@
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: min(65dvh, 540px);
+  padding-right: var(--space-2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.notes:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note + .note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+/* La primera columna mide lo que «Corrección», la etiqueta más larga. */
+.change {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+}
+
+.kind {
+  align-self: start;
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-strong);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.kind[data-kind="new"] {
+  background: var(--color-change-new);
+}
+
+.kind[data-kind="improvement"] {
+  background: var(--color-change-improvement);
+}
+
+.kind[data-kind="fix"] {
+  background: var(--color-change-fix);
+}

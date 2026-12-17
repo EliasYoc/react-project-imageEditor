@@ -6,6 +6,7 @@
 
 - **Pantalla de inicio** (`features/home/components/HomeScreen.tsx`):
   - junto a la descripción, un **aviso** (icono de advertencia con `InfoTooltip`): en algunos teléfonos no se puede exportar como video, con los dos motivos posibles explicados para el usuario (el codificador del teléfono no admite ese tamaño, ver `encodeFrames`, o el navegador no tiene WebCodecs) y qué probar (otro navegador, un ordenador o exportar como imagen). El texto del error vive en `lib/messages.ts`, para que el aviso y el error digan lo mismo;
+  - el **aviso de novedades**, solo después de actualizar la app (ver [Novedades](#novedades));
   - **Seguir editando**, si ya hay un documento;
   - **Abrir una foto**, con el botón, arrastrándola a la ventana o pegándola;
   - **Agregar video**, con el botón (ver [Video](video.md));
@@ -16,7 +17,22 @@
 - **Avisos** (`components/ui/Toast`, Radix Toast):
   - `toast.success(…)` y `toast.error(…)` desde cualquier parte;
   - se usan al descargar la imagen y cuando falla exportar o abrir una imagen o un video.
-- **Diálogos globales:** los que se abren desde un botón y un atajo (exportar y la lista de atajos) viven en `app/uiStore.ts`.
+- **Diálogos globales:** los que se abren desde varios sitios (exportar, la lista de atajos y las novedades) viven en `app/uiStore.ts`.
+
+## Novedades
+
+Cuenta a los usuarios qué cambió en la app (`features/release-notes`). Todo va dentro de la app: funciona sin conexión y sin servidor.
+
+- **La lista** (`constants/releaseNotes.ts`) se abre desde el aviso, el botón **Novedades** del final del inicio y el menú ⋮ del editor. Va con su diálogo en un archivo de JavaScript aparte, que solo se descarga al abrirla.
+- **El aviso** del inicio (`constants/announcement.ts`) sale una vez por cada novedad anunciada y desaparece al abrirlo o cerrarlo. En la primera visita no sale. En `localStorage` se guarda un solo valor, la fecha de la última vista.
+
+**Para añadir una novedad:**
+
+1. Añade una entrada al principio de `RELEASE_NOTES`, escrita para quien usa la app («Los videos que tardan en cargar ya no dan error»), no para quien la programa. Lo de un mismo día va en la misma entrada.
+2. Si la lista pasa de 10 (`MAX_RELEASE_NOTES`), quita la más antigua: un test lo vigila.
+3. Solo si merece un aviso, pon su fecha y un resumen corto en `ANNOUNCEMENT`. Si no, la novedad queda en la lista y no se avisa.
+
+**Para ver el aviso en desarrollo:** en la consola, `localStorage.setItem("editor:novedad-vista", "")` y recarga.
 
 ## Interfaz (Radix UI)
 

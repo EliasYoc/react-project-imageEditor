@@ -6,6 +6,7 @@ import type { Status } from "../editor/model/types";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { selectIsEditorOpen } from "../editor/store/selectors";
 import { HomeScreen, usePreventFileDropNavigation } from "../features/home";
+import { ReleaseNotes } from "../features/release-notes";
 import { useKeyboardShortcuts } from "../features/shortcuts";
 import { removeLeftoverScratchFiles } from "../lib/scratchDirectory";
 import styles from "./App.module.css";
@@ -115,6 +116,7 @@ function App() {
         {isEditorOpen && !EditorShell && <Spinner label="Cargando el editor" />}
         {!isEditorOpen && <HomeScreen />}
 
+        <ReleaseNotes />
         <StatusSpinner />
         <Toaster />
       </div>

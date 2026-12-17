@@ -2,7 +2,7 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
 /** Qué diálogo global está abierto. */
-export type GlobalDialog = "export" | "shortcuts" | null;
+export type GlobalDialog = "export" | "shortcuts" | "releaseNotes" | null;
 
 interface UiState {
   dialog: GlobalDialog;
