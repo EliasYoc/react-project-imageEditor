@@ -164,4 +164,6 @@ La app cuenta a los usuarios qué cambió en cada actualización (`src/features/
 - **Di también si merece el aviso del inicio** (`ANNOUNCEMENT`) o si basta con añadirla a la lista. El aviso es solo para funciones nuevas o errores que la gente notaba: si sale cada vez, nadie lo lee.
 - **El texto dice qué gana el usuario,** en una frase corta y sin palabras técnicas: «Los videos que tardan en cargar ya no dan error al abrirse».
 - **No se añade sin permiso:** son textos visibles (regla 1). Cuando el dueño lo apruebe, va en su propio commit, en la misma rama.
-- **Si la lista pasa de 10,** se quita la más antigua.
+- **Una entrada por publicación** (cada vez que `dev` pasa a `main`), no por día de trabajo: al usuario le importa cuándo le llegó el cambio. Lo nuevo va en la primera entrada; si esa ya está en `main`, se crea otra encima.
+- **La fecha es la del día en que se publica.** Cuando el dueño vaya a pasar `dev` a `main`, recuérdale corregirla en la entrada y, si se anuncia, en `ANNOUNCEMENT`.
+- **Si la lista pasa de 10 publicaciones,** se quita la más antigua.

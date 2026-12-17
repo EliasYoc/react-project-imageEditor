@@ -9,7 +9,7 @@ describe("lista de novedades", () => {
     expect(RELEASE_NOTES.length).toBeLessThanOrEqual(MAX_RELEASE_NOTES);
   });
 
-  it("va de la más reciente a la más antigua, con una entrada por día", () => {
+  it("va de la más reciente a la más antigua, con una entrada por publicación", () => {
     expect(dates).toEqual([...new Set(dates)].sort().reverse());
   });
 

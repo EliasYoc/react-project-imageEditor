@@ -20,7 +20,7 @@ test("el aviso de novedades sale una vez después de actualizar y abre la lista"
   );
   await page.reload();
   await notice.click();
-  await expect(dialog.getByRole("heading", { level: 3 })).toHaveCount(10);
+  await expect(dialog.getByRole("heading", { level: 3 }).first()).toBeVisible();
   await dialog.getByRole("button", { name: "Entendido" }).click();
   await expect(dialog).toBeHidden();
   await expect(notice).toBeHidden();
