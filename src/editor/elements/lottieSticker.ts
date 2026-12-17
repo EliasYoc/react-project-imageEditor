@@ -1,18 +1,26 @@
-import type { AnimationConfigWithData } from "lottie-web";
-import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { createCanvas, get2dContext } from "../../lib/canvas";
+import type { Size } from "../model/types";
 import type { AnimatedImage, AnimationReader } from "./animatedImage";
 import { lottieFrameAt, wholeStepsIn } from "./animationTimeline";
-import { hasTrackMattes, readLottieFile, type LottieData } from "./lottieFile";
-import { stickerResolution } from "./stickerResolution";
+import {
+  canPaintInWorker,
+  readLottieFile,
+  type LottieData,
+} from "./lottieFile";
+import { stickerCanvasSize, stickerResolution } from "./stickerResolution";
+import {
+  canUseStickerWorkers,
+  openWorkerSticker,
+} from "./stickerWorker/stickerWorkerPool";
 
 /*
- * Stickers Lottie (.json, o .tgs de Telegram) con lottie-web.
+ * Stickers Lottie (.json, o .tgs de Telegram), pintados con lottie-web
+ * (lottiePlayer.ts).
  *
- * Se usa su versión "light" para canvas: no ejecuta las expresiones de After
- * Effects (lo hace con `eval`), así que un archivo malicioso no puede
- * ejecutar código en la página. Este módulo, y con él lottie-web (unos
- * 55 kB), se descarga con el primer sticker.
+ * Se pintan en workers (stickerWorker/), varios a la vez y fuera del hilo de
+ * la página: un sticker pesado no frena la app, y al exportar se pintan en
+ * paralelo. Si no se puede, se pintan en la página (mainThreadSticker.ts).
+ * Este módulo se descarga con el primer sticker.
  */
 
 /**
@@ -44,133 +52,127 @@ const loadLottieData = (src: string) => {
   return data;
 };
 
-/** Ancho y alto de un canvas de lado mayor `side`, con la forma del sticker. */
-const canvasSizeFor = ({ w, h }: LottieData, side: number) =>
-  w >= h
-    ? { width: side, height: Math.max(1, Math.round((side * h) / w)) }
-    : { width: Math.max(1, Math.round((side * w) / h)), height: side };
+/** Lo que el lienzo quiere ver de un sticker. */
+export interface StickerTarget {
+  /** El fotograma de lottie-web (`lottieFrameAt`); null: aún ninguno. */
+  frame: number | null;
+  /** El lado mayor de su canvas (`stickerResolution`). */
+  side: number;
+}
+
+/** Quien pinta un sticker del lienzo: un worker o la página. */
+export interface StickerPainter {
+  /** Lo que pinta Konva: el último fotograma pintado. */
+  readonly canvas: HTMLCanvasElement;
+  /** Cambió lo que se quiere ver: lo pinta en cuanto puede. */
+  update: () => void;
+  close: () => void;
+}
 
 /**
- * Prepara la animación de lottie-web, que pinta en `context` con el tamaño
- * que tenga su canvas. Devuelve también cuándo está lista: las imágenes
- * incrustadas y las fuentes cargan aparte (sin ellas, ya lo está). Hasta
- * entonces, pedirle un fotograma no pinta nada.
+ * Crea el pintor de un sticker. Al pintar mira `target()`, y cada vez que
+ * su canvas cambia llama a `onPainted`.
  */
-const startLottieAnimation = (
+export type CreateStickerPainter = (
   data: LottieData,
-  context: CanvasRenderingContext2D
-) => {
-  // Sin `container`, el renderizador de canvas pinta en
-  // `rendererSettings.context`. Los tipos de lottie-web piden siempre un
-  // contenedor, aunque su código no lo usa en este caso.
-  const config = {
-    renderer: "canvas",
-    loop: false,
-    autoplay: false,
-    // Cada reproductor con su copia: lottie-web modifica los datos que lee.
-    animationData: structuredClone(data),
-    rendererSettings: {
-      context,
-      clearCanvas: true,
-      // El canvas ya mide lo que se quiere: sin multiplicar por la pantalla.
-      dpr: 1,
-    },
-  } as unknown as AnimationConfigWithData<"canvas">;
-  const animation = lottie.loadAnimation(config);
-  const ready = animation.isLoaded
-    ? Promise.resolve()
-    : new Promise<void>((resolve, reject) => {
-        animation.addEventListener("DOMLoaded", () => resolve());
-        animation.addEventListener("data_failed", () =>
-          reject(new Error("lottie-web no pudo preparar el sticker"))
-        );
-      });
-  return { animation, ready };
+  target: () => StickerTarget,
+  onPainted: () => void
+) => Promise<StickerPainter>;
+
+/** Pone en `canvas` el fotograma de `bitmap`, con su tamaño, y lo suelta. */
+const showBitmap = (canvas: HTMLCanvasElement, bitmap: ImageBitmap) => {
+  const context = get2dContext(canvas);
+  if (canvas.width === bitmap.width && canvas.height === bitmap.height) {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+  } else {
+    // Cambiar el tamaño ya deja el canvas vacío.
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+  }
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
 };
 
 /**
- * Un sticker que lottie-web dibuja en un canvas propio, de lado mayor `side`.
- * Espera a que esté listo: las imágenes incrustadas cargan aparte.
+ * Pinta un sticker del lienzo en un worker. Pide un fotograma a la vez: si
+ * mientras tanto se quieren ver otros, después pide solo el último, como
+ * con los GIFs.
  */
-const createLottieCanvas = async (data: LottieData, side: number) => {
-  const canvas = createCanvas(canvasSizeFor(data, side));
-  const hasMattes = hasTrackMattes(data);
-  // Con máscaras de capa, lottie-web copia este canvas entero varias veces
-  // por fotograma (a sus canvas auxiliares y de vuelta). Si el canvas va en
-  // la GPU, cada copia espera a la GPU: con un sticker de 5 máscaras a 1024
-  // px, los frames de pantalla duraban 92 ms en Chrome de escritorio, y en el
-  // móvil se trababa el dibujo. En la CPU (`willReadFrequently`) bajan a
-  // 15 ms y se ve igual. Sin máscaras, la GPU va igual de rápida.
-  const context = get2dContext(canvas, { willReadFrequently: hasMattes });
-  let { animation, ready } = startLottieAnimation(data, context);
-  await ready;
+const createWorkerPainter: CreateStickerPainter = async (
+  data,
+  target,
+  onPainted
+) => {
+  const firstSize = stickerCanvasSize(data, target().side);
+  const sticker = await openWorkerSticker(data, firstSize);
+  const canvas = createCanvas(firstSize);
+  let shown: StickerTarget = { frame: null, side: 0 };
+  let isPainting = false;
+  let hasFailed = false;
+  let isClosed = false;
+
+  const paintLatest = async () => {
+    isPainting = true;
+    try {
+      for (;;) {
+        const wanted = target();
+        const isShown =
+          wanted.frame === shown.frame && wanted.side === shown.side;
+        if (isClosed || wanted.frame === null || isShown) return;
+        const bitmap = await sticker.draw(
+          wanted.frame,
+          stickerCanvasSize(data, wanted.side)
+        );
+        if (isClosed) {
+          bitmap.close();
+          return;
+        }
+        shown = wanted;
+        showBitmap(canvas, bitmap);
+        onPainted();
+      }
+    } catch (error) {
+      // Cerrarlo corta el fotograma a medias: no es un error.
+      if (isClosed) return;
+      // Se queda en el último fotograma que pudo pintar, sin repetir el
+      // error en cada frame de la pantalla.
+      hasFailed = true;
+      console.error(error);
+    } finally {
+      isPainting = false;
+    }
+  };
 
   return {
     canvas,
-    /** Pinta el fotograma del segundo `seconds`, en el momento. */
-    drawAt: (seconds: number) =>
-      animation.goToAndStop(lottieFrameAt(data, seconds), true),
-    /**
-     * Cambia el lado mayor del canvas, que queda vacío. Devuelve cuándo se
-     * puede volver a pintar.
-     */
-    resize: (newSide: number) => {
-      const { width, height } = canvasSizeFor(data, newSide);
-      if (!hasMattes) {
-        animation.resize(width, height);
-        return Promise.resolve();
-      }
-      // lottie-web crea los canvas auxiliares de cada máscara con el tamaño
-      // del canvas, y al cambiarlo no los cambia: con un canvas mayor, cada
-      // máscara borraba casi todo lo pintado debajo y el sticker se veía
-      // transparente. Se vuelve a preparar la animación con el tamaño nuevo.
-      animation.destroy();
-      canvas.width = width;
-      canvas.height = height;
-      ({ animation, ready } = startLottieAnimation(data, context));
-      return ready;
+    update: () => {
+      if (!isPainting && !hasFailed && !isClosed) void paintLatest();
     },
-    destroy: () => animation.destroy(),
+    close: () => {
+      isClosed = true;
+      sticker.close();
+    },
   };
 };
 
 /**
- * Tiempo máximo, por frame de pantalla, para pintar stickers.
- *
- * Cada sticker distinto se pinta aparte. Con 9 distintos en un teléfono
- * lento (medido con la CPU 4 veces más lenta), pintarlos todos de golpe
- * hacía frames de 100 ms: la app se notaba trabada al tocar o arrastrar. Se
- * pintan por turnos: los que no caben en este frame esperan al siguiente.
- * Sus animaciones van entonces más despacio, pero la app sigue fluida.
+ * Abre el sticker con `openInWorker` si se puede pintar en un worker y, si
+ * no (o si el worker no puede abrirlo), con `openInPage`, que se descarga
+ * solo entonces.
  */
-const FRAME_BUDGET_MS = 8;
-
-/** Los stickers con un fotograma nuevo por pintar, en orden de llegada. */
-const waitingToPaint = new Set<() => void>();
-let isPaintScheduled = false;
-
-const paintWaiting = () => {
-  isPaintScheduled = false;
-  const start = performance.now();
-  // Al menos uno por frame, aunque tarde más: así todos avanzan.
-  for (const paint of waitingToPaint) {
-    waitingToPaint.delete(paint);
-    paint();
-    if (performance.now() - start >= FRAME_BUDGET_MS) break;
+const openWhereItCanPaint = async <T>(
+  data: LottieData,
+  openInWorker: () => Promise<T>,
+  openInPage: (page: typeof import("./mainThreadSticker")) => Promise<T>
+) => {
+  if (canUseStickerWorkers() && canPaintInWorker(data)) {
+    try {
+      return await openInWorker();
+    } catch (error) {
+      console.error(error);
+    }
   }
-  if (waitingToPaint.size > 0) schedulePaint();
-};
-
-const schedulePaint = () => {
-  if (isPaintScheduled) return;
-  isPaintScheduled = true;
-  requestAnimationFrame(paintWaiting);
-};
-
-/** Pide pintar un sticker en su turno (si ya esperaba, conserva su sitio). */
-const requestPaint = (paint: () => void) => {
-  waitingToPaint.add(paint);
-  schedulePaint();
+  return openInPage(await import("./mainThreadSticker"));
 };
 
 /**
@@ -182,54 +184,40 @@ export const openLottieSticker = async (
   src: string
 ): Promise<AnimatedImage> => {
   const data = await loadLottieData(src);
-  // Pequeño hasta que algún elemento diga cómo se ve (lo hace enseguida).
-  let side = stickerResolution(0);
-  const player = await createLottieCanvas(data, side);
   const listeners = new Set<() => void>();
   /** La resolución que pide cada elemento que lo muestra. */
   const requested = new Map<symbol, number>();
-  /** El fotograma de pantalla que toca (null: aún ninguno). */
-  let wantedStep: number | null = null;
-  /** El que está pintado en el canvas. */
-  let shownStep: number | null = null;
-  let isClosed = false;
-
-  const draw = (step: number) => {
-    // Un cambio de tamaño puede terminar después de cerrarlo.
-    if (isClosed) return;
-    shownStep = step;
-    player.drawAt(step / SCREEN_FRAME_RATE);
+  // Pequeño hasta que algún elemento diga cómo se ve (lo hace enseguida).
+  const target: StickerTarget = { frame: null, side: stickerResolution(0) };
+  const readTarget = () => ({ ...target });
+  const notifyListeners = () => {
     for (const listener of listeners) listener();
   };
-  // En su turno pinta el último fotograma pedido (los de en medio, no).
-  const paintWanted = () => {
-    if (wantedStep !== null && wantedStep !== shownStep) draw(wantedStep);
-  };
+  const painter = await openWhereItCanPaint(
+    data,
+    () => createWorkerPainter(data, readTarget, notifyListeners),
+    (page) => page.createMainThreadPainter(data, readTarget, notifyListeners)
+  );
+  let isClosed = false;
 
   const updateResolution = () => {
     // Sin pedidos (todos los elementos se quitaron) se queda como está.
     if (isClosed || requested.size === 0) return;
-    const wanted = Math.max(...requested.values());
-    if (wanted === side) return;
-    side = wanted;
-    // Cambiar el tamaño borra el canvas: se repinta en cuanto se puede, sin
-    // esperar turno, para que no se vea vacío (pasa poco: al cambiar de
-    // escalón el zoom). Si mientras tanto cambia otra vez, pinta el último.
-    player.resize(side).then(
-      () => {
-        if (shownStep !== null) draw(shownStep);
-      },
-      (error: unknown) => console.error(error)
-    );
+    const side = Math.max(...requested.values());
+    if (side === target.side) return;
+    target.side = side;
+    painter.update();
   };
 
   return {
-    canvas: player.canvas,
+    canvas: painter.canvas,
     showFrameAt: (seconds) => {
+      if (isClosed) return;
       const step = wholeStepsIn(seconds, SCREEN_FRAME_RATE);
-      if (isClosed || step === wantedStep) return;
-      wantedStep = step;
-      requestPaint(paintWanted);
+      const frame = lottieFrameAt(data, step / SCREEN_FRAME_RATE);
+      if (frame === target.frame) return;
+      target.frame = frame;
+      painter.update();
     },
     onFrame: (listener) => {
       listeners.add(listener);
@@ -246,13 +234,67 @@ export const openLottieSticker = async (
     },
     close: () => {
       isClosed = true;
-      waitingToPaint.delete(paintWanted);
       listeners.clear();
       requested.clear();
-      // lottie-web guarda cada animación en una lista suya: sin destroy(),
-      // nunca se liberaría.
-      player.destroy();
+      painter.close();
       dataBySrc.delete(src);
+    },
+  };
+};
+
+/**
+ * Un sticker para exportar, pintado en un worker. Mientras la página compone
+ * y codifica un fotograma, el worker ya puede ir pintando el siguiente
+ * (`prefetchFrameAt`).
+ */
+const openWorkerReader = async (
+  data: LottieData,
+  size: Size
+): Promise<AnimationReader> => {
+  const sticker = await openWorkerSticker(data, size);
+  const canvas = createCanvas(size);
+  /** El fotograma de lottie-web pedido por adelantado. */
+  let prefetched: { frame: number; bitmap: Promise<ImageBitmap> } | null = null;
+
+  /** Suelta el fotograma pedido por adelantado: ya no hace falta. */
+  const dropPrefetched = () => {
+    prefetched?.bitmap.then(
+      (bitmap) => bitmap.close(),
+      () => {}
+    );
+    prefetched = null;
+  };
+
+  /** El fotograma `frame`: el pedido por adelantado o uno que se pide ya. */
+  const takeBitmap = (frame: number) => {
+    if (prefetched?.frame === frame) {
+      const { bitmap } = prefetched;
+      prefetched = null;
+      return bitmap;
+    }
+    dropPrefetched();
+    return sticker.draw(frame, size);
+  };
+
+  return {
+    canvas,
+    drawFrameAt: async (seconds) => {
+      const bitmap = await takeBitmap(lottieFrameAt(data, seconds));
+      showBitmap(canvas, bitmap);
+    },
+    prefetchFrameAt: (seconds) => {
+      const frame = lottieFrameAt(data, seconds);
+      if (prefetched?.frame === frame) return;
+      dropPrefetched();
+      const bitmap = sticker.draw(frame, size);
+      // Si falla, el error llega con el `drawFrameAt` que lo espere; si no
+      // lo espera nadie, no es un error.
+      bitmap.catch(() => {});
+      prefetched = { frame, bitmap };
+    },
+    close: () => {
+      dropPrefetched();
+      sticker.close();
     },
   };
 };
@@ -267,10 +309,10 @@ export const openLottieReader = async (
   side: number
 ): Promise<AnimationReader> => {
   const data = await loadLottieData(src);
-  const player = await createLottieCanvas(data, Math.max(1, Math.round(side)));
-  return {
-    canvas: player.canvas,
-    drawFrameAt: async (seconds) => player.drawAt(seconds),
-    close: player.destroy,
-  };
+  const size = stickerCanvasSize(data, Math.max(1, Math.round(side)));
+  return openWhereItCanPaint(
+    data,
+    () => openWorkerReader(data, size),
+    (page) => page.openMainThreadReader(data, size)
+  );
 };

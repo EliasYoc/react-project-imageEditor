@@ -15,7 +15,9 @@ import {
   openBlankCanvas,
   pointIn,
   readPng,
+  stageRect,
   tapAt,
+  zoomToMax,
 } from "./helpers";
 
 test.describe("Elementos", () => {
@@ -51,6 +53,26 @@ test.describe("Elementos", () => {
     await tapAt(page, center, isMobile);
     await expect(text).toBeChecked();
     await expect(actions).toBeVisible();
+  });
+
+  test("con el zoom al máximo, una imagen insertada no tapa toda la pantalla", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await zoomToMax(page);
+    await insertFile(page, PHOTO.path);
+    // La foto (negra a la izquierda, blanca a la derecha) sale en el centro
+    // de la vista, a la mitad de lo que se ve como mucho: su mitad negra se
+    // ve junto al centro, y cerca del borde izquierdo sigue el lienzo blanco.
+    // Antes salía al tamaño del zoom y el negro llegaba hasta el borde.
+    const center = await fittedCenter(page);
+    await expectColorAt(page, { x: center.x - 20, y: center.y }, isDark);
+    const stage = await stageRect(page);
+    await expectColorAt(
+      page,
+      { x: stage.x + stage.width * 0.1, y: center.y },
+      isWhite
+    );
   });
 
   test("«Insertar archivos» inserta varios a la vez en cascada, y un «Deshacer» los quita todos", async ({

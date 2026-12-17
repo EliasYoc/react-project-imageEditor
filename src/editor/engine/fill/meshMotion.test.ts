@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { MeshBlob, MeshGradient, Size } from "../../model/types";
 import { GAUSSIAN_BLUR } from "./mesh";
 import {
-  MIN_MOTION_SPEED,
-  MIN_MOTION_TRAVEL,
+  MIN_BLOB_SPEED,
+  MIN_OVERALL_SPEED,
+  MIN_TRAVEL,
   STILL_MOTION,
   animatedCenter,
   defaultBlobMotion,
@@ -96,8 +97,34 @@ describe("movimiento de las manchas", () => {
   it("las manchas de partida no bajan del mínimo de los sliders", () => {
     for (let index = 0; index < 7; index += 1) {
       const { speed, travel } = defaultBlobMotion(index);
-      expect(speed).toBeGreaterThanOrEqual(MIN_MOTION_SPEED);
-      expect(travel).toBeGreaterThanOrEqual(MIN_MOTION_TRAVEL);
+      expect(speed).toBeGreaterThanOrEqual(MIN_BLOB_SPEED);
+      expect(travel).toBeGreaterThanOrEqual(MIN_TRAVEL);
     }
+  });
+
+  it("con todo al mínimo, en los 15 s del video exportado se nota el movimiento", () => {
+    const slowest = {
+      ...blob("a"),
+      speed: MIN_BLOB_SPEED,
+      travel: MIN_TRAVEL,
+    };
+    const mesh: MeshGradient = {
+      ...animated(slowest),
+      motion: {
+        isAnimated: true,
+        speed: MIN_OVERALL_SPEED,
+        travel: MIN_TRAVEL,
+      },
+    };
+    const videoOffsets = pixelOffsets(slowest, mesh, WIDE).slice(0, 31);
+    const distance = videoOffsets
+      .slice(1)
+      .reduce(
+        (total, { x, y }, index) =>
+          total +
+          Math.hypot(x - videoOffsets[index].x, y - videoOffsets[index].y),
+        0
+      );
+    expect(distance).toBeGreaterThan(0.12 * WIDE.width);
   });
 });

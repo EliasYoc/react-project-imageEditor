@@ -5,16 +5,15 @@ import type { Rgba, TextElement } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
+  BOX_COLOR_LABEL,
   BOX_TOGGLE_LABEL,
   MIN_BOX_ALPHA,
 } from "../../constants/textBackground";
 
-const LABEL = "Color de la caja";
-
 /**
  * Botón «Color de la caja» de la barra del texto, un cuadrado redondeado,
- * con colores rápidos: el único sitio donde se elige el color de la caja de
- * fondo. El texto pasa solo a blanco o negro según la caja (ver `editElement`
+ * con colores rápidos (también se elige en «Fuente y estilo» → «Caja de
+ * fondo», con los mismos). El texto pasa solo a blanco o negro según la caja (ver `editElement`
  * en el store), salvo con «Color propio» en «Fuente y estilo».
  *
  * Debajo del selector, la casilla «Caja de fondo» la pone o la quita. El
@@ -47,7 +46,7 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
 
   return (
     <ColorControl
-      label={LABEL}
+      label={BOX_COLOR_LABEL}
       isToolbarItem
       size="sm"
       // Cuadrado: se distingue del círculo del degradado, que puede ir al lado.

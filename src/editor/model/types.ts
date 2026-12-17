@@ -146,7 +146,12 @@ export type TextAlign = "left" | "center" | "right";
 
 export interface TextStroke {
   isEnabled: boolean;
-  color: Rgba;
+  /**
+   * Color elegido en «Fuente y estilo». null = «Contraste automático»: negro
+   * o blanco, el que contrasta con el relleno del texto. No se guarda: se
+   * calcula al pintar (`paintedStrokeColor`).
+   */
+  customColor: Rgba | null;
   /** Grosor del contorno respecto al tamaño de letra. */
   width: number;
 }
@@ -363,8 +368,7 @@ export interface Gradient {
   isMirrored?: boolean;
   /**
    * Solo el fondo: el id del preset del que salió, para que «Restablecer»
-   * vuelva a él aunque se hayan cambiado sus colores (sin él, al primer preset
-   * de su forma).
+   * vuelva a él aunque se hayan cambiado sus colores o su forma.
    */
   presetId?: string;
 }

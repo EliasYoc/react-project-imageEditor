@@ -10,6 +10,7 @@ import {
   pinchView,
   screenToDocument,
   visibleArea,
+  visibleDocumentSize,
   zoomAt,
   zoomLimits,
   type View,
@@ -32,6 +33,34 @@ describe("visibleArea", () => {
         { top: 100, right: 20, bottom: 50, left: 10 }
       )
     ).toEqual({ x: 10, y: 100, width: 370, height: 650 });
+  });
+});
+
+describe("visibleDocumentSize", () => {
+  const doc = { width: 1080, height: 1080 };
+  const area = { width: 1536, height: 770 };
+
+  it("sin zoom (o alejado) se ve el documento entero", () => {
+    expect(visibleDocumentSize(doc, area, 0.7)).toEqual(doc);
+    expect(visibleDocumentSize(doc, area, 0.3)).toEqual(doc);
+  });
+
+  it("con zoom, solo lo que cabe en el área, en píxeles del documento", () => {
+    expect(visibleDocumentSize(doc, area, 16)).toEqual({
+      width: 96,
+      height: 48.125,
+    });
+  });
+
+  it("con zoom en un solo eje, ese eje se recorta y el otro no", () => {
+    expect(visibleDocumentSize(doc, area, 1)).toEqual({
+      width: 1080,
+      height: 770,
+    });
+  });
+
+  it("sin área medida, el documento entero", () => {
+    expect(visibleDocumentSize(doc, { width: 0, height: 0 }, 1)).toEqual(doc);
   });
 });
 

@@ -1,18 +1,9 @@
 import type { KonvaEventObject } from "konva/lib/Node";
 import { useMemo, useRef } from "react";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
-import { snapToDocument } from "../elements/snapping";
 import type { EditorElement } from "../model/types";
 import { editorStore } from "../store/editorStore";
-import { viewStore } from "./viewStore";
-
-/** Distancia (en píxeles de pantalla) a la que un elemento se "imanta". */
-const SNAP_SCREEN_PX = 8;
-
-export const NO_GUIDES = {
-  vertical: [] as number[],
-  horizontal: [] as number[],
-};
+import { hideGuides, snapNodeToDocument } from "./guidesStore";
 
 /**
  * Eventos de los elementos (solo en modo Texto): seleccionar, editar el texto
@@ -23,9 +14,7 @@ export const NO_GUIDES = {
  * no al renderizar): así los nodos no se vuelven a renderizar en cada render
  * de la capa.
  */
-export const useElementHandlers = (
-  setGuides: (guides: typeof NO_GUIDES) => void
-) => {
+export const useElementHandlers = () => {
   // ¿El elemento ya estaba seleccionado al apoyar el dedo? (tocar otra vez = editar)
   const wasSelectedRef = useRef(false);
 
@@ -54,22 +43,10 @@ export const useElementHandlers = (
             startNodeGesture(event.target);
           },
           onDragMove: (event: KonvaEventObject<DragEvent>) => {
-            const node = event.target;
-            const layer = node.getLayer();
-            if (!layer) return;
-            const box = node.getClientRect({ relativeTo: layer });
-            const snap = snapToDocument(
-              box,
-              editorStore.getState().canvasSize,
-              SNAP_SCREEN_PX / viewStore.getState().view.scale
-            );
-            if (snap.dx || snap.dy) {
-              node.position({ x: node.x() + snap.dx, y: node.y() + snap.dy });
-            }
-            setGuides(snap);
+            snapNodeToDocument(event.target);
           },
           onDragEnd: (event: KonvaEventObject<DragEvent>) => {
-            setGuides(NO_GUIDES);
+            hideGuides();
             const node = event.target;
             endNodeGesture(node);
             editorStore
@@ -79,6 +56,6 @@ export const useElementHandlers = (
         };
       },
     }),
-    [setGuides]
+    []
   );
 };

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import InsertMenu from "./components/InsertMenu/InsertMenu";
 
 describe("InsertMenu", () => {
-  it("«Insertar archivos» está en el menú «Más opciones» y abre el selector de archivos", async () => {
+  it("«Insertar archivos» está en el menú «Insertar» y abre el selector de archivos", async () => {
     const user = userEvent.setup();
     const { container } = render(<InsertMenu />);
     expect(
@@ -16,7 +16,7 @@ describe("InsertMenu", () => {
     ) as HTMLInputElement;
     const openPicker = vi.spyOn(input, "click");
 
-    screen.getByRole("button", { name: "Más opciones" }).focus();
+    screen.getByRole("button", { name: "Insertar" }).focus();
     await user.keyboard("{Enter}");
     await user.click(
       screen.getByRole("menuitem", { name: "Insertar archivos" })
@@ -27,7 +27,7 @@ describe("InsertMenu", () => {
   it("«¿Qué puedo insertar?», encima de «Insertar archivos», explica los tipos de archivo", async () => {
     const user = userEvent.setup();
     render(<InsertMenu />);
-    await user.click(screen.getByRole("button", { name: "Más opciones" }));
+    await user.click(screen.getByRole("button", { name: "Insertar" }));
     const items = screen
       .getAllByRole("menuitem")
       .map((item) => item.textContent);

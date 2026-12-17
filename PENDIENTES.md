@@ -6,7 +6,7 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 1. **Exigir los checks de CI en `dev` y `main`.** Se hace en GitHub: _Settings → Branches_, _Require status checks to pass_.
 2. **Dependabot también para los paquetes de npm.** Una vez al mes, agrupado, solo versiones de más de 14 días (`cooldown`) y con PRs a `dev`. Hoy solo actualiza las acciones del workflow.
-3. **Actualizaciones de npm que aún no cumplen las 2 semanas** (al 15/11/2026; antes de instalar, preguntar):
+3. **Actualizaciones de npm disponibles** (las fechas de las 2 semanas ya pasaron, revisado el 13/12/2026; antes de instalar, preguntar):
    - lucide-react 1.66.0 → 1.73.0, a partir del 28/11;
    - eslint-plugin-react-refresh 0.5.7 → 0.5.8, a partir del 29/11;
    - @playwright/test 1.64.1 → 1.65.0 a partir del 19/11, o 1.65.1 a partir del 27/11;
@@ -22,11 +22,11 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
    - **Arreglo:** que `Menu` (`components/ui`) avise de cuándo se abre y se cierra (una prop opcional), y que `ViewMenu` lea el zoom solo con el menú abierto.
    - **Ganancia pequeña:** son componentes HTML sencillos; no se ha medido el tiempo.
 
-6. **Que un sticker lento se pinte menos veces.** El pintado por turnos (`lottieSticker.ts`) da 8 ms por frame a los stickers, pero siempre pinta al menos uno, aunque tarde mucho más. Un sticker que tarda 50 ms en pintarse se pinta igual en cada frame, y la página no atiende el trazo, el arrastre ni los paneles. Pasó con un sticker con máscaras de capa (arreglado aparte el 03/12/2026: su canvas va en la CPU), pero puede pasar con otros pesados, p. ej. con muchísimas formas.
+6. **Que un sticker lento se pinte menos veces, en la página.** Desde el 14/12/2026 los stickers se pintan en workers, y uno pesado ya no frena la página. Este punto queda para los que se siguen pintando en la página (`mainThreadSticker.ts`): sin workers (Safari antes de la 16.4) o con imágenes, textos o máscaras de luminancia. Allí, el pintado por turnos da 8 ms por frame a los stickers, pero siempre pinta al menos uno, aunque tarde mucho más. Un sticker que tarda 50 ms en pintarse se pinta igual en cada frame, y la página no atiende el trazo, el arrastre ni los paneles. Pasó con un sticker con máscaras de capa (arreglado aparte el 03/12/2026: su canvas va en la CPU), pero puede pasar con otros pesados, p. ej. con muchísimas formas.
    - **Arreglo:** que el tiempo de más quede como deuda. Si pintar un sticker tardó 40 ms, los siguientes frames no pintan stickers hasta pagarla (8 ms por frame), así la app siempre tiene tiempo.
    - **Se ve:** los stickers normales no cambian. Los muy pesados, en un móvil lento, se ven a menos fotogramas por segundo, pero todo lo demás va fluido.
    - **Ya hecho aparte** (03/12/2026): mientras se aprieta el lienzo (dibujar, arrastrar, pellizcar), los GIFs y los stickers se quedan quietos (`holdAnimations`), y con un panel abierto se pausan. Este punto sigue haciendo falta para el resto del tiempo: un sticker pesado que se reproduce mientras se usan los botones o la barra de herramientas.
-   - **Descartado por ahora** (03/12/2026): pintarlos en un _worker_ (la versión para _worker_ de lottie-web usa `eval`, y hacerlo con la versión sin `eval` es un trabajo grande).
+   - **Hecho** (14/12/2026): pintarlos en workers, con la versión sin `eval` de lottie-web y un `document` mínimo (ver `docs/gifs-y-stickers.md`). La versión para workers de lottie-web no se usa: lleva `eval`.
 
 7. **Memoria y repintado de los lienzos: para investigar** (12/12/2026). Medido con el volcado de memoria de Chrome (_memory-infra_; ventana de 1536 × 770, densidad 1,25, lienzo en blanco «Pantalla»): cada capa de Konva ocupa 7 MB. Un lienzo solo reserva memoria cuando se pinta o se limpia por primera vez, así que los rasters de pintura y resaltador y el del trazo en curso no ocupan nada hasta el primer trazo. Desde el 12/12/2026 la capa del resaltador se monta al elegirlo (`HighlightLayer.tsx`) y el relleno de Fondo no se limpia si nunca se pintó: el lienzo en blanco pasó de 42,3 a 28,2 MB. Hoy no hay ningún problema medido; si un móvil se queda sin memoria (Safari tiene un tope para el total de los lienzos), se mide allí primero. De menos a más trabajo:
    1. **Comprobar si los trazos usan `getCoalescedEvents()`.** Recoge todos los puntos del puntero, no uno por fotograma: mejor calidad del trazo, no menos memoria.
@@ -55,7 +55,47 @@ Recomendadas al hacer la primera versión (abrir, reproducir y exportar, 17/11/2
 3. **Arrastrar o pegar un video en el inicio**, como una foto. Pequeño, pero cambia el texto del aviso al arrastrar.
 4. **Elegir la resolución y la calidad** al exportar. Pequeño; el 4K necesita además trabajo de memoria.
 5. **Recortar el inicio y el fin** (lo más útil de todo). Medio: mediabunny lo trae, pero empezar más tarde obliga a volver a codificar el sonido, y algunos navegadores (Firefox, Linux) no tienen codificador AAC.
-6. **Videos de más de 2 minutos.** Medio: escribir el MP4 en disco mientras se exporta (OPFS) en lugar de en memoria.
-7. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
-8. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
-9. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
+6. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
+7. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
+8. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
+
+### Ideas para explicar (13/12/2026)
+
+Recomendadas por Claude al preguntarle qué funciones faltan. El dueño pidió apuntarlas para que se las explique con calma, con ejemplos o un boceto, **antes de decidir** si alguna se hace. Ninguna necesita instalar nada salvo donde se dice. Por lo que se vio en el README y el código, el editor aún no tiene ninguna; si alguna ya existe, se quita.
+
+#### Lo que tienen casi todos los editores y aquí falta
+
+1. **Recortar, girar y enderezar la foto**: proporciones fijas (libre, 1:1, 4:5, 9:16, 16:9), girar 90°, voltear y una rueda para enderezar unos grados. Mediano: cambia el tamaño del documento. Con `konva`.
+2. **Ajustes básicos de la foto**: brillo, contraste, saturación, temperatura, exposición, sombras y luces, nitidez y viñeta. Un uniform más por ajuste en el programa WebGL de los filtros (`editor/engine/filters/`); podría ir en el panel Fondo, como los filtros.
+3. **Filtros de color clásicos** (como los de Instagram): B/N, cálido, frío, sepia, «película», con su intensidad. Los filtros actuales son efectos (Lluvia, Nubes…). Pequeño una vez hechos los ajustes.
+4. **Cuentagotas en el selector de color**: tomar un color de la foto leyendo un píxel del lienzo. `react-colorful` no lo trae, y la API `EyeDropper` del navegador solo existe en Chrome y Edge de escritorio.
+5. **Formas y flechas editables**: rectángulo, círculo, línea y flecha como elementos que se mueven y cambian de color (para anotar capturas). El pincel «Formas» estampa figuras en el trazo, que no es lo mismo. Con `konva`.
+6. **Emojis como stickers**: un selector de emojis que los inserta como elementos, con las fuentes del sistema. Se podrían enlazar también los emojis animados de Google (Noto), que ya se pueden insertar como Lottie.
+7. **Pixelar o difuminar para tapar datos** (caras, matrículas, un DNI): un modo «mosaico» o un rectángulo de pixelado que se mueve. Pequeño; reutiliza lo que hace el pincel Desenfoque.
+8. **Plantillas de tamaño para el lienzo en blanco**: historia (1080 × 1920), publicación (1080 × 1080), portada, A4… Pequeño.
+9. **Copiar el estilo de un texto y pegarlo en otro**, y **guías de alineación** que atraen el elemento al centro del lienzo al moverlo (como en Instagram). Konva ayuda con las dos.
+10. **Collage**: abrir varias fotos en una cuadrícula de 2, 3 o 4 huecos. Grande; mejor después de las capas.
+11. **Quitar el fondo de una foto** (recortar la persona). **Necesita instalar** un modelo de IA para el navegador (`@imgly/background-removal`, con licencia AGPL, o un modelo ONNX con `onnxruntime-web`); el modelo pesa decenas de MB y se descargaría solo al usarlo. Antes, comparar tamaño, mantenimiento y licencia.
+12. **Abrir fotos HEIC del iPhone en Chrome o Windows** (Safari ya las abre). **Necesita instalar** `heic2any` o `libheif-js` (~1 MB, cargado bajo demanda).
+
+Orden recomendado entonces: el guardado en el navegador (en las ideas de arriba), recortar y girar, ajustes y filtros de color, cuentagotas, y formas y flechas. Del video, subir de prioridad «Recortar el inicio y el fin» y «Guardar el fotograma actual como imagen».
+
+#### Ideas que no tiene ninguna app
+
+Funciones que otras apps no hacen, muchas veces por negocio (quieren el proyecto en su nube, guardar cuesta dinero o pocos usuarios las usarían). Siguen la línea de los stickers Lottie, el fondo líquido y las Manchas.
+
+1. **El PNG también es el proyecto**: al exportar, el documento editable (trazos, textos, stickers y ajustes) va dentro del PNG, en un bloque de metadatos `iTXt`. Abierto otra vez en el editor, todo vuelve editable; para otras apps es un PNG normal. Unas 30 líneas (escribir un bloque PNG con su CRC). A decidir: si las fotos insertadas van dentro, porque engordan el archivo.
+2. **Filtros pintados con el dedo**: el filtro sale solo donde se pinta una máscara (la Lluvia en el cielo, el Mojado en el agua). Los pinceles de sellos ya existen; la máscara sería una textura más en el programa de los filtros.
+3. **Cinemagraph desde un video**: se pinta una zona y solo esa se mueve (el agua, el pelo); el resto queda en un fotograma quieto, y se exporta en bucle. Usa la misma máscara que la idea 2 y la exportación de mediabunny.
+4. **Crear stickers de Telegram**: exportar trazos y textos como `.tgs` (el Lottie comprimido de Telegram), con una animación de «se dibuja solo». Los contornos de perfect-freehand ya son polígonos (las _shapes_ de Lottie), y el «se dibuja» se hace recortando el trazo. Límites de Telegram: 512 px, 3 s y 64 kB, así que habría que simplificar los puntos. Variante: stickers de video de Telegram (WebM con transparencia); sin comprobar si WebCodecs codifica VP9 con transparencia en todos los navegadores.
+5. **Pincel de tinta líquida**: los trazos se funden entre sí como gotas de mercurio, el fondo líquido de los textos pero al dibujar. Reutiliza la unión suave (_smooth-union_) del efecto gooey.
+6. **Stickers con física**: al inclinar el móvil (`DeviceOrientation`), los stickers, las burbujas o los emojis caen, rebotan y se amontonan; se exporta como video. Para cajas que caen bastan unas 100 líneas; para choques realistas haría falta una biblioteca, que se preguntaría antes.
+7. **Filtros que siguen la música del video**: las Luces difusas laten con el ritmo, la Lluvia arrecia en el estribillo, las Burbujas suben con los graves. Se leen los graves y los agudos del sonido con Web Audio y se pasan como un uniform más.
+8. **Texto que sigue el trazo del dedo**: se dibuja una curva cualquiera y el texto va encima. Canva tiene texto en arco, no sobre un trazo libre. Konva trae `TextPath`.
+9. **Texto con la foto dentro**: las letras son una ventana a la foto; alrededor, las Manchas o un color. Pocas líneas con el modo de composición de Konva.
+10. **Simetría y caleidoscopio al dibujar**: cada trazo se repite en espejo en 2, 4 u 8 ejes. Con el registro de trazos, solo hay que duplicar los puntos.
+11. **Historial que se arrastra**: un deslizador para ir por el deshacer y ver el dibujo en cualquier momento, y exportar el _timelapse_ de cómo se hizo como video (los trazos ya guardan sus puntos y su semilla).
+12. **Contraste automático según la foto**: elegir el texto blanco o negro mirando los píxeles de la foto que quedan debajo, como ya se hace con la caja de fondo (`editor/elements/boxTextColor.ts`).
+13. **Paleta de colores de la foto**: cinco colores sacados de la foto, listos en el selector para el texto, el pincel y las Manchas.
+
+Top 3 recomendado: el PNG que es proyecto (1), los filtros pintados (2, cuya máscara sirve luego para el cinemagraph) y los stickers de Telegram (4).

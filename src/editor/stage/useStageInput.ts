@@ -478,8 +478,14 @@ export function useStageInput({
     ][] = [
       [container, "pointerdown", onPointerDown as EventListener],
       [container, "pointermove", onPointerMove as EventListener],
-      [container, "pointerup", onPointerUp as EventListener],
-      [container, "pointercancel", onPointerCancel as EventListener],
+      // Soltar se escucha en la ventana: un dedo que empezó en el lienzo puede
+      // terminar fuera. Si lo que tocaba desaparece con el dedo apoyado (la
+      // capa del editor de texto al cerrarse), el navegador manda el
+      // `pointerup` a lo que haya debajo al soltarlo, p. ej. la barra del pie.
+      // Escuchándolo solo en el área, ese dedo seguiría en `touches` y el
+      // siguiente toque de un dedo sería un pellizco.
+      [window, "pointerup", onPointerUp as EventListener],
+      [window, "pointercancel", onPointerCancel as EventListener],
       [container, "pointerleave", onPointerLeave],
       [container, "wheel", onWheel as EventListener, { passive: false }],
       [container, "contextmenu", onContextMenu],

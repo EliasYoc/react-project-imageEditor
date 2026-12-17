@@ -9,8 +9,9 @@ import { gradientToCss } from "../../../../editor/engine/fill/css";
 import { supportsConicGradient } from "../../../../editor/engine/fill/paintFill";
 import {
   COLOR_PRESETS,
-  DEFAULT_GRADIENTS,
+  DEFAULT_GRADIENT,
   GRADIENT_PRESETS,
+  gradientFromPreset,
 } from "../../../../editor/engine/fill/presets";
 import { MAX_REPETITIONS } from "../../../../editor/engine/fill/stops";
 import type {
@@ -26,6 +27,7 @@ import type {
 } from "../../../../editor/model/types";
 import { FilterEditor, useFilterMemory } from "../../../filters";
 import { PHOTO_FILTERS } from "../../../../editor/engine/filters/definitions";
+import { isDeepEqual } from "../../../../lib/isDeepEqual";
 import { isSameGradient } from "../../../../editor/engine/fill/compare";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { useEditorStore } from "../../../../editor/store/editorStore";
@@ -78,15 +80,6 @@ const SHAPES = (["linear", "radial", "conic", "mesh"] as const).map(
   })
 );
 
-/**
- * Cómo deja la capa «Restablecer» (junto con la forma): opaca y en modo
- * normal, como al empezar.
- */
-const DEFAULT_LAYER = {
-  opacity: 1,
-  blend: "source-over",
-} satisfies Partial<Backdrop>;
-
 const RADIAL_SHAPES: { value: RadialShape; label: string }[] = [
   { value: "ellipse", label: "Óvalo" },
   { value: "circle", label: "Círculo" },
@@ -101,7 +94,18 @@ const BLENDS: { blend: BackdropBlend; label: string }[] = [
   { blend: "color", label: "Color" },
 ];
 
-const DEFAULT_COLOR: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+/**
+ * Con una foto o un video, el color y los degradados empiezan a la mitad:
+ * opacos los taparían, y parecería que se han perdido.
+ */
+const START_OPACITY_OVER_BACKGROUND = 0.5;
+
+const startColor = (hasBackground: boolean): Rgba => ({
+  r: 255,
+  g: 255,
+  b: 255,
+  a: hasBackground ? START_OPACITY_OVER_BACKGROUND : 1,
+});
 
 const TAB_OF_FILL: Record<Fill["kind"], Tab> = {
   color: "color",
@@ -125,6 +129,16 @@ const HAS_OPACITY: Record<Fill["kind"], boolean> = {
   mesh: true,
   filter: false,
 };
+
+/** La opacidad y el modo de fusión de la capa de un relleno. */
+type Layer = Pick<Backdrop, "opacity" | "blend">;
+
+/** Cómo empieza la capa de cada relleno, y a lo que vuelve «Restablecer». */
+const startLayerOf = (kind: Fill["kind"], hasBackground: boolean): Layer => ({
+  opacity:
+    hasBackground && HAS_OPACITY[kind] ? START_OPACITY_OVER_BACKGROUND : 1,
+  blend: "source-over",
+});
 
 /** Todas las capas se funden con el fondo, menos algún filtro (ver `hasBlendMode`). */
 const hasBlendModeOf = (fill: Fill | null) =>
@@ -155,10 +169,10 @@ const BackdropPanel = () => {
 
   // Lo último elegido en cada pestaña, para no perderlo al cambiar de pestaña.
   const [lastColor, setLastColor] = useState<Rgba>(
-    fill?.kind === "color" ? fill.color : DEFAULT_COLOR
+    fill?.kind === "color" ? fill.color : startColor(hasBackground)
   );
   const [lastGradient, setLastGradient] = useState<Gradient>(
-    fill?.kind === "gradient" ? fill.gradient : DEFAULT_GRADIENTS.linear
+    fill?.kind === "gradient" ? fill.gradient : DEFAULT_GRADIENT
   );
   const [lastMesh, setLastMesh] = useState<MeshGradient>(
     fill?.kind === "mesh" ? fill.mesh : DEFAULT_MESH
@@ -170,13 +184,11 @@ const BackdropPanel = () => {
   // Filtros y Manchas tienen la suya, y Lineal, Radial y Cónico comparten
   // una. La del que se ve está en el fondo; aquí se guarda al dejarlo, para
   // devolvérsela al volver.
-  const [savedLayer, setSavedLayer] = useState<
-    Record<Fill["kind"], Pick<Backdrop, "opacity" | "blend">>
-  >({
-    color: DEFAULT_LAYER,
-    gradient: DEFAULT_LAYER,
-    mesh: DEFAULT_LAYER,
-    filter: DEFAULT_LAYER,
+  const [savedLayer, setSavedLayer] = useState<Record<Fill["kind"], Layer>>({
+    color: startLayerOf("color", hasBackground),
+    gradient: startLayerOf("gradient", hasBackground),
+    mesh: startLayerOf("mesh", hasBackground),
+    filter: startLayerOf("filter", hasBackground),
   });
   const filterMemory = useFilterMemory(
     fill?.kind === "filter" ? fill.filter : null
@@ -289,36 +301,46 @@ const BackdropPanel = () => {
   };
 
   const isLayerAtStart =
-    backdrop.opacity === DEFAULT_LAYER.opacity &&
-    backdrop.blend === DEFAULT_LAYER.blend;
+    fill !== null &&
+    isDeepEqual(
+      { opacity: backdrop.opacity, blend: backdrop.blend },
+      startLayerOf(fill.kind, hasBackground)
+    );
 
   /**
    * A lo que vuelve «Restablecer»: el preset elegido como es (sus colores,
-   * paradas y ángulo), en la forma que tenga ahora. Sin preset elegido, el
-   * primero de esa forma.
+   * paradas y ángulo), en la forma que tenga ahora.
    */
   const chosenPreset = GRADIENT_PRESETS.find(
     (preset) => preset.id === gradient.presetId
   );
   const gradientAtStart: Gradient = {
-    ...(chosenPreset?.gradient ?? DEFAULT_GRADIENTS[gradient.type]),
+    ...(chosenPreset ? gradientFromPreset(chosenPreset) : DEFAULT_GRADIENT),
     type: gradient.type,
-    presetId: gradient.presetId,
   };
   const isGradientAtStart =
     isLayerAtStart && isSameGradient(gradient, gradientAtStart);
 
   const resetGradient = () => {
-    update({ fill: rememberGradient(gradientAtStart), ...DEFAULT_LAYER });
+    update({
+      fill: rememberGradient(gradientAtStart),
+      ...startLayerOf("gradient", hasBackground),
+    });
     selectStop(gradientAtStart.stops[0].id);
   };
 
   const resetMesh = (initial: MeshGradient) =>
-    update({ fill: rememberMesh(initial), ...DEFAULT_LAYER });
+    update({
+      fill: rememberMesh(initial),
+      ...startLayerOf("mesh", hasBackground),
+    });
 
   const resetFilter = (initial: PhotoFilter) => {
     filterMemory.remember(initial);
-    update({ fill: { kind: "filter", filter: initial }, ...DEFAULT_LAYER });
+    update({
+      fill: { kind: "filter", filter: initial },
+      ...startLayerOf("filter", hasBackground),
+    });
   };
 
   const chooseShape = (shape: Shape) => {
@@ -370,6 +392,8 @@ const BackdropPanel = () => {
             onChange={(color) => setColor(color, "color")}
             hasAlpha
             swatches={COLOR_PRESETS}
+            // Sobre una foto o un video, una muestra opaca los taparía.
+            swatchesKeepAlpha={hasBackground}
             // Al arrastrar, el panel se aparta y se ve el lienzo entero.
             onDraggingChange={setAdjusting}
           />
@@ -415,14 +439,13 @@ const BackdropPanel = () => {
             minSize={48}
             isScrollable
             groupOf={(preset) => SHAPE_LABELS[preset.gradient.type]}
-            onSelect={({ id, gradient: preset }) => {
+            onSelect={(preset) => {
               // Óvalo o círculo es una elección aparte: un preset no la cambia.
               setGradient({
-                ...preset,
+                ...gradientFromPreset(preset),
                 radialShape: gradient.radialShape,
-                presetId: id,
               });
-              selectStop(preset.stops[0].id);
+              selectStop(preset.gradient.stops[0].id);
             }}
           />
 

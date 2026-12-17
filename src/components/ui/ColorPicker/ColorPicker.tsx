@@ -19,6 +19,11 @@ export interface ColorPickerProps {
   /** Muestras rápidas debajo del selector. */
   swatches?: readonly Rgba[];
   /**
+   * Con `hasAlpha`, tocar una muestra conserva la transparencia que hay en
+   * vez de poner la de la muestra.
+   */
+  swatchesKeepAlpha?: boolean;
+  /**
    * Al empezar y al terminar de arrastrar en el área de color o en sus
    * barras. Mientras dura, el área lleva `data-dragging`: un `Panel`
    * apartado (`setAdjusting`) la deja a la vista.
@@ -42,6 +47,7 @@ export function ColorPicker({
   minAlpha = 0,
   hasHexInput = true,
   swatches = [],
+  swatchesKeepAlpha = false,
   onDraggingChange,
   header,
   footer,
@@ -51,6 +57,14 @@ export function ColorPicker({
     ...next,
     a: Math.max(minAlpha, next.a),
   });
+
+  const chooseSwatch = (swatch: Rgba) => {
+    if (!hasAlpha) return onChange({ ...swatch, a: 1 });
+    // Con el color invisible (0 %) se usa la de la muestra: si no, tocarla
+    // parecería no hacer nada.
+    const alpha = swatchesKeepAlpha && color.a > 0 ? color.a : swatch.a;
+    onChange(withMinAlpha({ ...swatch, a: alpha }));
+  };
 
   // react-colorful no avisa de cuándo se suelta: se escucha en la ventana,
   // porque el dedo puede soltarse fuera del área. Al desmontarse a mitad de
@@ -122,9 +136,7 @@ export function ColorPicker({
               className={styles.swatch}
               style={{ background: rgbaToCss(swatch) }}
               aria-label={`Color ${rgbaToHex(swatch)}`}
-              onClick={() =>
-                onChange(hasAlpha ? withMinAlpha(swatch) : { ...swatch, a: 1 })
-              }
+              onClick={() => chooseSwatch(swatch)}
             />
           ))}
         </div>

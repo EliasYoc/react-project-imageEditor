@@ -3,6 +3,7 @@ import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { PaintRaster } from "../engine/PaintRaster";
 import { blurLayers, type BlurSource } from "../engine/brushes/blur";
+import { rgbaToCss } from "../model/color";
 import type { Backdrop, Size } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import {
@@ -19,7 +20,7 @@ interface BackgroundBlurOptions {
   getScratch: () => HTMLCanvasElement;
   raster: PaintRaster;
   highlightRaster: PaintRaster;
-  /** La capa de color o degradado (`useBackdropCanvas`). */
+  /** La capa de degradado o de filtro (`useBackdropCanvas`). */
   fillCanvas: HTMLCanvasElement;
   backgroundLayerRef: RefObject<KonvaLayer | null>;
   /** Lo que pinta la capa de fondo: al cambiar, se vuelve a desenfocar. */
@@ -49,14 +50,16 @@ export const useBackgroundBlur = ({
   // desenfoca el pincel de desenfoque.
   const getBackground = useCallback((): BlurSource[] => {
     const state = editorStore.getState();
-    const { backdrop } = state;
+    const { fill, opacity, blend } = state.backdrop;
     const image = selectBackgroundImage(state);
     const sources: BlurSource[] = [image ? { image } : { color: "white" }];
-    if (backdrop.fill) {
+    if (fill) {
       sources.push({
-        image: fillCanvas,
-        opacity: backdrop.opacity,
-        blend: image ? backdrop.blend : "source-over",
+        ...(fill.kind === "color"
+          ? { color: rgbaToCss(fill.color) }
+          : { image: fillCanvas }),
+        opacity,
+        blend: image ? blend : "source-over",
       });
     }
     return sources;

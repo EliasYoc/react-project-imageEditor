@@ -349,8 +349,31 @@ convertirlo en e2e.
 - **e2e:** al hacer zoom, el sticker se repinta a más resolución (sin verse
   vacío al cambiar de escalón).
 - **e2e:** sin `ImageDecoder` (Safari simulado), el sticker sí se mueve.
-- **Rendimiento:** repetir la medición del README (30 copias y 9 distintos,
+- **Rendimiento:** repetir la medición de `docs/gifs-y-stickers.md` (30 copias y 9 distintos,
   móvil con CPU ×4) en un teléfono de verdad.
+
+## Los stickers se pintan en workers
+
+- **unitario:** el pintor del worker (`createWorkerPainter`) pide un fotograma
+  a la vez y, de los que se quisieron ver mientras tanto, solo el último.
+- **e2e:** más stickers distintos que workers: todos se mueven.
+- **e2e:** un sticker con una imagen incrustada, un texto o una máscara de
+  luminancia se pinta en la página (sin worker) y se ve.
+- **e2e:** si el script del worker no carga, el sticker se pinta en la
+  página, y los siguientes también.
+- **e2e:** al hacer zoom, un sticker pintado en un worker se repinta a más
+  resolución sin verse vacío.
+- **unitario:** el lector del worker para exportar (`openWorkerReader`) usa
+  una sola vez el fotograma pedido por adelantado; si se pide otro, suelta
+  (`close`) el adelantado; y al cerrarlo suelta el que aún no ha llegado.
+- **e2e:** exportar el video de un documento de video con un sticker: los
+  fotogramas siguen el reloj del video aunque su paso no sea fijo.
+- **Safari (iPhone):** con Safari 16.4 o más, los stickers van en workers y
+  se ven bien (también los de máscaras de capa); antes de la 16.4, en la página.
+- **Rendimiento:** en un móvil de verdad (Android e iPhone), con 8 stickers:
+  a cuántos fps se mueve cada uno y cuánto tarda el video de 15 s (antes,
+  móvil emulado: ~5 fps y ~42 s). Chrome no frena los workers al emular un
+  móvil, así que no se puede medir en el ordenador.
 
 ## Los stickers Lottie se exportan
 
@@ -375,7 +398,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
-- **e2e:** «Insertar una imagen» (menú «Más opciones» del modo Texto) la
+- **e2e:** «Insertar una imagen» (menú «Insertar» de la cabecera) la
   muestra en el lienzo, y la imagen exportada la incluye. Hoy ningún e2e
   inserta una imagen como elemento: solo hay un test unitario que comprueba
   que se abre el selector de archivos.
@@ -526,7 +549,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   vuelve al editor y se sigue escribiendo.
 - **e2e:** con el foco en el slider, tocar fuera o Escape termina y guarda el
   texto; Ctrl/⌘ + D no lo duplica.
-- **e2e:** «Más opciones» mientras se escribe guarda el texto y termina la
+- **e2e:** «Insertar» mientras se escribe guarda el texto y termina la
   edición.
 - **e2e:** Tab desde el editor llega al slider sin terminar la edición.
 - **unit:** `duplicateSelectedElement` no actúa mientras se escribe un texto.
@@ -536,7 +559,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** cuando un componente lo use, el botón mide 32 × 32 px con el icono
   de 18 px centrado, y el foco con teclado se ve completo.
 
-## «Más opciones» de insertar, en la cabecera (`InsertMenu`)
+## El menú «Insertar», en la cabecera (`InsertMenu`)
 
 - **e2e:** está en la cabecera, a la derecha del selector de modo, en los
   dos modos, y la barra inferior ya no lo tiene.
@@ -574,7 +597,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## Botones de los lados de la cabecera: «md» en escritorio, «sm» en el móvil (`EditorHeader`)
 
-- **unit:** con `DESKTOP_QUERY` activa, Deshacer, Rehacer, Fondo y ⋮ llevan el
+- **unit:** con `DESKTOP_QUERY` activa, Deshacer, Rehacer y ⋮ llevan el
   tamaño «md»; sin ella, el «sm». «Actualizar» sigue en «sm» en los dos.
 - **e2e:** al pasar el ancho de la ventana por 900 px los botones cambian de
   tamaño y la cabecera no cambia de alto ni tapa el selector de modo.
@@ -865,8 +888,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** en el cónico, restablecer quita Repeticiones, Espejo y Bordes
   duros; en el lineal vuelve al ángulo de «Clásico».
-- **unit:** con un preset lineal elegido y la forma cambiada a radial,
-  restablecer deja sus colores en radial (no vuelve a lineal).
 - **unit:** «Restablecer» desactivado en Manchas recién elegidas y en un
   filtro con sus ajustes de partida; se activa al cambiar la opacidad, el
   modo de fusión o un ajuste, y en el cónico al cambiar Repeticiones.
@@ -1157,3 +1178,88 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y la cantidad de Burbujas como número.
 - **e2e (móvil):** las cinco opciones del Viento (Lluvia y Nubes) caben en
   la hoja a 320 px sin salirse de su grupo.
+
+## Con zoom, un texto nuevo mide un 8 % de lo que se ve
+
+- **unit:** `documentSizeInView` usa lo que tapa la cabecera (`insets`) y el
+  tamaño del documento del store.
+- **e2e:** con un zoom intermedio (p. ej. 200 %), el texto nuevo se ve en
+  pantalla más o menos como con el documento ajustado (no en el mínimo).
+- **e2e:** con el zoom al máximo, al terminar de escribir el texto queda en
+  el lienzo al mismo tamaño que en el editor (no salta).
+- **e2e:** editar un texto que ya existe con el zoom al máximo abre el editor
+  a un tamaño que cabe en la pantalla.
+
+## Con zoom, una imagen insertada mide como mucho la mitad de lo que se ve
+
+- **e2e:** con el zoom al máximo, un GIF y un sticker Lottie insertados
+  tampoco tapan toda la pantalla.
+- **e2e:** al insertar varios archivos con el zoom al máximo, la cascada
+  sigue separándolos (24 px de pantalla).
+
+## Un dedo que se suelta fuera del lienzo deja de contar (`useStageInput`)
+
+- **e2e (móvil):** después de soltar fuera del lienzo ese dedo, un arrastre
+  con un dedo en una zona vacía tampoco hace zoom.
+- **e2e (móvil):** un dedo de un pellizco (zoom o del elemento) que se suelta
+  sobre una barra termina el pellizco, y el siguiente toque de un dedo no es
+  un pellizco.
+- **manual (iPhone):** repetir los pasos del arreglo en Safari, que puede
+  mandar el `pointerup` al elemento que se quitó en vez del de debajo.
+
+## El pellizco encaja el giro y se pega al lienzo como el arrastre
+
+- **unit:** `snapRotation` cerca de 180° (y de -180°) da 180, y a 5° justos
+  no encaja (el margen es estricto, como en Konva).
+- **e2e (móvil):** el pellizco pega el texto al centro en vertical, y cerca
+  de un borde del lienzo no lo pega (el arrastre con un dedo, sí).
+- **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
+  soltar desaparece; al alejar los dedos, el texto se suelta del imán.
+- **e2e (móvil):** un pellizco que el sistema cancela quita las guías.
+
+## Botón «Contorno» en la barra del texto
+
+- **e2e:** al pulsarlo, el contorno se ve en el lienzo (píxeles del color del
+  contorno junto a una letra) y al pulsarlo otra vez desaparece.
+- **unit:** activarlo desde la barra se refleja en el interruptor «Contorno»
+  de «Fuente y estilo», y al revés.
+- **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
+  sola fila.
+
+## La capa de los globos de color se ve
+
+- **e2e:** con el globo de una parada abierto, arrastrar la parada la mueve
+  (el hueco redondeado deja pasar el toque) y el globo la sigue.
+- **e2e:** en «Fondo», al arrastrar en el área de color de un color del fondo
+  (`setAdjusting`), la capa deja de oscurecer el lienzo; al soltar, vuelve.
+- **unit:** `OverlayBackdrop` sin `isDimmed` (los menús) sigue invisible.
+- **e2e (móvil):** un menú dentro de una hoja (p. ej. la figura del pincel
+  Formas): tocar fuera lo cierra sin pulsar lo de detrás.
+
+## «Contraste automático» del contorno
+
+- **e2e:** con el contorno activado, al elegir una caja clara desde la barra
+  el texto pasa a negro y el contorno se ve blanco en el lienzo.
+- **e2e:** con «Color propio» amarillo y el contorno activado, el contorno
+  se ve negro; al elegir azul marino, blanco.
+- **e2e:** una imagen exportada lleva el contorno automático (el mismo color
+  que en el lienzo).
+- **unit:** `readableBackdrop` con el contorno automático: un texto blanco
+  sin caja, con su contorno negro, sale sobre gris oscuro.
+- **unit:** con «Contraste automático» desmarcado, deshacer vuelve a
+  marcarla (un solo paso del historial).
+
+## Transparencia en la barra de paradas (`GradientStopsBar`)
+
+- **e2e:** con «Viñeta», la parte transparente de la barra se ve con cuadros;
+  con «Clásico», la barra no los muestra.
+
+## El color liso del fondo es un rectángulo
+
+- **unit:** `blurLayers` pinta un color con su opacidad y su modo de fusión.
+
+## El color y los degradados empiezan al 50 % sobre una foto o un video
+
+- **unit:** con un video de fondo, el color y el degradado empiezan al 50 %.
+- **unit:** en un lienzo en blanco, una muestra de «Color» sigue siendo opaca
+  aunque antes se bajara la transparencia.

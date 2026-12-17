@@ -357,9 +357,7 @@ export async function tapAt(page: Page, point: Point, touch: boolean) {
 }
 
 /**
- * El menú ⋮ del documento, a la derecha de la cabecera. La cabecera tiene
- * otro "Más opciones" (el de insertar, junto al selector de modo): se busca
- * solo en la barra del documento.
+ * El menú ⋮ del documento, a la derecha de la cabecera.
  */
 const documentMenuButton = (page: Page) =>
   page
@@ -396,6 +394,24 @@ export async function openBlankCanvas(
   await expectDocumentVisible(page);
 }
 
+/**
+ * Acerca el lienzo hasta el zoom máximo (400 %) con «Acercar» del menú de la
+ * vista, y cierra el menú.
+ */
+export async function zoomToMax(page: Page) {
+  await page.getByRole("button", { name: "Más opciones de la vista" }).click();
+  const menu = page.getByRole("menu");
+  const zoomIn = menu.getByRole("menuitem", { name: "Acercar" });
+  // Acercar deja el menú abierto: se pulsa hasta que ya no se puede.
+  for (let press = 0; press < 40; press++) {
+    if ((await zoomIn.getAttribute("aria-disabled")) === "true") break;
+    await zoomIn.click();
+  }
+  await expect(menu.getByText(/^Zoom:/)).toHaveText("Zoom: 400 %");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+}
+
 /** Abre la foto de prueba con el botón "Abrir una foto". */
 export async function openPhoto(page: Page) {
   await page.goto("/");
@@ -407,19 +423,13 @@ export async function openPhoto(page: Page) {
 
 /**
  * Inserta un archivo (una imagen, un GIF o un sticker), o varios a la vez,
- * con «Insertar archivos», del menú «Más opciones» de la cabecera, desde el
+ * con «Insertar archivos», del menú «Insertar» de la cabecera, desde el
  * modo en que esté (al abrir un lienzo, Dibujar). Al insertarlo, la app pasa
  * a modo Texto.
  */
 export async function insertFile(page: Page, path: string | string[]) {
   const chooser = page.waitForEvent("filechooser");
-  // En la cabecera, el primer «Más opciones» es el de insertar (junto al
-  // selector de modo); el segundo, el del documento.
-  await page
-    .getByRole("banner")
-    .getByRole("button", { name: "Más opciones", exact: true })
-    .first()
-    .click();
+  await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("menuitem", { name: "Insertar archivos" }).click();
   await (await chooser).setFiles(path);
   await expect(page.getByRole("radio", { name: "Texto" })).toBeChecked();
@@ -450,7 +460,10 @@ export async function openVideo(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Agregar video" }).click();
   await (await chooser).setFiles(VIDEO.path);
-  await expect(documentMenuButton(page)).toBeVisible();
+  // La app espera el primer fotograma unos 8 s (`FIRST_FRAME_TIMEOUT` en
+  // `openVideoFile.ts`, dos veces). Con muchos navegadores a la vez, Edge
+  // puede tardar más de los 5 s que espera Playwright por defecto.
+  await expect(documentMenuButton(page)).toBeVisible({ timeout: 15_000 });
 }
 
 /**
@@ -677,6 +690,10 @@ export interface VideoContents {
  * Abre un video en el navegador (un `<video>` con sus bytes) y lee sus
  * medidas, su duración, los colores de algunos puntos en algunos momentos y
  * si tiene sonido. Falla si el navegador no lo puede reproducir.
+ *
+ * Cada color se lee en el aviso de `requestVideoFrameCallback`, con el
+ * fotograma ya en pantalla: tras un salto, con el evento `seeked` no basta
+ * (con mucha carga salía vacío, o el fotograma anterior).
  */
 export const readVideo = (
   page: Page,
@@ -691,6 +708,9 @@ export const readVideo = (
       const video = document.createElement("video");
       video.muted = true;
       video.preload = "auto";
+      // En la página, para que el navegador pinte cada fotograma.
+      video.style.cssText = "position: fixed; top: 0; left: 0; width: 64px";
+      document.body.append(video);
       video.src = url;
       await new Promise((resolve, reject) => {
         video.onloadeddata = resolve;
@@ -703,21 +723,26 @@ export const readVideo = (
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("Sin contexto 2D");
 
-      const colors = [];
-      for (const time of times) {
-        const seeked = new Promise((resolve) =>
-          video.addEventListener("seeked", resolve, { once: true })
-        );
-        video.currentTime = time;
-        await seeked;
+      const readPoints = () => {
         ctx.drawImage(video, 0, 0);
-        colors.push(
-          points.map(({ x, y }) => {
-            const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
-            return { r, g, b, a };
-          })
-        );
-      }
+        return points.map(({ x, y }) => {
+          const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+          return { r, g, b, a };
+        });
+      };
+      const colorsAt = (time: number) =>
+        new Promise<ReturnType<typeof readPoints>>((resolve) => {
+          const waitForFrame = () =>
+            video.requestVideoFrameCallback((_now, { mediaTime }) => {
+              // El primer aviso puede ser el del fotograma de antes del salto.
+              if (Math.abs(mediaTime - time) > 0.1) waitForFrame();
+              else resolve(readPoints());
+            });
+          waitForFrame();
+          video.currentTime = time;
+        });
+      const colors = [];
+      for (const time of times) colors.push(await colorsAt(time));
 
       let soundSeconds = 0;
       try {
@@ -727,6 +752,7 @@ export const readVideo = (
       } catch {
         // Sin pista de sonido.
       }
+      video.remove();
       URL.revokeObjectURL(url);
       return {
         width: video.videoWidth,
@@ -762,7 +788,7 @@ export interface FrameColor {
  * aviso de `requestVideoFrameCallback`, que llega con ese fotograma ya en
  * pantalla y dice su momento. Hay que hacerlo así:
  * - tras un salto, sin esperar ese aviso, el `<video>` a veces aún muestra el
- *   fotograma anterior (`readVideo`);
+ *   fotograma anterior;
  * - reproduciendo, con mucha carga, al pintar a veces ya muestra el siguiente.
  */
 export const readEveryFrame = (

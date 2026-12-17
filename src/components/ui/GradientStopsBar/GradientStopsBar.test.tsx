@@ -45,6 +45,19 @@ describe("GradientStopsBar", () => {
     ).toEqual(["b", "c"]);
   });
 
+  it("una parada transparente muestra su color sólido", () => {
+    render(
+      <GradientStopsBar
+        gradient={gradient()}
+        selectedId={null}
+        onSelect={() => {}}
+        onChange={() => {}}
+      />
+    );
+    const [, translucentBlue] = screen.getAllByRole("slider");
+    expect(translucentBlue).toHaveStyle({ backgroundColor: "rgb(0, 0, 255)" });
+  });
+
   it("la papelera quita la parada elegida", () => {
     const onChange = vi.fn();
     const three = {

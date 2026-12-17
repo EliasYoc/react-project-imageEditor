@@ -89,6 +89,20 @@ test.describe("PWA", () => {
     await expectColorAt(page, pointIn(doc, 0.5, 0.5), isDark);
   });
 
+  test("las licencias se abren, también con la app instalada", async ({
+    page,
+  }) => {
+    await installApp(page);
+    // El service worker responde a las demás rutas con la app.
+    await page.goto("/licencias.txt");
+    const text = page.locator("body");
+    await expect(text).toContainText("SIL OPEN FONT LICENSE Version 1.1");
+    await expect(text).toContainText("Apache License");
+    // Una biblioteca de la app y una del service worker.
+    await expect(text).toContainText("react-dom");
+    await expect(text).toContainText("workbox-core");
+  });
+
   test("sin documento, la versión nueva se aplica sola", async ({ page }) => {
     await installApp(page);
     await markPage(page);
@@ -138,6 +152,12 @@ test.describe("PWA", () => {
       name: "Actualizar a la versión nueva",
     });
     await expect(update).toBeVisible();
+    // Flota debajo del selector de modo, no en la fila de la cabecera.
+    const modeBox = await page
+      .getByRole("radiogroup", { name: "Modo" })
+      .boundingBox();
+    const updateBox = await update.boundingBox();
+    expect(updateBox!.y).toBeGreaterThan(modeBox!.y + modeBox!.height);
     // No se recargó: el dibujo sigue ahí y la versión nueva espera.
     expect(await isMarked(page)).toBe(true);
     expect(await controllerUrl(page)).not.toContain("version=2");

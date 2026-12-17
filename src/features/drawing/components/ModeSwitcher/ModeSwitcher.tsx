@@ -1,5 +1,5 @@
 import { Brush, Type } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   Segmented,
   type SegmentedItem,
@@ -19,7 +19,8 @@ const MODES: readonly SegmentedItem<EditorMode>[] = [
 /**
  * Cambia entre los modos "Dibujar" y "Texto", en el centro de la cabecera.
  * Con `isIconOnly` (el móvil) solo muestra los iconos: el nombre queda para el
- * lector de pantalla.
+ * lector de pantalla. `trailing` va a la derecha de "Texto", sobre el mismo
+ * fondo (el botón "Fondo", que pone el shell).
  *
  * Pulsar "Texto" agrega un texto y abre su editor: desde Dibujar, además,
  * pasa a modo Texto (para mover un texto que ya existe, basta con hacer clic
@@ -31,7 +32,13 @@ const MODES: readonly SegmentedItem<EditorMode>[] = [
  * al clic, hasta soltar se quedaría en Texto sin barra. La barra de abajo
  * saldría y volvería a entrar en vez de solo cambiar de ancho.
  */
-const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
+const ModeSwitcher = ({
+  isIconOnly = false,
+  trailing,
+}: {
+  isIconOnly?: boolean;
+  trailing?: ReactNode;
+}) => {
   const mode = useEditorStore((state) => state.mode);
   const setMode = useEditorStore((state) => state.setMode);
   // Al apretar, el editor pierde el foco y termina antes del clic: si se
@@ -62,6 +69,7 @@ const ModeSwitcher = ({ isIconOnly = false }: { isIconOnly?: boolean }) => {
       onItemPress={addTextOnTextPress}
       onItemPointerDown={onPress}
       items={MODES}
+      trailing={trailing}
     />
   );
 };

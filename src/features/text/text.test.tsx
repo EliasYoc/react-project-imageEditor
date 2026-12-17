@@ -147,6 +147,88 @@ describe("TextPanel", () => {
 });
 
 describe("TextStylePanel", () => {
+  it("el icono de ayuda de «Color del contorno» explica el cambio automático sin abrir el selector", async () => {
+    const user = userEvent.setup();
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        stroke: { ...text().stroke, isEnabled: true },
+      });
+    });
+    renderWithTooltips(<TextStylePanel text={text()} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Sobre Color del contorno" })
+    );
+    expect(
+      (await screen.findAllByText(/cambia solo al cambiar el texto/)).length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("dialog", { name: "Color del contorno" })
+    ).toBeNull();
+  });
+
+  it("«Contraste automático» empieza marcado; elegir un color lo desmarca, y al desmarcarlo sale el último elegido", async () => {
+    const user = userEvent.setup();
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    const green = { r: 0, g: 255, b: 0, a: 1 };
+    act(() => {
+      editorStore.getState().editElement(text().id, {
+        stroke: { ...text().stroke, isEnabled: true },
+      });
+    });
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    const autoContrast = () =>
+      screen.getByRole("checkbox", { name: "Contraste automático" });
+    expect(autoContrast()).toBeChecked();
+
+    // La primera vez, desmarcarla fija el color que ya se ve: nada cambia.
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toEqual(black);
+    refresh();
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toBeNull();
+    refresh();
+
+    // Elegir un color la desmarca.
+    await user.click(
+      screen.getByRole("button", { name: "Color del contorno" })
+    );
+    const picker = await screen.findByRole("dialog", {
+      name: "Color del contorno",
+    });
+    fireEvent.change(within(picker).getByLabelText("Hex"), {
+      target: { value: "00ff00" },
+    });
+    expect(text().stroke.customColor).toEqual(green);
+    refresh();
+    expect(autoContrast()).not.toBeChecked();
+
+    // Marcarla vuelve al automático; desmarcarla, al verde elegido.
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toBeNull();
+    refresh();
+    await user.click(autoContrast());
+    expect(text().stroke.customColor).toEqual(green);
+  });
+
+  it("en «Caja de fondo», «Color de la caja» cambia su color y el texto pasa a negro o blanco, en un solo paso", async () => {
+    const user = userEvent.setup();
+    renderWithTooltips(<TextStylePanel text={text()} />);
+    const pastBefore = editorStore.getState().past.length;
+
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    const picker = await screen.findByRole("dialog", {
+      name: "Color de la caja",
+    });
+    await user.click(
+      within(picker).getByRole("button", { name: "Color #ffffff" })
+    );
+    expect(text().background.color).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+  });
+
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     expect(screen.queryByRole("slider", { name: "Grosor" })).toBeNull();
@@ -252,9 +334,10 @@ describe("TextStylePanel", () => {
     );
     expect(toggle).not.toBeChecked();
 
-    // Al activarlo sale el color que ya se ve: nada cambia todavía.
+    // Al activarlo sale el color que ya se ve (blanco, sobre la caja negra
+    // de un texto nuevo): nada cambia todavía.
     await user.click(toggle);
-    expect(text().customColor).toEqual(black);
+    expect(text().customColor).toEqual(white);
     refresh();
     await user.click(screen.getByRole("button", { name: "Color del texto" }));
     const picker = await screen.findByRole("dialog", {
@@ -265,12 +348,12 @@ describe("TextStylePanel", () => {
     );
     expect(paintedTextColor(text())).toEqual(pink);
 
-    // Una caja oscura cambia el color automático, pero se sigue viendo el propio.
+    // Una caja clara cambia el color automático, pero se sigue viendo el propio.
     act(() => {
       editorStore.getState().editElement(text().id, {
         background: {
           ...text().background,
-          color: { r: 20, g: 20, b: 20, a: 1 },
+          color: { r: 250, g: 220, b: 60, a: 1 },
         },
       });
     });
@@ -280,7 +363,7 @@ describe("TextStylePanel", () => {
     refresh();
     await user.click(toggle);
     expect(text().customColor).toBeNull();
-    expect(paintedTextColor(text())).toEqual(white);
+    expect(paintedTextColor(text())).toEqual(black);
     refresh();
     await user.click(toggle);
     expect(paintedTextColor(text())).toEqual(pink);
@@ -471,6 +554,25 @@ describe("TextToolbar", () => {
     }
   });
 
+  it("«Contorno» es un interruptor: pone y quita el contorno sin perder su color ni su grosor", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const { customColor, width } = text().stroke;
+    const toggle = screen.getByRole("button", { name: "Contorno" });
+    expect(text().stroke.isEnabled).toBe(false);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(toggle);
+    expect(text().stroke).toEqual({ isEnabled: true, customColor, width });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(toggle);
+    expect(text().stroke).toEqual({ isEnabled: false, customColor, width });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+  });
+
   it("grosor y alineación son un solo paso del historial cada uno", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
@@ -504,9 +606,11 @@ describe("TextToolbar", () => {
   it("«Color de la caja» de la barra pone la caja si no la tiene, y el texto pasa a blanco, en un solo paso", async () => {
     const user = userEvent.setup();
     const { background } = text();
+    // Sin caja y en negro: al ponerle la caja negra, el texto cambia a blanco.
     act(() => {
       editorStore.getState().editElement(text().id, {
         background: { ...background, isEnabled: false },
+        color: { r: 0, g: 0, b: 0, a: 1 },
       });
     });
     renderInToolbar(<TextToolbar />);

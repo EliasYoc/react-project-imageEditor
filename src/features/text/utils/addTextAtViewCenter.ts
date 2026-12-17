@@ -1,5 +1,8 @@
 import { defaultFontSize } from "../../../editor/model/factories";
-import { documentPointAtViewCenter } from "../../../editor/stage/viewStore";
+import {
+  documentPointAtViewCenter,
+  documentSizeInView,
+} from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 
 /**
@@ -8,7 +11,10 @@ import { editorStore } from "../../../editor/store/editorStore";
  * se queda donde estaba el editor (ver `newTextPosition`).
  */
 export const addTextAtViewCenter = () => {
-  const { addText, startTextEditing, canvasSize } = editorStore.getState();
-  const id = addText(documentPointAtViewCenter(), defaultFontSize(canvasSize));
+  const { addText, startTextEditing } = editorStore.getState();
+  const id = addText(
+    documentPointAtViewCenter(),
+    defaultFontSize(documentSizeInView())
+  );
   startTextEditing(id);
 };

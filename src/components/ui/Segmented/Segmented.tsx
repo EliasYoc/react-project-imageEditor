@@ -1,4 +1,5 @@
 import { ToggleGroup } from "radix-ui";
+import type { ComponentProps, ReactNode } from "react";
 import { classNames } from "../../../lib/classNames";
 import type { IconComponent } from "../Button/IconButton";
 import { Tooltip } from "../Tooltip";
@@ -15,7 +16,7 @@ export interface SegmentedItem<T extends string> {
   accessibleLabel?: string;
   disabled?: boolean;
   /**
-   * Va fuera del fondo gris, a su derecha (como ⋮ junto a «Dibujar | Texto»),
+   * Va fuera del fondo gris, a su derecha (como + junto a «Dibujar | Texto»),
    * pero sigue en el mismo grupo: las flechas también llegan a ella.
    */
   isApart?: boolean;
@@ -45,7 +46,47 @@ export interface SegmentedProps<T extends string> {
   isCompact?: boolean;
   /** Las opciones una debajo de otra (las flechas arriba y abajo cambian de opción). */
   isVertical?: boolean;
+  /**
+   * A continuación de las opciones, sobre el mismo fondo: uno o varios
+   * `SegmentedButton`. Queda fuera del grupo de radio (se llega con Tab).
+   */
+  trailing?: ReactNode;
   className?: string;
+}
+
+export interface SegmentedButtonProps extends Omit<
+  ComponentProps<"button">,
+  "children"
+> {
+  label: string;
+  icon: IconComponent;
+  /** Solo el icono: el texto queda como nombre accesible y tooltip. */
+  isIconOnly?: boolean;
+}
+
+/**
+ * Un botón con el aspecto de una opción de `Segmented`, para su `trailing`:
+ * hace algo (p. ej. abrir un panel), pero no se elige ni queda marcado.
+ */
+export function SegmentedButton({
+  label,
+  icon: Icon,
+  isIconOnly = false,
+  className,
+  ...props
+}: SegmentedButtonProps) {
+  const button = (
+    <button
+      type="button"
+      aria-label={isIconOnly ? label : undefined}
+      className={classNames(styles.item, className)}
+      {...props}
+    >
+      <Icon aria-hidden="true" />
+      {!isIconOnly && <span>{label}</span>}
+    </button>
+  );
+  return isIconOnly ? <Tooltip label={label}>{button}</Tooltip> : button;
 }
 
 /**
@@ -65,6 +106,7 @@ export function Segmented<T extends string>({
   size = "md",
   isCompact = false,
   isVertical = false,
+  trailing,
   className,
 }: SegmentedProps<T>) {
   const renderItem = ({
@@ -102,7 +144,16 @@ export function Segmented<T extends string>({
   const apartItems = items.filter((item) => item.isApart);
   const hasApartItems = apartItems.length > 0;
 
-  return (
+  const groupClassName = classNames(
+    styles.group,
+    styles[size],
+    isCompact && styles.compact,
+    isVertical && styles.vertical,
+    hasApartItems && styles.hasApartItems,
+    className
+  );
+
+  const options = (
     <ToggleGroup.Root
       type="single"
       aria-label={label}
@@ -111,14 +162,7 @@ export function Segmented<T extends string>({
       onValueChange={(next) => next && onChange(next as T)}
       // Sin orientación (en horizontal), Radix acepta las cuatro flechas.
       orientation={isVertical ? "vertical" : undefined}
-      className={classNames(
-        styles.group,
-        styles[size],
-        isCompact && styles.compact,
-        isVertical && styles.vertical,
-        hasApartItems && styles.hasApartItems,
-        className
-      )}
+      className={trailing ? styles.options : groupClassName}
     >
       {hasApartItems ? (
         <>
@@ -131,5 +175,14 @@ export function Segmented<T extends string>({
         items.map(renderItem)
       )}
     </ToggleGroup.Root>
+  );
+
+  return trailing ? (
+    <div className={groupClassName}>
+      {options}
+      {trailing}
+    </div>
+  ) : (
+    options
   );
 }

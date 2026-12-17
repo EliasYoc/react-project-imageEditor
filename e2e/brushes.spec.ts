@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  PHOTO,
   chooseBrush,
+  colorDistance,
   documentRect,
   drag,
   exportImage,
@@ -10,11 +12,13 @@ import {
   isWhite,
   openBlankCanvas,
   openPhoto,
+  photoRect,
   pointIn,
   readPng,
   screenPixels,
   type Pixels,
   type Point,
+  type Rect,
 } from "./helpers";
 
 /**
@@ -164,6 +168,72 @@ test.describe("Desenfoque", () => {
 
     await page.getByRole("button", { name: "Deshacer" }).click();
     await expect.poll(async () => grayPixels(await edge())).toBeGreaterThan(5);
+  });
+
+  test("sobre un color en «Multiplicar», lo desenfocado lleva el mismo tinte, también al exportar", async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await fakeShareSheet(page);
+    await openPhoto(page);
+    const photo = await photoRect(page);
+
+    await page.getByRole("button", { name: "Fondo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fondo" });
+    await panel.getByRole("radio", { name: "Color" }).click();
+    await panel.getByRole("button", { name: "Color #ff3b60" }).click();
+    await panel.getByLabel("Modo de fusión").selectOption("multiply");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    await chooseBrush(page, "Desenfoque");
+    await stroke(
+      page,
+      [pointIn(photo, 0.3, 0.5), pointIn(photo, 0.7, 0.5)],
+      isMobile
+    );
+
+    /** Una fila de la foto, de lado a lado del borde, a la altura `fy`. */
+    const rowAt = (rect: Rect, fy: number): Rect => ({
+      x: Math.round(rect.x + rect.width * 0.38),
+      y: Math.round(rect.y + rect.height * fy),
+      width: Math.round(rect.width * 0.24),
+      height: 1,
+    });
+    // Arriba, fuera del trazo, está el color de referencia. «Multiplicar»
+    // tiñe el lado blanco y deja negro el negro; en modo normal, el negro
+    // también se teñiría.
+    const expectSameTint = (blurred: Pixels, sharp: Pixels) => {
+      const right = sharp.width - 1;
+      expect(isDark(sharp.at(0, 0))).toBe(true);
+      expect(isWhite(sharp.at(right, 0))).toBe(false);
+      for (const x of [0, right]) {
+        expect(colorDistance(blurred.at(x, 0), sharp.at(x, 0))).toBeLessThan(8);
+      }
+    };
+    /** Píxeles que no son ni del color de un lado ni del del otro. */
+    const mixedPixels = (row: Pixels) =>
+      Array.from({ length: row.width }, (_, x) => row.at(x, 0)).filter(
+        (color) =>
+          colorDistance(color, row.at(0, 0)) > 20 &&
+          colorDistance(color, row.at(row.width - 1, 0)) > 20
+      ).length;
+
+    await expect
+      .poll(async () =>
+        mixedPixels(await screenPixels(page, rowAt(photo, 0.5)))
+      )
+      .toBeGreaterThan(5);
+    expectSameTint(
+      await screenPixels(page, rowAt(photo, 0.5)),
+      await screenPixels(page, rowAt(photo, 0.1))
+    );
+
+    const { bytes } = await exportImage(page, isMobile);
+    const whole = { x: 0, y: 0, width: PHOTO.width, height: PHOTO.height };
+    const exported = await readPng(page, bytes, rowAt(whole, 0.5));
+    expect(mixedPixels(exported)).toBeGreaterThan(5);
+    expectSameTint(exported, await readPng(page, bytes, rowAt(whole, 0.1)));
   });
 
   test("desenfoca también lo ya pintado", async ({ page, isMobile }) => {

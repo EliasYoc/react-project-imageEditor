@@ -4,6 +4,15 @@
   gap: var(--space-2);
 }
 
+/* Nombre con algo al lado (`labelAction`), p. ej. el icono de ayuda. Su área
+   de toque (--size-touch) es más alta que el botón (36 px): el margen
+   negativo deja la fila del mismo alto que sin él, como en `ToggleSection`. */
+.labelRow {
+  display: flex;
+  align-items: center;
+  margin-block: calc((36px - var(--size-touch)) / 2);
+}
+
 .colorButton {
   display: inline-flex;
   align-items: center;
@@ -23,9 +32,18 @@
   border-radius: var(--radius-sm);
 }
 
+/* El color (`--swatch-color`) sobre cuadros: se ve su transparencia, como en
+   el botón de color de la barra (`ColorButton`). Cada cuadro mide 5 px. */
 .swatch {
+  --checker: 10px;
   width: 28px;
   height: 28px;
   border: 2px solid var(--color-text);
   border-radius: 50%;
+  background:
+    linear-gradient(var(--swatch-color), var(--swatch-color)),
+    var(--checker-image) 0 0 / var(--checker) var(--checker),
+    var(--checker-image) calc(var(--checker) / 2) calc(var(--checker) / 2) /
+      var(--checker) var(--checker),
+    var(--checker-base);
 }

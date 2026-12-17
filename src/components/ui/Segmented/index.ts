@@ -1,2 +1,6 @@
-export { Segmented } from "./Segmented";
-export type { SegmentedItem, SegmentedProps } from "./Segmented";
+export { Segmented, SegmentedButton } from "./Segmented";
+export type {
+  SegmentedButtonProps,
+  SegmentedItem,
+  SegmentedProps,
+} from "./Segmented";

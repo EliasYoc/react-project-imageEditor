@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { useVisualViewport } from "../../../hooks/useVisualViewport";
 import { textEditingBox, textEditingScale } from "../../elements/textEditorBox";
-import { visibleArea } from "../../engine/viewport";
+import { visibleArea, visibleDocumentSize } from "../../engine/viewport";
 import { defaultFontSize } from "../../model/factories";
 import type { Size, TextElement } from "../../model/types";
 import { useEditorStore } from "../../store/editorStore";
@@ -39,10 +39,16 @@ export const useEditingBox = (
     [editorRef]
   );
 
+  const area = visibleArea(stageSize, insets);
+  // El tamaño de un texto nuevo sale de lo que se ve del documento: con zoom,
+  // el editor no se abre enorme.
+  const newTextFontSize = defaultFontSize(
+    visibleDocumentSize(canvasSize, area, view.scale)
+  );
   return textEditingBox(
     contentSize,
-    textEditingScale(openingFontSize, defaultFontSize(canvasSize), view.scale),
-    visibleArea(stageSize, insets),
+    textEditingScale(openingFontSize, newTextFontSize, view.scale),
+    area,
     { top: viewport.top - stageTop, bottom: viewport.bottom - stageTop }
   );
 };
