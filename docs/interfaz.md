@@ -28,7 +28,7 @@ Cuenta a los usuarios qué cambió en la app (`features/release-notes`). Todo va
 
 **Para añadir una novedad:**
 
-1. Ponla en la primera entrada de `RELEASE_NOTES`, que reúne todo lo de la próxima publicación. Si esa entrada ya está en `main`, crea otra encima. Va escrita para quien usa la app («Los videos que tardan en cargar ya no dan error»), no para quien la programa.
+1. Ponla en la primera entrada de `RELEASE_NOTES`, que reúne todo lo de la próxima publicación. Si esa entrada ya está en `main`, crea otra encima. Va escrita para quien usa la app («Los videos que tardan en cargar ya no dan error»), no para quien la programa. Dice qué cambia y para qué sirve, y dónde está, con los nombres que se ven en la app («Fondo → Degradado»).
 2. Si la lista pasa de 10 (`MAX_RELEASE_NOTES`), quita la más antigua: un test lo vigila.
 3. Solo si merece un aviso, pon la fecha de su entrada y un resumen corto en `ANNOUNCEMENT`. Si no, la novedad queda en la lista y no se avisa.
 4. La fecha es la del día en que se publica (`dev` pasa a `main`), no la del día en que se programó: es cuando le llega al usuario. Antes de publicar, corrígela en la entrada y, si se anuncia, también en `ANNOUNCEMENT`.

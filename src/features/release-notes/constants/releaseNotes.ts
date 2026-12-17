@@ -24,7 +24,8 @@ export const MAX_RELEASE_NOTES = 10;
 
 /**
  * Las novedades, de la más reciente a la más antigua. Se escriben para quien
- * usa la app: qué gana, no qué cambió en el código. Los refactors, los tests y
+ * usa la app: qué gana y dónde está (con los nombres que se ven en la
+ * interfaz), no qué cambió en el código. Los refactors, los tests y
  * lo que no se nota no se cuentan. Para avisar de una en el inicio, ver
  * `ANNOUNCEMENT`.
  */
@@ -34,7 +35,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
-        text: "Novedades: aquí puedes ver qué cambia en cada actualización.",
+        text: "Novedades: aquí puedes ver qué cambia en cada actualización. Se abre desde el final del inicio y desde el menú ⋮ del editor.",
       },
     ],
   },
@@ -43,27 +44,27 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
-        text: "Contorno para los textos, con el color que quieras o con contraste automático.",
+        text: "Contorno para los textos, para que se lean mejor sobre una foto. Selecciona un texto y pulsa «Contorno» en la barra de abajo. Su color y su grosor se cambian en «Fuente y estilo».",
       },
       {
         kind: "improvement",
-        text: "La barra del degradado muestra qué partes son transparentes.",
+        text: "Al editar un degradado, la barra de colores muestra con cuadros las partes transparentes, por donde se ve lo que hay detrás. Está en Fondo → Degradado y en el degradado de los textos.",
       },
       {
         kind: "improvement",
-        text: "Los stickers animados van más fluidos, también al exportar.",
+        text: "Los stickers animados que insertas con el botón + se mueven con más fluidez, sobre todo si hay varios. En el móvil, además, los videos con stickers se exportan antes.",
       },
       {
         kind: "fix",
-        text: "Los videos que tardan en cargar ya no dan error al abrirse.",
+        text: "Al abrir un video con «Agregar video», en el inicio, ya no sale el error «No se pudo abrir el video» si tarda en cargar.",
       },
       {
         kind: "fix",
-        text: "Con zoom, los textos y las imágenes nuevos ya no salen enormes.",
+        text: "Si añades un texto o una imagen con el lienzo ampliado, sale a un tamaño normal en vez de ocupar toda la pantalla.",
       },
       {
         kind: "fix",
-        text: "Al girar con dos dedos, el elemento encaja en ángulos rectos.",
+        text: "Al girar un texto, una imagen o un sticker con dos dedos, se endereza solo cuando casi está recto.",
       },
     ],
   },
@@ -72,31 +73,31 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
-        text: "El texto se pone blanco o negro según su caja de fondo.",
+        text: "El texto se pone solo en blanco o negro según el color de su caja de fondo, para que siempre se lea. Si prefieres otro color, está en «Fuente y estilo» → «Color propio».",
       },
       {
         kind: "new",
-        text: "Cuatro filtros con movimiento: Burbujas, Luces difusas, Lluvia y Nubes.",
+        text: "Filtros para tus fotos, como Dibujo, Lápiz, Retro o Mojado. Abre una foto y entra en Fondo → Filtros.",
       },
       {
         kind: "new",
-        text: "Fondo líquido: las cajas de los textos se funden al acercarse.",
+        text: "Filtros con movimiento: Burbujas, Luces difusas, Lluvia y Nubes. Están en Fondo → Filtros, y la foto se puede exportar como video.",
       },
       {
         kind: "new",
-        text: "La caja de fondo del texto se ajusta a cada línea.",
+        text: "Fondo líquido: las cajas de dos textos se funden al acercarlos, como dos gotas. Selecciona cada texto y pulsa el icono de gotas que sale junto a él.",
       },
       {
         kind: "new",
-        text: "Videos más largos: hasta 20 minutos en ordenador y 10 en el móvil.",
+        text: "En un texto de varias líneas, la caja de fondo se ajusta al ancho de cada línea. Sus esquinas y su margen se cambian en «Fuente y estilo» → «Caja de fondo».",
       },
       {
         kind: "new",
-        text: "Filtros para tus fotos, en Fondo → Filtros.",
+        text: "Videos más largos con «Agregar video», en el inicio: hasta 20 minutos en ordenador y 10 en el móvil. Algunos navegadores solo permiten 2.",
       },
       {
         kind: "new",
-        text: "Manchas: fondos de color que se mueven.",
+        text: "Manchas: un fondo de colores que se mezclan entre sí, quieto o en movimiento. Está en Fondo → Degradado → Manchas.",
       },
     ],
   },

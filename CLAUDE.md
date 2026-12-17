@@ -162,7 +162,7 @@ La app cuenta a los usuarios qué cambió en cada actualización (`src/features/
 
 - **Al terminar una tarea que el usuario nota** (algo nuevo, una mejora o un error corregido), Claude **propone en el resumen** el texto de la novedad y su etiqueta: «Nuevo», «Mejora» o «Corrección». Los refactors, los tests y lo que no se nota no llevan novedad.
 - **Di también si merece el aviso del inicio** (`ANNOUNCEMENT`) o si basta con añadirla a la lista. El aviso es solo para funciones nuevas o errores que la gente notaba: si sale cada vez, nadie lo lee.
-- **El texto dice qué gana el usuario,** en una frase corta y sin palabras técnicas: «Los videos que tardan en cargar ya no dan error al abrirse».
+- **El texto dice qué gana el usuario y dónde está,** en una o dos frases cortas y sin palabras técnicas: «Al editar un degradado, la barra de colores muestra con cuadros las partes transparentes, por donde se ve lo que hay detrás. Está en Fondo → Degradado y en el degradado de los textos». Los nombres de las secciones son los que se ven en la app: compruébalos en el código.
 - **No se añade sin permiso:** son textos visibles (regla 1). Cuando el dueño lo apruebe, va en su propio commit, en la misma rama.
 - **Una entrada por publicación** (cada vez que `dev` pasa a `main`), no por día de trabajo: al usuario le importa cuándo le llegó el cambio. Lo nuevo va en la primera entrada; si esa ya está en `main`, se crea otra encima.
 - **La fecha es la del día en que se publica.** Cuando el dueño vaya a pasar `dev` a `main`, recuérdale corregirla en la entrada y, si se anuncia, en `ANNOUNCEMENT`.

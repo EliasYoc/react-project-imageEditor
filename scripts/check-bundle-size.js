@@ -182,10 +182,10 @@
 //   su icono de ayuda (`labelAction` de `ColorField`). El editor mide 228,1.
 // - 125 / 231 / Video 119 / Stickers 121: las novedades (release-notes). El
 //   inicio mide 124,4 (antes 123,4, +1,0): el aviso, cuándo sale
-//   (seenAnnouncement) y el botón del final. El editor mide 229,7 (antes
-//   228,4, +1,3): casi todo es el diálogo con los textos de la lista
-//   (ReleaseNotesDialog-*.js, 1,2), que solo se descarga al abrirlo. La
-//   lista no crece: tiene 10 entradas como mucho. No hay imports nuevos.
+//   (seenAnnouncement) y el botón del final. El editor mide 230,2 (antes
+//   228,4, +1,8): casi todo es el diálogo con los textos de la lista
+//   (ReleaseNotesDialog-*.js, 1,7), que solo se descarga al abrirlo. La
+//   lista tiene 3 publicaciones y crecerá hasta 10. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
