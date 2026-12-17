@@ -1,4 +1,5 @@
 import { Megaphone } from "lucide-react";
+import { VisuallyHidden } from "radix-ui";
 import { useUiStore } from "../../../../app/uiStore";
 import { Button } from "../../../../components/ui/Button";
 import {
@@ -10,6 +11,7 @@ import { Section } from "../../../../components/ui/Section";
 import {
   CHANGE_KIND_LABELS,
   RELEASE_NOTES,
+  type ChangeKind,
 } from "../../constants/releaseNotes";
 import styles from "./ReleaseNotesDialog.module.css";
 
@@ -21,7 +23,13 @@ const DATE_FORMAT = new Intl.DateTimeFormat("es", {
   timeZone: "UTC",
 });
 
-/** Las últimas novedades de la app, por fecha, con lo que cambió en cada una. */
+const CHANGE_KINDS = Object.keys(CHANGE_KIND_LABELS) as ChangeKind[];
+
+/**
+ * Las últimas novedades de la app, por fecha, con lo que cambió en cada una.
+ * El fondo de cada cambio dice su tipo, y la leyenda de arriba, qué color es
+ * cada uno.
+ */
 const ReleaseNotesDialog = () => {
   const closeDialog = useUiStore((state) => state.closeDialog);
 
@@ -32,6 +40,14 @@ const ReleaseNotesDialog = () => {
       title="Novedades"
       icon={Megaphone}
     >
+      {/* El lector de pantalla no la necesita: oye el tipo en cada cambio. */}
+      <div className={styles.legend} aria-hidden="true">
+        {CHANGE_KINDS.map((kind) => (
+          <span key={kind} className={styles.kind} data-kind={kind}>
+            {CHANGE_KIND_LABELS[kind]}
+          </span>
+        ))}
+      </div>
       {/* Con foco, para desplazarla con las flechas del teclado. */}
       <div
         className={styles.notes}
@@ -47,11 +63,11 @@ const ReleaseNotesDialog = () => {
           >
             <ul className={styles.changes}>
               {changes.map(({ kind, text }) => (
-                <li key={text} className={styles.change}>
-                  <span className={styles.kind} data-kind={kind}>
-                    {CHANGE_KIND_LABELS[kind]}
-                  </span>
-                  <span>{text}</span>
+                <li key={text} className={styles.change} data-kind={kind}>
+                  <VisuallyHidden.Root>
+                    {CHANGE_KIND_LABELS[kind]}:{" "}
+                  </VisuallyHidden.Root>
+                  {text}
                 </li>
               ))}
             </ul>

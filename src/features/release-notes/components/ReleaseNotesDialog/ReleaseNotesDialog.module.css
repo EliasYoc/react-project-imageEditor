@@ -1,8 +1,27 @@
+/* Qué color es cada tipo de cambio: fija arriba, la lista se desplaza. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kind {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-strong);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
 .notes {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-height: min(65dvh, 540px);
+  max-height: min(60dvh, 540px);
+  /* La barra de desplazamiento va en el margen del diálogo: los cambios
+     ocupan todo el ancho. */
+  margin-right: calc(-1 * var(--space-2));
   padding-right: var(--space-2);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -32,34 +51,23 @@
   list-style: none;
 }
 
-/* La primera columna mide lo que «Corrección», la etiqueta más larga. */
 .change {
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr);
-  gap: var(--space-2);
+  padding: var(--space-2) 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
   font-size: var(--font-size-sm);
   line-height: 20px;
 }
 
-.kind {
-  align-self: start;
-  justify-self: start;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
-  color: var(--color-text-strong);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-}
-
-.kind[data-kind="new"] {
+/* El mismo color en la leyenda y en los cambios. */
+:is(.kind, .change)[data-kind="new"] {
   background: var(--color-change-new);
 }
 
-.kind[data-kind="improvement"] {
+:is(.kind, .change)[data-kind="improvement"] {
   background: var(--color-change-improvement);
 }
 
-.kind[data-kind="fix"] {
+:is(.kind, .change)[data-kind="fix"] {
   background: var(--color-change-fix);
 }
