@@ -30,6 +30,15 @@ export const MAX_RELEASE_NOTES = 10;
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    date: "2026-12-17",
+    changes: [
+      {
+        kind: "new",
+        text: "Novedades: aquí puedes ver qué cambia en cada actualización.",
+      },
+    ],
+  },
+  {
     date: "2026-12-16",
     changes: [
       {
@@ -88,10 +97,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         kind: "new",
         text: "Manchas: fondos de color que se mueven.",
-      },
-      {
-        kind: "improvement",
-        text: "Los ajustes de los filtros se eligen entre 5 niveles.",
       },
     ],
   },
