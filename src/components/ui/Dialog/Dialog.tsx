@@ -14,6 +14,11 @@ export interface DialogProps {
    * (solo a la vista; el nombre del diálogo es el título).
    */
   icon?: IconComponent;
+  /**
+   * A la derecha del título (p. ej. una leyenda); si no cabe, debajo. No es
+   * parte del nombre del diálogo.
+   */
+  titleAside?: ReactNode;
   description?: string;
   children: ReactNode;
 }
@@ -27,11 +32,18 @@ export function Dialog({
   onOpenChange,
   title,
   icon: Icon,
+  titleAside,
   description,
   children,
 }: DialogProps) {
   const returnFocus = useReturnFocus();
   useCountOpenOverlay(open);
+  const heading = (
+    <RadixDialog.Title className={styles.title}>
+      {Icon && <Icon aria-hidden="true" />}
+      {title}
+    </RadixDialog.Title>
+  );
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -41,10 +53,14 @@ export function Dialog({
           {...(!description && { "aria-describedby": undefined })}
           {...returnFocus}
         >
-          <RadixDialog.Title className={styles.title}>
-            {Icon && <Icon aria-hidden="true" />}
-            {title}
-          </RadixDialog.Title>
+          {titleAside ? (
+            <div className={styles.titleRow}>
+              {heading}
+              {titleAside}
+            </div>
+          ) : (
+            heading
+          )}
           {description && (
             <RadixDialog.Description className={styles.description}>
               {description}

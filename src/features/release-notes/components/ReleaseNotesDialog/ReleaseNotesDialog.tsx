@@ -27,8 +27,8 @@ const CHANGE_KINDS = Object.keys(CHANGE_KIND_LABELS) as ChangeKind[];
 
 /**
  * Las últimas novedades de la app, por fecha, con lo que cambió en cada una.
- * El fondo de cada cambio dice su tipo, y la leyenda de arriba, qué color es
- * cada uno.
+ * El fondo de cada cambio dice su tipo, y la leyenda junto al título, qué color
+ * es cada uno.
  */
 const ReleaseNotesDialog = () => {
   const closeDialog = useUiStore((state) => state.closeDialog);
@@ -39,15 +39,17 @@ const ReleaseNotesDialog = () => {
       onOpenChange={(open) => !open && closeDialog()}
       title="Novedades"
       icon={Megaphone}
+      titleAside={
+        // El lector de pantalla no la necesita: oye el tipo en cada cambio.
+        <div className={styles.legend} aria-hidden="true">
+          {CHANGE_KINDS.map((kind) => (
+            <span key={kind} className={styles.kind} data-kind={kind}>
+              {CHANGE_KIND_LABELS[kind]}
+            </span>
+          ))}
+        </div>
+      }
     >
-      {/* El lector de pantalla no la necesita: oye el tipo en cada cambio. */}
-      <div className={styles.legend} aria-hidden="true">
-        {CHANGE_KINDS.map((kind) => (
-          <span key={kind} className={styles.kind} data-kind={kind}>
-            {CHANGE_KIND_LABELS[kind]}
-          </span>
-        ))}
-      </div>
       {/* Con foco, para desplazarla con las flechas del teclado. */}
       <div
         className={styles.notes}

@@ -23,7 +23,7 @@
 
 Cuenta a los usuarios qué cambió en la app (`features/release-notes`). Todo va dentro de la app: funciona sin conexión y sin servidor.
 
-- **La lista** (`constants/releaseNotes.ts`) se abre desde el aviso, el botón **Novedades** del final del inicio y el menú ⋮ del editor. Va con su diálogo en un archivo de JavaScript aparte, que solo se descarga al abrirla. El fondo de cada cambio dice su tipo («Nuevo», «Mejora» o «Corrección»), y la leyenda de arriba, qué color es cada uno. Como el color solo no basta, el lector de pantalla oye el tipo antes del texto.
+- **La lista** (`constants/releaseNotes.ts`) se abre desde el aviso, el botón **Novedades** del final del inicio y el menú ⋮ del editor. Va con su diálogo en un archivo de JavaScript aparte, que solo se descarga al abrirla. El fondo de cada cambio dice su tipo («Nuevo», «Mejora» o «Corrección»), y la leyenda junto al título, qué color es cada uno. Como el color solo no basta, el lector de pantalla oye el tipo antes del texto.
 - **El aviso** del inicio (`constants/announcement.ts`) sale una vez por cada novedad anunciada y desaparece al abrirlo o cerrarlo. En la primera visita no sale. En `localStorage` se guarda un solo valor, la fecha de la última vista.
 
 **Para añadir una novedad:**
