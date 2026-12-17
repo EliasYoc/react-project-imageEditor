@@ -1,0 +1,12 @@
+/**
+ * La novedad que anuncia el aviso del inicio, una sola vez a cada usuario.
+ *
+ * Va aparte de la lista (`RELEASE_NOTES`) porque el inicio la necesita y la
+ * lista solo se descarga al abrirla. No hace falta cambiarla con cada novedad:
+ * si la última es pequeña, se añade solo a la lista y no sale ningún aviso.
+ */
+export const ANNOUNCEMENT = {
+  /** La fecha de la entrada de `RELEASE_NOTES` que se anuncia. */
+  date: "2026-12-16",
+  summary: "Contorno para los textos y 5 cambios más",
+};

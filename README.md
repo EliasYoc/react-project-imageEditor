@@ -81,7 +81,7 @@ src/
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
       textEditor/  El editor de un texto mientras se escribe y su barra
-  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, video, view.
+  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, view.
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz

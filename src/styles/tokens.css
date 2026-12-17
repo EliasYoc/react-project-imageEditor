@@ -24,6 +24,18 @@
   --color-danger: #ff3b60;
   --color-accent-start: #8339e9;
   --color-accent-end: #00adff;
+  /* El aviso de novedades: el degradado del icono de la app. El azul va más
+     oscuro que --color-accent-end para que el texto blanco se lea (4,6:1). */
+  --gradient-announcement: linear-gradient(
+    90deg,
+    var(--color-accent-start),
+    #057bb3
+  );
+  /* El fondo de las novedades según su tipo: transparente, para que el texto
+     se lea encima, y de tonos separados, para distinguirlos. */
+  --color-change-new: rgba(150, 80, 255, 0.35);
+  --color-change-improvement: rgba(0, 173, 255, 0.25);
+  --color-change-fix: rgba(255, 140, 40, 0.25);
   --color-focus: rgb(68, 171, 255);
   /* El lienzo en blanco (EditorStage lo pinta de blanco debajo del fondo). */
   --color-paper: #fff;

@@ -45,11 +45,12 @@ test.describe("Teclado", () => {
     await expect(more).toBeFocused();
 
     // Enter abre el menú con el foco en la primera opción: «Buscar
-    // actualizaciones» (los e2e tienen service worker). Debajo, Exportar.
+    // actualizaciones» (los e2e tienen service worker). Debajo, Novedades y Exportar.
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("menuitem", { name: "Buscar actualizaciones" })
     ).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(
       page.getByRole("menuitem", { name: "Exportar" })

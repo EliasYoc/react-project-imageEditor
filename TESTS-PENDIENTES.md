@@ -1263,3 +1263,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** con un video de fondo, el color y el degradado empiezan al 50 %.
 - **unit:** en un lienzo en blanco, una muestra de «Color» sigue siendo opaca
   aunque antes se bajara la transparencia.
+
+## Novedades (`release-notes`)
+
+- **e2e (PWA):** a quien ya tenía la app instalada y no tiene nada guardado
+  (`localStorage` vacío) le sale el aviso al recargar.
+- **e2e:** cerrar el aviso con la X lo quita sin abrir el diálogo, y no vuelve
+  al recargar.
+- **unit:** si la lista no se puede descargar, `openReleaseNotes` muestra un
+  aviso de error, no abre el diálogo y no la da por vista.
+- **e2e (móvil, 320 px):** el diálogo cabe en la pantalla y la lista se
+  desplaza.

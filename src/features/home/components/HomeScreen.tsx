@@ -1,4 +1,10 @@
-import { ArrowRight, ImagePlus, TriangleAlert, Video } from "lucide-react";
+import {
+  ArrowRight,
+  ImagePlus,
+  Megaphone,
+  TriangleAlert,
+  Video,
+} from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { CardSection } from "../../../components/ui/CardSection";
@@ -14,6 +20,7 @@ import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectHasDocumentContent } from "../../../editor/store/selectors";
 import { useFilePicker } from "../../../hooks/useFilePicker";
 import { HOVER_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
+import { ReleaseNotesNotice, openReleaseNotes } from "../../release-notes";
 import { MOD_KEY } from "../../shortcuts";
 import styles from "./HomeScreen.module.css";
 import { CANVAS_SECTIONS } from "../constants/canvasPresets";
@@ -35,7 +42,8 @@ const shapeStyle = (width: number, height: number) => {
  * Pantalla de inicio: seguir con el documento abierto, abrir una foto (botón,
  * arrastrar o pegar), abrir un video (botón) o empezar un lienzo en blanco de
  * un tamaño: genérico o con las medidas de una red social (una sección por
- * red, ver `CANVAS_SECTIONS`).
+ * red, ver `CANVAS_SECTIONS`). Arriba, el aviso de novedades (solo después de
+ * actualizar la app); al final, un botón que las abre siempre.
  *
  * Empezar otro documento borra el actual y su historial, así que si tiene
  * algo se pide confirmación antes.
@@ -142,6 +150,8 @@ const HomeScreen = () => {
           </div>
         </header>
 
+        <ReleaseNotesNotice />
+
         {hasContent && (
           <Button className={styles.action} onClick={() => setMode("draw")}>
             <ArrowRight aria-hidden="true" />
@@ -232,6 +242,13 @@ const HomeScreen = () => {
             })}
           </CardSection>
         ))}
+
+        <footer className={styles.footer}>
+          <Button size="sm" onClick={() => void openReleaseNotes()}>
+            <Megaphone aria-hidden="true" />
+            Novedades
+          </Button>
+        </footer>
       </section>
 
       {isDragging && (

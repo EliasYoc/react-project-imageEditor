@@ -155,3 +155,15 @@ Cuando el dueño diga que un filtro de foto va lento, Claude revisa ese filtro y
 - **La medida:** en el lienzo, solo mientras el filtro se mueve y con fotos de más píxeles que una Full HD, se pinta al 40 % de ancho y de alto y se estira suavizado. En pausa, en las miniaturas y al exportar sale siempre a la resolución completa. Está en `src/editor/engine/filters/paintFilter.ts`: `MOVING_REDUCE_ABOVE_PIXELS` (una fila por filtro; `Infinity` = nunca) y `MOVING_RESOLUTION` (0,4, común a todos). Si un filtro necesita otro porcentaje, la tabla tiene que guardar también la resolución de cada uno.
 - **Antes de recomendarla,** lee la rama del filtro en `shader.ts` y di qué se vería peor. Los detalles finos son lo que más sufre: en Tele, las líneas de barrido y el ruido por píxel se emborronan o forman franjas (quizá mejor el 50 % o nada); en Vidriera, las juntas de plomo se ven más suaves; Mojado, con ondas suaves y grandes, la aguanta bien.
 - **Si el dueño la aprueba,** se hace como cualquier tarea: su commit, sus tests y la documentación.
+
+## 12. Novedades para los usuarios
+
+La app cuenta a los usuarios qué cambió en cada actualización (`src/features/release-notes`; los pasos para añadir una están en `docs/interfaz.md`, «Novedades»).
+
+- **Al terminar una tarea que el usuario nota** (algo nuevo, una mejora o un error corregido), Claude **propone en el resumen** el texto de la novedad y su etiqueta: «Nuevo», «Mejora» o «Corrección». Los refactors, los tests y lo que no se nota no llevan novedad.
+- **Di también si merece el aviso del inicio** (`ANNOUNCEMENT`) o si basta con añadirla a la lista. El aviso es solo para funciones nuevas o errores que la gente notaba: si sale cada vez, nadie lo lee.
+- **El texto dice qué gana el usuario y dónde está,** en una o dos frases cortas y sin palabras técnicas: «Al editar un degradado, la barra de colores muestra con cuadros las partes transparentes, por donde se ve lo que hay detrás. Está en Fondo → Degradado y en el degradado de los textos». Los nombres de las secciones son los que se ven en la app: compruébalos en el código.
+- **No se añade sin permiso:** son textos visibles (regla 1). Cuando el dueño lo apruebe, va en su propio commit, en la misma rama.
+- **Una entrada por publicación** (cada vez que `dev` pasa a `main`), no por día de trabajo: al usuario le importa cuándo le llegó el cambio. Lo nuevo va en la primera entrada; si esa ya está en `main`, se crea otra encima.
+- **La fecha es la del día en que se publica.** Cuando el dueño vaya a pasar `dev` a `main`, recuérdale corregirla en la entrada y, si se anuncia, en `ANNOUNCEMENT`.
+- **Si la lista pasa de 10 publicaciones,** se quita la más antigua.

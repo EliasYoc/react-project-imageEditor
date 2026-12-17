@@ -31,6 +31,7 @@
   - si hay algo abierto, aparece **Actualizar**, flotando debajo del selector de modo; con un dibujo, pide confirmación antes de recargar;
   - la app pregunta si hay versión nueva al abrirse, cada hora y al volver a su pestaña;
   - en el editor, **Buscar actualizaciones** (menú ⋮) pregunta en el momento y un aviso dice lo que encontró. Solo aparece con el service worker registrado (no en `npm run dev`).
+  - después de actualizar, un aviso en el inicio cuenta lo nuevo (ver [Novedades](interfaz.md#novedades));
   - al final del menú ⋮ se ve la versión que se está usando: la fecha y la hora de su build (`__BUILD_TIME__`, que pone `vite.config.js`).
 - **Licencias:** el build publica en `/licencias.txt` las de las fuentes y las bibliotecas que lleva la app (`scripts/licenses.js`), porque casi todas piden que su texto acompañe a lo que se distribuye. Las de las bibliotecas las recoge Vite (`build.license`); el script añade las fuentes y Workbox, que Vite no ve. Si una biblioteca nueva no trae el texto, el build falla y dice cuál. El service worker no la guarda para usarla sin conexión.
 - **Hosting (Vercel, configurado en `vercel.json`):**
