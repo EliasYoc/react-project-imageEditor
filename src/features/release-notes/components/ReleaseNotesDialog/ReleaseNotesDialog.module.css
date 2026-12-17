@@ -54,13 +54,14 @@
 
 /*
  * La fecha se queda arriba mientras se ven sus cambios, que pasan por debajo:
- * por eso lleva el fondo del diálogo.
+ * por eso lleva el fondo del diálogo. Sube 1px de más porque el diálogo,
+ * centrado, puede caer en medio píxel: sin él, asomaba el color por encima.
  */
 .note h3 {
   position: sticky;
-  top: 0;
+  top: -1px;
   z-index: 1;
-  padding-block: var(--space-1);
+  padding-block: calc(var(--space-1) + 1px) var(--space-1);
   background: var(--color-surface-strong);
 }
 
