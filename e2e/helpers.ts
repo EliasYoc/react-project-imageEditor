@@ -460,7 +460,10 @@ export async function openVideo(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Agregar video" }).click();
   await (await chooser).setFiles(VIDEO.path);
-  await expect(documentMenuButton(page)).toBeVisible();
+  // La app espera el primer fotograma unos 8 s (`FIRST_FRAME_TIMEOUT` en
+  // `openVideoFile.ts`, dos veces). Con muchos navegadores a la vez, Edge
+  // puede tardar más de los 5 s que espera Playwright por defecto.
+  await expect(documentMenuButton(page)).toBeVisible({ timeout: 15_000 });
 }
 
 /**
