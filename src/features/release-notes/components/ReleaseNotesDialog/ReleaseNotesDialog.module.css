@@ -1,0 +1,95 @@
+/* Qué color es cada tipo de cambio: fija arriba, la lista se desplaza. */
+.legend {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* Justas, para caber junto al título en el móvil. */
+.kind {
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-strong);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* En un móvil de 360 px caben así; en uno más estrecho pasan debajo. */
+@media (max-width: 380px) {
+  .kind {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: min(60dvh, 540px);
+  /* La barra de desplazamiento va en el margen del diálogo: los cambios
+     ocupan todo el ancho. */
+  margin-right: calc(-1 * var(--space-2));
+  padding-right: var(--space-2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.notes:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note + .note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/*
+ * La fecha se queda arriba mientras se ven sus cambios, que pasan por debajo:
+ * por eso lleva el fondo del diálogo. Sube 1px de más porque el diálogo,
+ * centrado, puede caer en medio píxel: sin él, asomaba el color por encima.
+ */
+.note h3 {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+  padding-block: calc(var(--space-1) + 1px) var(--space-1);
+  background: var(--color-surface-strong);
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.change {
+  position: relative; /* el texto oculto se desplaza con él */
+  padding: var(--space-2) 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+}
+
+/* El mismo color en la leyenda y en los cambios. */
+:is(.kind, .change)[data-kind="new"] {
+  background: var(--color-change-new);
+}
+
+:is(.kind, .change)[data-kind="improvement"] {
+  background: var(--color-change-improvement);
+}
+
+:is(.kind, .change)[data-kind="fix"] {
+  background: var(--color-change-fix);
+}

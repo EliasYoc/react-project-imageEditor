@@ -180,12 +180,18 @@
 // - 124 / 229 / Video 119 / Stickers 121: el botón «Contorno» de la barra,
 //   el contorno que contrasta con el texto (también con «Color propio») y
 //   su icono de ayuda (`labelAction` de `ColorField`). El editor mide 228,1.
+// - 125 / 231 / Video 119 / Stickers 121: las novedades (release-notes). El
+//   inicio mide 124,4 (antes 123,4, +1,0): el aviso, cuándo sale
+//   (seenAnnouncement) y el botón del final. El editor mide 230,2 (antes
+//   228,4, +1,8): casi todo es el diálogo con los textos de la lista
+//   (ReleaseNotesDialog-*.js, 1,7), que solo se descarga al abrirlo. La
+//   lista tiene 3 publicaciones y crecerá hasta 10. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 124, Editor: 229, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 231, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

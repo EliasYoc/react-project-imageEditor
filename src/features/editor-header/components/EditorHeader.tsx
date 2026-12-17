@@ -4,6 +4,7 @@ import {
   EllipsisVertical,
   House,
   Keyboard,
+  Megaphone,
   Redo2,
   Trash2,
   Undo2,
@@ -23,6 +24,7 @@ import {
   useMediaQuery,
 } from "../../../hooks/useMediaQuery";
 import { ExportDialog } from "../../export";
+import { openReleaseNotes } from "../../release-notes";
 import { SHORTCUT_LABELS } from "../../shortcuts";
 import {
   APP_VERSION_LABEL,
@@ -41,7 +43,7 @@ import styles from "./EditorHeader.module.css";
  *   menú "Insertar") y, flotando debajo sin ocupar sitio en la cabecera,
  *   "Actualizar" (solo si hay una versión nueva de la app);
  * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay
- *   service worker), Exportar (también Ctrl/⌘ + S), volver al inicio (el
+ *   service worker), las novedades, Exportar (también Ctrl/⌘ + S), volver al inicio (el
  *   documento se conserva), los atajos, borrar el dibujo (se puede deshacer)
  *   y borrar todo definitivamente (también el fondo de color y el
  *   historial). Al final, la versión de la app (fecha y hora de su build).
@@ -81,6 +83,11 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
 
   const menuItems: MenuItem[] = [
     ...(checkForUpdatesItem ? [checkForUpdatesItem] : []),
+    {
+      label: "Novedades",
+      icon: Megaphone,
+      onSelect: () => void openReleaseNotes(),
+    },
     {
       label: isExporting ? "Exportando…" : "Exportar",
       icon: Download,
