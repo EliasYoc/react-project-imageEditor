@@ -37,6 +37,7 @@ import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
 import {
   GOOEY_ENABLED_MESSAGE,
+  GOOEY_NEEDS_BOX_MESSAGE,
   gooeyLimitMessage,
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
@@ -764,8 +765,9 @@ describe("ElementActions", () => {
     expect(button("Traer al frente")).toBeNull();
   });
 
-  it("«Fondo líquido» solo sale con un texto; activarlo sin caja también la activa, en un solo paso", async () => {
+  it("«Fondo líquido» solo sale con un texto; sin caja de fondo se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {
     const user = userEvent.setup();
+    act(() => toastStore.setState({ toasts: [] }));
     const { id, background } = text();
     act(() => {
       editorStore.getState().editElement(id, {
@@ -773,17 +775,36 @@ describe("ElementActions", () => {
       });
     });
     render(<ElementActions />);
-    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "false");
+    const gooey = () => button("Fondo líquido") as HTMLElement;
+    expect(gooey()).toHaveAttribute("aria-pressed", "false");
+    expect(gooey()).toHaveAttribute("aria-disabled", "true");
+    const pastBefore = editorStore.getState().past.length;
 
-    await user.click(button("Fondo líquido") as HTMLElement);
-    expect(text().background).toMatchObject({ isEnabled: true, isGooey: true });
-    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "true");
+    await user.click(gooey());
+    expect(text().background).toMatchObject({
+      isEnabled: false,
+      isGooey: false,
+    });
+    expect(editorStore.getState().past).toHaveLength(pastBefore);
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({ kind: "error", title: GOOEY_NEEDS_BOX_MESSAGE })
+    );
+
+    // Con la caja, se activa en un solo paso.
+    act(() => {
+      editorStore.getState().editElement(id, {
+        background: { ...text().background, isEnabled: true },
+      });
+    });
+    expect(gooey()).not.toHaveAttribute("aria-disabled");
+    await user.click(gooey());
+    expect(gooey()).toHaveAttribute("aria-pressed", "true");
     expect(toastStore.getState().toasts).toContainEqual(
       expect.objectContaining({ kind: "success", title: GOOEY_ENABLED_MESSAGE })
     );
     act(() => editorStore.getState().undo());
     expect(text().background).toMatchObject({
-      isEnabled: false,
+      isEnabled: true,
       isGooey: false,
     });
 

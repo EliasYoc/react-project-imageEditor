@@ -1282,3 +1282,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** pulsar «Agregar texto» con un texto nuevo vacío en edición lo
   quita y no agrega otro.
 - **unit:** «Deshacer» después de «Agregar texto» quita el texto nuevo.
+
+## «Fondo líquido» desactivado sin caja de fondo
+
+- **e2e:** quitar la caja en «Fuente y estilo» deja «Fondo líquido» desactivado,
+  y al pulsarlo sale el aviso; al volver a poner la caja, se puede activar.
+- **unit:** un texto con el efecto al que se le quita la caja lo recupera al
+  volver a ponerla, y el botón se ve activo otra vez.
