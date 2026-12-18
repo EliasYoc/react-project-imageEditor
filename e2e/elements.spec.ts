@@ -14,6 +14,7 @@ import {
   isWhite,
   openBlankCanvas,
   pointIn,
+  type Point,
   readPng,
   stageRect,
   tapAt,
@@ -94,6 +95,69 @@ test.describe("Elementos", () => {
     await page.getByRole("button", { name: "Deshacer" }).click();
     await expectColorAt(page, onPhoto, isWhite);
     await expectColorAt(page, onGif, isWhite);
+  });
+
+  test("soltar una foto sobre el lienzo la inserta donde se suelta; un PDF no se inserta y avisa", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    /**
+     * Suelta en `point` una foto como la de prueba (mitad izquierda negra,
+     * mitad derecha blanca), creada en la página, o un PDF.
+     */
+    const dropFile = async (kind: "photo" | "pdf", point: Point) => {
+      const dataTransfer = await page.evaluateHandle(async (kind) => {
+        const transfer = new DataTransfer();
+        if (kind === "pdf") {
+          transfer.items.add(
+            new File(["%PDF"], "documento.pdf", { type: "application/pdf" })
+          );
+          return transfer;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = 400;
+        canvas.height = 300;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Sin contexto 2D");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, 400, 300);
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 200, 300);
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/png")
+        );
+        if (!blob) throw new Error("No se creó la imagen");
+        transfer.items.add(new File([blob], "foto.png", { type: "image/png" }));
+        return transfer;
+      }, kind);
+      await page.dispatchEvent("main", "drop", {
+        dataTransfer,
+        clientX: point.x,
+        clientY: point.y,
+      });
+    };
+
+    // Lejos del centro: ahí iría con «Insertar archivos».
+    const point = pointIn(doc, 0.3, 0.3);
+    await dropFile("photo", point);
+    // Insertada y seleccionada. Después de un «drop» de mentira, Chromium no
+    // pinta otro fotograma hasta que llega una entrada de verdad (las capturas
+    // devolvían el lienzo de antes): se mueve el ratón, como haría la persona.
+    await expect(
+      page.getByRole("toolbar", { name: "Acciones del elemento" })
+    ).toBeVisible();
+    await page.mouse.move(point.x, point.y);
+    // Centrada donde se soltó: negra a la izquierda y blanca a la derecha.
+    await expectColorAt(page, { x: point.x - 20, y: point.y }, isDark);
+    await expectColorAt(page, { x: point.x + 20, y: point.y }, isWhite);
+
+    await dropFile("pdf", point);
+    await expect(
+      page
+        .getByRole("region", { name: "Avisos (F8)" })
+        .getByText("No se puede insertar «documento.pdf» en el lienzo")
+    ).toBeVisible();
   });
 
   test("«Enviar atrás» pone la imagen detrás de las demás y «Traer al frente» la devuelve", async ({

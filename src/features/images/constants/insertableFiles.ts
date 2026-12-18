@@ -7,3 +7,16 @@ export const INSERTABLE_FILE_TYPES = [
   ...STICKER_EXTENSIONS,
   "application/json",
 ].join(",");
+
+/** El fondo del documento sobre el que se inserta. */
+export type InsertTarget = "canvas" | "video" | "photo";
+
+const INSERT_TARGET_NAMES: Record<InsertTarget, string> = {
+  canvas: "el lienzo",
+  video: "el video",
+  photo: "la imagen",
+};
+
+/** El aviso al soltar (o elegir) un archivo de un tipo que no se inserta. */
+export const notInsertableMessage = (fileName: string, target: InsertTarget) =>
+  `No se puede insertar «${fileName}» en ${INSERT_TARGET_NAMES[target]}`;

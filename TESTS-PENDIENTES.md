@@ -1289,3 +1289,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y al pulsarlo sale el aviso; al volver a poner la caja, se puede activar.
 - **unit:** un texto con el efecto al que se le quita la caja lo recupera al
   volver a ponerla, y el botón se ve activo otra vez.
+
+## Insertar archivos soltándolos en el editor
+
+- **unit:** el aviso dice «en el video» con un video de fondo y «en la imagen»
+  con una foto (`notInsertableMessage` con el fondo de `insertFiles`).
+- **e2e:** soltar varios archivos a la vez (una foto, un GIF y un PDF) inserta
+  los dos primeros en cascada desde el punto y avisa del PDF.
+- **e2e:** soltar sobre la cabecera inserta en el centro de la vista.
+- **e2e:** soltar un sticker `.json` lo inserta donde se suelta.
