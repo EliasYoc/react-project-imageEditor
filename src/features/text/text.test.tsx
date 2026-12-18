@@ -17,6 +17,7 @@ import {
 } from "../../editor/store/editorStore";
 import { setTextBoxMeasurer } from "../../editor/stage/editTextStyle";
 import {
+  selectElements,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
   selectSelectedText,
@@ -580,6 +581,30 @@ describe("TextToolbar", () => {
     await user.click(screen.getByRole("button", { name: /^Grosor:/ }));
     await user.click(screen.getByRole("button", { name: /^Alineación:/ }));
     expect(editorStore.getState().past.length).toBe(pastBefore + 2);
+  });
+
+  it("«Agregar texto», al final de la barra, agrega otro texto y abre su editor", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const firstId = text().id;
+    const buttons = screen.getAllByRole("button");
+    const addText = screen.getByRole("button", { name: "Agregar texto" });
+    expect(buttons.at(-1)).toBe(addText);
+
+    await user.click(addText);
+    const elements = selectElements(editorStore.getState());
+    expect(elements).toHaveLength(2);
+    expect(text().id).not.toBe(firstId);
+    expect(editorStore.getState().editingTextId).toBe(text().id);
+  });
+
+  it("mientras se escribe, «Agregar texto» no agrega otro, como «Texto» de la cabecera", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().startTextEditing(text().id);
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Agregar texto" }));
+    expect(selectElements(editorStore.getState())).toHaveLength(1);
   });
 
   it("sin texto seleccionado no muestra ningún botón, como el slider de tamaño", () => {

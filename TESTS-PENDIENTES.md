@@ -1274,3 +1274,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   aviso de error, no abre el diálogo y no la da por vista.
 - **e2e (móvil, 320 px):** el diálogo cabe en la pantalla y la lista se
   desplaza.
+
+## «Agregar texto» en la barra del texto
+
+- **e2e:** con el teclado (Tab hasta el botón y Enter) se agrega un texto y
+  su editor recibe el foco.
+- **e2e:** pulsar «Agregar texto» con un texto nuevo vacío en edición lo
+  quita y no agrega otro.
+- **unit:** «Deshacer» después de «Agregar texto» quita el texto nuevo.

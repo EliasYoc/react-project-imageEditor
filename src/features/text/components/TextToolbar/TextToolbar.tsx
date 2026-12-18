@@ -16,7 +16,12 @@ import {
   STROKE_TOGGLE_LABEL,
   TextStrokeIcon,
 } from "../../constants/textStroke";
-import { NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
+import {
+  ADD_TEXT_LABEL,
+  AddTextIcon,
+  NARROW_TOOLBAR_QUERY,
+} from "../../constants/textToolbar";
+import { useAddTextButton } from "../../hooks/useAddTextButton";
 import {
   fontWeightLabel,
   isBold,
@@ -36,8 +41,8 @@ import styles from "./TextToolbar.module.css";
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
  * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
  * el store), salvo con «Color propio» en «Fuente y estilo». Un texto nuevo
- * se agrega con «Texto» del selector de modo (`ModeSwitcher`); «Fondo
- * líquido», duplicar y eliminar van en la barra de
+ * se agrega con «Agregar texto», al final, o con «Texto» del selector de modo
+ * (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar van en la barra de
  * debajo del elemento (`ElementActions`), y el menú "Insertar", en la
  * cabecera (`InsertMenu`, de `features/images`). Grosor y alineación son
  * botones de icono que no abren nada: cada clic cambia el estilo (normal ↔
@@ -46,7 +51,8 @@ import styles from "./TextToolbar.module.css";
  * color y el grosor que tenga en «Fuente y estilo».
  *
  * Todo se puede cambiar mientras se escribe el texto sin terminar de editarlo
- * (`TextEditingControls`).
+ * (`TextEditingControls`). «Agregar texto» queda fuera de esos controles:
+ * mientras se escribe, pulsarlo termina la edición, como en la cabecera.
  */
 const TextToolbar = () => {
   const currentText = useEditorStore(selectSelectedText);
@@ -59,6 +65,7 @@ const TextToolbar = () => {
   const editElement = useEditorStore((state) => state.editElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
   const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
+  const addTextButton = useAddTextButton();
 
   if (!selectedText) return null;
 
@@ -138,6 +145,14 @@ const TextToolbar = () => {
           <TextPanel text={selectedText} />
         </Panel>
       </TextEditingControls>
+      <ToolbarButton>
+        <IconButton
+          icon={AddTextIcon}
+          aria-label={ADD_TEXT_LABEL}
+          onPointerDown={addTextButton.onPointerDown}
+          onClick={addTextButton.onClick}
+        />
+      </ToolbarButton>
     </>
   );
 };
