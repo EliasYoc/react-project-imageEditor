@@ -170,10 +170,11 @@ La app cuenta a los usuarios qué cambió en cada actualización (`src/features/
 
 ## 13. Documentación antes de proponer
 
-- **Cuándo:** antes de proponer una feature compleja (regla 8, «Mediana» o «Grande»), una biblioteca nueva o una API del navegador que la app no usa todavía. No hace falta para tareas pequeñas ni para código que la app ya usa igual.
+- **Cuándo:** antes de proponer una feature compleja (regla 8, «Mediano» o «Grande»), una biblioteca nueva o una API del navegador que la app no usa todavía. No hace falta para tareas pequeñas ni para código que la app ya usa igual.
 - **Dónde, en este orden:**
   1. Lo instalado: los tipos y el `CHANGELOG` de la versión que hay en `node_modules`.
   2. La documentación oficial de la biblioteca o la API (MDN para el navegador).
   3. Para el soporte en navegadores, MDN o caniuse.
-- **Qué comprobar:** que la API existe en la versión instalada; el peso, la licencia y la fecha de la última versión, si se propone instalar algo (regla 3); y el soporte en Chrome, Safari y Firefox, incluido el móvil.
+- **Qué comprobar:** que la API existe en la versión instalada; el peso en gzip (bundlephobia o pkg-size), la licencia y la fecha de la última versión, si se propone instalar algo (regla 3); y el soporte en Chrome, Safari y Firefox, incluido el móvil. Si la documentación contradice lo que Claude recuerda, manda la documentación.
+- **Sin gastar de más:** como mucho unas 3 consultas por propuesta, con la búsqueda normal y leyendo páginas concretas, sin subagentes. Si no alcanza, se dice en la propuesta.
 - **En la propuesta:** di qué se comprobó y dónde (con el enlace), y qué no se pudo comprobar.
