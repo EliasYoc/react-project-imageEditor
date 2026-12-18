@@ -26,3 +26,19 @@
 .toggleButton[aria-pressed="true"] {
   background: var(--color-surface-active);
 }
+
+/* Grosor, alineación y contorno forman un grupo: van sobre un fondo como el
+   de los segmentos de la cabecera (`Segmented`). Los botones pierden su
+   margen y el grupo lo usa para su relleno: la barra no crece de alto. */
+.styleGroup {
+  display: inline-flex;
+  gap: 2px;
+  margin: calc(0.2rem - 3px) 0;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.styleGroup > button {
+  margin: 0;
+}

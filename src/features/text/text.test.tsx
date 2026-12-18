@@ -607,6 +607,19 @@ describe("TextToolbar", () => {
     expect(selectElements(editorStore.getState())).toHaveLength(1);
   });
 
+  it("grosor, alineación y contorno van juntos en el grupo «Estilo del texto»", () => {
+    renderInToolbar(<TextToolbar />);
+    const group = screen.getByRole("group", { name: "Estilo del texto" });
+    const names = within(group)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Grosor: Normal",
+      expect.stringMatching(/^Alineación:/),
+      "Contorno",
+    ]);
+  });
+
   it("sin texto seleccionado no muestra ningún botón, como el slider de tamaño", () => {
     editorStore.getState().selectElement(null);
     renderInToolbar(<TextToolbar />);

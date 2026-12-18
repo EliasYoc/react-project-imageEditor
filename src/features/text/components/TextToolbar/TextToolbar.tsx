@@ -91,45 +91,51 @@ const TextToolbar = () => {
             </Button>
           </ToolbarButton>
         </Tooltip>
-        <ToolbarButton>
-          <IconButton
-            icon={Bold}
-            title="Grosor"
-            shortcut={SHORTCUT_LABELS.bold}
-            aria-label={`Grosor: ${weightLabel}`}
-            // El trazo de la «B» dice el grosor actual (ver el CSS).
-            data-weight={isBold({ fontWeight }) ? "bold" : "normal"}
-            className={styles.weightButton}
-            onClick={() =>
-              editTextStyle(selectedText.id, {
-                fontWeight: toggledFontWeight(selectedText),
-              })
-            }
-          />
-        </ToolbarButton>
-        <ToolbarButton>
-          <IconButton
-            icon={alignment.icon}
-            title="Alineación"
-            aria-label={`Alineación: ${alignment.label}`}
-            onClick={() =>
-              editElement(selectedText.id, { align: nextTextAlign(align) })
-            }
-          />
-        </ToolbarButton>
-        <ToolbarButton>
-          <IconButton
-            icon={TextStrokeIcon}
-            aria-label={STROKE_TOGGLE_LABEL}
-            aria-pressed={stroke.isEnabled}
-            className={styles.toggleButton}
-            onClick={() =>
-              editElement(selectedText.id, {
-                stroke: { ...stroke, isEnabled: !stroke.isEnabled },
-              })
-            }
-          />
-        </ToolbarButton>
+        <div
+          role="group"
+          aria-label="Estilo del texto"
+          className={styles.styleGroup}
+        >
+          <ToolbarButton>
+            <IconButton
+              icon={Bold}
+              title="Grosor"
+              shortcut={SHORTCUT_LABELS.bold}
+              aria-label={`Grosor: ${weightLabel}`}
+              // El trazo de la «B» dice el grosor actual (ver el CSS).
+              data-weight={isBold({ fontWeight }) ? "bold" : "normal"}
+              className={styles.weightButton}
+              onClick={() =>
+                editTextStyle(selectedText.id, {
+                  fontWeight: toggledFontWeight(selectedText),
+                })
+              }
+            />
+          </ToolbarButton>
+          <ToolbarButton>
+            <IconButton
+              icon={alignment.icon}
+              title="Alineación"
+              aria-label={`Alineación: ${alignment.label}`}
+              onClick={() =>
+                editElement(selectedText.id, { align: nextTextAlign(align) })
+              }
+            />
+          </ToolbarButton>
+          <ToolbarButton>
+            <IconButton
+              icon={TextStrokeIcon}
+              aria-label={STROKE_TOGGLE_LABEL}
+              aria-pressed={stroke.isEnabled}
+              className={styles.toggleButton}
+              onClick={() =>
+                editElement(selectedText.id, {
+                  stroke: { ...stroke, isEnabled: !stroke.isEnabled },
+                })
+              }
+            />
+          </ToolbarButton>
+        </div>
         <TextBoxColorControl text={selectedText} />
         {selectedText.gradient && (
           <TextGradientControl
