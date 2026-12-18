@@ -58,7 +58,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
     isEnabled: true,
     color: DEFAULT_BOX_COLOR,
     padding: 0.3,
-    radius: 0.2,
+    radius: 0.35,
     isGooey: false,
   },
   gradient: null,
