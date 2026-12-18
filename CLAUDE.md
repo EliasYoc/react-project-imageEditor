@@ -167,3 +167,13 @@ La app cuenta a los usuarios qué cambió en cada actualización (`src/features/
 - **Una entrada por publicación** (cada vez que `dev` pasa a `main`), no por día de trabajo: al usuario le importa cuándo le llegó el cambio. Lo nuevo va en la primera entrada; si esa ya está en `main`, se crea otra encima.
 - **La fecha es la del día en que se publica.** Cuando el dueño vaya a pasar `dev` a `main`, recuérdale corregirla en la entrada y, si se anuncia, en `ANNOUNCEMENT`.
 - **Si la lista pasa de 10 publicaciones,** se quita la más antigua.
+
+## 13. Documentación antes de proponer
+
+- **Cuándo:** antes de proponer una feature compleja (regla 8, «Mediana» o «Grande»), una biblioteca nueva o una API del navegador que la app no usa todavía. No hace falta para tareas pequeñas ni para código que la app ya usa igual.
+- **Dónde, en este orden:**
+  1. Lo instalado: los tipos y el `CHANGELOG` de la versión que hay en `node_modules`.
+  2. La documentación oficial de la biblioteca o la API (MDN para el navegador).
+  3. Para el soporte en navegadores, MDN o caniuse.
+- **Qué comprobar:** que la API existe en la versión instalada; el peso, la licencia y la fecha de la última versión, si se propone instalar algo (regla 3); y el soporte en Chrome, Safari y Firefox, incluido el móvil.
+- **En la propuesta:** di qué se comprobó y dónde (con el enlace), y qué no se pudo comprobar.
