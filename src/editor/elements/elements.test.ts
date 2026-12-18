@@ -63,7 +63,7 @@ describe("textNodeConfig", () => {
       fill: "rgba(255, 0, 0, 1)",
       width: undefined,
       align: "left",
-      lineHeight: 1.15,
+      lineHeight: 1.3,
       padding: 15,
       strokeEnabled: false,
       shadowEnabled: false,

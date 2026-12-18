@@ -1120,7 +1120,10 @@ test.describe("Texto", () => {
     // Después de `addText` se está en Dibujar: se selecciona para moverlo.
     await selectText(page, start, isMobile);
 
-    const target = pointIn(doc, 0.5, 0.75);
+    // A un lado y a la misma altura: la barra de acciones del elemento se
+    // queda debajo del texto. Más abajo no cabría y subiría encima de él, a
+    // donde estaba el texto (su gris contaría como la caja).
+    const target = pointIn(doc, 0.2, 0.5);
     await drag(page, [start, target], isMobile);
     await expect
       .poll(() => countPixels(page, shifted(where, start, target), isBoxGray))

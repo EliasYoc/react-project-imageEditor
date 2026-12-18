@@ -42,7 +42,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   color: readableTextColor(DEFAULT_BOX_COLOR),
   customColor: null,
   align: "center",
-  lineHeight: 1.15,
+  lineHeight: 1.3,
   stroke: {
     isEnabled: false,
     customColor: null,
@@ -57,7 +57,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   background: {
     isEnabled: true,
     color: DEFAULT_BOX_COLOR,
-    padding: 0.25,
+    padding: 0.3,
     radius: 0.2,
     isGooey: false,
   },
