@@ -294,18 +294,22 @@ const toneSpread = (row: Pixels) => {
 const meanDarkness = (row: Pixels) =>
   paintedTones(row).reduce((sum, tone) => sum + tone, 0) / row.width;
 
-test("al abrir la biblioteca se descarga el papel de Grafito", async ({
+test("al abrir la biblioteca se descargan los papeles de Grafito y Acuarela", async ({
   page,
 }) => {
   await openBlankCanvas(page, "Pantalla");
-  // Solo la imagen: no se descarga antes de abrir la biblioteca.
-  const paper = page.waitForResponse(
-    (response) =>
-      response.request().resourceType() === "image" &&
-      /\/graphite-paper-[\w-]+\.webp$/.test(new URL(response.url()).pathname)
-  );
+  // Solo las imágenes: no se descargan antes de abrir la biblioteca.
+  const waitForPaper = (name: string) =>
+    page.waitForResponse(
+      (response) =>
+        response.request().resourceType() === "image" &&
+        new RegExp(`/${name}-paper-[\\w-]+\\.webp$`).test(
+          new URL(response.url()).pathname
+        )
+    );
+  const papers = [waitForPaper("graphite"), waitForPaper("watercolor")];
   await chooseBrush(page, "Grafito", "Realistas");
-  expect((await paper).ok()).toBe(true);
+  for (const paper of await Promise.all(papers)) expect(paper.ok()).toBe(true);
 });
 
 test.describe("Grafito", () => {

@@ -2,6 +2,7 @@ import type { BrushPresetId } from "../../model/types";
 import { getPaperGrain } from "./paperGrain";
 import { readPaperHeights } from "./paperImage";
 import graphitePaperUrl from "./papers/graphite-paper.webp?url";
+import watercolorPaperUrl from "./papers/watercolor-paper.webp?url";
 import { BRUSH_PRESETS, getBrushPreset } from "./presets";
 
 /**
@@ -13,24 +14,10 @@ export type PaperName = "generated" | "graphite" | "watercolor";
 
 type RealPaperName = Exclude<PaperName, "generated">;
 
-/**
- * Papeles que solo valen para desarrollo (`papers/dev/`). Si falta el
- * archivo, el pincel se pinta con el papel generado.
- *
- * El de la acuarela es, de momento, una textura de TilingTextures, que no
- * permite repartir el archivo: hay que cambiarlo antes de publicar el pincel
- * (ver PENDIENTES.md).
- */
-const DEVELOPMENT_PAPERS = import.meta.glob<string>("./papers/dev/*.webp", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
-/** Dónde está cada papel de verdad; undefined si no está (ver arriba). */
-const PAPER_URLS: Record<RealPaperName, string | undefined> = {
+/** Dónde está cada papel de verdad. */
+const PAPER_URLS: Record<RealPaperName, string> = {
   graphite: graphitePaperUrl,
-  watercolor: DEVELOPMENT_PAPERS["./papers/dev/watercolor-paper.webp"],
+  watercolor: watercolorPaperUrl,
 };
 
 /** Las descargas en curso o terminadas. */
@@ -67,11 +54,9 @@ const download = (name: RealPaperName, url: string) =>
  */
 export const preloadPaper = (name: PaperName): Promise<void> => {
   if (name === "generated") return Promise.resolve();
-  const url = PAPER_URLS[name];
-  if (!url) return Promise.resolve();
   let pending = downloads.get(name);
   if (!pending) {
-    pending = download(name, url);
+    pending = download(name, PAPER_URLS[name]);
     downloads.set(name, pending);
   }
   return pending;

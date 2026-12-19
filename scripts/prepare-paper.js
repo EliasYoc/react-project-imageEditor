@@ -6,10 +6,9 @@
  *
  * - graphite: Paper001 de ambientCG (CC0, https://ambientcg.com/view?id=Paper001).
  *   Descarga «Paper001_2K-PNG.zip» y pasa su «Paper001_2K-PNG_Displacement.png».
- * - watercolor: SOLO PARA DESARROLLO. Una foto de papel de acuarela de
- *   TilingTextures (1024 × 1024), que no deja repartir el archivo: por eso
- *   sale aparte, en `papers/dev/`. Hay que cambiarla por un
- *   papel que se pueda publicar (ver PENDIENTES.md). De una foto se usa el
+ * - watercolor: «Watercolor Paper», de Public Domain Pictures (CC0,
+ *   https://www.publicdomainpictures.net/en/view-image.php?image=72029).
+ *   Descarga la foto (1920 × 1920) y pásala tal cual. De una foto se usa el
  *   brillo como relieve: las sombras de los poros hacen de huecos.
  *
  * El proceso se hace en Edge (con Playwright, como los e2e), que lee el PNG
@@ -31,10 +30,10 @@ const PAPERS = {
     output: "src/editor/engine/brushes/papers/graphite-paper.webp",
     crop: { x: 420, y: 48, side: 1024 },
   },
-  // Ya se repite sin costuras: se usa entera.
+  // Casi se repite sola: se usa entera, y `makeSeamless` iguala la costura.
   watercolor: {
-    output: "src/editor/engine/brushes/papers/dev/watercolor-paper.webp",
-    crop: { x: 0, y: 0, side: 1024 },
+    output: "src/editor/engine/brushes/papers/watercolor-paper.webp",
+    crop: { x: 0, y: 0, side: 1920 },
   },
 };
 

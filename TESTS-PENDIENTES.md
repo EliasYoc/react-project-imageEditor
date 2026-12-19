@@ -1358,8 +1358,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## Pincel «Acuarela» (`watercolorShaders`)
 
-- **e2e:** sin el papel de desarrollo (`papers/dev/` vacío, como en Vercel),
-  la acuarela se pinta con el papel generado y sin errores.
 - **e2e:** la imagen exportada al doble de resolución se ve igual que el
   lienzo (mismo tono medio y mismo borde oscuro, en proporción).
 - **e2e (móvil):** con el dedo, un trazo lento sale más oscuro que uno rápido
