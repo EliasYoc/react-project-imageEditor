@@ -511,30 +511,30 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     opacityPressure: FULL,
     angle: 0,
     jitter: { size: 0.02, angle: 0, scatter: 0, opacity: 0 },
-    // Redonda y blanda: lo que moja baja poco a poco hacia el borde, y la
-    // línea sale continua, sin los bultos de la gota.
-    tip: { hardness: 0.25, roughness: 0, irregularity: 0 },
+    // Redonda, sin motas y algo blanda: lo que moja baja poco a poco hacia el
+    // borde, y la línea sale continua, sin los bultos de la gota.
+    tip: { hardness: 0.5, roughness: 0, irregularity: 0 },
     followsStroke: false,
-    // La pintura llega a todo el papel salvo en el filo de la punta, con un
-    // paso suave: el borde se difumina en vez de romperse con el grano.
-    depthPressure: { min: 3, max: 3 },
-    grainSoftness: 0.8,
+    // Tan hondo que la pintura llega a todo el papel salvo en el último filo
+    // de la punta: el grano no rompe el borde, que sale limpio, sin pelusa.
+    // Dentro, el papel se sigue viendo por la granulación y las fibras.
+    depthPressure: { min: 20, max: 20 },
+    grainSoftness: 0.2,
     paper: "watercolor",
     paperScale: 1.2,
-    // El borde de pintura mojada: se difumina (`edgeSoftness`), apenas ondula
-    // y casi no se oscurece.
+    // El borde de pintura mojada: suave (`edgeSoftness`), recto y apenas más
+    // oscuro.
     watercolor: {
       ...WATERCOLOR_LOOK,
-      edgeWater: 0.22,
-      edgeSoftness: 0.25,
-      edgeWaviness: 0.05,
+      edgeWater: 0.25,
+      edgeSoftness: 0.12,
+      edgeWaviness: 0,
       rimWidth: 0.35,
-      rimStrength: 0.6,
+      rimStrength: 0.8,
       mottling: 0.15,
     },
-    // Fina, para líneas. Con más estabilización que la Acuarela, pero sin
-    // aplanar los lazos pequeños al escribir.
-    defaults: { size: 16, opacity: 1, stabilizer: 0.2 },
+    // Fina y con la estabilización de la Pluma, para líneas.
+    defaults: { size: 16, opacity: 1, stabilizer: 0.3 },
   },
   eraserHard: {
     id: "eraserHard",

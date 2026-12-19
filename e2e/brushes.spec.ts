@@ -444,36 +444,22 @@ test.describe("Acuarela", () => {
   });
 });
 
-/** Lo oscuro de cada píxel de una fila, de 0 (blanco) a 255. */
-const rowTones = (row: Pixels) =>
-  Array.from({ length: row.width }, (_, x) => {
-    const { r, g, b } = row.at(x, 0);
-    return 255 - (r + g + b) / 3;
-  });
-
 /**
- * Cuántos píxeles pálidos (pintados, pero con menos de la mitad del tono del
- * centro) tiene el borde de una línea que cruza la fila, de media entre sus
- * dos lados: casi ninguno si acaba de golpe; más cuanto más se difumina.
+ * Cuánto mide de ancho lo pintado de una fila que cruza una línea: del
+ * primer píxel con algo de pintura al último (el papel en blanco no pasa de
+ * 2 de oscuro).
  */
-const paleEdge = (row: Pixels) => {
-  const tones = rowTones(row);
-  // El papel en blanco es 0: lo que pasa de 2 ya tiene algo de pintura.
-  const painted = tones.flatMap((tone, x) => (tone > 2 ? [x] : []));
-  const first = painted[0];
-  const last = painted[painted.length - 1];
-  const third = Math.floor((last - first) / 3);
-  const middle = tones
-    .slice(first + third, last - third + 1)
-    .sort((a, b) => a - b);
-  const half = middle[Math.floor(middle.length / 2)] / 2;
-  const left = tones.findIndex((tone, x) => x >= first && tone >= half);
-  const right = tones.findLastIndex((tone, x) => x <= last && tone >= half);
-  return (left - first + (last - right)) / 2;
+const paintedWidth = (row: Pixels) => {
+  const painted: number[] = [];
+  for (let x = 0; x < row.width; x++) {
+    const { r, g, b } = row.at(x, 0);
+    if (255 - (r + g + b) / 3 > 2) painted.push(x);
+  }
+  return painted[painted.length - 1] - painted[0] + 1;
 };
 
 test.describe("Acuarela húmeda", () => {
-  test("su borde se difumina, y el de la Acuarela acaba de golpe", async ({
+  test("su borde es liso: la línea mide lo mismo a lo largo, y la de la Acuarela no", async ({
     page,
     isMobile,
   }) => {
@@ -483,34 +469,32 @@ test.describe("Acuarela húmeda", () => {
     );
     await openBlankCanvas(page, "Pantalla");
     const doc = await documentRect(page);
-    const paleEdgeOfLineAt = async (x: number) => {
+    /** Lo que cambia el ancho de una línea vertical en x, en proporción a su ancho medio. */
+    const widthChangeOfLineAt = async (x: number) => {
       await stroke(
         page,
-        [pointIn(doc, x, 0.2), pointIn(doc, x, 0.8)],
+        [pointIn(doc, x, 0.15), pointIn(doc, x, 0.85)],
         isMobile
       );
       const center = pointIn(doc, x, 0.5);
       await expect
         .poll(() => meanDarknessAround(page, center))
         .toBeGreaterThan(20);
-      // La media de varias filas a lo largo de la línea: en una sola, el
-      // grano del papel pesa mucho.
-      const offsets = [-40, -20, 0, 20, 40];
-      let total = 0;
-      for (const offset of offsets) {
+      const widths: number[] = [];
+      for (let offset = -100; offset <= 100; offset += 10) {
         const at = { x: center.x, y: center.y + offset };
-        total += paleEdge(await screenRow(page, at, 60));
+        widths.push(paintedWidth(await screenRow(page, at, 80)));
       }
-      return total / offsets.length;
+      const mean =
+        widths.reduce((sum, width) => sum + width, 0) / widths.length;
+      return (Math.max(...widths) - Math.min(...widths)) / mean;
     };
     await chooseBrush(page, "Acuarela", "Realistas");
-    const hard = await paleEdgeOfLineAt(0.3);
+    const watercolor = await widthChangeOfLineAt(0.3);
     await chooseBrush(page, "Acuarela húmeda", "Realistas");
-    // Más grande (16 × 1,25⁸ ≈ 95 px): con el de serie, y la poca presión
-    // que se simula con un trazo rápido, la línea sale tan fina que su borde
-    // no se puede medir.
-    for (let press = 0; press < 8; press++) await page.keyboard.press("]");
-    const wet = await paleEdgeOfLineAt(0.7);
-    expect(wet).toBeGreaterThan(hard + 2);
+    // Del tamaño de la Acuarela (16 × 1,25⁴ ≈ 40 px).
+    for (let press = 0; press < 4; press++) await page.keyboard.press("]");
+    const wet = await widthChangeOfLineAt(0.7);
+    expect(wet).toBeLessThan(watercolor / 2);
   });
 });
