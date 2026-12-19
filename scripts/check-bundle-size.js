@@ -202,12 +202,21 @@
 //   236,1 (antes 235,7, +0,4). El papel es un WebP aparte (~159 kB) que no
 //   cuenta aquí: no es JavaScript y solo se descarga al abrir la biblioteca
 //   de pinceles. El inicio, 124,6 (+0,1): el campo `paper` del preset.
+// - 125 / 238 / Video 119 / Stickers 121: el pincel Acuarela (su paso a
+//   color en watercolorShaders, su acumulación con el pigmento en grainWebGl,
+//   el preset y su icono). El editor mide 237,3 (antes 236,1, +1,2). No hay
+//   imports nuevos de bibliotecas. El inicio, 124,7 (+0,1): el preset nuevo.
+// - 125 / 239 / Video 119 / Stickers 121: la acuarela gana manchas claras y
+//   oscuras (un ruido en su shader, fijo al documento, con el sitio de cada
+//   trazo sacado de su semilla) y fibras del papel (watercolorFibers). El
+//   editor mide 238,7 (antes 237,7, +1,0). No hay imports nuevos de
+//   bibliotecas.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 237, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 239, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

@@ -56,6 +56,13 @@ const TEXTURE_NOTICES = [
 
 Para esta aplicación se recortó, se hizo repetible sin costuras y se ecualizó (scripts/prepare-paper.js).`,
   },
+  {
+    title:
+      "Textura: el papel de Acuarela (src/editor/engine/brushes/papers/watercolor-paper.webp)",
+    text: `Sale de la foto «Watercolor Paper», de Public Domain Pictures (https://www.publicdomainpictures.net/en/view-image.php?image=72029), publicada con la licencia Creative Commons CC0 1.0 Universal (dominio público): https://creativecommons.org/publicdomain/zero/1.0/
+
+Para esta aplicación se usó su brillo como relieve, se redujo, se hizo repetible sin costuras y se ecualizó (scripts/prepare-paper.js).`,
+  },
 ];
 
 const INTRODUCTION = `Licencias de las fuentes, las bibliotecas de código y las texturas de esta aplicación.

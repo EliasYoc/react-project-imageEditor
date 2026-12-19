@@ -2,6 +2,7 @@ import type { BrushPresetId } from "../../model/types";
 import { getPaperGrain } from "./paperGrain";
 import { readPaperHeights } from "./paperImage";
 import graphitePaperUrl from "./papers/graphite-paper.webp?url";
+import watercolorPaperUrl from "./papers/watercolor-paper.webp?url";
 import { BRUSH_PRESETS, getBrushPreset } from "./presets";
 
 /**
@@ -9,12 +10,14 @@ import { BRUSH_PRESETS, getBrushPreset } from "./presets";
  * relieve de un papel de verdad, que se descarga la primera vez que hace
  * falta (unos 155 kB; después queda en la caché del service worker).
  */
-export type PaperName = "generated" | "graphite";
+export type PaperName = "generated" | "graphite" | "watercolor";
 
 type RealPaperName = Exclude<PaperName, "generated">;
 
+/** Dónde está cada papel de verdad. */
 const PAPER_URLS: Record<RealPaperName, string> = {
   graphite: graphitePaperUrl,
+  watercolor: watercolorPaperUrl,
 };
 
 /** Las descargas en curso o terminadas. */
@@ -28,8 +31,8 @@ const downloaded = new Map<RealPaperName, Uint8Array>();
  */
 const fixedPapers = new Map<PaperName, Uint8Array>();
 
-const download = (name: RealPaperName) =>
-  readPaperHeights(PAPER_URLS[name]).then(
+const download = (name: RealPaperName, url: string) =>
+  readPaperHeights(url).then(
     (heights) => {
       downloaded.set(name, heights);
     },
@@ -53,7 +56,7 @@ export const preloadPaper = (name: PaperName): Promise<void> => {
   if (name === "generated") return Promise.resolve();
   let pending = downloads.get(name);
   if (!pending) {
-    pending = download(name);
+    pending = download(name, PAPER_URLS[name]);
     downloads.set(name, pending);
   }
   return pending;

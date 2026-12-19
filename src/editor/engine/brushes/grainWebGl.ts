@@ -11,11 +11,20 @@ import {
 } from "./grainShaders";
 import { TIP_SIZE, createGrainTip, type GrainTipShape } from "./grainTip";
 import { PAPER_SIZE } from "./paperGrain";
+import type { WatercolorLook } from "./presets";
+import { createWatercolorFibers } from "./watercolorFibers";
+import { WATERCOLOR_FRAGMENT_SHADER } from "./watercolorShaders";
 
-/** Las unidades de textura: el papel, la punta y la tinta sumada. */
+/**
+ * Las unidades de textura: el papel, la punta, la tinta sumada (la del
+ * grafito y la de la acuarela, que guarda también el pigmento) y las fibras
+ * del papel de la acuarela.
+ */
 const PAPER_UNIT = 0;
 const TIP_UNIT = 1;
 const ACCUMULATION_UNIT = 2;
+const WATERCOLOR_ACCUMULATION_UNIT = 3;
+const FIBER_UNIT = 4;
 
 /**
  * Sin `R16F`, la tinta se suma en 8 bits, de 0 a 1 / `RGBA8_SUM_SCALE`. Más
@@ -40,6 +49,19 @@ export interface GrainStyle {
   /** Ancho del paso entre el papel que toca el grafito y el que no. */
   softness: number;
   tip: GrainTipShape;
+  /** Solo en la acuarela: cómo pasa a color (`WATERCOLOR_FRAGMENT_SHADER`). */
+  watercolor?: WatercolorStyle;
+}
+
+/** Cómo pasa a color una acuarela con la transformación del destino. */
+export interface WatercolorStyle {
+  look: WatercolorLook;
+  /**
+   * Coordenada del ruido de las manchas = (píxel del destino − `paperOffset`)
+   * × `mottleScale` + `mottleShift`.
+   */
+  mottleScale: readonly [number, number];
+  mottleShift: readonly [number, number];
 }
 
 type DabUniform =
@@ -48,9 +70,28 @@ type DabUniform =
   | "paperOffset"
   | "paperScale"
   | "paperLod"
-  | "softness";
+  | "softness"
+  | "sumScale"
+  | "quantum";
 
 type ColorUniform = "color";
+
+type WatercolorUniform =
+  | "color"
+  | "regionOrigin"
+  | "paperOffset"
+  | "paperScale"
+  | "paperLod"
+  | "density"
+  | "edgeWater"
+  | "edgeSoftness"
+  | "granulation"
+  | "rimWidth"
+  | "rimStrength"
+  | "mottleScale"
+  | "mottleShift"
+  | "mottling"
+  | "fiberStrength";
 
 interface Program<Uniform extends string> {
   program: WebGLProgram;
@@ -66,6 +107,16 @@ interface Accumulation {
   quantum: number;
 }
 
+/** Lo que solo usa la acuarela: se crea con su primer trazo. */
+interface WatercolorPainter {
+  /**
+   * Rojo: lo que mojan los sellos; verde: lo mismo por su pigmento; alfa: lo
+   * adentro del trazo que cae cada píxel.
+   */
+  accumulation: Accumulation;
+  colors: Program<WatercolorUniform>;
+}
+
 interface GrainPainter {
   /** De `GRAIN_TILE_SIDE` × `GRAIN_TILE_SIDE`: cada trozo se pasa a color en su esquina. */
   canvas: HTMLCanvasElement;
@@ -78,6 +129,8 @@ interface GrainPainter {
   /** Sin atributos: el triángulo del paso a color sale de gl_VertexID. */
   emptyVertexArray: WebGLVertexArrayObject;
   accumulation: Accumulation;
+  /** undefined: aún no se ha pintado una acuarela; null: no se puede. */
+  watercolor: WatercolorPainter | null | undefined;
   /** El papel que tiene subido la textura del papel. */
   uploadedPaper: Uint8Array | null;
   /** La punta que tiene subida la textura de la punta. */
@@ -136,13 +189,17 @@ const createPaperTexture = (gl: WebGL2RenderingContext) =>
 const createTipTexture = (gl: WebGL2RenderingContext) =>
   createTexture(gl, TIP_UNIT, gl.CLAMP_TO_EDGE, gl.LINEAR);
 
-/** El framebuffer de la tinta sumada, con una textura de `format`; null si no se puede pintar en ella. */
+/**
+ * El framebuffer de la tinta sumada, con una textura de `format` en la
+ * unidad `unit`; null si no se puede pintar en ella.
+ */
 const createAccumulationTarget = (
   gl: WebGL2RenderingContext,
+  unit: number,
   format: GLenum
 ) => {
   const texture = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE0 + ACCUMULATION_UNIT);
+  gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -166,22 +223,25 @@ const createAccumulationTarget = (
 };
 
 /**
- * La tinta se suma en `R16F` (media precisión: los sellos dejan muy poco
- * cada uno); Safari en iOS tiene `EXT_color_buffer_half_float` desde la 14.
- * Si esta GPU no puede pintar en ella, en 8 bits con ruido contra el
- * redondeo (se ve algo más granulado, pero funciona).
+ * La tinta se suma en media precisión (`halfFloatFormat`: `R16F`, o
+ * `RGBA16F` en la acuarela), porque los sellos dejan muy poco cada uno;
+ * Safari en iOS tiene `EXT_color_buffer_half_float` desde la 14. Si esta GPU
+ * no puede pintar en ella, en 8 bits con ruido contra el redondeo (se ve algo
+ * más granulado, pero funciona).
  */
 const createAccumulation = (
-  gl: WebGL2RenderingContext
+  gl: WebGL2RenderingContext,
+  unit: number,
+  halfFloatFormat: GLenum
 ): Accumulation | null => {
   const canRenderHalfFloat =
     gl.getExtension("EXT_color_buffer_float") !== null ||
     gl.getExtension("EXT_color_buffer_half_float") !== null;
   const halfFloat = canRenderHalfFloat
-    ? createAccumulationTarget(gl, gl.R16F)
+    ? createAccumulationTarget(gl, unit, halfFloatFormat)
     : null;
   if (halfFloat) return { framebuffer: halfFloat, sumScale: 1, quantum: 0 };
-  const bytes = createAccumulationTarget(gl, gl.RGBA8);
+  const bytes = createAccumulationTarget(gl, unit, gl.RGBA8);
   return (
     bytes && {
       framebuffer: bytes,
@@ -193,15 +253,12 @@ const createAccumulation = (
 
 const setUpDabProgram = (
   gl: WebGL2RenderingContext,
-  program: WebGLProgram,
-  accumulation: Accumulation
+  program: WebGLProgram
 ): Program<DabUniform> => {
   const location = (name: string) => gl.getUniformLocation(program, name);
   gl.useProgram(program);
   gl.uniform1i(location("tip"), TIP_UNIT);
   gl.uniform1i(location("paper"), PAPER_UNIT);
-  gl.uniform1f(location("sumScale"), accumulation.sumScale);
-  gl.uniform1f(location("quantum"), accumulation.quantum);
   return {
     program,
     uniforms: {
@@ -211,6 +268,8 @@ const setUpDabProgram = (
       paperScale: location("paperScale"),
       paperLod: location("paperLod"),
       softness: location("softness"),
+      sumScale: location("sumScale"),
+      quantum: location("quantum"),
     },
   };
 };
@@ -227,6 +286,39 @@ const setUpColorProgram = (
   return { program, uniforms: { color: location("color") } };
 };
 
+const setUpWatercolorProgram = (
+  gl: WebGL2RenderingContext,
+  program: WebGLProgram,
+  accumulation: Accumulation
+): Program<WatercolorUniform> => {
+  const location = (name: string) => gl.getUniformLocation(program, name);
+  gl.useProgram(program);
+  gl.uniform1i(location("accumulation"), WATERCOLOR_ACCUMULATION_UNIT);
+  gl.uniform1i(location("paper"), PAPER_UNIT);
+  gl.uniform1i(location("fibers"), FIBER_UNIT);
+  gl.uniform1f(location("sumScale"), accumulation.sumScale);
+  return {
+    program,
+    uniforms: {
+      color: location("color"),
+      regionOrigin: location("regionOrigin"),
+      paperOffset: location("paperOffset"),
+      paperScale: location("paperScale"),
+      paperLod: location("paperLod"),
+      density: location("density"),
+      edgeWater: location("edgeWater"),
+      edgeSoftness: location("edgeSoftness"),
+      granulation: location("granulation"),
+      rimWidth: location("rimWidth"),
+      rimStrength: location("rimStrength"),
+      mottleScale: location("mottleScale"),
+      mottleShift: location("mottleShift"),
+      mottling: location("mottling"),
+      fiberStrength: location("fiberStrength"),
+    },
+  };
+};
+
 /** Los dos atributos de cada sello, de un búfer con `DAB_FLOATS` números por sello. */
 const createDabVertexArray = (gl: WebGL2RenderingContext) => {
   const vertexArray = gl.createVertexArray();
@@ -240,7 +332,7 @@ const createDabVertexArray = (gl: WebGL2RenderingContext) => {
   gl.enableVertexAttribArray(INK_LOCATION);
   gl.vertexAttribPointer(
     INK_LOCATION,
-    2,
+    3,
     gl.FLOAT,
     false,
     stride,
@@ -266,7 +358,7 @@ const createGrainPainter = (): GrainPainter | null => {
     preserveDrawingBuffer: true,
   });
   if (!gl) return null;
-  const accumulation = createAccumulation(gl);
+  const accumulation = createAccumulation(gl, ACCUMULATION_UNIT, gl.R16F);
   const dabProgram = createProgram(gl, DAB_VERTEX_SHADER, DAB_FRAGMENT_SHADER);
   const colorProgram = createProgram(
     gl,
@@ -278,17 +370,55 @@ const createGrainPainter = (): GrainPainter | null => {
   createTipTexture(gl);
   const { vertexArray, buffer } = createDabVertexArray(gl);
   gl.blendFunc(gl.ONE, gl.ONE);
+  // La tinta se suma; el alfa (lo adentro del trazo) se queda con el mayor.
+  gl.blendEquationSeparate(gl.FUNC_ADD, gl.MAX);
   return {
     canvas,
     gl,
-    dabs: setUpDabProgram(gl, dabProgram, accumulation),
+    dabs: setUpDabProgram(gl, dabProgram),
     colors: setUpColorProgram(gl, colorProgram, accumulation),
     dabVertexArray: vertexArray,
     dabBuffer: buffer,
     emptyVertexArray: gl.createVertexArray(),
     accumulation,
+    watercolor: undefined,
     uploadedPaper: null,
     uploadedTip: null,
+  };
+};
+
+/**
+ * Las fibras de la acuarela, fijas al documento como el papel (con mipmaps,
+ * por lo mismo: casi siempre se pintan más pequeñas que su textura).
+ */
+const createFiberTexture = (gl: WebGL2RenderingContext) => {
+  createTexture(gl, FIBER_UNIT, gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR);
+  uploadR8(gl, PAPER_SIZE, createWatercolorFibers());
+  gl.generateMipmap(gl.TEXTURE_2D);
+};
+
+/**
+ * Crea lo que solo usa la acuarela: su acumulación (con el pigmento), las
+ * fibras y su paso a color. null si no se puede.
+ */
+const createWatercolorPainter = (
+  gl: WebGL2RenderingContext
+): WatercolorPainter | null => {
+  const accumulation = createAccumulation(
+    gl,
+    WATERCOLOR_ACCUMULATION_UNIT,
+    gl.RGBA16F
+  );
+  const program = createProgram(
+    gl,
+    COLOR_VERTEX_SHADER,
+    WATERCOLOR_FRAGMENT_SHADER
+  );
+  if (!accumulation || !program) return null;
+  createFiberTexture(gl);
+  return {
+    accumulation,
+    colors: setUpWatercolorProgram(gl, program, accumulation),
   };
 };
 
@@ -305,11 +435,26 @@ const getPainter = () => {
   return painter;
 };
 
+/** Lo de la acuarela, que se crea la primera vez. null: no se puede. */
+const getWatercolorPainter = (painter: GrainPainter) => {
+  if (painter.watercolor === undefined) {
+    painter.watercolor = createWatercolorPainter(painter.gl);
+  }
+  return painter.watercolor;
+};
+
 /**
  * Si este navegador puede pintar los trazos de grano (WebGL 2 y los shaders
- * compilados). Crea el pintor que se usará al pintar.
+ * compilados) y, con `isWatercolor`, los de acuarela. Crea lo que se usará
+ * al pintar.
  */
-export const canPaintGrain = () => getPainter() !== null;
+export const canPaintGrain = (isWatercolor = false) => {
+  const current = getPainter();
+  return (
+    current !== null &&
+    (!isWatercolor || getWatercolorPainter(current) !== null)
+  );
+};
 
 /**
  * Sube las alturas de `paper` si no son las que ya tiene. Casi nunca
@@ -341,14 +486,18 @@ const prepareTip = (painter: GrainPainter, tip: GrainTipShape) => {
 const viewRegion = (gl: WebGL2RenderingContext, rect: PixelRect) =>
   gl.viewport(0, GRAIN_TILE_SIDE - rect.height, rect.width, rect.height);
 
-/** Suma la tinta de todos los sellos de `tile` en la región `rect` de la acumulación. */
+/**
+ * Suma la tinta de todos los sellos de `tile` en la región `rect` de
+ * `accumulation`.
+ */
 const accumulate = (
   painter: GrainPainter,
+  accumulation: Accumulation,
   tile: GrainTile,
   rect: PixelRect,
   style: GrainStyle
 ) => {
-  const { gl, dabs, accumulation } = painter;
+  const { gl, dabs } = painter;
   preparePaper(painter, style.paper);
   prepareTip(painter, style.tip);
   gl.bindFramebuffer(gl.FRAMEBUFFER, accumulation.framebuffer);
@@ -356,6 +505,8 @@ const accumulate = (
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(dabs.program);
+  gl.uniform1f(dabs.uniforms.sumScale, accumulation.sumScale);
+  gl.uniform1f(dabs.uniforms.quantum, accumulation.quantum);
   gl.uniform2f(dabs.uniforms.regionOrigin, rect.x, rect.y);
   gl.uniform2f(dabs.uniforms.regionSize, rect.width, rect.height);
   gl.uniform2f(dabs.uniforms.paperOffset, ...style.paperOffset);
@@ -389,6 +540,59 @@ const colorize = (
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };
 
+/** Como `colorize`, con el paso a color de la acuarela. */
+const colorizeWatercolor = (
+  painter: GrainPainter,
+  { colors }: WatercolorPainter,
+  rect: PixelRect,
+  style: GrainStyle,
+  { look, mottleScale, mottleShift }: WatercolorStyle
+) => {
+  const { gl } = painter;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  viewRegion(gl, rect);
+  gl.useProgram(colors.program);
+  gl.uniform3f(colors.uniforms.color, ...style.color);
+  gl.uniform2f(colors.uniforms.regionOrigin, rect.x, rect.y);
+  gl.uniform2f(colors.uniforms.paperOffset, ...style.paperOffset);
+  gl.uniform2f(colors.uniforms.paperScale, ...style.paperScale);
+  gl.uniform1f(colors.uniforms.paperLod, style.paperLod);
+  gl.uniform1f(colors.uniforms.density, look.density);
+  gl.uniform1f(colors.uniforms.edgeWater, look.edgeWater);
+  gl.uniform1f(colors.uniforms.edgeSoftness, look.edgeSoftness);
+  gl.uniform1f(colors.uniforms.granulation, look.granulation);
+  gl.uniform1f(colors.uniforms.rimWidth, look.rimWidth);
+  gl.uniform1f(colors.uniforms.rimStrength, look.rimStrength);
+  gl.uniform2f(colors.uniforms.mottleScale, ...mottleScale);
+  gl.uniform2f(colors.uniforms.mottleShift, ...mottleShift);
+  gl.uniform1f(colors.uniforms.mottling, look.mottling);
+  gl.uniform1f(colors.uniforms.fiberStrength, look.fiberStrength);
+  gl.bindVertexArray(painter.emptyVertexArray);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+};
+
+/**
+ * Suma la tinta de los sellos de `tile` en `rect` y la pasa a color en la
+ * esquina del canvas del pintor. false si no se puede.
+ */
+const paintRegion = (
+  painter: GrainPainter,
+  tile: GrainTile,
+  rect: PixelRect,
+  style: GrainStyle
+) => {
+  if (!style.watercolor) {
+    accumulate(painter, painter.accumulation, tile, rect, style);
+    colorize(painter, rect, style);
+    return true;
+  }
+  const watercolor = getWatercolorPainter(painter);
+  if (!watercolor) return false;
+  accumulate(painter, watercolor.accumulation, tile, rect, style);
+  colorizeWatercolor(painter, watercolor, rect, style, style.watercolor);
+  return true;
+};
+
 /**
  * Pinta en `target` (en sus píxeles, sin su transformación) la parte `rect`
  * de un trozo del trazo: suma la tinta de todos sus sellos, la pasa a color
@@ -407,9 +611,7 @@ export const paintGrainTile = (
   replace: boolean
 ): boolean => {
   const current = getPainter();
-  if (!current) return false;
-  accumulate(current, tile, rect, style);
-  colorize(current, rect, style);
+  if (!current || !paintRegion(current, tile, rect, style)) return false;
   const { x, y, width, height } = rect;
   if (replace) target.clearRect(x, y, width, height);
   target.drawImage(current.canvas, 0, 0, width, height, x, y, width, height);

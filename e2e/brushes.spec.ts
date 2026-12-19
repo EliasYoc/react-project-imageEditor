@@ -294,18 +294,22 @@ const toneSpread = (row: Pixels) => {
 const meanDarkness = (row: Pixels) =>
   paintedTones(row).reduce((sum, tone) => sum + tone, 0) / row.width;
 
-test("al abrir la biblioteca se descarga el papel de Grafito", async ({
+test("al abrir la biblioteca se descargan los papeles de Grafito y Acuarela", async ({
   page,
 }) => {
   await openBlankCanvas(page, "Pantalla");
-  // Solo la imagen: no se descarga antes de abrir la biblioteca.
-  const paper = page.waitForResponse(
-    (response) =>
-      response.request().resourceType() === "image" &&
-      /\/graphite-paper-[\w-]+\.webp$/.test(new URL(response.url()).pathname)
-  );
+  // Solo las imágenes: no se descargan antes de abrir la biblioteca.
+  const waitForPaper = (name: string) =>
+    page.waitForResponse(
+      (response) =>
+        response.request().resourceType() === "image" &&
+        new RegExp(`/${name}-paper-[\\w-]+\\.webp$`).test(
+          new URL(response.url()).pathname
+        )
+    );
+  const papers = [waitForPaper("graphite"), waitForPaper("watercolor")];
   await chooseBrush(page, "Grafito", "Realistas");
-  expect((await paper).ok()).toBe(true);
+  for (const paper of await Promise.all(papers)) expect(paper.ok()).toBe(true);
 });
 
 test.describe("Grafito", () => {
@@ -369,5 +373,64 @@ test.describe("Grafito", () => {
     // Una pasada ya llega a algo más de la mitad del papel, así que repasar
     // oscurece menos de lo que parece (en escritorio, un ~17 % más).
     expect(darknessTwice).toBeGreaterThan(darknessOnce * 1.1);
+  });
+});
+
+/** Lo oscura que se ve, de media, una zona de 9 × 9 píxeles (0 = blanca). */
+const meanDarknessAround = async (page: Page, { x, y }: Point) => {
+  const area = await screenPixels(page, {
+    x: Math.round(x) - 4,
+    y: Math.round(y) - 4,
+    width: 9,
+    height: 9,
+  });
+  let total = 0;
+  for (let row = 0; row < area.height; row++) {
+    for (let column = 0; column < area.width; column++) {
+      const { r, g, b } = area.at(column, row);
+      total += 255 - (r + g + b) / 3;
+    }
+  }
+  return total / (area.width * area.height);
+};
+
+test.describe("Acuarela", () => {
+  test.beforeEach(async ({ page }) => {
+    await openBlankCanvas(page, "Pantalla");
+    await chooseBrush(page, "Acuarela", "Realistas");
+  });
+
+  test("es transparente: donde se cruzan dos trazos se oscurece, y se puede deshacer", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const alone = pointIn(doc, 0.3, 0.5);
+    const crossing = pointIn(doc, 0.5, 0.5);
+    await stroke(
+      page,
+      [pointIn(doc, 0.15, 0.5), pointIn(doc, 0.85, 0.5)],
+      isMobile
+    );
+    await expect
+      .poll(() => meanDarknessAround(page, alone))
+      .toBeGreaterThan(20);
+    const once = await meanDarknessAround(page, crossing);
+    // Deja ver el blanco de debajo: no tapa del todo.
+    expect(once).toBeLessThan(230);
+
+    await stroke(
+      page,
+      [pointIn(doc, 0.5, 0.2), pointIn(doc, 0.5, 0.8)],
+      isMobile
+    );
+    await expect
+      .poll(() => meanDarknessAround(page, crossing))
+      .toBeGreaterThan(once * 1.2);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect
+      .poll(() => meanDarknessAround(page, crossing))
+      .toBeLessThan(once * 1.1);
   });
 });

@@ -45,9 +45,13 @@ Cada una necesita un plan propio, aprobado antes de empezar:
   - **A decidir:** el video (puede pesar cientos de MB: guardarlo solo si cabe, con `navigator.storage.estimate()`, y avisar si no) y pedir `navigator.storage.persist()` (Safari borra los datos de un sitio tras 7 días sin usarlo).
   - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
   - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
-- **Pincel «Acuarela»** (idea del 19/12/2026), el siguiente de «Realistas» después de Grafito: pintura transparente que se acumula al repasar, con el borde más oscuro donde se seca y el grano del papel.
-  - **El papel, a decidir:** no hay un papel de acuarela gratuito (CC0) que sirva: ambientCG solo tiene papeles de dibujo, Poly Haven no tiene ninguno y AITextured no es CC0. Opciones: generarlo con grano de acuarela (_cold-press_), o una foto del dueño, preparada con `scripts/prepare-paper.js` (ver «El papel» en `docs/pinceles.md`).
-  - **Tamaño de la tarea:** grande y delicado (motor de pinceles en WebGL): plan con Opus en un archivo y su propia rama.
+- **Más pinceles de acuarela** (del video de referencia, Procreate «Realistic watercolour»). El principal, «Acuarela», ya está (`feat/watercolor-brush`, 19/12/2026): transparente, con borde oscuro, manchas claras y oscuras, fibras y granulación. Un charco al final del trazo (al soltar) se probó y el dueño lo quitó: no se vuelve a proponer. Cada uno de estos, con permiso del dueño:
+  - **Otros bordes:** borde roto con motas de pigmento fuera de la mancha («Rough Edged»), interior lavado con una línea fina y oscura en todo el borde («Dark Edge Wash») y trazo continuo de borde suave para líneas («Wet Brush»). Pueden ser presets del mismo motor.
+  - **Colores que se corren** («Water Bleed»): borde muy difuso y deshilachado, y un color húmedo invade al de al lado.
+  - **Mezclador húmedo** («Wet Blender»): no pone color, arrastra y mezcla lo ya pintado. Es lo más difícil: tiene que leer y reescribir el color mientras se arrastra. El Desenfoque ya copia lo pintado al empezar el trazo; se puede partir de ahí.
+  - **Una hoja de papel como fondo** (una opción nueva en Fondo): el papel se ve también donde no hay pintura. Cambio visible: antes, boceto para el dueño.
+  - **Retoques de «Acuarela»**, si al probarla hacen falta: que el trazo empiece más claro y suave (como en la imagen de referencia del dueño) y vetas de pincel seco cuando va rápido o le queda poca agua.
+  - **Tamaño de la tarea:** mediano o grande y delicado (motor de pinceles en WebGL): Opus, con un plan en un archivo si es grande.
 
 ### Ideas para el video
 

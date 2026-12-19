@@ -3,8 +3,14 @@ import type { PaperName } from "./grainPapers";
 import type { GrainTipShape } from "./grainTip";
 import type { PressureRange } from "./pressure";
 
-/** Modo de fusión con el que el trazo se compone sobre la capa de pintura. */
+/** Modo de fusión con el que el trazo se compone sobre su capa. */
 export type BrushBlend = "source-over" | "multiply" | "destination-out";
+
+/**
+ * La capa en que se guarda el trazo (ver `layers.ts`): la de pintura,
+ * encima de la foto, o la del resaltador, que se multiplica con ella.
+ */
+export type BrushLayer = "paint" | "highlight";
 
 export type BrushKind = "draw" | "eraser";
 
@@ -51,6 +57,8 @@ interface BasePreset {
   name: string;
   kind: BrushKind;
   blend: BrushBlend;
+  /** Sin ella, la capa de pintura. */
+  layer?: BrushLayer;
   defaults: BrushDefaults;
 }
 
@@ -149,6 +157,55 @@ export interface GrainPreset extends BasePreset, DabParams {
   paper: PaperName;
   /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
   paperScale: number;
+  /** Solo en la acuarela: cómo pasa a color (ver `WatercolorLook`). */
+  watercolor?: WatercolorLook;
+}
+
+/**
+ * La acuarela usa el motor de grano, pero pasa a color de otra forma
+ * (`watercolorShaders.ts`). Lo que dejan los sellos marca la mancha mojada,
+ * que se llena enseguida: dentro, el pigmento se reparte por igual, aunque
+ * los sellos se crucen. Lo oscuro que es depende de lo que apretaba el
+ * pincel (`pigmentPressure`), no de cuántas veces se repasó.
+ */
+export interface WatercolorLook {
+  /**
+   * El pigmento de cada sello (0–1) según la presión. Donde se juntan sellos
+   * con presiones distintas, se mezcla en proporción a lo que dejó cada uno.
+   */
+  pigmentPressure: PressureRange;
+  /** Opacidad de la mancha con todo el pigmento: la acuarela nunca tapa del todo. */
+  density: number;
+  /**
+   * Hasta dónde llega la mancha: lo que tienen que dejar los sellos en un
+   * píxel para mojarlo (una pasada deja `flow` en el centro del trazo). La
+   * mancha acaba ahí de golpe (en `edgeSoftness`), no se difumina.
+   */
+  edgeWater: number;
+  /** Ancho del paso entre lo mojado y lo seco, en las mismas unidades. */
+  edgeSoftness: number;
+  /**
+   * Cuánto más pigmento se queda en los huecos del papel que en los
+   * relieves (0 = igual en todo el papel).
+   */
+  granulation: number;
+  /**
+   * Ancho del borde oscuro (al secarse, el pigmento se va al borde de la
+   * mancha), en proporción al radio de la punta y desde su borde. Así sale
+   * igual con cualquier tamaño y al exportar a más resolución.
+   */
+  rimWidth: number;
+  /** Cuánto más pigmento tiene el borde, en su parte más oscura (0 = nada). */
+  rimStrength: number;
+  /**
+   * Tamaño de las manchas claras y oscuras de dentro del trazo (el pigmento
+   * no se reparte igual al secarse), en proporción al tamaño del pincel.
+   */
+  mottleSize: number;
+  /** Cuánto cambia el pigmento entre esas manchas (0 = liso). */
+  mottling: number;
+  /** Cuánto más pigmento se queda en las fibras del papel (0 = no se ven). */
+  fiberStrength: number;
 }
 
 export type BrushPreset = InkPreset | DabPreset | GrainPreset;
@@ -255,6 +312,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     name: "Resaltador",
     kind: "draw",
     blend: "multiply",
+    layer: "highlight",
     engine: "dab",
     tip: { shape: "flat", ratio: 0.3 },
     spacing: 0.05,
@@ -364,6 +422,46 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // escala. Con más, la trama del papel sale en rayitas en las líneas suaves.
     paperScale: 0.5,
     defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
+  },
+  watercolor: {
+    id: "watercolor",
+    name: "Acuarela",
+    kind: "draw",
+    // Pintura transparente: oscurece lo que ya hay pintado debajo, también
+    // otra acuarela. Va en la capa de pintura (ver `layers.ts`).
+    blend: "multiply",
+    engine: "grain",
+    spacing: 0.05,
+    // Lo que deja una pasada moja el papel (ver `edgeWater`): la presión no
+    // cambia cuánto moja, sino cuánto pigmento lleva.
+    flow: 1,
+    sizePressure: { min: 0.7, max: 1 },
+    opacityPressure: FULL,
+    angle: 0,
+    jitter: { size: 0.02, angle: 0.02, scatter: 0, opacity: 0 },
+    // Un pincel redondo: la mancha llena hasta cerca del borde, y el borde se
+    // rompe un poco con el papel.
+    tip: { hardness: 0.85, roughness: 0.15 },
+    followsStroke: true,
+    // La pintura llega a todo el papel menos en el borde de la punta, donde
+    // aprieta menos y solo toca los relieves.
+    depthPressure: { min: 1, max: 1.2 },
+    grainSoftness: 0.2,
+    paper: "watercolor",
+    paperScale: 1.2,
+    watercolor: {
+      pigmentPressure: { min: 0.45, max: 1 },
+      density: 0.8,
+      edgeWater: 0.3,
+      edgeSoftness: 0.03,
+      granulation: 0.3,
+      rimWidth: 0.5,
+      rimStrength: 2,
+      mottleSize: 0.45,
+      mottling: 0.25,
+      fiberStrength: 0.4,
+    },
+    defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
   },
   eraserHard: {
     id: "eraserHard",
