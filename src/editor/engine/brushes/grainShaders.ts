@@ -11,14 +11,13 @@ export const INK_LOCATION = 1;
  */
 export const DAB_VERTEX_SHADER = `#version 300 es
 layout(location = ${PLACEMENT_LOCATION}) in vec4 placement; // x, y, radio, giro
-layout(location = ${INK_LOCATION}) in vec4 ink; // tinta, profundidad, pigmento, charco
+layout(location = ${INK_LOCATION}) in vec3 ink; // tinta, profundidad, pigmento
 uniform vec2 regionOrigin;
 uniform vec2 regionSize;
 out vec2 tipCoord;
 out float amount;
 out float depth;
 out float pigment;
-out float pool;
 flat out float dabIndex;
 
 void main() {
@@ -31,7 +30,6 @@ void main() {
   amount = ink.x;
   depth = ink.y;
   pigment = ink.z;
-  pool = ink.w;
   dabIndex = float(gl_InstanceID);
   // La fila de arriba de la región, arriba del viewport.
   gl_Position = vec4(position.x * 2.0 - 1.0, 1.0 - position.y * 2.0, 0.0, 1.0);
@@ -41,8 +39,7 @@ void main() {
  * Lo que deja cada sello en un píxel: la tinta del sello, si la punta toca
  * ese píxel y lo que llega al papel. Se suma (mezcla ONE, ONE) en la textura
  * de acumulación: en el rojo, la tinta; en el verde, la tinta por el
- * pigmento del sello, y en el azul, la de los sellos del charco del final
- * (estos dos solo los usa la acuarela, ver `watercolorShaders.ts`).
+ * pigmento del sello (solo lo usa la acuarela, ver `watercolorShaders.ts`).
  *
  * En el alfa se queda el mayor (mezcla MAX) de lo adentro que cae el píxel
  * en cada sello: 0 en el borde del círculo y 1 en el centro. Es la distancia
@@ -69,7 +66,6 @@ in vec2 tipCoord;
 in float amount;
 in float depth;
 in float pigment;
-in float pool;
 flat in float dabIndex;
 out vec4 deposit;
 
@@ -100,16 +96,12 @@ void main() {
   float value = amount * smoothstep(0.0, 0.2, contact) * reach;
   // Con la acumulación de 8 bits, un ruido de medio nivel reparte el redondeo
   // (sin él, lo que deja cada sello se perdería). Con la de 16, quantum = 0.
-  vec3 dither = (vec3(
+  vec2 dither = (vec2(
     hash(vec3(device, dabIndex)),
-    hash(vec3(device, dabIndex + 0.25)),
     hash(vec3(device, dabIndex + 0.5))
   ) - 0.5) * quantum;
   float inside = max(0.0, 1.0 - 2.0 * length(tipCoord - 0.5));
-  deposit = vec4(
-    vec3(value, value * pigment, value * pool) * sumScale + dither,
-    inside
-  );
+  deposit = vec4(vec2(value, value * pigment) * sumScale + dither, 0.0, inside);
 }`;
 
 /** Un triángulo que cubre el viewport: (-1, -1), (3, -1) y (-1, 3). */

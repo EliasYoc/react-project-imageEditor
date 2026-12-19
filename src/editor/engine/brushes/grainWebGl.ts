@@ -91,8 +91,7 @@ type WatercolorUniform =
   | "mottleScale"
   | "mottleShift"
   | "mottling"
-  | "fiberStrength"
-  | "poolStrength";
+  | "fiberStrength";
 
 interface Program<Uniform extends string> {
   program: WebGLProgram;
@@ -316,7 +315,6 @@ const setUpWatercolorProgram = (
       mottleShift: location("mottleShift"),
       mottling: location("mottling"),
       fiberStrength: location("fiberStrength"),
-      poolStrength: location("poolStrength"),
     },
   };
 };
@@ -334,7 +332,7 @@ const createDabVertexArray = (gl: WebGL2RenderingContext) => {
   gl.enableVertexAttribArray(INK_LOCATION);
   gl.vertexAttribPointer(
     INK_LOCATION,
-    4,
+    3,
     gl.FLOAT,
     false,
     stride,
@@ -569,7 +567,6 @@ const colorizeWatercolor = (
   gl.uniform2f(colors.uniforms.mottleShift, ...mottleShift);
   gl.uniform1f(colors.uniforms.mottling, look.mottling);
   gl.uniform1f(colors.uniforms.fiberStrength, look.fiberStrength);
-  gl.uniform1f(colors.uniforms.poolStrength, look.poolStrength);
   gl.bindVertexArray(painter.emptyVertexArray);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };

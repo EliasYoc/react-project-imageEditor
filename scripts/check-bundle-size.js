@@ -211,16 +211,12 @@
 //   trazo sacado de su semilla) y fibras del papel (watercolorFibers). El
 //   editor mide 238,7 (antes 237,7, +1,0). No hay imports nuevos de
 //   bibliotecas.
-// - 125 / 240 / Video 119 / Stickers 121: el charco del final de la acuarela
-//   (findPoolStart, un dato más por sello y su color en el shader). El
-//   editor mide 239,1 (antes 238,7, +0,4). No hay imports nuevos de
-//   bibliotecas.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 240, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 239, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

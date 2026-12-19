@@ -24,9 +24,6 @@ import { GRAIN_TILE_SIDE } from "./grainDabs";
  *   reparte en manchas más claras y más oscuras (`mottling`). Cada trazo
  *   lo lee desde otro sitio (`mottleShift`, de su semilla): dos trazos no
  *   tienen las mismas manchas.
- * - **El charco** del final (en el azul, lo que mojan sus sellos): más
- *   pigmento (`poolStrength`) y un aro oscuro en su borde, que se dibuja
- *   como el borde oscuro de la mancha, pero más fino.
  * - **Las fibras** del papel (`watercolorFibers.ts`, fijas al documento
  *   como el papel): el pigmento se queda un poco más en ellas
  *   (`fiberStrength`).
@@ -55,7 +52,6 @@ uniform vec2 mottleScale;
 uniform vec2 mottleShift;
 uniform float mottling;
 uniform float fiberStrength;
-uniform float poolStrength;
 out vec4 pixel;
 
 // Un número de 0 a 1 por cada casilla de la rejilla del ruido. Con enteros,
@@ -105,11 +101,6 @@ void main() {
   float nearTipEdge = 1.0 - smoothstep(0.0, rimWidth, sums.a);
   float nearWetEdge = 1.0 - smoothstep(edgeWater, 1.0, water);
   float rim = nearTipEdge * nearWetEdge;
-  // El charco moja con sus sellos lo mismo que la mancha: acaba donde ella,
-  // en «edgeWater», y su aro es la franja de justo después.
-  float poolWater = sums.b / sumScale;
-  float inPool = smoothstep(edgeWater - edgeSoftness, edgeWater + edgeSoftness, poolWater);
-  float poolRim = inPool * (1.0 - smoothstep(edgeWater, edgeWater + 0.15, poolWater));
   // El centro del píxel en el destino (la fila 0 de gl_FragCoord es la de abajo).
   vec2 device = vec2(
     regionOrigin.x + gl_FragCoord.x,
@@ -129,8 +120,7 @@ void main() {
   // una capa (density × pigment) se eleva a ese grosor, como en un vidrio de
   // color más grueso. Oscurece sin llegar de golpe a tapar del todo.
   float layer = density * pigment;
-  float thickness = (1.0 + rimStrength * max(rim, poolRim))
-    * (1.0 + poolStrength * inPool) * grain * blotches * fiber;
+  float thickness = (1.0 + rimStrength * rim) * grain * blotches * fiber;
   float alpha = wet * (1.0 - pow(1.0 - layer, thickness));
   pixel = vec4(color * alpha, alpha);
 }`;
