@@ -1379,7 +1379,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con la punta en gota, un trazo mide de ancho lo mismo que con la
   punta redonda (±5 %): el sello se pinta más grande (`tipSizeScale`).
 - **e2e:** la mancha de un toque no es redonda: su contorno se aleja del
-  círculo (la punta es una gota que gira al azar).
+  círculo (la punta es una gota, girada al azar en cada trazo).
 - **e2e:** al tocar, la mancha sale ya antes de soltar (el primer sello moja
   de más también en el trazo en vivo), y queda igual al soltar.
 - **e2e:** un toque sale igual al exportar al doble (en proporción).
+- **unit:** con `angleDrift.amount` 0, el giro de los sellos es el mismo en
+  todo el trazo (solo el giro al azar de cada trazo).
+- **e2e:** con el giro graduado, un trazo sale igual al exportar al doble (en
+  proporción): el giro cambia de rumbo cada tamaño del pincel, no cada píxel.

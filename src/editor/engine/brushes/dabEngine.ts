@@ -1,4 +1,5 @@
 import type { StrokePoint } from "../../model/types";
+import { driftAngle } from "./angleDrift";
 import type { BrushStroke } from "./brushStroke";
 import type { DabParams } from "./presets";
 import { pressureFactor } from "./pressure";
@@ -41,6 +42,8 @@ export interface DabState {
   last: StrokePoint | null;
   /** Distancia recorrida desde el último sello. */
   travelled: number;
+  /** Distancia recorrida hasta `last`, desde el principio del trazo. */
+  distance: number;
   /** Distancia hasta el siguiente sello (depende del tamaño del último). */
   next: number;
   random: Random;
@@ -55,6 +58,7 @@ export const createDabState = (
   path: createSmoothPathState(),
   last: null,
   travelled: 0,
+  distance: 0,
   next: 0,
   random: createRandom(stroke.seed),
 });
@@ -66,6 +70,29 @@ const baseSize = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
 const spacingAt = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   Math.max(MIN_SPACING, preset.spacing * baseSize(stroke, preset, pressure));
 
+/** Dónde va un sello en el recorrido. */
+interface DabSpot {
+  point: StrokePoint;
+  /** Hacia dónde va el recorrido ahí (0 en el primer sello). */
+  heading: number;
+  /** Distancia recorrida desde el principio del trazo. */
+  distance: number;
+  isFirst: boolean;
+}
+
+/** El giro de la punta: el fijo, el que va cambiando poco a poco y el de este sello. */
+const dabAngle = (
+  stroke: BrushStroke,
+  preset: DabParams,
+  distance: number,
+  rAngle: number
+) =>
+  (preset.angle * Math.PI) / 180 +
+  (preset.angleDrift
+    ? driftAngle(preset.angleDrift, stroke.seed, distance, stroke.size)
+    : 0) +
+  preset.jitter.angle * Math.PI * (rAngle * 2 - 1);
+
 /**
  * Crea el sello en un punto del recorrido aplicando presión y variación.
  * Consume SIEMPRE la misma cantidad de números aleatorios (aunque la variación
@@ -75,9 +102,7 @@ const spacingAt = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
 const makeDab = (
   stroke: BrushStroke,
   preset: DabParams,
-  point: StrokePoint,
-  heading: number,
-  isFirst: boolean,
+  { point, heading, distance, isFirst }: DabSpot,
   random: Random
 ): Dab => {
   const { jitter } = preset;
@@ -105,9 +130,7 @@ const makeDab = (
     y: point.y + Math.sin(scatterAngle) * scatter,
     size,
     alpha,
-    angle:
-      (preset.angle * Math.PI) / 180 +
-      jitter.angle * Math.PI * (rAngle * 2 - 1),
+    angle: dabAngle(stroke, preset, distance, rAngle),
     pressure: point.pressure,
     heading,
     isFirst,
@@ -134,7 +157,8 @@ export const planDabs = (
   for (const point of smoothPath(state.path, points, isFinal)) {
     const last = state.last;
     if (!last) {
-      dabs.push(makeDab(stroke, preset, point, 0, true, state.random));
+      const spot = { point, heading: 0, distance: 0, isFirst: true };
+      dabs.push(makeDab(stroke, preset, spot, state.random));
       state.last = point;
       state.next = spacingAt(stroke, preset, point.pressure);
       state.travelled = 0;
@@ -155,12 +179,19 @@ export const planDabs = (
         y: last.y + dy * t,
         pressure: last.pressure + (point.pressure - last.pressure) * t,
       };
-      dabs.push(makeDab(stroke, preset, at, heading, false, state.random));
+      const spot = {
+        point: at,
+        heading,
+        distance: state.distance + position,
+        isFirst: false,
+      };
+      dabs.push(makeDab(stroke, preset, spot, state.random));
       state.next = spacingAt(stroke, preset, at.pressure);
       state.travelled = 0;
       need = state.next;
     }
     state.travelled += distance - position;
+    state.distance += distance;
     state.last = point;
   }
   return dabs;

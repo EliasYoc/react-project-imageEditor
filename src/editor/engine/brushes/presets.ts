@@ -1,4 +1,5 @@
 import type { BrushPresetId, StampShape } from "../../model/types";
+import type { AngleDrift } from "./angleDrift";
 import type { PaperName } from "./grainPapers";
 import type { GrainTipShape } from "./grainTip";
 import type { PressureRange } from "./pressure";
@@ -96,6 +97,11 @@ export interface DabParams {
   opacityPressure: PressureRange;
   /** Ángulo fijo de la punta, en grados. */
   angle: number;
+  /**
+   * Si la punta gira poco a poco a lo largo del trazo (empieza girada al
+   * azar). Sin él, no gira así.
+   */
+  angleDrift?: AngleDrift;
   /** Variación aleatoria por sello (0 = ninguna). */
   jitter: {
     /** Tamaño: ± esta proporción. */
@@ -454,12 +460,15 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     sizePressure: { min: 0.7, max: 1 },
     opacityPressure: FULL,
     angle: 0,
-    // Cada sello gira al azar: un toque deja una gota, cada vez girada de
-    // otra forma.
-    jitter: { size: 0.02, angle: 1, scatter: 0, opacity: 0 },
-    // Una gota: la mancha llena hasta cerca del borde, y el borde se rompe un
-    // poco con el papel.
-    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0.35 },
+    jitter: { size: 0.02, angle: 0, scatter: 0, opacity: 0 },
+    // La gota gira poco a poco a lo largo del trazo (cambia de rumbo cada
+    // tamaño del pincel): los lados se ensanchan y se estrechan con su forma.
+    // Girando al azar en cada sello, la forma se compensaba y solo se veía en
+    // los toques. Cada toque sale girado de otra forma.
+    angleDrift: { amount: 1, length: 1 },
+    // Una gota marcada: la mancha llena hasta cerca del borde, y el borde se
+    // rompe un poco con el papel.
+    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0.6 },
     followsStroke: false,
     // La pintura llega a todo el papel menos en el borde de la punta, donde
     // aprieta menos y solo toca los relieves.
