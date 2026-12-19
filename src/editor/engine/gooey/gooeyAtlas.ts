@@ -1,4 +1,4 @@
-import type { PixelRect } from "./gooeyGeometry";
+import type { PixelRect } from "../webgl/tiles";
 
 /** Dónde va un trozo en el canvas de WebGL (arriba a la izquierda, en píxeles). */
 export interface AtlasSlot {

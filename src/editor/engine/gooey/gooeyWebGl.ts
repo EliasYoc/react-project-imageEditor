@@ -1,9 +1,13 @@
-import { layoutAtlas, type AtlasLayout, type AtlasSlot } from "./gooeyAtlas";
+import { bindFullScreenTriangle, createProgram } from "../webgl/program";
 import {
-  MAX_GOOEY_CORNERS,
-  type GooeyScene,
+  fitCanvas,
+  grownSide,
+  readTileSide,
+  splitIntoTiles,
   type PixelRect,
-} from "./gooeyGeometry";
+} from "../webgl/tiles";
+import { layoutAtlas, type AtlasLayout, type AtlasSlot } from "./gooeyAtlas";
+import { MAX_GOOEY_CORNERS, type GooeyScene } from "./gooeyGeometry";
 import {
   MASK_FRAGMENT_SHADER,
   SHADE_FRAGMENT_SHADER,
@@ -18,10 +22,10 @@ import {
 const MAX_TILE_SIDE = 2048;
 
 /**
- * El canvas y las texturas crecen de este en este: no hace falta crearlos de
- * nuevo en cada paso de un arrastre.
+ * `layout(location = 0)` del atributo de la posición, en el vertex shader de
+ * los dos programas.
  */
-const SIZE_STEP = 256;
+const POSITION_LOCATION = 0;
 
 /** Las unidades de textura: las esquinas (del cálculo) y lo calculado (del recorte). */
 const CORNERS_UNIT = 0;
@@ -70,38 +74,10 @@ interface GooeyRenderer {
   atlas: AtlasLayout | null;
 }
 
-const compileShader = (
-  gl: WebGL2RenderingContext,
-  type: GLenum,
-  source: string
-) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  // Un shader que no compila es un error del código: que se vea.
-  console.error(gl.getShaderInfoLog(shader));
-  return null;
-};
-
-const linkProgram = (gl: WebGL2RenderingContext, fragmentSource: string) => {
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
-  console.error(gl.getProgramInfoLog(program));
-  return null;
-};
-
 const createShadeProgram = (
   gl: WebGL2RenderingContext
 ): Program<ShadeUniform> | null => {
-  const program = linkProgram(gl, SHADE_FRAGMENT_SHADER);
+  const program = createProgram(gl, VERTEX_SHADER, SHADE_FRAGMENT_SHADER);
   if (!program) return null;
   const location = (name: string) => gl.getUniformLocation(program, name);
   gl.useProgram(program);
@@ -122,7 +98,7 @@ const createShadeProgram = (
 const createMaskProgram = (
   gl: WebGL2RenderingContext
 ): Program<MaskUniform> | null => {
-  const program = linkProgram(gl, MASK_FRAGMENT_SHADER);
+  const program = createProgram(gl, VERTEX_SHADER, MASK_FRAGMENT_SHADER);
   if (!program) return null;
   const location = (name: string) => gl.getUniformLocation(program, name);
   gl.useProgram(program);
@@ -135,19 +111,6 @@ const createMaskProgram = (
       texelOrigin: location("texelOrigin"),
     },
   };
-};
-
-/** Un solo triángulo que cubre todo lo que se pinta (más barato que dos). */
-const bindFullScreenTriangle = (gl: WebGL2RenderingContext) => {
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 3, -1, -1, 3]),
-    gl.STATIC_DRAW
-  );
-  // `layout(location = 0)` en el vertex shader de los dos programas.
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 };
 
 /**
@@ -200,19 +163,6 @@ const createShadeTarget = (gl: WebGL2RenderingContext): ShadeTarget => {
   return { framebuffer, colors, owners, width: 0, height: 0 };
 };
 
-const readTileSide = (gl: WebGL2RenderingContext) => {
-  const [viewportWidth, viewportHeight] = gl.getParameter(
-    gl.MAX_VIEWPORT_DIMS
-  ) as Int32Array;
-  return Math.min(
-    MAX_TILE_SIDE,
-    gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
-    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number,
-    viewportWidth,
-    viewportHeight
-  );
-};
-
 /** Crea el canvas, el contexto, los programas y las texturas; null si no hay WebGL 2. */
 const createGooeyRenderer = (): GooeyRenderer | null => {
   const canvas = document.createElement("canvas");
@@ -231,14 +181,14 @@ const createGooeyRenderer = (): GooeyRenderer | null => {
   const shade = createShadeProgram(gl);
   const mask = createMaskProgram(gl);
   if (!shade || !mask) return null;
-  bindFullScreenTriangle(gl);
+  bindFullScreenTriangle(gl, POSITION_LOCATION);
   createCornersTexture(gl);
   const shaded = createShadeTarget(gl);
   gl.enable(gl.SCISSOR_TEST);
   return {
     canvas,
     gl,
-    tileSide: readTileSide(gl),
+    tileSide: readTileSide(gl, MAX_TILE_SIDE),
     shade,
     mask,
     shaded,
@@ -322,35 +272,6 @@ const uploadScene = (
   gl.uniform1fv(uniforms.boxReaches, scene.boxReaches);
 };
 
-/** `current` si ya cabe `needed`; si no, `needed` redondeado hacia arriba a `SIZE_STEP` (sin pasar de `limit`). */
-const grownSide = (current: number, needed: number, limit: number) =>
-  current >= needed
-    ? current
-    : Math.max(
-        needed,
-        Math.min(limit, Math.ceil(needed / SIZE_STEP) * SIZE_STEP)
-      );
-
-/**
- * Agranda el canvas si no cabe `width` × `height`. Con `canShrink`, también
- * lo encoge, a lo justo redondeado a `SIZE_STEP`. Cambiar su tamaño borra lo
- * que tenía.
- */
-const fitCanvas = (
-  { canvas, tileSide }: GooeyRenderer,
-  { width, height }: { width: number; height: number },
-  canShrink = false
-) => {
-  const fittedWidth = grownSide(canShrink ? 0 : canvas.width, width, tileSide);
-  const fittedHeight = grownSide(
-    canShrink ? 0 : canvas.height,
-    height,
-    tileSide
-  );
-  if (fittedWidth !== canvas.width) canvas.width = fittedWidth;
-  if (fittedHeight !== canvas.height) canvas.height = fittedHeight;
-};
-
 /** Agranda las texturas del cálculo si no cabe `width` × `height` (nunca las encoge). */
 const fitShadeTarget = (
   { gl, shaded, tileSide }: GooeyRenderer,
@@ -428,22 +349,6 @@ const maskRect = (
     rect.y - region.y + canvas.height - 1 - slot.y
   );
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-};
-
-/** Los trozos de `rect`, de `side` píxeles de lado como mucho. */
-const tilesOf = (rect: PixelRect, side: number): PixelRect[] => {
-  const tiles: PixelRect[] = [];
-  for (let y = rect.y; y < rect.y + rect.height; y += side) {
-    for (let x = rect.x; x < rect.x + rect.width; x += side) {
-      tiles.push({
-        x,
-        y,
-        width: Math.min(side, rect.x + rect.width - x),
-        height: Math.min(side, rect.y + rect.height - y),
-      });
-    }
-  }
-  return tiles;
 };
 
 /** El rectángulo que contiene a todos (los null no cuentan); null si no hay ninguno. */
@@ -531,7 +436,7 @@ const prepareScene = (renderer: GooeyRenderer, scene: GooeyScene) => {
   }
   const atlas = layoutAtlas(scene.boxRects, tileSide);
   if (!atlas) return;
-  fitCanvas(renderer, atlas, isNewResolution);
+  fitCanvas(renderer.canvas, atlas, renderer.tileSide, isNewResolution);
   scene.boxRects.forEach((rect, owner) => {
     const slot = atlas.slots[owner];
     if (!rect || !slot) return;
@@ -552,9 +457,9 @@ const paintByTiles = (
   owner: number,
   resolution: number
 ) => {
-  for (const tile of tilesOf(rect, renderer.tileSide)) {
+  for (const tile of splitIntoTiles(rect, renderer.tileSide)) {
     const region = shadedRegionFor(renderer, tile);
-    fitCanvas(renderer, tile);
+    fitCanvas(renderer.canvas, tile, renderer.tileSide);
     maskRect(renderer, region, tile, CANVAS_CORNER, owner);
     copyTile(target, renderer.canvas, tile, CANVAS_CORNER, resolution);
   }
