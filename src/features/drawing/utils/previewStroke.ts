@@ -126,6 +126,11 @@ export const drawBrushPreview = (
     ctx,
     previewStroke(brush, settings, color, shape),
     createCanvas({ width, height }),
-    { blurAmount: PREVIEW_BLUR_AMOUNT }
+    {
+      blurAmount: PREVIEW_BLUR_AMOUNT,
+      // Un grano del papel por píxel de la pantalla: el trazo de muestra es
+      // una miniatura, y con el grano del documento se vería a manchas.
+      grainSize: 1 / ctx.getTransform().a,
+    }
   );
 };

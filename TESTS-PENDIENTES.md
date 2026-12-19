@@ -1298,3 +1298,19 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   los dos primeros en cascada desde el punto y avisa del PDF.
 - **e2e:** soltar sobre la cabecera inserta en el centro de la vista.
 - **e2e:** soltar un sticker `.json` lo inserta donde se suelta.
+
+## Pincel «Grafito» (motor de grano)
+
+- **e2e:** la imagen exportada (a la resolución de una foto) lleva el grano en
+  el mismo sitio que el lienzo: los huecos del papel coinciden.
+- **e2e:** con el ratón, un trazo lento sale más oscuro y más grueso que uno
+  rápido (presión simulada).
+- **e2e:** deshacer y rehacer un trazo de Grafito lo deja igual, píxel a píxel.
+- **unit:** con un lápiz real (`pointerType: "pen"`) se usa su presión, no la
+  simulada; con el dedo en otro pincel, el trazo no lleva presión.
+- **unit:** un sello que cruza el borde entre dos teselas queda continuo
+  (igual que pintado en un solo búfer).
+- **unit:** con opacidad 50 %, el trazo no se oscurece donde se cruza consigo
+  mismo.
+- **unit:** la vista previa pinta un grano por píxel de la pantalla
+  (`grainSize`), con cualquier densidad.

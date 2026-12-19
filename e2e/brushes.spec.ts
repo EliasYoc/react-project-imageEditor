@@ -267,3 +267,42 @@ test.describe("Desenfoque", () => {
     expect(grayPixels(above)).toBeLessThan(8);
   });
 });
+
+/** Cuántos tramos pintados (no blancos) hay en una fila, separados por blanco. */
+const paintedRuns = (row: Pixels) => {
+  let runs = 0;
+  let inRun = false;
+  for (let x = 0; x < row.width; x++) {
+    const painted = !isWhite(row.at(x, 0));
+    if (painted && !inRun) runs++;
+    inRun = painted;
+  }
+  return runs;
+};
+
+test.describe("Grafito", () => {
+  test("pinta con el grano del papel y se puede deshacer", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Pantalla");
+    const doc = await documentRect(page);
+    await chooseBrush(page, "Grafito");
+
+    const middle = pointIn(doc, 0.5, 0.5);
+    const line = () => screenRow(page, middle, Math.floor(doc.width * 0.3));
+    await stroke(
+      page,
+      [pointIn(doc, 0.15, 0.5), pointIn(doc, 0.85, 0.5)],
+      isMobile
+    );
+    // El papel asoma entre el grafito: la línea sale cortada en muchos
+    // tramos (una lisa sería uno solo).
+    await expect
+      .poll(async () => paintedRuns(await line()))
+      .toBeGreaterThanOrEqual(5);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(async () => paintedRuns(await line())).toBe(0);
+  });
+});

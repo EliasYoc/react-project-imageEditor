@@ -69,15 +69,17 @@ export interface InkPreset extends BasePreset {
   taperEnd: number;
 }
 
-/** Motor de sellos ("dabs"): se estampa la punta a lo largo del recorrido. */
-export interface DabPreset extends BasePreset {
-  engine: "dab";
-  tip: TipShape;
+/**
+ * Cómo se reparten los sellos por el recorrido y cómo cambian con la presión
+ * y al azar: lo que usa `planDabs`, común a los motores de sellos y de grano.
+ */
+export interface DabParams {
   /** Distancia entre sellos, en proporción al tamaño del sello. */
   spacing: number;
-  /** Cuánto deja cada sello (0–1). Los sellos se acumulan hasta 1. */
+  /** Cuánto deja cada sello (0–1). */
   flow: number;
   sizePressure: PressureRange;
+  /** La opacidad del sello (en el motor de grano, su intensidad). */
   opacityPressure: PressureRange;
   /** Ángulo fijo de la punta, en grados. */
   angle: number;
@@ -92,6 +94,15 @@ export interface DabPreset extends BasePreset {
     /** Opacidad: hasta esta proporción menos. */
     opacity: number;
   };
+}
+
+/**
+ * Motor de sellos ("dabs"): se estampa la punta a lo largo del recorrido. Los
+ * sellos se acumulan hasta la opacidad plena.
+ */
+export interface DabPreset extends BasePreset, DabParams {
+  engine: "dab";
+  tip: TipShape;
   /**
    * El trazo no pinta con color: su forma es la máscara de un efecto que se
    * aplica a lo que tiene debajo ("blur" = desenfocarlo).
@@ -101,7 +112,42 @@ export interface DabPreset extends BasePreset {
 
 export type BrushEffect = "blur";
 
-export type BrushPreset = InkPreset | DabPreset;
+/**
+ * Cómo llena el grafito el grano del papel (ver `grainCoverage.ts`). El grano
+ * es el mismo para todos los pinceles de grano y está fijo al lienzo.
+ */
+export interface GrainFill {
+  /**
+   * Parte del papel que cubre la intensidad máxima (0–1): con menos de 1,
+   * hasta apretando mucho quedan huecos del papel.
+   */
+  reach: number;
+  /**
+   * Opacidad de lo que deja la intensidad mínima, respecto a la de la
+   * máxima: con poca presión el grafito, además de no llenar los huecos, es
+   * más claro.
+   */
+  lightTone: number;
+}
+
+/**
+ * Motor de grano: sellos suaves cuya intensidad (sobre todo, la presión)
+ * decide cuánto del grano del papel se llena. Dentro de un trazo, cada píxel
+ * se queda con la intensidad máxima de los sellos que lo tocan: el trazo no
+ * se oscurece al pasar dos veces por el mismo sitio, pero otro trazo encima
+ * sí (como un lápiz de verdad). Ver `grainRenderer.ts`.
+ *
+ * Sin lápiz, la presión se simula con la velocidad del puntero
+ * (`simulatesPressure`).
+ */
+export interface GrainPreset extends BasePreset, DabParams {
+  engine: "grain";
+  /** Parte del radio del sello con la intensidad plena; luego cae suave hasta el borde. */
+  hardness: number;
+  fill: GrainFill;
+}
+
+export type BrushPreset = InkPreset | DabPreset | GrainPreset;
 
 const NO_JITTER = { size: 0, angle: 0, scatter: 0, opacity: 0 };
 const FULL = { min: 1, max: 1 };
@@ -282,6 +328,27 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // La opacidad es la intensidad: cuánto se mezcla lo desenfocado.
     defaults: { size: 90, opacity: 1, stabilizer: 0 },
   },
+  graphite: {
+    id: "graphite",
+    name: "Grafito",
+    kind: "draw",
+    blend: "source-over",
+    engine: "grain",
+    // Cada píxel se queda con la intensidad máxima, no con la suma: el
+    // espaciado no oscurece el trazo y con 0,15 el borde ya sale liso. Más
+    // junto solo haría más lento repintarlo (al soltar, al deshacer).
+    spacing: 0.15,
+    flow: 1,
+    // Con poca presión, una línea fina y de puntos sueltos; con mucha, gruesa
+    // y casi sólida.
+    sizePressure: { min: 0.35, max: 1 },
+    opacityPressure: { min: 0.15, max: 1 },
+    angle: 0,
+    jitter: { size: 0.04, angle: 0, scatter: 0.03, opacity: 0.08 },
+    hardness: 0.5,
+    fill: { reach: 0.97, lightTone: 0.35 },
+    defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
+  },
   eraserHard: {
     id: "eraserHard",
     name: "Borrador duro",
@@ -330,3 +397,11 @@ export const usesStampShape = (id: BrushPresetId) => {
   const preset = BRUSH_PRESETS[id];
   return preset.engine === "dab" && preset.tip.shape === "stamp";
 };
+
+/**
+ * Sin lápiz, el trazo lleva una presión simulada con la velocidad del
+ * puntero (`simulatedPressure.ts`): los pinceles de grano dependen tanto de
+ * la presión que con una fija perderían el carácter.
+ */
+export const simulatesPressure = (id: BrushPresetId) =>
+  BRUSH_PRESETS[id].engine === "grain";

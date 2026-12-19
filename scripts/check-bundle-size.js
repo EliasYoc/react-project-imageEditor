@@ -186,12 +186,17 @@
 //   228,4, +1,8): casi todo es el diálogo con los textos de la lista
 //   (ReleaseNotesDialog-*.js, 1,7), que solo se descarga al abrirlo. La
 //   lista tiene 3 publicaciones y crecerá hasta 10. No hay imports nuevos.
+// - 125 / 234 / Video 119 / Stickers 121: el pincel «Grafito» y su motor de
+//   grano (paperGrain, grainCoverage, grainStamp, grainRenderer) y la presión
+//   simulada del dedo y del ratón (simulatedPressure). El editor mide 233,3
+//   (antes 230,8, +2,5): esos módulos miden 2,7 kB solos. No hay imports
+//   nuevos de bibliotecas.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 231, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 234, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

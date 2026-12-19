@@ -1,6 +1,6 @@
 import type { StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
-import type { DabPreset } from "./presets";
+import type { DabParams } from "./presets";
 import { pressureFactor } from "./pressure";
 import { createRandom, type Random } from "./random";
 import {
@@ -50,11 +50,11 @@ export const createDabState = (
   random: createRandom(stroke.seed),
 });
 
-const baseSize = (stroke: BrushStroke, preset: DabPreset, pressure: number) =>
+const baseSize = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   stroke.size *
   pressureFactor(pressure, preset.sizePressure, stroke.hasPressure);
 
-const spacingAt = (stroke: BrushStroke, preset: DabPreset, pressure: number) =>
+const spacingAt = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   Math.max(MIN_SPACING, preset.spacing * baseSize(stroke, preset, pressure));
 
 /**
@@ -65,7 +65,7 @@ const spacingAt = (stroke: BrushStroke, preset: DabPreset, pressure: number) =>
  */
 const makeDab = (
   stroke: BrushStroke,
-  preset: DabPreset,
+  preset: DabParams,
   point: StrokePoint,
   random: Random
 ): Dab => {
@@ -111,7 +111,7 @@ const makeDab = (
  */
 export const planDabs = (
   stroke: BrushStroke,
-  preset: DabPreset,
+  preset: DabParams,
   state: DabState,
   points: readonly StrokePoint[],
   isFinal: boolean

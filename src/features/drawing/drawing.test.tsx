@@ -63,7 +63,7 @@ describe("BrushLibrary", () => {
     expect(
       screen.getAllByRole("button", { pressed: false }).length +
         screen.getAllByRole("button", { pressed: true }).length
-    ).toBe(13);
+    ).toBe(14);
   });
 
   it("los pinceles nuevos van al final de Dibujo, sin mover los anteriores", () => {
@@ -91,6 +91,7 @@ describe("BrushLibrary", () => {
       "Neón",
       "Formas",
       "Desenfoque",
+      "Grafito",
     ]);
   });
 
@@ -110,7 +111,7 @@ describe("BrushLibrary", () => {
   it("cada pincel tiene su vista previa (oculta a los lectores de pantalla)", () => {
     const { container } = render(<BrushLibrary />);
     const previews = container.querySelectorAll('canvas[aria-hidden="true"]');
-    expect(previews).toHaveLength(13);
+    expect(previews).toHaveLength(14);
   });
 
   it("el Desenfoque está entre los pinceles de dibujo, con los mismos ajustes", async () => {

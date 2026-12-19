@@ -2,10 +2,17 @@
 
 [← Volver al README](../README.md)
 
-Hay dos motores en `editor/engine/brushes/`:
+Hay tres motores en `editor/engine/brushes/`:
 
 - **Tinta** (Pluma, Marcador): perfect-freehand calcula el contorno del trazo y se rellena. El grosor sigue la presión del lápiz o, con ratón y dedo, la velocidad.
 - **Sellos** (Lápiz, Tiza, Aerógrafo, Spray, Resaltador, Caligrafía, Neón, Formas, Desenfoque y los borradores): se estampa una punta a lo largo del recorrido, con espaciado, flujo, dureza, curvas de presión y variación aleatoria. Las puntas se dibujan una vez por color y tamaño y se guardan (`tips.ts`): estampar es copiar una imagen.
+- **Grano** (Grafito): un lápiz sobre papel con relieve. Recorre el trazo con los mismos sellos, pero cada sello deja una **intensidad**, no color, y el color depende del **papel**:
+  - **El papel** (`paperGrain.ts`) es una tesela de ruido de 256 × 256 px, ecualizada (todas las alturas salen igual de a menudo) y fija al **documento**. Al pasar varias veces por el mismo sitio, los huecos blancos no se mueven, como en un papel de verdad. Al exportar a más resolución se interpola y cae en el mismo sitio.
+  - **Cuánto cubre** (`grainCoverage.ts`): con poca intensidad (poca presión), el grafito solo toca los relieves y sale más claro; con mucha, cubre casi todo el papel. Es una tabla de intensidad × altura, calculada una vez.
+  - **Cómo se pinta** (`grainStamp.ts`, `grainRenderer.ts`): en teselas de 256 px del destino. Cada píxel se queda con la **intensidad máxima** de los sellos que lo tocan, no con la suma, así que el orden no importa. El trazo en vivo, que solo pasa a color la parte que cambia, queda igual que repintado de una vez al soltar o al exportar. Y la memoria no crece con la resolución de la exportación.
+  - **Presión con dedo y ratón** (`simulatedPressure.ts`): sale de la velocidad en la pantalla, medida por tiempo (igual a 60 Hz que a 1000 Hz). Despacio, el trazo sale oscuro y grueso; deprisa, claro y fino. Se guarda en los puntos (`hasPressure`), así que se repinta igual. Los demás pinceles no la usan.
+  - **Vistas previas:** su trazo es una miniatura, así que pintan un grano por píxel de la pantalla (`grainSize`); con el del documento se vería a manchas.
+  - **Medido** en Edge, en un lienzo de 1080 × 1080, con un sombreado grande (600 puntos, pincel de 60 px): mientras se dibuja no se pierden fotogramas, tampoco con la CPU 4 veces más lenta. Lo que cuesta es repintarlo al soltar: el fotograma dura 21 ms, y unos 200 ms con la CPU 4 veces más lenta (entre 185 y 232 ms).
 
 Cada trazo se pinta primero en un **búfer** y luego se compone con su **opacidad** y su **modo de fusión**: un marcador semitransparente no se oscurece donde se cruza consigo mismo, pero sí sobre otro trazo. La variación aleatoria usa una **semilla** guardada en el trazo, así que se repinta siempre igual (al deshacer o al exportar). El **estabilizador** (una "cuerda" medida en píxeles de pantalla) se aplica al capturar los puntos.
 
