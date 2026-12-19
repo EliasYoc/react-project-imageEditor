@@ -63,7 +63,7 @@ describe("BrushLibrary", () => {
     expect(
       screen.getAllByRole("button", { pressed: false }).length +
         screen.getAllByRole("button", { pressed: true }).length
-    ).toBe(14);
+    ).toBe(13);
   });
 
   it("los pinceles nuevos van al final de Dibujo, sin mover los anteriores", () => {
@@ -91,8 +91,33 @@ describe("BrushLibrary", () => {
       "Neón",
       "Formas",
       "Desenfoque",
-      "Grafito",
     ]);
+  });
+
+  it("«Realistas» tiene sus pinceles y los mismos borradores; al abrir, sale el grupo del último pincel de dibujo", async () => {
+    const { unmount } = render(<BrushLibrary />);
+    expect(screen.getByRole("radio", { name: "Básicos" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Grafito" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Realistas" }));
+    const drawing = screen.getByRole("region", { name: "Dibujo" });
+    expect(
+      within(drawing)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(["Grafito"]);
+    expect(
+      within(screen.getByRole("region", { name: "Borradores" })).getAllByRole(
+        "button"
+      )
+    ).toHaveLength(2);
+
+    await userEvent.click(
+      within(drawing).getByRole("button", { name: "Grafito" })
+    );
+    unmount();
+    render(<BrushLibrary />);
+    expect(screen.getByRole("radio", { name: "Realistas" })).toBeChecked();
   });
 
   it("elegir un pincel lo activa y muestra sus ajustes", async () => {
@@ -111,7 +136,7 @@ describe("BrushLibrary", () => {
   it("cada pincel tiene su vista previa (oculta a los lectores de pantalla)", () => {
     const { container } = render(<BrushLibrary />);
     const previews = container.querySelectorAll('canvas[aria-hidden="true"]');
-    expect(previews).toHaveLength(14);
+    expect(previews).toHaveLength(13);
   });
 
   it("el Desenfoque está entre los pinceles de dibujo, con los mismos ajustes", async () => {

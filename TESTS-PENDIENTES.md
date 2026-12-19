@@ -1314,3 +1314,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   mismo.
 - **unit:** la vista previa pinta un grano por píxel de la pantalla
   (`grainSize`), con cualquier densidad.
+
+## Grupos «Básicos» / «Realistas» en la biblioteca de pinceles
+
+- **unit:** con un borrador activo, la biblioteca abre el grupo del último
+  pincel de dibujo (si era Grafito, «Realistas»).
+- **unit:** cambiar de grupo no cambia el pincel activo (sigue marcado al
+  volver a su grupo).
+- **e2e (móvil):** el segmento se usa con el dedo y la lista cambia sin
+  cerrar la hoja.

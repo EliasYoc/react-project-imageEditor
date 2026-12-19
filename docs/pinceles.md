@@ -33,3 +33,5 @@ Tres de los pinceles de sellos tienen algo propio:
 El botón **Rellenar** (bote de pintura, junto al borrador) aplica la herramienta activa a **todo el lienzo** de una vez: un pincel lo cubre con su color y su opacidad, el Desenfoque lo desenfoca todo y un borrador lo borra todo. Es un trazo más (`isFill`, sin puntos): su forma es todo el canvas (`renderStroke`), así que pasa por las mismas capas, se deshace y se exporta como cualquier trazo. Lo que se pinte después queda encima, y el borrador abre huecos por los que se ve la foto.
 
 Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del pincel actual (tamaño, opacidad y estabilización; cada preset recuerda los suyos) y todos los presets con una **vista previa real**, pintada con el mismo motor que el lienzo, con el color y los ajustes actuales.
+
+Los pinceles de dibujo van en dos **grupos**: «Básicos» y «Realistas», los que imitan un material de verdad, como el Grafito (`features/drawing/constants/brushCollections.ts`). Los borradores salen en los dos. Al abrir la biblioteca se ve el grupo del último pincel de dibujo, también si ahora se está borrando.

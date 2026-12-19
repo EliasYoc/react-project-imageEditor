@@ -287,7 +287,7 @@ test.describe("Grafito", () => {
   }) => {
     await openBlankCanvas(page, "Pantalla");
     const doc = await documentRect(page);
-    await chooseBrush(page, "Grafito");
+    await chooseBrush(page, "Grafito", "Realistas");
 
     const middle = pointIn(doc, 0.5, 0.5);
     const line = () => screenRow(page, middle, Math.floor(doc.width * 0.3));
