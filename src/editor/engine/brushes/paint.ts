@@ -42,7 +42,8 @@ export interface RenderOptions {
   /**
    * Tamaño de un grano del papel en píxeles del documento (por defecto, el
    * `paperScale` del preset). Las vistas previas lo cambian: su trazo es una
-   * miniatura del real.
+   * miniatura del real. Con él, el papel se lee con el detalle del destino,
+   * no con el del lienzo.
    */
   grainSize?: number;
 }

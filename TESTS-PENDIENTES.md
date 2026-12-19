@@ -1325,7 +1325,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** la punta gira con la dirección del trazo (`heading` de cada sello)
   y el primer sello va a 0.
 - **e2e:** la vista previa tiene la misma densidad media a densidad de
-  pantalla 1 y 3 (el papel se lee con `paperLod`).
+  pantalla 1 y 3 (un grano por píxel, con todo su detalle en las dos).
 - **e2e:** con un lápiz a presión mínima (0,05), la línea es continua: sin
   tramos sin pintar más largos que su grosor.
 - **e2e:** con toda la presión, el papel aún asoma en motas finas (el trazo no

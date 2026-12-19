@@ -13,30 +13,44 @@ import { PAPER_SIZE } from "./paperGrain";
 import type { DabPreset, GrainPreset } from "./presets";
 
 /**
+ * El nivel de mipmap con que se lee el papel si un grano mide `grainPixels`
+ * píxeles: si mide menos de uno, suavizado (el mismo que elegiría la GPU).
+ */
+const paperLodFor = (grainPixels: number) =>
+  Math.max(0, -Math.log2(grainPixels));
+
+/**
  * Cómo se pinta el trazo con la transformación `transform` del destino: su
- * color, el papel (fijo al documento; `grainSize` es el tamaño de un grano en
- * unidades del documento) y la punta.
+ * color, el papel (fijo al documento) y la punta.
  *
- * El papel se lee siempre con el detalle que tiene a la escala del documento
- * (`paperLod`: si un grano mide menos de un píxel, suavizado). Así, al
- * exportar a más resolución el trazo sale igual de denso que en el lienzo.
+ * El papel del documento se lee con el detalle que tiene en el lienzo, que
+ * pinta los trazos a un píxel por unidad (`paperLod`). Así, al exportar a más
+ * resolución el trazo sale igual de denso que en el lienzo: un papel más
+ * nítido tiene más huecos. Las vistas previas dan su propio tamaño de grano
+ * (`previewGrainSize`, en unidades del trazo) y lo leen con el detalle de su
+ * destino.
  */
 const createGrainStyle = (
   stroke: BrushStroke,
   preset: GrainPreset,
   { a, d, e, f }: ScaleTranslate,
-  grainSize = preset.paperScale
-): GrainStyle => ({
-  color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
-  paperOffset: [e, f],
-  paperScale: [
-    1 / (a * grainSize * PAPER_SIZE),
-    1 / (d * grainSize * PAPER_SIZE),
-  ],
-  paperLod: Math.max(0, -Math.log2(grainSize)),
-  softness: preset.grainSoftness,
-  tip: preset.tip,
-});
+  previewGrainSize?: number
+): GrainStyle => {
+  const grainSize = previewGrainSize ?? preset.paperScale;
+  const grainPixels =
+    previewGrainSize === undefined ? grainSize : grainSize * Math.min(a, d);
+  return {
+    color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
+    paperOffset: [e, f],
+    paperScale: [
+      1 / (a * grainSize * PAPER_SIZE),
+      1 / (d * grainSize * PAPER_SIZE),
+    ],
+    paperLod: paperLodFor(grainPixels),
+    softness: preset.grainSoftness,
+    tip: preset.tip,
+  };
+};
 
 /** Lo que deja cada sello sin WebGL: con un espaciado tan junto se acumulan muchos. */
 const FALLBACK_FLOW = 0.08;
