@@ -511,9 +511,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     opacityPressure: FULL,
     angle: 0,
     jitter: { size: 0.02, angle: 0, scatter: 0, opacity: 0 },
-    // Redonda, sin motas y algo blanda: lo que moja baja poco a poco hacia el
-    // borde, y la línea sale continua, sin los bultos de la gota.
-    tip: { hardness: 0.5, roughness: 0, irregularity: 0 },
+    // Redonda y sin motas: la línea sale continua, sin los bultos de la gota.
+    tip: { hardness: 0.6, roughness: 0, irregularity: 0 },
     followsStroke: false,
     // Tan hondo que la pintura llega a todo el papel salvo en el último filo
     // de la punta: el grano no rompe el borde, que sale limpio, sin pelusa.
@@ -522,15 +521,15 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     grainSoftness: 0.2,
     paper: "watercolor",
     paperScale: 1.2,
-    // El borde de pintura mojada: suave (`edgeSoftness`), recto y apenas más
-    // oscuro.
+    // El borde de la pintura mojada al secarse: nítido, casi recto y con una
+    // línea fina algo más oscura (`rimWidth` y `rimStrength`).
     watercolor: {
       ...WATERCOLOR_LOOK,
       edgeWater: 0.25,
-      edgeSoftness: 0.12,
-      edgeWaviness: 0,
-      rimWidth: 0.35,
-      rimStrength: 0.8,
+      edgeSoftness: 0.05,
+      edgeWaviness: 0.05,
+      rimWidth: 0.3,
+      rimStrength: 1.4,
       mottling: 0.15,
     },
     // Fina y con la estabilización de la Pluma, para líneas.
