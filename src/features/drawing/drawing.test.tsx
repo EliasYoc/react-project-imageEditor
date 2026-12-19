@@ -105,7 +105,7 @@ describe("BrushLibrary", () => {
       within(drawing)
         .getAllByRole("button")
         .map((button) => button.textContent)
-    ).toEqual(["Grafito"]);
+    ).toEqual(["Grafito", "Acuarela"]);
     expect(
       within(screen.getByRole("region", { name: "Borradores" })).getAllByRole(
         "button"

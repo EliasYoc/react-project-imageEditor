@@ -2,16 +2,22 @@
  * Prepara el papel de un pincel «Realistas» a partir del mapa de relieve de
  * un papel de verdad, y lo deja en `src/editor/engine/brushes/papers/`.
  *
- * Uso: node scripts/prepare-paper.js <papel> <relieve.png>
+ * Uso: node scripts/prepare-paper.js <papel> <relieve.png|.jpg>
  *
  * - graphite: Paper001 de ambientCG (CC0, https://ambientcg.com/view?id=Paper001).
  *   Descarga «Paper001_2K-PNG.zip» y pasa su «Paper001_2K-PNG_Displacement.png».
+ * - watercolor: SOLO PARA DESARROLLO. Una foto de papel de acuarela de
+ *   TilingTextures (1024 × 1024), que no deja repartir el archivo: por eso
+ *   sale en `papers/dev/`, que no está en git. Hay que cambiarla por un
+ *   papel que se pueda publicar (ver PENDIENTES.md). De una foto se usa el
+ *   brillo como relieve: las sombras de los poros hacen de huecos.
  *
  * El proceso se hace en Edge (con Playwright, como los e2e), que lee el PNG
  * de 16 bits y escribe WebP sin instalar nada más.
  */
 import { chromium } from "@playwright/test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 /** Lado de la textura que usa el motor (`PAPER_SIZE` en paperGrain.ts). */
 const PAPER_SIDE = 512;
@@ -25,7 +31,16 @@ const PAPERS = {
     output: "src/editor/engine/brushes/papers/graphite-paper.webp",
     crop: { x: 420, y: 48, side: 1024 },
   },
+  // Ya se repite sin costuras: se usa entera.
+  watercolor: {
+    output: "src/editor/engine/brushes/papers/dev/watercolor-paper.webp",
+    crop: { x: 0, y: 0, side: 1024 },
+  },
 };
+
+/** El tipo de imagen, para leerla desde un data URL. */
+const imageType = (path) =>
+  /\.jpe?g$/i.test(path) ? "image/jpeg" : "image/png";
 
 /**
  * Radio, en píxeles de la textura, de lo que se quita como «baja frecuencia»:
@@ -174,7 +189,7 @@ const preparePaper = async (name, sourcePath) => {
       `Papel desconocido: ${name}. Hay: ${Object.keys(PAPERS).join(", ")}.`
     );
   }
-  const dataUrl = `data:image/png;base64,${readFileSync(sourcePath).toString("base64")}`;
+  const dataUrl = `data:${imageType(sourcePath)};base64,${readFileSync(sourcePath).toString("base64")}`;
   const browser = await chromium.launch({ channel: "msedge" });
   try {
     const page = await browser.newPage();
@@ -186,6 +201,7 @@ const preparePaper = async (name, sourcePath) => {
       quality: WEBP_QUALITY,
     });
     const bytes = Buffer.from(webp, "base64");
+    mkdirSync(dirname(paper.output), { recursive: true });
     writeFileSync(paper.output, bytes);
     console.log(`${paper.output}: ${(bytes.length / 1024).toFixed(1)} kB`);
   } finally {
@@ -195,7 +211,9 @@ const preparePaper = async (name, sourcePath) => {
 
 const [name, sourcePath] = process.argv.slice(2);
 if (!name || !sourcePath) {
-  console.error("Uso: node scripts/prepare-paper.js <papel> <relieve.png>");
+  console.error(
+    "Uso: node scripts/prepare-paper.js <papel> <relieve.png|.jpg>"
+  );
   process.exit(1);
 }
 await preparePaper(name, sourcePath);

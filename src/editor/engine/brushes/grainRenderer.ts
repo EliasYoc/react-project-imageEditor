@@ -54,8 +54,13 @@ const createGrainStyle = (
     paperLod: isPreview ? 0 : paperLodFor(grainSize),
     softness: preset.grainSoftness,
     tip: preset.tip,
+    watercolor: preset.watercolor,
   };
 };
+
+/** Si el trazo se puede pintar con WebGL (con lo de la acuarela, si lo es). */
+const canPaint = (preset: GrainPreset) =>
+  canPaintGrain(preset.watercolor !== undefined);
 
 /** Lo que deja cada sello sin WebGL: con un espaciado tan junto se acumulan muchos. */
 const FALLBACK_FLOW = 0.08;
@@ -121,7 +126,7 @@ export const renderGrainStroke = (
     last
   );
   if (!dabs.length) return;
-  if (!canPaintGrain()) {
+  if (!canPaint(preset)) {
     drawDabs(ctx, stroke, toFallbackPreset(preset), dabs);
     return;
   }
@@ -151,7 +156,7 @@ export const createGrainLiveRenderer = (
   const planNew = (newPoints: readonly StrokePoint[]) =>
     planDabs(stroke, preset, state, newPoints, false);
 
-  if (!canPaintGrain()) {
+  if (!canPaint(preset)) {
     const fallback = toFallbackPreset(preset);
     const renderState = createDabRenderState();
     return {

@@ -9,12 +9,29 @@ import { BRUSH_PRESETS, getBrushPreset } from "./presets";
  * relieve de un papel de verdad, que se descarga la primera vez que hace
  * falta (unos 155 kB; después queda en la caché del service worker).
  */
-export type PaperName = "generated" | "graphite";
+export type PaperName = "generated" | "graphite" | "watercolor";
 
 type RealPaperName = Exclude<PaperName, "generated">;
 
-const PAPER_URLS: Record<RealPaperName, string> = {
+/**
+ * Papeles que solo valen para desarrollo: no están en git (`papers/dev/`
+ * está en .gitignore), así que no llegan a GitHub ni a Vercel. Si falta el
+ * archivo, el pincel se pinta con el papel generado.
+ *
+ * El de la acuarela es, de momento, una textura de TilingTextures, que no
+ * permite repartir el archivo: hay que cambiarlo antes de publicar el pincel
+ * (ver PENDIENTES.md).
+ */
+const DEVELOPMENT_PAPERS = import.meta.glob<string>("./papers/dev/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+/** Dónde está cada papel de verdad; undefined si no está (ver arriba). */
+const PAPER_URLS: Record<RealPaperName, string | undefined> = {
   graphite: graphitePaperUrl,
+  watercolor: DEVELOPMENT_PAPERS["./papers/dev/watercolor-paper.webp"],
 };
 
 /** Las descargas en curso o terminadas. */
@@ -28,8 +45,8 @@ const downloaded = new Map<RealPaperName, Uint8Array>();
  */
 const fixedPapers = new Map<PaperName, Uint8Array>();
 
-const download = (name: RealPaperName) =>
-  readPaperHeights(PAPER_URLS[name]).then(
+const download = (name: RealPaperName, url: string) =>
+  readPaperHeights(url).then(
     (heights) => {
       downloaded.set(name, heights);
     },
@@ -51,9 +68,11 @@ const download = (name: RealPaperName) =>
  */
 export const preloadPaper = (name: PaperName): Promise<void> => {
   if (name === "generated") return Promise.resolve();
+  const url = PAPER_URLS[name];
+  if (!url) return Promise.resolve();
   let pending = downloads.get(name);
   if (!pending) {
-    pending = download(name);
+    pending = download(name, url);
     downloads.set(name, pending);
   }
   return pending;

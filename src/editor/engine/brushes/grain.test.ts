@@ -159,6 +159,28 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     expect(inkPerPass(4)).toBeCloseTo(inkPerPass(40), 1);
     expect(inkPerPass(40)).toBeCloseTo(graphite.flow, 0);
   });
+
+  it("la acuarela lleva más pigmento con más presión, pero moja lo mismo; el grafito no lo usa", () => {
+    const watercolor = BRUSH_PRESETS.watercolor as GrainPreset;
+    const at = (pressure: number) =>
+      toDeviceDab(
+        { ...dab, pressure },
+        { hasPressure: true },
+        watercolor,
+        IDENTITY
+      );
+    expect(at(0).pigment).toBeCloseTo(
+      watercolor.watercolor?.pigmentPressure.min ?? NaN
+    );
+    expect(at(1).pigment).toBeCloseTo(
+      watercolor.watercolor?.pigmentPressure.max ?? NaN
+    );
+    expect(at(0.5).pigment).toBeGreaterThan(at(0).pigment);
+    expect(at(0).amount).toBe(at(1).amount);
+    expect(
+      toDeviceDab(dab, { hasPressure: true }, graphite, IDENTITY).pigment
+    ).toBe(1);
+  });
 });
 
 describe("createGrainGrid (trozos del trazo)", () => {
@@ -192,7 +214,15 @@ describe("createGrainGrid (trozos del trazo)", () => {
 
   it("un sello en una esquina va a los cuatro trozos, y lo de fuera no cuenta", () => {
     const grid = createGrainGrid(bounds);
-    const dab = { x: side, y: side, radius: 5, angle: 0, amount: 1, depth: 1 };
+    const dab = {
+      x: side,
+      y: side,
+      radius: 5,
+      angle: 0,
+      amount: 1,
+      depth: 1,
+      pigment: 1,
+    };
     grid.add(dab);
     grid.add({ ...dab, x: -50, y: 20 });
     const changes = grid.takeChanges();

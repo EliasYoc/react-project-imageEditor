@@ -11,12 +11,13 @@ export const INK_LOCATION = 1;
  */
 export const DAB_VERTEX_SHADER = `#version 300 es
 layout(location = ${PLACEMENT_LOCATION}) in vec4 placement; // x, y, radio, giro
-layout(location = ${INK_LOCATION}) in vec2 ink; // tinta, profundidad
+layout(location = ${INK_LOCATION}) in vec3 ink; // tinta, profundidad, pigmento
 uniform vec2 regionOrigin;
 uniform vec2 regionSize;
 out vec2 tipCoord;
 out float amount;
 out float depth;
+out float pigment;
 flat out float dabIndex;
 
 void main() {
@@ -28,6 +29,7 @@ void main() {
   tipCoord = corner * 0.5 + 0.5;
   amount = ink.x;
   depth = ink.y;
+  pigment = ink.z;
   dabIndex = float(gl_InstanceID);
   // La fila de arriba de la región, arriba del viewport.
   gl_Position = vec4(position.x * 2.0 - 1.0, 1.0 - position.y * 2.0, 0.0, 1.0);
@@ -36,7 +38,8 @@ void main() {
 /**
  * Lo que deja cada sello en un píxel: la tinta del sello, si la punta toca
  * ese píxel y lo que llega al papel. Se suma (mezcla ONE, ONE) en la textura
- * de acumulación.
+ * de acumulación: en el rojo, la tinta; en el verde, la tinta por el
+ * pigmento del sello (solo lo usa la acuarela, ver `watercolorShaders.ts`).
  *
  * El papel va fijo al documento: su coordenada sale del píxel del destino.
  * La presión (por lo que aprieta la punta en ese punto) decide la
@@ -57,6 +60,7 @@ uniform float quantum;
 in vec2 tipCoord;
 in float amount;
 in float depth;
+in float pigment;
 flat in float dabIndex;
 out vec4 deposit;
 
@@ -87,8 +91,11 @@ void main() {
   float value = amount * smoothstep(0.0, 0.2, contact) * reach;
   // Con la acumulación de 8 bits, un ruido de medio nivel reparte el redondeo
   // (sin él, lo que deja cada sello se perdería). Con la de 16, quantum = 0.
-  float dither = (hash(vec3(device, dabIndex)) - 0.5) * quantum;
-  deposit = vec4(value * sumScale + dither, 0.0, 0.0, 0.0);
+  vec2 dither = (vec2(
+    hash(vec3(device, dabIndex)),
+    hash(vec3(device, dabIndex + 0.5))
+  ) - 0.5) * quantum;
+  deposit = vec4(vec2(value, value * pigment) * sumScale + dither, 0.0, 0.0);
 }`;
 
 /** Un triángulo que cubre el viewport: (-1, -1), (3, -1) y (-1, 3). */

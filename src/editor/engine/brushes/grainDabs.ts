@@ -11,8 +11,11 @@ import { pressureFactor } from "./pressure";
  */
 export const GRAIN_TILE_SIDE = 256;
 
-/** Números de cada sello en los datos para la GPU: x, y, radio, giro, tinta y profundidad. */
-export const DAB_FLOATS = 6;
+/**
+ * Números de cada sello en los datos para la GPU: x, y, radio, giro, tinta,
+ * profundidad y pigmento.
+ */
+export const DAB_FLOATS = 7;
 
 /**
  * Radio mínimo con que se pinta un sello, en píxeles del destino: uno más
@@ -35,6 +38,8 @@ export interface DeviceDab {
   amount: number;
   /** Parte del papel a la que llega (0–1). */
   depth: number;
+  /** Pigmento que lleva (0–1): solo cuenta en la acuarela. */
+  pigment: number;
 }
 
 /**
@@ -45,6 +50,7 @@ export interface DeviceDab {
  *   sea el espaciado (que tiene un mínimo en píxeles, `MIN_SPACING`).
  * - Un sello de menos de `MIN_RADIUS` se pinta de ese radio con menos tinta:
  *   deja lo mismo.
+ * - El pigmento de la acuarela sale de la presión; el grafito no lo usa.
  */
 export const toDeviceDab = (
   dab: Dab,
@@ -67,6 +73,13 @@ export const toDeviceDab = (
       preset.depthPressure,
       stroke.hasPressure
     ),
+    pigment: preset.watercolor
+      ? pressureFactor(
+          dab.pressure,
+          preset.watercolor.pigmentPressure,
+          stroke.hasPressure
+        )
+      : 1,
   };
 };
 
@@ -107,7 +120,7 @@ const appendDab = (tile: GrainTile, dab: DeviceDab) => {
     tile.dabs = grown;
   }
   tile.dabs.set(
-    [dab.x, dab.y, dab.radius, dab.angle, dab.amount, dab.depth],
+    [dab.x, dab.y, dab.radius, dab.angle, dab.amount, dab.depth, dab.pigment],
     start
   );
   tile.count++;

@@ -45,14 +45,17 @@ Cada una necesita un plan propio, aprobado antes de empezar:
   - **A decidir:** el video (puede pesar cientos de MB: guardarlo solo si cabe, con `navigator.storage.estimate()`, y avisar si no) y pedir `navigator.storage.persist()` (Safari borra los datos de un sitio tras 7 días sin usarlo).
   - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
   - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
-- **Pincel «Acuarela»** (idea del 19/12/2026), el siguiente de «Realistas» después de Grafito: pintura transparente que se acumula al repasar, con el borde más oscuro donde se seca y el grano del papel.
-  - **El papel, a decidir:** no hay un papel de acuarela gratuito (CC0) que sirva: ambientCG solo tiene papeles de dibujo, Poly Haven no tiene ninguno y AITextured no es CC0. Opciones: generarlo con grano de acuarela (_cold-press_), o una foto del dueño, preparada con `scripts/prepare-paper.js` (ver «El papel» en `docs/pinceles.md`). En el video de referencia (Procreate, «Realistic watercolour» de brushwithbree), el grano es de vetas verticales y alargadas, no de punteado.
+- **Pincel «Acuarela»** (idea del 19/12/2026, en curso en `feat/watercolor-brush`), el siguiente de «Realistas» después de Grafito: pintura transparente que se acumula al repasar, con el borde más oscuro donde se seca y el grano del papel.
   - **Tamaño de la tarea:** grande y delicado (motor de pinceles en WebGL): plan con Opus en un archivo y su propia rama.
   - **Se empieza solo con el pincel principal** (el «Main Brush» del video): pintura que se acumula, borde oscuro, manchas claras y oscuras dentro del trazo, fibras y grano. Lo demás del video queda para después, cada uno con permiso del dueño:
     - **Otros bordes:** borde roto con motas de pigmento fuera de la mancha («Rough Edged»), interior lavado con una línea fina y oscura en todo el borde («Dark Edge Wash») y trazo continuo de borde suave para líneas («Wet Brush»). Pueden ser presets del mismo motor.
     - **Colores que se corren** («Water Bleed»): borde muy difuso y deshilachado, y un color húmedo invade al de al lado.
     - **Mezclador húmedo** («Wet Blender»): no pone color, arrastra y mezcla lo ya pintado. Es lo más difícil: tiene que leer y reescribir el color mientras se arrastra. El Desenfoque ya copia lo pintado al empezar el trazo; se puede partir de ahí.
     - **Una hoja de papel como fondo** (una opción nueva en Fondo): el papel se ve también donde no hay pintura. Cambio visible: antes, boceto para el dueño.
+- **Cambiar el papel de la acuarela antes de publicar el pincel** (lo pidió el dueño el 19/12/2026). El de ahora es una foto de papel de acuarela de TilingTextures, que no permite repartir el archivo: solo vale para desarrollo.
+  - **Dónde está:** en `src/editor/engine/brushes/papers/dev/`, que está en `.gitignore`. No llega a GitHub ni a Vercel; allí, y en otro ordenador, la acuarela se pinta con el papel generado. La imagen original no está en el repositorio.
+  - **Opciones:** una foto propia de un papel de acuarela (con luz rasante, de lado), un papel con licencia CC0 (no se encontró ninguno de acuarela que sirva: ambientCG solo tiene papeles de dibujo, Poly Haven no tiene ninguno y AITextured no es CC0) o un permiso por escrito de TilingTextures (contact@tilingtextures.com). En el video de referencia (Procreate, «Realistic watercolour» de brushwithbree), el grano es de vetas verticales y alargadas.
+  - **Cómo:** `node scripts/prepare-paper.js watercolor <imagen>`. El definitivo va en `papers/` (en git), sin `papers/dev/`, y con su licencia en `scripts/licenses.js`. Después, reajustar `paperScale` y la granulación de la acuarela.
 
 ### Ideas para el video
 
