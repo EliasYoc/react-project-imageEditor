@@ -57,39 +57,72 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Las ondas que forman el contorno de la punta. */
+interface OutlineWaves {
+  /** Su suma en la dirección `angle`. */
+  at: (angle: number) => number;
+  /** Lo más alto y lo más bajo de la suma en toda la vuelta. */
+  highest: number;
+  lowest: number;
+}
+
 /**
- * El contorno de la forma: su radio en cada dirección, en proporción al de
- * un disco (1 = lo más afuera que llega).
- *
- * Es una suma de ondas alrededor del círculo, de `OUTLINE_LOBES.min` a
- * `.max` lóbulos, con fases al azar y más bajas cuantos más lóbulos tienen:
- * unas pocas entradas grandes y otras pequeñas, como el borde de una gota.
- * Al dar la vuelta entera, se cierra sola, sin costura. Los salientes llegan
- * a 1, y las entradas más hondas, a 1 − `irregularity` × `OUTLINE_INDENT`.
+ * Una suma de ondas alrededor del círculo, de `OUTLINE_LOBES.min` a `.max`
+ * lóbulos, con fases al azar (siempre las mismas: salen de `OUTLINE_SEED`)
+ * y más bajas cuantos más lóbulos tienen: unas pocas entradas grandes y
+ * otras pequeñas, como el borde de una gota. Al dar la vuelta entera, se
+ * cierra sola, sin costura.
  */
-const createOutline = (irregularity: number) => {
-  if (irregularity === 0) return () => 1;
+const createOutlineWaves = (): OutlineWaves => {
   const random = createRandom(OUTLINE_SEED);
   const waves: { lobes: number; amplitude: number; phase: number }[] = [];
   for (let lobes = OUTLINE_LOBES.min; lobes <= OUTLINE_LOBES.max; lobes++) {
     waves.push({ lobes, amplitude: 1 / lobes, phase: random() * Math.PI * 2 });
   }
-  const wavesAt = (angle: number) =>
+  const at = (angle: number) =>
     waves.reduce(
       (sum, { lobes, amplitude, phase }) =>
         sum + amplitude * Math.sin(lobes * angle + phase),
       0
     );
   const samples = Array.from({ length: OUTLINE_SAMPLES }, (_, index) =>
-    wavesAt((index / OUTLINE_SAMPLES) * Math.PI * 2)
+    at((index / OUTLINE_SAMPLES) * Math.PI * 2)
   );
-  const highest = Math.max(...samples);
-  const lowest = Math.min(...samples);
+  return { at, highest: Math.max(...samples), lowest: Math.min(...samples) };
+};
+
+let outlineWaves: OutlineWaves | null = null;
+
+/** Se calculan una vez: `tipSizeScale` las usa con cada sello. */
+const getOutlineWaves = () => (outlineWaves ??= createOutlineWaves());
+
+/**
+ * El contorno de la forma: su radio en cada dirección, en proporción al de
+ * un disco (1 = lo más afuera que llega). Los salientes llegan a 1, y las
+ * entradas más hondas, a 1 − `irregularity` × `OUTLINE_INDENT`.
+ */
+const createOutline = (irregularity: number) => {
+  if (irregularity === 0) return () => 1;
+  const { at, highest, lowest } = getOutlineWaves();
   const indent = irregularity * OUTLINE_INDENT;
   // Entre dos muestras, la suma puede pasar un poco de la más alta: sin el
   // mínimo, un saliente se saldría de la textura.
   return (angle: number) =>
-    Math.min(1, 1 - (indent * (highest - wavesAt(angle))) / (highest - lowest));
+    Math.min(1, 1 - (indent * (highest - at(angle))) / (highest - lowest));
+};
+
+/**
+ * Por cuánto se multiplica el radio del sello para que su forma mida, de
+ * media, lo que el disco: con entradas, la mancha llena menos, y el trazo
+ * saldría más fino. La media de las ondas en toda la vuelta es 0, así que
+ * la del contorno sale de lo más alto y lo más bajo.
+ */
+export const tipSizeScale = ({ irregularity }: GrainTipShape) => {
+  if (irregularity === 0) return 1;
+  const { highest, lowest } = getOutlineWaves();
+  const meanReach =
+    1 - (irregularity * OUTLINE_INDENT * highest) / (highest - lowest);
+  return 1 / meanReach;
 };
 
 /**

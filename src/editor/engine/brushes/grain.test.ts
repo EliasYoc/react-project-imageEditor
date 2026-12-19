@@ -15,11 +15,13 @@ import {
   TIP_CHANNELS,
   TIP_SIZE,
   createGrainTip,
+  tipSizeScale,
 } from "./grainTip";
 import { PAPER_SIZE, createPaperGrain, getPaperGrain } from "./paperGrain";
 import { BRUSH_PRESETS, type GrainPreset } from "./presets";
 
 const graphite = BRUSH_PRESETS.graphite as GrainPreset;
+const watercolor = BRUSH_PRESETS.watercolor as GrainPreset;
 const IDENTITY = { a: 1, d: 1, e: 0, f: 0 };
 
 const makeStroke = (points: StrokePoint[], size = 24): BrushStroke => ({
@@ -170,6 +172,29 @@ describe("la punta", () => {
     const shape = { ...graphite.tip, irregularity: 0.6 };
     expect(createGrainTip(shape)).toEqual(createGrainTip(shape));
   });
+
+  it("con irregularidad se pinta más grande: su forma mide, de media, lo que el disco", () => {
+    expect(tipSizeScale(graphite.tip)).toBe(1);
+    for (const irregularity of [0.35, 1]) {
+      const shape = { ...graphite.tip, irregularity };
+      const radii = outlineRadii(createGrainTip(shape), 360);
+      const meanRadius = radii.reduce((sum, r) => sum + r, 0) / radii.length;
+      // Medio texel de margen por los pasos del rayo.
+      expect(meanRadius * tipSizeScale(shape)).toBeCloseTo(CENTER, 0);
+    }
+    const dab: Dab = {
+      ...{ x: 0, y: 0, size: 10, alpha: 1, angle: 0 },
+      ...{ pressure: 1, heading: 0, seed: 1 },
+    };
+    const { radius } = toDeviceDab(
+      dab,
+      { hasPressure: true },
+      watercolor,
+      IDENTITY
+    );
+    expect(radius).toBeCloseTo(5 * tipSizeScale(watercolor.tip));
+    expect(radius).toBeGreaterThan(5);
+  });
 });
 
 describe("toDeviceDab (sellos para la GPU)", () => {
@@ -242,7 +267,6 @@ describe("toDeviceDab (sellos para la GPU)", () => {
   });
 
   it("la acuarela lleva más pigmento con más presión, pero moja lo mismo; el grafito no lo usa", () => {
-    const watercolor = BRUSH_PRESETS.watercolor as GrainPreset;
     const at = (pressure: number) =>
       toDeviceDab(
         { ...dab, pressure },

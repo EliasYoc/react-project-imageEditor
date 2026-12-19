@@ -62,6 +62,9 @@ export interface WatercolorStyle {
    */
   mottleScale: readonly [number, number];
   mottleShift: readonly [number, number];
+  /** Lo mismo, para el ruido que hace ondular el borde de la mancha. */
+  edgeWaveScale: readonly [number, number];
+  edgeWaveShift: readonly [number, number];
 }
 
 type DabUniform =
@@ -85,6 +88,9 @@ type WatercolorUniform =
   | "density"
   | "edgeWater"
   | "edgeSoftness"
+  | "edgeWaviness"
+  | "edgeWaveScale"
+  | "edgeWaveShift"
   | "granulation"
   | "rimWidth"
   | "rimStrength"
@@ -317,6 +323,9 @@ const setUpWatercolorProgram = (
       density: location("density"),
       edgeWater: location("edgeWater"),
       edgeSoftness: location("edgeSoftness"),
+      edgeWaviness: location("edgeWaviness"),
+      edgeWaveScale: location("edgeWaveScale"),
+      edgeWaveShift: location("edgeWaveShift"),
       granulation: location("granulation"),
       rimWidth: location("rimWidth"),
       rimStrength: location("rimStrength"),
@@ -558,7 +567,13 @@ const colorizeWatercolor = (
   { colors }: WatercolorPainter,
   rect: PixelRect,
   style: GrainStyle,
-  { look, mottleScale, mottleShift }: WatercolorStyle
+  {
+    look,
+    mottleScale,
+    mottleShift,
+    edgeWaveScale,
+    edgeWaveShift,
+  }: WatercolorStyle
 ) => {
   const { gl } = painter;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -572,6 +587,9 @@ const colorizeWatercolor = (
   gl.uniform1f(colors.uniforms.density, look.density);
   gl.uniform1f(colors.uniforms.edgeWater, look.edgeWater);
   gl.uniform1f(colors.uniforms.edgeSoftness, look.edgeSoftness);
+  gl.uniform1f(colors.uniforms.edgeWaviness, look.edgeWaviness);
+  gl.uniform2f(colors.uniforms.edgeWaveScale, ...edgeWaveScale);
+  gl.uniform2f(colors.uniforms.edgeWaveShift, ...edgeWaveShift);
   gl.uniform1f(colors.uniforms.granulation, look.granulation);
   gl.uniform1f(colors.uniforms.rimWidth, look.rimWidth);
   gl.uniform1f(colors.uniforms.rimStrength, look.rimStrength);

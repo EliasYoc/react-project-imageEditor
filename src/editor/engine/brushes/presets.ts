@@ -185,6 +185,14 @@ export interface WatercolorLook {
   /** Ancho del paso entre lo mojado y lo seco, en las mismas unidades. */
   edgeSoftness: number;
   /**
+   * Cuánto sube y baja `edgeWater` de un sitio a otro, en proporción a él
+   * (0 = igual en todas partes). Lo mueve un ruido suave fijo al documento:
+   * los lados del trazo ondulan y sus extremos salen como manchas.
+   */
+  edgeWaviness: number;
+  /** Tamaño de esas ondas, en proporción al tamaño del pincel. */
+  edgeWaveSize: number;
+  /**
    * Cuánto más pigmento se queda en los huecos del papel que en los
    * relieves (0 = igual en todo el papel).
    */
@@ -438,11 +446,13 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     sizePressure: { min: 0.7, max: 1 },
     opacityPressure: FULL,
     angle: 0,
-    jitter: { size: 0.02, angle: 0.02, scatter: 0, opacity: 0 },
-    // Un pincel redondo: la mancha llena hasta cerca del borde, y el borde se
-    // rompe un poco con el papel.
-    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0 },
-    followsStroke: true,
+    // Cada sello gira al azar: un toque deja una gota, cada vez girada de
+    // otra forma.
+    jitter: { size: 0.02, angle: 1, scatter: 0, opacity: 0 },
+    // Una gota: la mancha llena hasta cerca del borde, y el borde se rompe un
+    // poco con el papel.
+    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0.35 },
+    followsStroke: false,
     // La pintura llega a todo el papel menos en el borde de la punta, donde
     // aprieta menos y solo toca los relieves.
     depthPressure: { min: 1, max: 1.2 },
@@ -454,6 +464,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
       density: 0.8,
       edgeWater: 0.3,
       edgeSoftness: 0.03,
+      edgeWaviness: 0.6,
+      edgeWaveSize: 0.35,
       granulation: 0.3,
       rimWidth: 0.5,
       rimStrength: 2,

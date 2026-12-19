@@ -27,9 +27,9 @@ const paperLodFor = (grainPixels: number) =>
   Math.max(0, -Math.log2(grainPixels));
 
 /**
- * Las manchas de la acuarela van fijas al documento y miden en proporción al
- * pincel: salen igual en el lienzo y al exportar. Cada trazo lee el ruido
- * desde otro sitio, sacado de su semilla.
+ * Las manchas de la acuarela y las ondas de su borde van fijas al documento
+ * y miden en proporción al pincel: salen igual en el lienzo y al exportar.
+ * Cada trazo lee los dos ruidos desde otro sitio, sacado de su semilla.
  */
 const createWatercolorStyle = (
   stroke: BrushStroke,
@@ -38,11 +38,16 @@ const createWatercolorStyle = (
 ): WatercolorStyle => {
   const random = createRandom(stroke.seed);
   const blotch = look.mottleSize * stroke.size;
+  const wave = look.edgeWaveSize * stroke.size;
+  // Lejos del origen del ruido: así sus casillas son siempre positivas.
+  const farShift = () =>
+    [1000 + 1000 * random(), 1000 + 1000 * random()] as const;
   return {
     look,
     mottleScale: [1 / (a * blotch), 1 / (d * blotch)],
-    // Lejos del origen del ruido: así sus casillas son siempre positivas.
-    mottleShift: [1000 + 1000 * random(), 1000 + 1000 * random()],
+    mottleShift: farShift(),
+    edgeWaveScale: [1 / (a * wave), 1 / (d * wave)],
+    edgeWaveShift: farShift(),
   };
 };
 
