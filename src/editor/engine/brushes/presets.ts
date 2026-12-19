@@ -206,6 +206,14 @@ export interface WatercolorLook {
   mottling: number;
   /** Cuánto más pigmento se queda en las fibras del papel (0 = no se ven). */
   fiberStrength: number;
+  /**
+   * Largo del charco del final, en proporción al tamaño del pincel: al
+   * levantarlo, el agua se junta en el último tramo, que se seca más oscuro
+   * y con un aro en su borde. Sale al soltar el trazo.
+   */
+  poolLength: number;
+  /** Cuánto más pigmento tiene el charco (0 = no hay charco). */
+  poolStrength: number;
 }
 
 export type BrushPreset = InkPreset | DabPreset | GrainPreset;
@@ -460,6 +468,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
       mottleSize: 0.45,
       mottling: 0.25,
       fiberStrength: 0.4,
+      poolLength: 1,
+      poolStrength: 0.6,
     },
     defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
   },

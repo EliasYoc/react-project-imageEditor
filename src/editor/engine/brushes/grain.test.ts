@@ -7,6 +7,7 @@ import {
   DAB_FLOATS,
   GRAIN_TILE_SIDE,
   createGrainGrid,
+  findPoolStart,
   toDeviceDab,
   type GrainGrid,
 } from "./grainDabs";
@@ -183,6 +184,34 @@ describe("toDeviceDab (sellos para la GPU)", () => {
   });
 });
 
+describe("findPoolStart (el charco del final de la acuarela)", () => {
+  const dabsAt = (xs: number[]): Dab[] =>
+    xs.map((x) => ({
+      x,
+      y: 0,
+      size: 10,
+      alpha: 1,
+      angle: 0,
+      pressure: 1,
+      heading: 0,
+      seed: 0,
+    }));
+
+  it("son los sellos del último tramo, medido por el camino del trazo", () => {
+    const line = dabsAt([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    // A 20 del final entran; el de 70, a 30, ya no.
+    expect(findPoolStart(line, 25)).toBe(8);
+    // Ida y vuelta: el de x = 10 de la ida no es charco, aunque la vuelta
+    // acabe cerca de él.
+    expect(findPoolStart(dabsAt([0, 10, 20, 10, 0]), 15)).toBe(3);
+  });
+
+  it("si el trazo es más corto que el charco, todo él es charco", () => {
+    expect(findPoolStart(dabsAt([0, 5, 10]), 25)).toBe(0);
+    expect(findPoolStart(dabsAt([0]), 25)).toBe(0);
+  });
+});
+
 describe("createGrainGrid (trozos del trazo)", () => {
   const bounds = { width: 1000, height: 700 };
   const side = GRAIN_TILE_SIDE;
@@ -222,6 +251,7 @@ describe("createGrainGrid (trozos del trazo)", () => {
       amount: 1,
       depth: 1,
       pigment: 1,
+      pool: 0,
     };
     grid.add(dab);
     grid.add({ ...dab, x: -50, y: 20 });

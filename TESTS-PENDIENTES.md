@@ -1373,3 +1373,5 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   manchas en el lienzo y al exportar al doble (`mottleScale` × escala igual).
 - **unit:** dos trazos con semillas distintas leen el ruido de las manchas
   desde sitios distintos; con la misma semilla, desde el mismo.
+- **e2e:** al soltar un trazo, su final sale más oscuro que su mitad (el
+  charco), y mientras se dibuja no.

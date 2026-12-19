@@ -4,6 +4,7 @@ import { createDabState, planDabs, type Dab } from "./dabEngine";
 import { createDabRenderState, drawDabs } from "./dabRenderer";
 import {
   createGrainGrid,
+  findPoolStart,
   toDeviceDab,
   type GrainGrid,
   type ScaleTranslate,
@@ -105,15 +106,21 @@ const toFallbackPreset = (preset: GrainPreset): DabPreset => ({
   flow: FALLBACK_FLOW,
 });
 
-/** Reparte los sellos (del documento) por los trozos del destino. */
+/**
+ * Reparte los sellos (del documento) por los trozos del destino. Los que van
+ * desde `poolStart` son del charco de la acuarela.
+ */
 const addDabs = (
   grid: GrainGrid,
   dabs: readonly Dab[],
   stroke: BrushStroke,
   preset: GrainPreset,
-  transform: ScaleTranslate
+  transform: ScaleTranslate,
+  poolStart = dabs.length
 ) => {
-  for (const dab of dabs) grid.add(toDeviceDab(dab, stroke, preset, transform));
+  dabs.forEach((dab, index) =>
+    grid.add(toDeviceDab(dab, stroke, preset, transform, index >= poolStart))
+  );
 };
 
 /** Pinta lo que cambió en los trozos de `grid` (ver `paintGrainTile`). */
@@ -161,7 +168,13 @@ export const renderGrainStroke = (
   }
   const transform = ctx.getTransform();
   const grid = createGrainGrid(ctx.canvas);
-  addDabs(grid, dabs, stroke, preset, transform);
+  // El charco de la acuarela solo sale al terminar el trazo: en vivo no se
+  // sabe dónde acaba.
+  const poolStart =
+    last && preset.watercolor
+      ? findPoolStart(dabs, preset.watercolor.poolLength * stroke.size)
+      : dabs.length;
+  addDabs(grid, dabs, stroke, preset, transform, poolStart);
   paintChanges(
     ctx,
     grid,

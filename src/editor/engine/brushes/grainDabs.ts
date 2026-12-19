@@ -13,9 +13,9 @@ export const GRAIN_TILE_SIDE = 256;
 
 /**
  * Números de cada sello en los datos para la GPU: x, y, radio, giro, tinta,
- * profundidad y pigmento.
+ * profundidad, pigmento y charco.
  */
-export const DAB_FLOATS = 7;
+export const DAB_FLOATS = 8;
 
 /**
  * Radio mínimo con que se pinta un sello, en píxeles del destino: uno más
@@ -40,6 +40,11 @@ export interface DeviceDab {
   depth: number;
   /** Pigmento que lleva (0–1): solo cuenta en la acuarela. */
   pigment: number;
+  /**
+   * 1 si es del charco del final del trazo (solo en la acuarela, al
+   * terminarlo); si no, 0.
+   */
+  pool: number;
 }
 
 /**
@@ -51,12 +56,14 @@ export interface DeviceDab {
  * - Un sello de menos de `MIN_RADIUS` se pinta de ese radio con menos tinta:
  *   deja lo mismo.
  * - El pigmento de la acuarela sale de la presión; el grafito no lo usa.
+ * - `isPool`: el sello es del charco del final de la acuarela.
  */
 export const toDeviceDab = (
   dab: Dab,
   stroke: Pick<BrushStroke, "hasPressure">,
   preset: GrainPreset,
-  { a, d, e, f }: ScaleTranslate
+  { a, d, e, f }: ScaleTranslate,
+  isPool = false
 ): DeviceDab => {
   const radius = (dab.size / 2) * a;
   const drawnRadius = Math.max(radius, MIN_RADIUS);
@@ -80,7 +87,25 @@ export const toDeviceDab = (
           stroke.hasPressure
         )
       : 1,
+    pool: isPool ? 1 : 0,
   };
+};
+
+/**
+ * El primer sello del charco de la acuarela: al levantar el pincel, el agua
+ * se junta en el último tramo del trazo, de `poolLength` (en las unidades
+ * de los sellos), medido por el camino del trazo y no en línea recta. Si el
+ * trazo es más corto, todo él es charco (0).
+ */
+export const findPoolStart = (dabs: readonly Dab[], poolLength: number) => {
+  let travelled = 0;
+  for (let index = dabs.length - 1; index > 0; index--) {
+    const dab = dabs[index];
+    const previous = dabs[index - 1];
+    travelled += Math.hypot(dab.x - previous.x, dab.y - previous.y);
+    if (travelled > poolLength) return index;
+  }
+  return 0;
 };
 
 /** Un trozo del destino con los sellos que lo tocan. */
@@ -120,7 +145,16 @@ const appendDab = (tile: GrainTile, dab: DeviceDab) => {
     tile.dabs = grown;
   }
   tile.dabs.set(
-    [dab.x, dab.y, dab.radius, dab.angle, dab.amount, dab.depth, dab.pigment],
+    [
+      dab.x,
+      dab.y,
+      dab.radius,
+      dab.angle,
+      dab.amount,
+      dab.depth,
+      dab.pigment,
+      dab.pool,
+    ],
     start
   );
   tile.count++;
