@@ -340,6 +340,8 @@ describe("neón", () => {
     size: 44,
     alpha: neon.flow,
     angle: 0,
+    pressure: 1,
+    heading: 0,
     seed: i,
   }));
 

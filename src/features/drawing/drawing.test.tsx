@@ -94,6 +94,32 @@ describe("BrushLibrary", () => {
     ]);
   });
 
+  it("«Realistas» tiene sus pinceles y los mismos borradores; al abrir, sale el grupo del último pincel de dibujo", async () => {
+    const { unmount } = render(<BrushLibrary />);
+    expect(screen.getByRole("radio", { name: "Básicos" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Grafito" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Realistas" }));
+    const drawing = screen.getByRole("region", { name: "Dibujo" });
+    expect(
+      within(drawing)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(["Grafito"]);
+    expect(
+      within(screen.getByRole("region", { name: "Borradores" })).getAllByRole(
+        "button"
+      )
+    ).toHaveLength(2);
+
+    await userEvent.click(
+      within(drawing).getByRole("button", { name: "Grafito" })
+    );
+    unmount();
+    render(<BrushLibrary />);
+    expect(screen.getByRole("radio", { name: "Realistas" })).toBeChecked();
+  });
+
   it("elegir un pincel lo activa y muestra sus ajustes", async () => {
     render(<BrushLibrary />);
     await userEvent.click(screen.getByRole("button", { name: "Tiza" }));

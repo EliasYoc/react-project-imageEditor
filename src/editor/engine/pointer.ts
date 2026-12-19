@@ -3,7 +3,7 @@ import { screenToDocument, type View } from "./viewport";
 
 export type PointerSample = Pick<
   PointerEvent,
-  "clientX" | "clientY" | "pressure" | "pointerType"
+  "clientX" | "clientY" | "pressure" | "pointerType" | "timeStamp"
 >;
 
 /**

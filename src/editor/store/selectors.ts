@@ -126,6 +126,10 @@ export const selectCurrentBrush = (state: EditorStore) =>
 
 export const selectBrushPresetId = (state: EditorStore) => state.brush.presetId;
 
+/** El último pincel de dibujo elegido (sigue aunque ahora se borre). */
+export const selectLastDrawPresetId = (state: EditorStore) =>
+  state.brush.lastDrawPresetId;
+
 export const selectBrushColor = (state: EditorStore) => state.brush.color;
 
 export const selectBrushShape = (state: EditorStore) => state.brush.shape;

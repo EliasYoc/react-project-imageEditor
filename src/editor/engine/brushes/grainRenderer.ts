@@ -1,0 +1,168 @@
+import type { StrokePoint } from "../../model/types";
+import type { BrushStroke } from "./brushStroke";
+import { createDabState, planDabs, type Dab } from "./dabEngine";
+import { createDabRenderState, drawDabs } from "./dabRenderer";
+import {
+  createGrainGrid,
+  toDeviceDab,
+  type GrainGrid,
+  type ScaleTranslate,
+} from "./grainDabs";
+import { canPaintGrain, paintGrainTile, type GrainStyle } from "./grainWebGl";
+import { PAPER_SIZE } from "./paperGrain";
+import type { DabPreset, GrainPreset } from "./presets";
+
+/**
+ * El nivel de mipmap con que se lee el papel si un grano mide `grainPixels`
+ * píxeles: si mide menos de uno, suavizado (el mismo que elegiría la GPU).
+ */
+const paperLodFor = (grainPixels: number) =>
+  Math.max(0, -Math.log2(grainPixels));
+
+/**
+ * Cómo se pinta el trazo con la transformación `transform` del destino: su
+ * color, el papel (fijo al documento) y la punta.
+ *
+ * El papel del documento se lee con el detalle que tiene en el lienzo, que
+ * pinta los trazos a un píxel por unidad (`paperLod`). Así, al exportar a más
+ * resolución el trazo sale igual de denso que en el lienzo: un papel más
+ * nítido tiene más huecos. Las vistas previas dan su propio tamaño de grano
+ * (`previewGrainSize`, en unidades del trazo) y lo leen con el detalle de su
+ * destino.
+ */
+const createGrainStyle = (
+  stroke: BrushStroke,
+  preset: GrainPreset,
+  { a, d, e, f }: ScaleTranslate,
+  previewGrainSize?: number
+): GrainStyle => {
+  const grainSize = previewGrainSize ?? preset.paperScale;
+  const grainPixels =
+    previewGrainSize === undefined ? grainSize : grainSize * Math.min(a, d);
+  return {
+    color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
+    paperOffset: [e, f],
+    paperScale: [
+      1 / (a * grainSize * PAPER_SIZE),
+      1 / (d * grainSize * PAPER_SIZE),
+    ],
+    paperLod: paperLodFor(grainPixels),
+    softness: preset.grainSoftness,
+    tip: preset.tip,
+  };
+};
+
+/** Lo que deja cada sello sin WebGL: con un espaciado tan junto se acumulan muchos. */
+const FALLBACK_FLOW = 0.08;
+
+/**
+ * Sin WebGL 2 (muy raro), el trazo se pinta con sellos suaves del motor de
+ * sellos: se puede dibujar, aunque sin el grano del papel.
+ */
+const toFallbackPreset = (preset: GrainPreset): DabPreset => ({
+  ...preset,
+  engine: "dab",
+  tip: { shape: "round", hardness: preset.tip.hardness },
+  flow: FALLBACK_FLOW,
+});
+
+/** Reparte los sellos (del documento) por los trozos del destino. */
+const addDabs = (
+  grid: GrainGrid,
+  dabs: readonly Dab[],
+  stroke: BrushStroke,
+  preset: GrainPreset,
+  transform: ScaleTranslate
+) => {
+  for (const dab of dabs) grid.add(toDeviceDab(dab, stroke, preset, transform));
+};
+
+/** Pinta lo que cambió en los trozos de `grid` (ver `paintGrainTile`). */
+const paintChanges = (
+  ctx: CanvasRenderingContext2D,
+  grid: GrainGrid,
+  style: GrainStyle,
+  replace: boolean
+) => {
+  ctx.save();
+  // Los trozos ya están en píxeles del destino.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const { tile, rect } of grid.takeChanges()) {
+    paintGrainTile(ctx, tile, rect, style, replace);
+  }
+  ctx.restore();
+};
+
+/**
+ * Pinta un trazo de grano entero en `ctx`, con la transformación de `ctx`
+ * (la escala de la exportación, la densidad de la pantalla en las vistas
+ * previas…) y con su opacidad y su modo de fusión.
+ *
+ * Va trozo a trozo (`GRAIN_TILE_SIDE`), solo los que toca el trazo: la tinta
+ * de sus sellos se suma en la GPU, pasa a color y se copia. Así la memoria
+ * no crece con la resolución de la exportación.
+ */
+export const renderGrainStroke = (
+  ctx: CanvasRenderingContext2D,
+  stroke: BrushStroke,
+  preset: GrainPreset,
+  { last, grainSize }: { last: boolean; grainSize?: number }
+) => {
+  const dabs = planDabs(
+    stroke,
+    preset,
+    createDabState(stroke),
+    stroke.points,
+    last
+  );
+  if (!dabs.length) return;
+  if (!canPaintGrain()) {
+    drawDabs(ctx, stroke, toFallbackPreset(preset), dabs);
+    return;
+  }
+  const transform = ctx.getTransform();
+  const grid = createGrainGrid(ctx.canvas);
+  addDabs(grid, dabs, stroke, preset, transform);
+  paintChanges(
+    ctx,
+    grid,
+    createGrainStyle(stroke, preset, transform, grainSize),
+    false
+  );
+};
+
+/**
+ * Trazo de grano en curso: guarda sus sellos repartidos por trozos y, con
+ * cada tanda, vuelve a pintar solo la parte de cada trozo que tocan los
+ * nuevos (con todos los sellos del trozo). Queda idéntico a pintarlo de una
+ * vez al soltar (`renderGrainStroke`): la tinta se suma en el mismo orden.
+ */
+export const createGrainLiveRenderer = (
+  ctx: CanvasRenderingContext2D,
+  stroke: BrushStroke,
+  preset: GrainPreset
+) => {
+  const state = createDabState(stroke);
+  const planNew = (newPoints: readonly StrokePoint[]) =>
+    planDabs(stroke, preset, state, newPoints, false);
+
+  if (!canPaintGrain()) {
+    const fallback = toFallbackPreset(preset);
+    const renderState = createDabRenderState();
+    return {
+      update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+        drawDabs(ctx, stroke, fallback, planNew(newPoints), renderState);
+      },
+    };
+  }
+
+  const transform = ctx.getTransform();
+  const grid = createGrainGrid(ctx.canvas);
+  const style = createGrainStyle(stroke, preset, transform);
+  return {
+    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+      addDabs(grid, planNew(newPoints), stroke, preset, transform);
+      paintChanges(ctx, grid, style, true);
+    },
+  };
+};

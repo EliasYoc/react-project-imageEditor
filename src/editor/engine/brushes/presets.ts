@@ -1,4 +1,5 @@
 import type { BrushPresetId, StampShape } from "../../model/types";
+import type { GrainTipShape } from "./grainTip";
 import type { PressureRange } from "./pressure";
 
 /** Modo de fusión con el que el trazo se compone sobre la capa de pintura. */
@@ -69,15 +70,20 @@ export interface InkPreset extends BasePreset {
   taperEnd: number;
 }
 
-/** Motor de sellos ("dabs"): se estampa la punta a lo largo del recorrido. */
-export interface DabPreset extends BasePreset {
-  engine: "dab";
-  tip: TipShape;
+/**
+ * Cómo se reparten los sellos por el recorrido y cómo cambian con la presión
+ * y al azar: lo que usa `planDabs`, común a los motores de sellos y de grano.
+ */
+export interface DabParams {
   /** Distancia entre sellos, en proporción al tamaño del sello. */
   spacing: number;
-  /** Cuánto deja cada sello (0–1). Los sellos se acumulan hasta 1. */
+  /**
+   * Cuánto deja cada sello (0–1). En el motor de grano, cuánto deja una
+   * pasada entera (ver `GrainPreset`).
+   */
   flow: number;
   sizePressure: PressureRange;
+  /** La opacidad del sello (en el motor de grano, su intensidad). */
   opacityPressure: PressureRange;
   /** Ángulo fijo de la punta, en grados. */
   angle: number;
@@ -92,6 +98,15 @@ export interface DabPreset extends BasePreset {
     /** Opacidad: hasta esta proporción menos. */
     opacity: number;
   };
+}
+
+/**
+ * Motor de sellos ("dabs"): se estampa la punta a lo largo del recorrido. Los
+ * sellos se acumulan hasta la opacidad plena.
+ */
+export interface DabPreset extends BasePreset, DabParams {
+  engine: "dab";
+  tip: TipShape;
   /**
    * El trazo no pinta con color: su forma es la máscara de un efecto que se
    * aplica a lo que tiene debajo ("blur" = desenfocarlo).
@@ -101,7 +116,39 @@ export interface DabPreset extends BasePreset {
 
 export type BrushEffect = "blur";
 
-export type BrushPreset = InkPreset | DabPreset;
+/**
+ * Motor de grano (lápices realistas): cada sello deja grafito según su punta
+ * (`tip`) y el relieve del papel, y lo que dejan se suma. Al pasar a color,
+ * la suma se satura con una curva (1 − e^−suma): repasar oscurece, pero cada
+ * vez menos, como el grafito de verdad. Ver `grainRenderer.ts`.
+ *
+ * `flow` es lo que deja una pasada con toda la presión, antes de la curva: no
+ * depende del espaciado ni del tamaño.
+ *
+ * Sin lápiz, la presión se simula con la velocidad del puntero
+ * (`simulatesPressure`).
+ */
+export interface GrainPreset extends BasePreset, DabParams {
+  engine: "grain";
+  tip: GrainTipShape;
+  /** La punta gira con el trazo (además de su ángulo y su variación). */
+  followsStroke: boolean;
+  /**
+   * Parte del papel a la que llega el grafito (0–1) según la presión: con
+   * poca, solo toca los relieves; con mucha, baja casi a todos los huecos.
+   */
+  depthPressure: PressureRange;
+  /**
+   * Ancho del paso entre el papel que toca y el que no: más, más suave. Con
+   * mucha presión, deja algo en el fondo de los huecos, y se llenan al
+   * repasar.
+   */
+  grainSoftness: number;
+  /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
+  paperScale: number;
+}
+
+export type BrushPreset = InkPreset | DabPreset | GrainPreset;
 
 const NO_JITTER = { size: 0, angle: 0, scatter: 0, opacity: 0 };
 const FULL = { min: 1, max: 1 };
@@ -282,6 +329,35 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // La opacidad es la intensidad: cuánto se mezcla lo desenfocado.
     defaults: { size: 90, opacity: 1, stabilizer: 0 },
   },
+  graphite: {
+    id: "graphite",
+    name: "Grafito",
+    kind: "draw",
+    blend: "source-over",
+    engine: "grain",
+    // Muy junto, como el lápiz «Swansea» de Procreate: las motas de la punta
+    // dejan vetas en la dirección del trazo.
+    spacing: 0.045,
+    // Una pasada con toda la presión llega al ~90 % en el centro del trazo.
+    flow: 4,
+    // Con poca presión, una línea fina y clara que solo toca los relieves del
+    // papel; con mucha, gruesa y casi sólida.
+    sizePressure: { min: 0.2, max: 1 },
+    opacityPressure: { min: 0.3, max: 1 },
+    angle: 0,
+    jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
+    // El borde lo rompe el grano: la punta aprieta igual hasta el 80 % del
+    // radio y menos después.
+    tip: { hardness: 0.8, roughness: 0.25 },
+    followsStroke: true,
+    // Con poca presión llega a la mitad del papel (la línea es continua, en
+    // motas); con mucha, a casi todo, y el papel aún asoma en motas finas.
+    depthPressure: { min: 0.5, max: 0.95 },
+    grainSoftness: 0.2,
+    // Motas del tamaño de las del lápiz del video, comparado a la misma escala.
+    paperScale: 0.6,
+    defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
+  },
   eraserHard: {
     id: "eraserHard",
     name: "Borrador duro",
@@ -330,3 +406,11 @@ export const usesStampShape = (id: BrushPresetId) => {
   const preset = BRUSH_PRESETS[id];
   return preset.engine === "dab" && preset.tip.shape === "stamp";
 };
+
+/**
+ * Sin lápiz, el trazo lleva una presión simulada con la velocidad del
+ * puntero (`simulatedPressure.ts`): los pinceles de grano dependen tanto de
+ * la presión que con una fija perderían el carácter.
+ */
+export const simulatesPressure = (id: BrushPresetId) =>
+  BRUSH_PRESETS[id].engine === "grain";

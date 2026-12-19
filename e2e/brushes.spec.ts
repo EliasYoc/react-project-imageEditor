@@ -267,3 +267,91 @@ test.describe("Desenfoque", () => {
     expect(grayPixels(above)).toBeLessThan(8);
   });
 });
+
+/** Lo oscuro de cada píxel pintado (no blanco) de una fila, de 0 a 255. */
+const paintedTones = (row: Pixels) => {
+  const tones: number[] = [];
+  for (let x = 0; x < row.width; x++) {
+    const pixel = row.at(x, 0);
+    if (!isWhite(pixel)) tones.push(255 - (pixel.r + pixel.g + pixel.b) / 3);
+  }
+  return tones;
+};
+
+/**
+ * Cuánto varía el tono de lo pintado en una fila (su desviación típica): con
+ * el grano del papel, mucho; un trazo liso, casi nada.
+ */
+const toneSpread = (row: Pixels) => {
+  const tones = paintedTones(row);
+  if (tones.length === 0) return 0;
+  const mean = tones.reduce((sum, tone) => sum + tone, 0) / tones.length;
+  const squares = tones.reduce((sum, tone) => sum + (tone - mean) ** 2, 0);
+  return Math.sqrt(squares / tones.length);
+};
+
+/** Lo oscura que es una fila, de media (0 = blanca). */
+const meanDarkness = (row: Pixels) =>
+  paintedTones(row).reduce((sum, tone) => sum + tone, 0) / row.width;
+
+test.describe("Grafito", () => {
+  test.beforeEach(async ({ page }) => {
+    await openBlankCanvas(page, "Pantalla");
+    await chooseBrush(page, "Grafito", "Realistas");
+    // Más grueso que el de serie: el ratón de la prueba va rápido (presión
+    // simulada baja) y la línea saldría de 2 o 3 píxeles.
+    const slider = page.getByRole("slider", { name: "Tamaño del pincel" });
+    for (let press = 0; press < 5; press++) await page.keyboard.press("]");
+    await expect(slider).not.toHaveAttribute("aria-valuetext", "8 px");
+  });
+
+  test("pinta con el grano del papel y se puede deshacer", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const middle = pointIn(doc, 0.5, 0.5);
+    const line = () => screenRow(page, middle, Math.floor(doc.width * 0.3));
+    await stroke(
+      page,
+      [pointIn(doc, 0.15, 0.5), pointIn(doc, 0.85, 0.5)],
+      isMobile
+    );
+    // El papel asoma entre el grafito: el tono de la línea no es liso.
+    await expect.poll(async () => toneSpread(await line())).toBeGreaterThan(12);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(async () => paintedTones(await line()).length).toBe(0);
+  });
+
+  test("repasar dentro del mismo trazo oscurece", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const halfWidth = Math.floor(doc.width * 0.2);
+    const once = pointIn(doc, 0.5, 0.35);
+    const twice = pointIn(doc, 0.5, 0.65);
+    // Una pasada, y otra que va y vuelve por la misma línea sin soltar.
+    await stroke(
+      page,
+      [pointIn(doc, 0.15, 0.35), pointIn(doc, 0.85, 0.35)],
+      isMobile
+    );
+    await stroke(
+      page,
+      [
+        pointIn(doc, 0.15, 0.65),
+        pointIn(doc, 0.85, 0.65),
+        pointIn(doc, 0.15, 0.65),
+      ],
+      isMobile
+    );
+    await expect
+      .poll(async () => meanDarkness(await screenRow(page, once, halfWidth)))
+      .toBeGreaterThan(10);
+    const darknessOnce = meanDarkness(await screenRow(page, once, halfWidth));
+    const darknessTwice = meanDarkness(await screenRow(page, twice, halfWidth));
+    expect(darknessTwice).toBeGreaterThan(darknessOnce * 1.2);
+  });
+});

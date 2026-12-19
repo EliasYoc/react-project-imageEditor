@@ -6,6 +6,7 @@ const sample = (clientX: number, clientY: number, pressure = 0.5) => ({
   clientY,
   pressure,
   pointerType: "pen",
+  timeStamp: 0,
 });
 
 describe("getPointerSamples", () => {

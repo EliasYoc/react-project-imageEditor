@@ -4,6 +4,7 @@ import { blurLayers, revealBlurred } from "./blur";
 import type { BrushStroke } from "./brushStroke";
 import { createDabState, planDabs, type Dab } from "./dabEngine";
 import { createDabRenderState, drawDabs } from "./dabRenderer";
+import { createGrainLiveRenderer, renderGrainStroke } from "./grainRenderer";
 import { renderInk } from "./inkEngine";
 import {
   brushEffect,
@@ -35,6 +36,18 @@ const renderFill = (ctx: CanvasRenderingContext2D, stroke: BrushStroke) => {
   ctx.restore();
 };
 
+export interface RenderOptions {
+  /** El trazo terminó (cierra la punta final). */
+  last?: boolean;
+  /**
+   * Tamaño de un grano del papel en píxeles del documento (por defecto, el
+   * `paperScale` del preset). Las vistas previas lo cambian: su trazo es una
+   * miniatura del real. Con él, el papel se lee con el detalle del destino,
+   * no con el del lienzo.
+   */
+  grainSize?: number;
+}
+
 /**
  * Dibuja la FORMA del trazo con opacidad completa y el modo de fusión que
  * tenga el contexto: el resultado es el "búfer" del trazo. La opacidad del
@@ -46,7 +59,7 @@ const renderFill = (ctx: CanvasRenderingContext2D, stroke: BrushStroke) => {
 export const renderStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  { last = true }: { last?: boolean } = {}
+  { last = true, grainSize }: RenderOptions = {}
 ) => {
   if (stroke.isFill) {
     renderFill(ctx, stroke);
@@ -55,6 +68,10 @@ export const renderStroke = (
   const preset = getBrushPreset(stroke.brush);
   if (preset.engine === "ink") {
     renderInk(ctx, stroke, preset, last);
+    return;
+  }
+  if (preset.engine === "grain") {
+    renderGrainStroke(ctx, stroke, preset, { last, grainSize });
     return;
   }
   const dabs = planDabs(
@@ -174,6 +191,7 @@ const createBlurRevealer = (
  *
  * - Tinta: el contorno depende de todo el trazo, así que se repinta entero.
  * - Sellos: solo se estampan los sellos nuevos (el estado se conserva).
+ * - Grano: los sellos nuevos y solo la parte del papel que cambia.
  * - Desenfoque: los sellos nuevos revelan la copia desenfocada (`blurred`).
  */
 export const createLiveRenderer = (
@@ -191,6 +209,10 @@ export const createLiveRenderer = (
         renderInk(ctx, { ...stroke, points: allPoints }, preset, false);
       },
     };
+  }
+
+  if (preset.engine === "grain") {
+    return createGrainLiveRenderer(ctx, stroke, preset);
   }
 
   if (preset.effect === "blur") {
@@ -224,7 +246,8 @@ export type LiveRenderer = ReturnType<typeof createLiveRenderer>;
 const renderToBuffer = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  scratch: HTMLCanvasElement
+  scratch: HTMLCanvasElement,
+  options?: RenderOptions
 ) => {
   const { width, height } = target.canvas;
   if (scratch.width !== width || scratch.height !== height) {
@@ -236,7 +259,7 @@ const renderToBuffer = (
   buffer.setTransform(1, 0, 0, 1, 0, 0);
   buffer.clearRect(0, 0, width, height);
   buffer.setTransform(target.getTransform());
-  renderStroke(buffer, stroke);
+  renderStroke(buffer, stroke, options);
   return buffer;
 };
 
@@ -256,7 +279,8 @@ const compositeStroke = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
   scratch: HTMLCanvasElement | null,
-  blend: BrushBlend
+  blend: BrushBlend,
+  options?: RenderOptions
 ) => {
   const canPaintDirectly = stroke.opacity >= 1 && blend !== "multiply";
 
@@ -264,12 +288,12 @@ const compositeStroke = (
     target.save();
     target.globalCompositeOperation = blend;
     if (!canPaintDirectly) target.globalAlpha = stroke.opacity;
-    renderStroke(target, stroke);
+    renderStroke(target, stroke, options);
     target.restore();
     return;
   }
 
-  if (!renderToBuffer(target, stroke, scratch)) return;
+  if (!renderToBuffer(target, stroke, scratch, options)) return;
   target.save();
   target.setTransform(1, 0, 0, 1, 0, 0);
   target.globalAlpha = stroke.opacity;
@@ -327,6 +351,8 @@ export interface PaintOptions {
    * pequeñas que el normal no se vería.
    */
   blurAmount?: number;
+  /** Ver `RenderOptions`. */
+  grainSize?: number;
 }
 
 /**
@@ -338,13 +364,13 @@ export const paintStroke = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
   scratch: HTMLCanvasElement | null,
-  { blurAmount }: PaintOptions = {}
+  { blurAmount, grainSize }: PaintOptions = {}
 ) => {
   if (strokeEffect(stroke) === "blur") {
     blurInPlace(target, stroke, scratch, blurAmount);
     return;
   }
-  compositeStroke(target, stroke, scratch, strokeBlend(stroke));
+  compositeStroke(target, stroke, scratch, strokeBlend(stroke), { grainSize });
 };
 
 /**

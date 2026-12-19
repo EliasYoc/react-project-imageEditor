@@ -370,11 +370,15 @@ export async function openMenuItem(page: Page, name: string) {
   await page.getByRole("menuitem", { name }).click();
 }
 
-/** Elige un pincel de la biblioteca (con un pincel activo, no un borrador). */
-export async function chooseBrush(page: Page, name: string) {
+/**
+ * Elige un pincel de la biblioteca (con un pincel activo, no un borrador).
+ * `group` es el grupo donde está («Realistas»), si no es el que sale al abrir.
+ */
+export async function chooseBrush(page: Page, name: string, group?: string) {
   // El pincel activo se vuelve a pulsar para abrir la biblioteca.
   await page.getByRole("button", { name: /^Pincel: / }).click();
   const library = page.getByRole("dialog", { name: "Pinceles" });
+  if (group) await library.getByRole("radio", { name: group }).click();
   await library.getByRole("button", { name, exact: true }).click();
   await library.getByRole("button", { name: "Cerrar" }).click();
   await expect(library).toBeHidden();

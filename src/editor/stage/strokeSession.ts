@@ -8,6 +8,11 @@ import {
   strokeEffect,
   type LiveRenderer,
 } from "../engine/brushes/paint";
+import { simulatesPressure } from "../engine/brushes/presets";
+import {
+  createPressureSimulator,
+  type PressureSimulator,
+} from "../engine/brushes/simulatedPressure";
 import { ropeLength, stabilizePoints } from "../engine/brushes/stabilizer";
 import { toStrokePoint, type PointerSample } from "../engine/pointer";
 import { createStroke } from "../model/factories";
@@ -26,6 +31,8 @@ interface ActiveStroke {
   /** Longitud de la cuerda del estabilizador, en píxeles del documento. */
   rope: number;
   renderer: LiveRenderer;
+  /** Presión de cada punto si el pincel la simula (dedo o ratón); si no, null. */
+  simulatePressure: PressureSimulator | null;
   startedAt: number;
 }
 
@@ -102,7 +109,19 @@ export const createStrokeSession = ({
 
   const extend = (samples: readonly PointerSample[], rect: Rect) => {
     const { view } = viewStore.getState();
-    addPoints(samples.map((sample) => toStrokePoint(sample, rect, view)));
+    const simulatePressure = active?.simulatePressure;
+    addPoints(
+      samples.map((sample) => {
+        const point = toStrokePoint(sample, rect, view);
+        // Antes del estabilizador: cuenta la velocidad real del puntero.
+        return simulatePressure
+          ? {
+              ...point,
+              pressure: simulatePressure(point, sample.timeStamp, view.scale),
+            }
+          : point;
+      })
+    );
   };
 
   return {
@@ -112,12 +131,17 @@ export const createStrokeSession = ({
     start(sample: PointerSample, rect: Rect) {
       const { brush } = editorStore.getState();
       const settings = brush.settings[brush.presetId];
+      // Solo el lápiz mide la presión de verdad (el ratón y el dedo no).
+      const isPen = sample.pointerType === "pen";
+      const simulatePressure =
+        !isPen && simulatesPressure(brush.presetId)
+          ? createPressureSimulator()
+          : null;
       const stroke = createStroke({
         brush: brush.presetId,
         settings,
         color: brush.color,
-        // Solo el lápiz mide la presión de verdad (el ratón y el dedo no).
-        hasPressure: sample.pointerType === "pen",
+        hasPressure: isPen || simulatePressure !== null,
         shape: brush.shape,
       });
       const layers = strokeLayers(stroke);
@@ -155,6 +179,7 @@ export const createStrokeSession = ({
         renderer: createLiveRenderer(ctx, stroke, {
           blurred: isBlur ? liveBlur?.snapshot() : null,
         }),
+        simulatePressure,
         startedAt: performance.now(),
       };
       extend([sample], rect);

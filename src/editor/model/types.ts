@@ -49,6 +49,7 @@ export type BrushPresetId =
   | "neon"
   | "shapes"
   | "blur"
+  | "graphite"
   | "eraserHard"
   | "eraserSoft";
 
@@ -104,7 +105,11 @@ export interface StrokeEntry {
   /** Opacidad del trazo completo, de 0 a 1. */
   opacity: number;
   seed: number;
-  /** Se hizo con un lápiz que mide la presión. */
+  /**
+   * Los puntos llevan presión: la de un lápiz que la mide o, en los pinceles
+   * que la simulan (`simulatesPressure`), la calculada con la velocidad del
+   * dedo o del ratón.
+   */
   hasPressure: boolean;
   /** Figura estampada: solo en los trazos del pincel de formas. */
   shape?: StampShape;

@@ -1,4 +1,5 @@
 import type { MeshGradient, Size } from "../../model/types";
+import { bindFullScreenTriangle, createProgram } from "../webgl/program";
 import { MAX_BLOBS, profileExponent } from "./mesh";
 
 /*
@@ -61,45 +62,6 @@ interface MeshRenderer {
   >;
 }
 
-const compileShader = (
-  gl: WebGLRenderingContext,
-  type: GLenum,
-  source: string
-) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
-};
-
-const linkProgram = (gl: WebGLRenderingContext) => {
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
-};
-
-/** Un solo triángulo que cubre todo el canvas (más barato que dos). */
-const bindFullScreenTriangle = (
-  gl: WebGLRenderingContext,
-  program: WebGLProgram
-) => {
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 3, -1, -1, 3]),
-    gl.STATIC_DRAW
-  );
-  const position = gl.getAttribLocation(program, "position");
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-};
-
 /**
  * Crea el canvas, el contexto y el programa; null si el navegador no puede o
  * si no tiene GPU.
@@ -118,10 +80,10 @@ const createMeshRenderer = (): MeshRenderer | null => {
     failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
-  const program = linkProgram(gl);
+  const program = createProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER);
   if (!program) return null;
   gl.useProgram(program);
-  bindFullScreenTriangle(gl, program);
+  bindFullScreenTriangle(gl, gl.getAttribLocation(program, "position"));
   const location = (name: string) => gl.getUniformLocation(program, name);
   return {
     canvas,
