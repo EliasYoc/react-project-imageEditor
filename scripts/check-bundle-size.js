@@ -211,12 +211,17 @@
 //   trazo sacado de su semilla) y fibras del papel (watercolorFibers). El
 //   editor mide 238,7 (antes 237,7, +1,0). No hay imports nuevos de
 //   bibliotecas.
+// - 125 / 240 / Video 119 / Stickers 121: la punta de la acuarela es una gota
+//   (su forma en grainTip, con un segundo canal en su textura y su escala en
+//   grainDabs) y el borde de la mancha ondula (otro ruido en su shader). El
+//   editor mide 239,4 (antes 238,7 con el charco quitado, +0,7). No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 239, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 240, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

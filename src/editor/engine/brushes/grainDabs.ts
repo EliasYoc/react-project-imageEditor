@@ -1,6 +1,7 @@
 import type { PixelRect } from "../webgl/tiles";
 import type { BrushStroke } from "./brushStroke";
 import { MIN_SPACING, type Dab } from "./dabEngine";
+import { tipSizeScale } from "./grainTip";
 import type { GrainPreset } from "./presets";
 import { pressureFactor } from "./pressure";
 
@@ -50,7 +51,11 @@ export interface DeviceDab {
  *   sea el espaciado (que tiene un mínimo en píxeles, `MIN_SPACING`).
  * - Un sello de menos de `MIN_RADIUS` se pinta de ese radio con menos tinta:
  *   deja lo mismo.
+ * - Con una punta irregular, el sello se pinta algo más grande
+ *   (`tipSizeScale`): su forma mide, de media, lo que el disco.
  * - El pigmento de la acuarela sale de la presión; el grafito no lo usa.
+ * - El primer sello de la acuarela moja `landingWater` de una pasada, no su
+ *   parte por el espaciado: si no, un toque sin arrastrar no dejaría nada.
  */
 export const toDeviceDab = (
   dab: Dab,
@@ -58,16 +63,18 @@ export const toDeviceDab = (
   preset: GrainPreset,
   { a, d, e, f }: ScaleTranslate
 ): DeviceDab => {
-  const radius = (dab.size / 2) * a;
+  const radius = (dab.size / 2) * a * tipSizeScale(preset.tip);
   const drawnRadius = Math.max(radius, MIN_RADIUS);
   const shrink = radius / drawnRadius;
   const spacing = Math.max(preset.spacing, MIN_SPACING / dab.size);
+  const shareOfPass =
+    dab.isFirst && preset.watercolor ? preset.watercolor.landingWater : spacing;
   return {
     x: a * dab.x + e,
     y: d * dab.y + f,
     radius: drawnRadius,
     angle: dab.angle + (preset.followsStroke ? dab.heading : 0),
-    amount: dab.alpha * spacing * shrink * shrink,
+    amount: dab.alpha * shareOfPass * shrink * shrink,
     depth: pressureFactor(
       dab.pressure,
       preset.depthPressure,

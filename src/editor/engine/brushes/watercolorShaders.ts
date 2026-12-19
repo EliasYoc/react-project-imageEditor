@@ -9,6 +9,12 @@ import { GRAIN_TILE_SIDE } from "./grainDabs";
  * - **La mancha** acaba de golpe donde la suma llega a `edgeWater`, con la
  *   forma de la punta y rota por el papel donde la punta aprieta menos.
  *   Dentro es lisa, aunque los sellos se crucen o se repase.
+ * - **Su borde ondula:** `edgeWater` sube y baja (`edgeWaviness`) con un
+ *   ruido suave, fijo al documento y del tamaño del pincel
+ *   (`edgeWaveScale`), así que los lados del trazo no son rectos y sus
+ *   extremos salen como manchas. Los sellos solos no lo consiguen: van tan
+ *   juntos que, aunque la punta sea irregular, se compensan. Cada trazo lee
+ *   el ruido desde otro sitio (`edgeWaveShift`, de su semilla).
  * - **El pigmento** es la media del de los sellos que mojaron el píxel,
  *   pesada por lo que dejó cada uno: lo oscuro depende de la presión, no de
  *   cuántas veces se pasó.
@@ -44,6 +50,10 @@ uniform vec3 color;
 uniform float density;
 uniform float edgeWater;
 uniform float edgeSoftness;
+uniform float edgeWaviness;
+// Ruido del borde = (píxel del destino − paperOffset) × edgeWaveScale + edgeWaveShift.
+uniform vec2 edgeWaveScale;
+uniform vec2 edgeWaveShift;
 uniform float granulation;
 uniform float rimWidth;
 uniform float rimStrength;
@@ -88,7 +98,22 @@ float mottle(vec2 point) {
 void main() {
   vec4 sums = texelFetch(accumulation, ivec2(gl_FragCoord.xy), 0);
   float water = sums.r / sumScale;
-  float wet = smoothstep(edgeWater - edgeSoftness, edgeWater + edgeSoftness, water);
+  // Por debajo de lo más bajo que llega el límite de la mancha, seco (sin
+  // calcular el ruido del borde).
+  if (water <= edgeWater * (1.0 - edgeWaviness) - edgeSoftness) {
+    pixel = vec4(0.0);
+    return;
+  }
+  // El centro del píxel en el destino (la fila 0 de gl_FragCoord es la de abajo).
+  vec2 device = vec2(
+    regionOrigin.x + gl_FragCoord.x,
+    regionOrigin.y + ${GRAIN_TILE_SIDE}.0 - gl_FragCoord.y
+  );
+  // Las octavas suman casi siempre cerca de la mitad: el paso lo estira para
+  // que el límite llegue a subir y bajar del todo.
+  float wave = smoothstep(0.25, 0.75, mottle((device - paperOffset) * edgeWaveScale + edgeWaveShift));
+  float wetEdge = edgeWater * (1.0 + edgeWaviness * (2.0 * wave - 1.0));
+  float wet = smoothstep(wetEdge - edgeSoftness, wetEdge + edgeSoftness, water);
   if (wet <= 0.0) {
     pixel = vec4(0.0);
     return;
@@ -99,13 +124,8 @@ void main() {
   // trazo saldría oscuro: ahí moja menos) y por lo que mojó (sin esto, al
   // rellenar yendo y viniendo, saldría una raya entre pasada y pasada).
   float nearTipEdge = 1.0 - smoothstep(0.0, rimWidth, sums.a);
-  float nearWetEdge = 1.0 - smoothstep(edgeWater, 1.0, water);
+  float nearWetEdge = 1.0 - smoothstep(wetEdge, 1.0, water);
   float rim = nearTipEdge * nearWetEdge;
-  // El centro del píxel en el destino (la fila 0 de gl_FragCoord es la de abajo).
-  vec2 device = vec2(
-    regionOrigin.x + gl_FragCoord.x,
-    regionOrigin.y + ${GRAIN_TILE_SIDE}.0 - gl_FragCoord.y
-  );
   vec2 paperPoint = (device - paperOffset) * paperScale;
   float height = textureLod(paper, paperPoint, paperLod).r;
   float fiber = 1.0 + fiberStrength * textureLod(fibers, paperPoint, paperLod).r;

@@ -62,6 +62,9 @@ export interface WatercolorStyle {
    */
   mottleScale: readonly [number, number];
   mottleShift: readonly [number, number];
+  /** Lo mismo, para el ruido que hace ondular el borde de la mancha. */
+  edgeWaveScale: readonly [number, number];
+  edgeWaveShift: readonly [number, number];
 }
 
 type DabUniform =
@@ -85,6 +88,9 @@ type WatercolorUniform =
   | "density"
   | "edgeWater"
   | "edgeSoftness"
+  | "edgeWaviness"
+  | "edgeWaveScale"
+  | "edgeWaveShift"
   | "granulation"
   | "rimWidth"
   | "rimStrength"
@@ -137,25 +143,34 @@ interface GrainPainter {
   uploadedTip: GrainTipShape | null;
 }
 
-/** Sube `data` (un canal de 8 bits, `side` × `side`) a la textura de la unidad activa. */
-const uploadR8 = (
+/**
+ * Sube `data` (`side` × `side`, 8 bits por canal, con los canales de
+ * `format`) a la textura de la unidad activa.
+ */
+const uploadBytes = (
   gl: WebGL2RenderingContext,
   side: number,
-  data: Uint8Array
+  data: Uint8Array,
+  internalFormat: GLenum,
+  format: GLenum
 ) => {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
-    gl.R8,
+    internalFormat,
     side,
     side,
     0,
-    gl.RED,
+    format,
     gl.UNSIGNED_BYTE,
     data
   );
 };
+
+/** Sube `data` (un canal de 8 bits, `side` × `side`) a la textura de la unidad activa. */
+const uploadR8 = (gl: WebGL2RenderingContext, side: number, data: Uint8Array) =>
+  uploadBytes(gl, side, data, gl.R8, gl.RED);
 
 /** Una textura que se queda en su unidad. */
 const createTexture = (
@@ -308,6 +323,9 @@ const setUpWatercolorProgram = (
       density: location("density"),
       edgeWater: location("edgeWater"),
       edgeSoftness: location("edgeSoftness"),
+      edgeWaviness: location("edgeWaviness"),
+      edgeWaveScale: location("edgeWaveScale"),
+      edgeWaveShift: location("edgeWaveShift"),
       granulation: location("granulation"),
       rimWidth: location("rimWidth"),
       rimStrength: location("rimStrength"),
@@ -470,12 +488,15 @@ const preparePaper = (painter: GrainPainter, paper: Uint8Array) => {
   painter.uploadedPaper = paper;
 };
 
-/** Sube la textura de `tip` si no es la que ya tiene. */
+/**
+ * Sube la textura de `tip` si no es la que ya tiene. Tiene dos canales
+ * (`TIP_CHANNELS`): lo que deja y lo adentro de su forma.
+ */
 const prepareTip = (painter: GrainPainter, tip: GrainTipShape) => {
   if (painter.uploadedTip === tip) return;
   const { gl } = painter;
   gl.activeTexture(gl.TEXTURE0 + TIP_UNIT);
-  uploadR8(gl, TIP_SIZE, createGrainTip(tip));
+  uploadBytes(gl, TIP_SIZE, createGrainTip(tip), gl.RG8, gl.RG);
   painter.uploadedTip = tip;
 };
 
@@ -546,7 +567,13 @@ const colorizeWatercolor = (
   { colors }: WatercolorPainter,
   rect: PixelRect,
   style: GrainStyle,
-  { look, mottleScale, mottleShift }: WatercolorStyle
+  {
+    look,
+    mottleScale,
+    mottleShift,
+    edgeWaveScale,
+    edgeWaveShift,
+  }: WatercolorStyle
 ) => {
   const { gl } = painter;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -560,6 +587,9 @@ const colorizeWatercolor = (
   gl.uniform1f(colors.uniforms.density, look.density);
   gl.uniform1f(colors.uniforms.edgeWater, look.edgeWater);
   gl.uniform1f(colors.uniforms.edgeSoftness, look.edgeSoftness);
+  gl.uniform1f(colors.uniforms.edgeWaviness, look.edgeWaviness);
+  gl.uniform2f(colors.uniforms.edgeWaveScale, ...edgeWaveScale);
+  gl.uniform2f(colors.uniforms.edgeWaveShift, ...edgeWaveShift);
   gl.uniform1f(colors.uniforms.granulation, look.granulation);
   gl.uniform1f(colors.uniforms.rimWidth, look.rimWidth);
   gl.uniform1f(colors.uniforms.rimStrength, look.rimStrength);

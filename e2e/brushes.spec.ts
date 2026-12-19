@@ -433,4 +433,13 @@ test.describe("Acuarela", () => {
       .poll(() => meanDarknessAround(page, crossing))
       .toBeLessThan(once * 1.1);
   });
+
+  test("un toque sin arrastrar deja una mancha", async ({ page, isMobile }) => {
+    const doc = await documentRect(page);
+    const center = pointIn(doc, 0.5, 0.5);
+    await stroke(page, [center], isMobile);
+    await expect
+      .poll(() => meanDarknessAround(page, center))
+      .toBeGreaterThan(20);
+  });
 });

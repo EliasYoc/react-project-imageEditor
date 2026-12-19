@@ -1371,3 +1371,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   manchas en el lienzo y al exportar al doble (`mottleScale` × escala igual).
 - **unit:** dos trazos con semillas distintas leen el ruido de las manchas
   desde sitios distintos; con la misma semilla, desde el mismo.
+- **unit:** el ruido que hace ondular el borde (`edgeWaveScale`,
+  `edgeWaveShift`) cumple lo mismo que el de las manchas: el mismo sitio en
+  el lienzo y al exportar al doble, y otro sitio con otra semilla.
+- **e2e:** los lados de un trazo largo no son rectos: su ancho cambia a lo
+  largo del trazo (punta en gota y borde que ondula).
+- **e2e:** con la punta en gota, un trazo mide de ancho lo mismo que con la
+  punta redonda (±5 %): el sello se pinta más grande (`tipSizeScale`).
+- **e2e:** la mancha de un toque no es redonda: su contorno se aleja del
+  círculo (la punta es una gota que gira al azar).
+- **e2e:** al tocar, la mancha sale ya antes de soltar (el primer sello moja
+  de más también en el trazo en vivo), y queda igual al soltar.
+- **e2e:** un toque sale igual al exportar al doble (en proporción).

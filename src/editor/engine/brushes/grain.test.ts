@@ -10,11 +10,18 @@ import {
   toDeviceDab,
   type GrainGrid,
 } from "./grainDabs";
-import { TIP_SIZE, createGrainTip } from "./grainTip";
+import {
+  OUTLINE_INDENT,
+  TIP_CHANNELS,
+  TIP_SIZE,
+  createGrainTip,
+  tipSizeScale,
+} from "./grainTip";
 import { PAPER_SIZE, createPaperGrain, getPaperGrain } from "./paperGrain";
 import { BRUSH_PRESETS, type GrainPreset } from "./presets";
 
 const graphite = BRUSH_PRESETS.graphite as GrainPreset;
+const watercolor = BRUSH_PRESETS.watercolor as GrainPreset;
 const IDENTITY = { a: 1, d: 1, e: 0, f: 0 };
 
 const makeStroke = (points: StrokePoint[], size = 24): BrushStroke => ({
@@ -61,25 +68,56 @@ describe("el papel", () => {
 });
 
 describe("la punta", () => {
+  const CENTER = TIP_SIZE / 2;
+  const INK = 0;
+  const INSIDE = 1;
+  const texel = (tip: Uint8Array, x: number, y: number, channel: number) =>
+    tip[(y * TIP_SIZE + x) * TIP_CHANNELS + channel];
+  const distanceToCenter = (x: number, y: number) =>
+    Math.hypot(x + 0.5 - CENTER, y + 0.5 - CENTER);
+  const isFrame = (x: number, y: number) =>
+    x === 0 || y === 0 || x === TIP_SIZE - 1 || y === TIP_SIZE - 1;
+
+  /** El mayor valor de `channel` en el marco de la textura. */
+  const frameMax = (tip: Uint8Array, channel: number) => {
+    let max = 0;
+    for (let y = 0; y < TIP_SIZE; y++) {
+      for (let x = 0; x < TIP_SIZE; x++) {
+        if (isFrame(x, y)) max = Math.max(max, texel(tip, x, y, channel));
+      }
+    }
+    return max;
+  };
+
+  /**
+   * Hasta dónde llega la forma en cada una de `count` direcciones, en
+   * texels: el último texel del rayo desde el centro con el verde > 0.
+   */
+  const outlineRadii = (tip: Uint8Array, count: number) =>
+    Array.from({ length: count }, (_, index) => {
+      const angle = (index / count) * Math.PI * 2;
+      let reach = 0;
+      for (let step = 0; step < CENTER * 4; step++) {
+        const distance = step / 4;
+        const x = Math.floor(CENTER + Math.cos(angle) * distance);
+        const y = Math.floor(CENTER + Math.sin(angle) * distance);
+        if (texel(tip, x, y, INSIDE) > 0) reach = distance;
+      }
+      return reach;
+    });
+
   it("se llena en el centro, cae hacia el borde y su borde queda a 0", () => {
     const tip = createGrainTip(graphite.tip);
-    const center = TIP_SIZE / 2;
     // Suma y número de texels de cada anillo (cuartos del radio).
     const rings = [0, 0, 0, 0];
     const counts = [0, 0, 0, 0];
-    let frame = 0;
     for (let y = 0; y < TIP_SIZE; y++) {
       for (let x = 0; x < TIP_SIZE; x++) {
-        const value = tip[y * TIP_SIZE + x];
-        const distance = Math.hypot(x + 0.5 - center, y + 0.5 - center);
-        const ring = Math.floor((distance / center) * 4);
+        const ring = Math.floor((distanceToCenter(x, y) / CENTER) * 4);
         if (ring < 4) {
-          rings[ring] += value;
+          rings[ring] += texel(tip, x, y, INK);
           counts[ring]++;
         }
-        const isFrame =
-          x === 0 || y === 0 || x === TIP_SIZE - 1 || y === TIP_SIZE - 1;
-        if (isFrame) frame = Math.max(frame, value);
       }
     }
     const means = rings.map((sum, ring) => sum / counts[ring]);
@@ -87,7 +125,82 @@ describe("la punta", () => {
     for (let ring = 1; ring < 4; ring++) {
       expect(means[ring]).toBeLessThan(means[ring - 1]);
     }
-    expect(frame).toBe(0);
+    expect(frameMax(tip, INK)).toBe(0);
+  });
+
+  it("sin irregularidad, su forma es el disco del sello: lo adentro baja recto del centro al borde", () => {
+    const tip = createGrainTip(graphite.tip);
+    let worst = 0;
+    for (let y = 0; y < TIP_SIZE; y++) {
+      for (let x = 0; x < TIP_SIZE; x++) {
+        const circle = Math.max(0, 1 - distanceToCenter(x, y) / CENTER);
+        const error = Math.abs(texel(tip, x, y, INSIDE) - 255 * circle);
+        worst = Math.max(worst, error);
+      }
+    }
+    // Solo el redondeo a 8 bits.
+    expect(worst).toBeLessThanOrEqual(0.5);
+  });
+
+  it("con irregularidad es una mancha: su radio cambia con la dirección, sin salirse de la textura", () => {
+    const tip = createGrainTip({ ...graphite.tip, irregularity: 1 });
+    const radii = outlineRadii(tip, 360);
+    const longest = Math.max(...radii);
+    const shortest = Math.min(...radii);
+    // Los salientes llegan al borde del sello; las entradas más hondas, a
+    // 1 − OUTLINE_INDENT del radio (con un texel de margen por los pasos).
+    expect(longest).toBeGreaterThan(CENTER - 2);
+    expect(longest).toBeLessThanOrEqual(CENTER);
+    expect(shortest).toBeGreaterThan(CENTER * (1 - OUTLINE_INDENT) - 1);
+    expect(shortest).toBeLessThan(CENTER * (1 - OUTLINE_INDENT) + 1);
+    expect(frameMax(tip, INK)).toBe(0);
+    expect(frameMax(tip, INSIDE)).toBe(0);
+  });
+
+  it("la tinta acaba con la forma: donde no llega la forma, no deja nada", () => {
+    const tip = createGrainTip({ ...graphite.tip, irregularity: 1 });
+    for (let y = 0; y < TIP_SIZE; y++) {
+      for (let x = 0; x < TIP_SIZE; x++) {
+        if (texel(tip, x, y, INSIDE) === 0) {
+          expect(texel(tip, x, y, INK)).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("la misma punta sale siempre igual", () => {
+    const shape = { ...graphite.tip, irregularity: 0.6 };
+    expect(createGrainTip(shape)).toEqual(createGrainTip(shape));
+  });
+
+  it("con irregularidad se pinta más grande: su forma mide, de media, lo que el disco", () => {
+    expect(tipSizeScale(graphite.tip)).toBe(1);
+    for (const irregularity of [0.35, 1]) {
+      const shape = { ...graphite.tip, irregularity };
+      const radii = outlineRadii(createGrainTip(shape), 360);
+      const meanRadius = radii.reduce((sum, r) => sum + r, 0) / radii.length;
+      // Medio texel de margen por los pasos del rayo.
+      expect(meanRadius * tipSizeScale(shape)).toBeCloseTo(CENTER, 0);
+    }
+    const dab: Dab = {
+      x: 0,
+      y: 0,
+      size: 10,
+      alpha: 1,
+      angle: 0,
+      pressure: 1,
+      heading: 0,
+      isFirst: false,
+      seed: 1,
+    };
+    const { radius } = toDeviceDab(
+      dab,
+      { hasPressure: true },
+      watercolor,
+      IDENTITY
+    );
+    expect(radius).toBeCloseTo(5 * tipSizeScale(watercolor.tip));
+    expect(radius).toBeGreaterThan(5);
   });
 });
 
@@ -100,6 +213,7 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     angle: 0.1,
     pressure: 1,
     heading: Math.PI / 2,
+    isFirst: false,
     seed: 1,
   };
 
@@ -161,7 +275,6 @@ describe("toDeviceDab (sellos para la GPU)", () => {
   });
 
   it("la acuarela lleva más pigmento con más presión, pero moja lo mismo; el grafito no lo usa", () => {
-    const watercolor = BRUSH_PRESETS.watercolor as GrainPreset;
     const at = (pressure: number) =>
       toDeviceDab(
         { ...dab, pressure },
@@ -180,6 +293,30 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     expect(
       toDeviceDab(dab, { hasPressure: true }, graphite, IDENTITY).pigment
     ).toBe(1);
+  });
+
+  it("un toque con la acuarela deja mancha: su primer sello moja de más; con el grafito, no", () => {
+    const points = [{ x: 50, y: 50, pressure: 0.5 }];
+    const tap = makeStroke(points, 40);
+    const dabs = planDabs(tap, watercolor, createDabState(tap), points, true);
+    expect(dabs).toHaveLength(1);
+    const [landing] = dabs;
+    expect(landing.isFirst).toBe(true);
+    const following = { ...landing, isFirst: false };
+    const amount = (preset: GrainPreset, dab: Dab) =>
+      toDeviceDab(dab, tap, preset, IDENTITY).amount;
+
+    // Por encima del límite más alto de la mancha (el borde ondula).
+    const edgeWater = watercolor.watercolor?.edgeWater ?? NaN;
+    const waviness = watercolor.watercolor?.edgeWaviness ?? NaN;
+    expect(amount(watercolor, landing)).toBeGreaterThan(
+      edgeWater * (1 + waviness)
+    );
+    // Los demás mojan su parte de una pasada, como antes.
+    expect(amount(watercolor, following)).toBeCloseTo(
+      following.alpha * watercolor.spacing
+    );
+    expect(amount(graphite, landing)).toBe(amount(graphite, following));
   });
 });
 
