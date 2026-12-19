@@ -13,7 +13,11 @@ import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
 import { ShortcutsDialog } from "../features/shortcuts";
-import { InsertMenu, watchUnusedFiles } from "../features/images";
+import {
+  InsertMenu,
+  useInsertFileDrop,
+  watchUnusedFiles,
+} from "../features/images";
 import { ElementActions } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
@@ -60,6 +64,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
+  useInsertFileDrop(stageRef, isOpen);
 
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
   // un menú o un globo abierto, se pausan (y el video con ellos).

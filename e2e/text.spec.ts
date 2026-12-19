@@ -250,6 +250,28 @@ test.describe("Texto", () => {
     ).toEqual([4, 4]);
   });
 
+  test("«Agregar texto» de la barra: mientras se escribe solo termina el texto; después, abre otro", async ({
+    page,
+    isMobile,
+  }) => {
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola");
+    const addTextButton = page
+      .getByRole("toolbar", { name: "Herramientas de texto" })
+      .getByRole("button", { name: "Agregar texto" });
+    const press = () =>
+      isMobile ? addTextButton.tap() : addTextButton.click();
+
+    // Como «Texto» de la cabecera: el texto escrito se queda, seleccionado.
+    await press();
+    await expect(editor).toBeHidden();
+    await waitForFooterToolbar(page, "Herramientas de texto");
+
+    await press();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue("");
+  });
+
   test("al escribir más en un texto, crece hacia los dos lados y su centro no se mueve", async ({
     page,
     isMobile,
@@ -1098,7 +1120,10 @@ test.describe("Texto", () => {
     // Después de `addText` se está en Dibujar: se selecciona para moverlo.
     await selectText(page, start, isMobile);
 
-    const target = pointIn(doc, 0.5, 0.75);
+    // A un lado y a la misma altura: la barra de acciones del elemento se
+    // queda debajo del texto. Más abajo no cabría y subiría encima de él, a
+    // donde estaba el texto (su gris contaría como la caja).
+    const target = pointIn(doc, 0.2, 0.5);
     await drag(page, [start, target], isMobile);
     await expect
       .poll(() => countPixels(page, shifted(where, start, target), isBoxGray))

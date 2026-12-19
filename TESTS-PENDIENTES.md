@@ -1274,3 +1274,27 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   aviso de error, no abre el diálogo y no la da por vista.
 - **e2e (móvil, 320 px):** el diálogo cabe en la pantalla y la lista se
   desplaza.
+
+## «Agregar texto» en la barra del texto
+
+- **e2e:** con el teclado (Tab hasta el botón y Enter) se agrega un texto y
+  su editor recibe el foco.
+- **e2e:** pulsar «Agregar texto» con un texto nuevo vacío en edición lo
+  quita y no agrega otro.
+- **unit:** «Deshacer» después de «Agregar texto» quita el texto nuevo.
+
+## «Fondo líquido» desactivado sin caja de fondo
+
+- **e2e:** quitar la caja en «Fuente y estilo» deja «Fondo líquido» desactivado,
+  y al pulsarlo sale el aviso; al volver a poner la caja, se puede activar.
+- **unit:** un texto con el efecto al que se le quita la caja lo recupera al
+  volver a ponerla, y el botón se ve activo otra vez.
+
+## Insertar archivos soltándolos en el editor
+
+- **unit:** el aviso dice «en el video» con un video de fondo y «en la imagen»
+  con una foto (`notInsertableMessage` con el fondo de `insertFiles`).
+- **e2e:** soltar varios archivos a la vez (una foto, un GIF y un PDF) inserta
+  los dos primeros en cascada desde el punto y avisa del PDF.
+- **e2e:** soltar sobre la cabecera inserta en el centro de la vista.
+- **e2e:** soltar un sticker `.json` lo inserta donde se suelta.
