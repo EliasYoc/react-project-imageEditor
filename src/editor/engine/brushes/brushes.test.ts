@@ -194,6 +194,24 @@ describe("planDabs (motor de sellos)", () => {
     expect(chunked).toEqual(whole);
   });
 
+  it("con giro graduado, por partes da los mismos sellos, y dos seguidos giran poco", () => {
+    const drifting: DabPreset = {
+      ...pencil,
+      jitter: { ...pencil.jitter, angle: 0 },
+      angleDrift: { amount: 0.5, length: 4 },
+    };
+    const s = stroke("pencil", zigzag(), { hasPressure: true });
+    const whole = planDabs(s, drifting, createDabState(s), s.points, true);
+    expect(planInChunks(s, drifting, [1, 4, 9, 2])).toEqual(whole);
+    const turns = whole
+      .slice(1)
+      .map((dab, index) => Math.abs(dab.angle - whole[index].angle));
+    // Un sello cada ~3 px y un cambio de rumbo cada 80 px (4 pinceles): entre
+    // dos sellos gira como mucho 1,5 × media vuelta × 3 / 80 (≈ 0,18 rad).
+    expect(Math.max(...turns)).toBeLessThan(Math.PI / 8);
+    expect(Math.max(...turns)).toBeGreaterThan(0);
+  });
+
   it("la misma semilla repite el trazo; otra semilla cambia la variación", () => {
     const a = stroke("pencil", zigzag());
     const plan = (s: BrushStroke) =>
