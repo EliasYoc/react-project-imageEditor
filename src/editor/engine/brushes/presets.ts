@@ -185,7 +185,8 @@ export interface WatercolorLook {
   /**
    * Hasta dónde llega la mancha: lo que tienen que dejar los sellos en un
    * píxel para mojarlo (una pasada deja `flow` en el centro del trazo). La
-   * mancha acaba ahí de golpe (en `edgeSoftness`), no se difumina.
+   * mancha acaba ahí, en un paso del ancho de `edgeSoftness`: de golpe en la
+   * Acuarela, difuminada en la Acuarela húmeda.
    */
   edgeWater: number;
   /** Ancho del paso entre lo mojado y lo seco, en las mismas unidades. */
@@ -234,6 +235,23 @@ export type BrushPreset = InkPreset | DabPreset | GrainPreset;
 
 const NO_JITTER = { size: 0, angle: 0, scatter: 0, opacity: 0 };
 const FULL = { min: 1, max: 1 };
+
+/** Cómo pasa a color la Acuarela; la Acuarela húmeda cambia su borde. */
+const WATERCOLOR_LOOK: WatercolorLook = {
+  pigmentPressure: { min: 0.45, max: 1 },
+  density: 0.8,
+  edgeWater: 0.3,
+  edgeSoftness: 0.03,
+  edgeWaviness: 0.6,
+  edgeWaveSize: 0.35,
+  landingWater: 0.6,
+  granulation: 0.3,
+  rimWidth: 0.5,
+  rimStrength: 2,
+  mottleSize: 0.45,
+  mottling: 0.25,
+  fiberStrength: 0.4,
+};
 
 /**
  * Los presets son parte del documento: un trazo guarda el id de su preset y
@@ -476,22 +494,47 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     grainSoftness: 0.2,
     paper: "watercolor",
     paperScale: 1.2,
-    watercolor: {
-      pigmentPressure: { min: 0.45, max: 1 },
-      density: 0.8,
-      edgeWater: 0.3,
-      edgeSoftness: 0.03,
-      edgeWaviness: 0.6,
-      edgeWaveSize: 0.35,
-      landingWater: 0.6,
-      granulation: 0.3,
-      rimWidth: 0.5,
-      rimStrength: 2,
-      mottleSize: 0.45,
-      mottling: 0.25,
-      fiberStrength: 0.4,
-    },
+    watercolor: WATERCOLOR_LOOK,
     defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
+  },
+  wetWatercolor: {
+    id: "wetWatercolor",
+    name: "Acuarela húmeda",
+    kind: "draw",
+    // Transparente como la Acuarela, y en la misma capa.
+    blend: "multiply",
+    engine: "grain",
+    spacing: 0.05,
+    flow: 1,
+    // Para líneas: con la presión va de fina a gruesa.
+    sizePressure: { min: 0.35, max: 1 },
+    opacityPressure: FULL,
+    angle: 0,
+    jitter: { size: 0.02, angle: 0, scatter: 0, opacity: 0 },
+    // Redonda y blanda: lo que moja baja poco a poco hacia el borde, y la
+    // línea sale continua, sin los bultos de la gota.
+    tip: { hardness: 0.25, roughness: 0, irregularity: 0 },
+    followsStroke: false,
+    // La pintura llega a todo el papel salvo en el filo de la punta, con un
+    // paso suave: el borde se difumina en vez de romperse con el grano.
+    depthPressure: { min: 3, max: 3 },
+    grainSoftness: 0.8,
+    paper: "watercolor",
+    paperScale: 1.2,
+    // El borde de pintura mojada: se difumina (`edgeSoftness`), apenas ondula
+    // y casi no se oscurece.
+    watercolor: {
+      ...WATERCOLOR_LOOK,
+      edgeWater: 0.22,
+      edgeSoftness: 0.25,
+      edgeWaviness: 0.05,
+      rimWidth: 0.35,
+      rimStrength: 0.6,
+      mottling: 0.15,
+    },
+    // Fina, para líneas. Con más estabilización que la Acuarela, pero sin
+    // aplanar los lazos pequeños al escribir.
+    defaults: { size: 16, opacity: 1, stabilizer: 0.2 },
   },
   eraserHard: {
     id: "eraserHard",

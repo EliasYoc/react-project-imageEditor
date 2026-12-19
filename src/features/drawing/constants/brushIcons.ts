@@ -88,6 +88,29 @@ const Watercolor = createLucideIcon("watercolor", [
   ],
 ]);
 
+/**
+ * Acuarela húmeda: el pincel de la Acuarela con una línea ondulada al lado,
+ * en vez de la gota (es el pincel de acuarela para líneas).
+ */
+const WetWatercolor = createLucideIcon("wet-watercolor", [
+  ["path", { d: "m11 10 3 3", key: "band" }],
+  [
+    "path",
+    {
+      d: "M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z",
+      key: "tip",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031",
+      key: "handle",
+    },
+  ],
+  ["path", { d: "M13 20c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0", key: "line" }],
+]);
+
 /** Icono de cada preset (lucide, con el mismo trazo que el resto). */
 export const BRUSH_ICONS: Record<BrushPresetId, LucideIcon> = {
   pen: PenTool,
@@ -103,6 +126,7 @@ export const BRUSH_ICONS: Record<BrushPresetId, LucideIcon> = {
   blur: Droplet,
   graphite: Graphite,
   watercolor: Watercolor,
+  wetWatercolor: WetWatercolor,
   eraserHard: Eraser,
   eraserSoft: SoftEraser,
 };
