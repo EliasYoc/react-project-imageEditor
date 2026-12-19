@@ -46,8 +46,13 @@ Cada una necesita un plan propio, aprobado antes de empezar:
   - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
   - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
 - **Pincel «Acuarela»** (idea del 19/12/2026), el siguiente de «Realistas» después de Grafito: pintura transparente que se acumula al repasar, con el borde más oscuro donde se seca y el grano del papel.
-  - **El papel, a decidir:** no hay un papel de acuarela gratuito (CC0) que sirva: ambientCG solo tiene papeles de dibujo, Poly Haven no tiene ninguno y AITextured no es CC0. Opciones: generarlo con grano de acuarela (_cold-press_), o una foto del dueño, preparada con `scripts/prepare-paper.js` (ver «El papel» en `docs/pinceles.md`).
+  - **El papel, a decidir:** no hay un papel de acuarela gratuito (CC0) que sirva: ambientCG solo tiene papeles de dibujo, Poly Haven no tiene ninguno y AITextured no es CC0. Opciones: generarlo con grano de acuarela (_cold-press_), o una foto del dueño, preparada con `scripts/prepare-paper.js` (ver «El papel» en `docs/pinceles.md`). En el video de referencia (Procreate, «Realistic watercolour» de brushwithbree), el grano es de vetas verticales y alargadas, no de punteado.
   - **Tamaño de la tarea:** grande y delicado (motor de pinceles en WebGL): plan con Opus en un archivo y su propia rama.
+  - **Se empieza solo con el pincel principal** (el «Main Brush» del video): pintura que se acumula, borde oscuro, manchas claras y oscuras dentro del trazo, fibras y grano. Lo demás del video queda para después, cada uno con permiso del dueño:
+    - **Otros bordes:** borde roto con motas de pigmento fuera de la mancha («Rough Edged»), interior lavado con una línea fina y oscura en todo el borde («Dark Edge Wash») y trazo continuo de borde suave para líneas («Wet Brush»). Pueden ser presets del mismo motor.
+    - **Colores que se corren** («Water Bleed»): borde muy difuso y deshilachado, y un color húmedo invade al de al lado.
+    - **Mezclador húmedo** («Wet Blender»): no pone color, arrastra y mezcla lo ya pintado. Es lo más difícil: tiene que leer y reescribir el color mientras se arrastra. El Desenfoque ya copia lo pintado al empezar el trazo; se puede partir de ahí.
+    - **Una hoja de papel como fondo** (una opción nueva en Fondo): el papel se ve también donde no hay pintura. Cambio visible: antes, boceto para el dueño.
 
 ### Ideas para el video
 
