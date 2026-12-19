@@ -1369,3 +1369,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   entre pasada y pasada (el centro de la zona es liso).
 - **unit:** en una GPU sin acumulación de media precisión (`RGBA8`), la
   acuarela se sigue pintando (con el borde oscuro).
+- **unit:** un punto del documento lee el mismo sitio del ruido de las
+  manchas en el lienzo y al exportar al doble (`mottleScale` × escala igual).
+- **unit:** dos trazos con semillas distintas leen el ruido de las manchas
+  desde sitios distintos; con la misma semilla, desde el mismo.

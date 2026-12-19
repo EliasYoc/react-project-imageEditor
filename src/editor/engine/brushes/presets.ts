@@ -197,6 +197,15 @@ export interface WatercolorLook {
   rimWidth: number;
   /** Cuánto más pigmento tiene el borde, en su parte más oscura (0 = nada). */
   rimStrength: number;
+  /**
+   * Tamaño de las manchas claras y oscuras de dentro del trazo (el pigmento
+   * no se reparte igual al secarse), en proporción al tamaño del pincel.
+   */
+  mottleSize: number;
+  /** Cuánto cambia el pigmento entre esas manchas (0 = liso). */
+  mottling: number;
+  /** Cuánto más pigmento se queda en las fibras del papel (0 = no se ven). */
+  fiberStrength: number;
 }
 
 export type BrushPreset = InkPreset | DabPreset | GrainPreset;
@@ -448,6 +457,9 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
       granulation: 0.3,
       rimWidth: 0.5,
       rimStrength: 2,
+      mottleSize: 0.45,
+      mottling: 0.25,
+      fiberStrength: 0.4,
     },
     defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
   },

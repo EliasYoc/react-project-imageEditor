@@ -12,16 +12,19 @@ import {
 import { TIP_SIZE, createGrainTip, type GrainTipShape } from "./grainTip";
 import { PAPER_SIZE } from "./paperGrain";
 import type { WatercolorLook } from "./presets";
+import { createWatercolorFibers } from "./watercolorFibers";
 import { WATERCOLOR_FRAGMENT_SHADER } from "./watercolorShaders";
 
 /**
- * Las unidades de textura: el papel, la punta y la tinta sumada (la del
- * grafito y la de la acuarela, que guarda también el pigmento).
+ * Las unidades de textura: el papel, la punta, la tinta sumada (la del
+ * grafito y la de la acuarela, que guarda también el pigmento) y las fibras
+ * del papel de la acuarela.
  */
 const PAPER_UNIT = 0;
 const TIP_UNIT = 1;
 const ACCUMULATION_UNIT = 2;
 const WATERCOLOR_ACCUMULATION_UNIT = 3;
+const FIBER_UNIT = 4;
 
 /**
  * Sin `R16F`, la tinta se suma en 8 bits, de 0 a 1 / `RGBA8_SUM_SCALE`. Más
@@ -47,7 +50,18 @@ export interface GrainStyle {
   softness: number;
   tip: GrainTipShape;
   /** Solo en la acuarela: cómo pasa a color (`WATERCOLOR_FRAGMENT_SHADER`). */
-  watercolor?: WatercolorLook;
+  watercolor?: WatercolorStyle;
+}
+
+/** Cómo pasa a color una acuarela con la transformación del destino. */
+export interface WatercolorStyle {
+  look: WatercolorLook;
+  /**
+   * Coordenada del ruido de las manchas = (píxel del destino − `paperOffset`)
+   * × `mottleScale` + `mottleShift`.
+   */
+  mottleScale: readonly [number, number];
+  mottleShift: readonly [number, number];
 }
 
 type DabUniform =
@@ -73,7 +87,11 @@ type WatercolorUniform =
   | "edgeSoftness"
   | "granulation"
   | "rimWidth"
-  | "rimStrength";
+  | "rimStrength"
+  | "mottleScale"
+  | "mottleShift"
+  | "mottling"
+  | "fiberStrength";
 
 interface Program<Uniform extends string> {
   program: WebGLProgram;
@@ -277,6 +295,7 @@ const setUpWatercolorProgram = (
   gl.useProgram(program);
   gl.uniform1i(location("accumulation"), WATERCOLOR_ACCUMULATION_UNIT);
   gl.uniform1i(location("paper"), PAPER_UNIT);
+  gl.uniform1i(location("fibers"), FIBER_UNIT);
   gl.uniform1f(location("sumScale"), accumulation.sumScale);
   return {
     program,
@@ -292,6 +311,10 @@ const setUpWatercolorProgram = (
       granulation: location("granulation"),
       rimWidth: location("rimWidth"),
       rimStrength: location("rimStrength"),
+      mottleScale: location("mottleScale"),
+      mottleShift: location("mottleShift"),
+      mottling: location("mottling"),
+      fiberStrength: location("fiberStrength"),
     },
   };
 };
@@ -365,8 +388,18 @@ const createGrainPainter = (): GrainPainter | null => {
 };
 
 /**
- * Crea lo que solo usa la acuarela: su acumulación (con el pigmento) y su
- * paso a color. null si no se puede.
+ * Las fibras de la acuarela, fijas al documento como el papel (con mipmaps,
+ * por lo mismo: casi siempre se pintan más pequeñas que su textura).
+ */
+const createFiberTexture = (gl: WebGL2RenderingContext) => {
+  createTexture(gl, FIBER_UNIT, gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR);
+  uploadR8(gl, PAPER_SIZE, createWatercolorFibers());
+  gl.generateMipmap(gl.TEXTURE_2D);
+};
+
+/**
+ * Crea lo que solo usa la acuarela: su acumulación (con el pigmento), las
+ * fibras y su paso a color. null si no se puede.
  */
 const createWatercolorPainter = (
   gl: WebGL2RenderingContext
@@ -382,6 +415,7 @@ const createWatercolorPainter = (
     WATERCOLOR_FRAGMENT_SHADER
   );
   if (!accumulation || !program) return null;
+  createFiberTexture(gl);
   return {
     accumulation,
     colors: setUpWatercolorProgram(gl, program, accumulation),
@@ -506,13 +540,13 @@ const colorize = (
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };
 
-/** Como `colorize`, con el paso a color de la acuarela (`look`). */
+/** Como `colorize`, con el paso a color de la acuarela. */
 const colorizeWatercolor = (
   painter: GrainPainter,
   { colors }: WatercolorPainter,
   rect: PixelRect,
   style: GrainStyle,
-  look: WatercolorLook
+  { look, mottleScale, mottleShift }: WatercolorStyle
 ) => {
   const { gl } = painter;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -529,6 +563,10 @@ const colorizeWatercolor = (
   gl.uniform1f(colors.uniforms.granulation, look.granulation);
   gl.uniform1f(colors.uniforms.rimWidth, look.rimWidth);
   gl.uniform1f(colors.uniforms.rimStrength, look.rimStrength);
+  gl.uniform2f(colors.uniforms.mottleScale, ...mottleScale);
+  gl.uniform2f(colors.uniforms.mottleShift, ...mottleShift);
+  gl.uniform1f(colors.uniforms.mottling, look.mottling);
+  gl.uniform1f(colors.uniforms.fiberStrength, look.fiberStrength);
   gl.bindVertexArray(painter.emptyVertexArray);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };

@@ -9,9 +9,15 @@ import {
   type ScaleTranslate,
 } from "./grainDabs";
 import { getDocumentPaper, getPreviewPaper } from "./grainPapers";
-import { canPaintGrain, paintGrainTile, type GrainStyle } from "./grainWebGl";
+import {
+  canPaintGrain,
+  paintGrainTile,
+  type GrainStyle,
+  type WatercolorStyle,
+} from "./grainWebGl";
 import { PAPER_SIZE } from "./paperGrain";
-import type { DabPreset, GrainPreset } from "./presets";
+import type { DabPreset, GrainPreset, WatercolorLook } from "./presets";
+import { createRandom } from "./random";
 
 /**
  * El nivel de mipmap con que se lee el papel si un grano mide `grainPixels`
@@ -19,6 +25,26 @@ import type { DabPreset, GrainPreset } from "./presets";
  */
 const paperLodFor = (grainPixels: number) =>
   Math.max(0, -Math.log2(grainPixels));
+
+/**
+ * Las manchas de la acuarela van fijas al documento y miden en proporción al
+ * pincel: salen igual en el lienzo y al exportar. Cada trazo lee el ruido
+ * desde otro sitio, sacado de su semilla.
+ */
+const createWatercolorStyle = (
+  stroke: BrushStroke,
+  look: WatercolorLook,
+  { a, d }: ScaleTranslate
+): WatercolorStyle => {
+  const random = createRandom(stroke.seed);
+  const blotch = look.mottleSize * stroke.size;
+  return {
+    look,
+    mottleScale: [1 / (a * blotch), 1 / (d * blotch)],
+    // Lejos del origen del ruido: así sus casillas son siempre positivas.
+    mottleShift: [1000 + 1000 * random(), 1000 + 1000 * random()],
+  };
+};
 
 /**
  * Cómo se pinta el trazo con la transformación `transform` del destino: su
@@ -37,9 +63,10 @@ const paperLodFor = (grainPixels: number) =>
 const createGrainStyle = (
   stroke: BrushStroke,
   preset: GrainPreset,
-  { a, d, e, f }: ScaleTranslate,
+  transform: ScaleTranslate,
   isPreview = false
 ): GrainStyle => {
+  const { a, d, e, f } = transform;
   const grainSize = isPreview ? 1 / a : preset.paperScale;
   return {
     color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
@@ -54,7 +81,9 @@ const createGrainStyle = (
     paperLod: isPreview ? 0 : paperLodFor(grainSize),
     softness: preset.grainSoftness,
     tip: preset.tip,
-    watercolor: preset.watercolor,
+    watercolor:
+      preset.watercolor &&
+      createWatercolorStyle(stroke, preset.watercolor, transform),
   };
 };
 
