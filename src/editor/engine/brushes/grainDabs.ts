@@ -54,6 +54,8 @@ export interface DeviceDab {
  * - Con una punta irregular, el sello se pinta algo más grande
  *   (`tipSizeScale`): su forma mide, de media, lo que el disco.
  * - El pigmento de la acuarela sale de la presión; el grafito no lo usa.
+ * - El primer sello de la acuarela moja `landingWater` de una pasada, no su
+ *   parte por el espaciado: si no, un toque sin arrastrar no dejaría nada.
  */
 export const toDeviceDab = (
   dab: Dab,
@@ -65,12 +67,14 @@ export const toDeviceDab = (
   const drawnRadius = Math.max(radius, MIN_RADIUS);
   const shrink = radius / drawnRadius;
   const spacing = Math.max(preset.spacing, MIN_SPACING / dab.size);
+  const shareOfPass =
+    dab.isFirst && preset.watercolor ? preset.watercolor.landingWater : spacing;
   return {
     x: a * dab.x + e,
     y: d * dab.y + f,
     radius: drawnRadius,
     angle: dab.angle + (preset.followsStroke ? dab.heading : 0),
-    amount: dab.alpha * spacing * shrink * shrink,
+    amount: dab.alpha * shareOfPass * shrink * shrink,
     depth: pressureFactor(
       dab.pressure,
       preset.depthPressure,

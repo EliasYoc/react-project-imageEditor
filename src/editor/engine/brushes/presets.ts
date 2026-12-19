@@ -193,6 +193,14 @@ export interface WatercolorLook {
   /** Tamaño de esas ondas, en proporción al tamaño del pincel. */
   edgeWaveSize: number;
   /**
+   * Lo que moja el primer sello del trazo, donde se posa el pincel, en
+   * proporción a lo que moja una pasada (`flow`). Los demás mojan su parte
+   * por el espaciado: uno solo no llegaría a `edgeWater`, y un toque sin
+   * arrastrar no dejaría nada. Por encima de `edgeWater` × (1 +
+   * `edgeWaviness`), un toque siempre deja mancha.
+   */
+  landingWater: number;
+  /**
    * Cuánto más pigmento se queda en los huecos del papel que en los
    * relieves (0 = igual en todo el papel).
    */
@@ -466,6 +474,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
       edgeSoftness: 0.03,
       edgeWaviness: 0.6,
       edgeWaveSize: 0.35,
+      landingWater: 0.6,
       granulation: 0.3,
       rimWidth: 0.5,
       rimStrength: 2,

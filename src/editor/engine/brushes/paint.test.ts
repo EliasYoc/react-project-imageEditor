@@ -342,6 +342,7 @@ describe("neón", () => {
     angle: 0,
     pressure: 1,
     heading: 0,
+    isFirst: i === 0,
     seed: i,
   }));
 

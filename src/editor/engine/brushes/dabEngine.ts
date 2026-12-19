@@ -26,6 +26,8 @@ export interface Dab {
    * sello). El motor de grano gira la punta con el trazo.
    */
   heading: number;
+  /** Si es el primero del trazo, donde se posa el pincel. */
+  isFirst: boolean;
   /**
    * Semilla propia del sello (las partículas la usan para sus puntos). Así el
    * orden en que se dibujan los sellos no altera la secuencia aleatoria.
@@ -75,6 +77,7 @@ const makeDab = (
   preset: DabParams,
   point: StrokePoint,
   heading: number,
+  isFirst: boolean,
   random: Random
 ): Dab => {
   const { jitter } = preset;
@@ -107,6 +110,7 @@ const makeDab = (
       jitter.angle * Math.PI * (rAngle * 2 - 1),
     pressure: point.pressure,
     heading,
+    isFirst,
     seed,
   };
 };
@@ -130,7 +134,7 @@ export const planDabs = (
   for (const point of smoothPath(state.path, points, isFinal)) {
     const last = state.last;
     if (!last) {
-      dabs.push(makeDab(stroke, preset, point, 0, state.random));
+      dabs.push(makeDab(stroke, preset, point, 0, true, state.random));
       state.last = point;
       state.next = spacingAt(stroke, preset, point.pressure);
       state.travelled = 0;
@@ -151,7 +155,7 @@ export const planDabs = (
         y: last.y + dy * t,
         pressure: last.pressure + (point.pressure - last.pressure) * t,
       };
-      dabs.push(makeDab(stroke, preset, at, heading, state.random));
+      dabs.push(makeDab(stroke, preset, at, heading, false, state.random));
       state.next = spacingAt(stroke, preset, at.pressure);
       state.travelled = 0;
       need = state.next;

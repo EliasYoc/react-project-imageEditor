@@ -183,8 +183,15 @@ describe("la punta", () => {
       expect(meanRadius * tipSizeScale(shape)).toBeCloseTo(CENTER, 0);
     }
     const dab: Dab = {
-      ...{ x: 0, y: 0, size: 10, alpha: 1, angle: 0 },
-      ...{ pressure: 1, heading: 0, seed: 1 },
+      x: 0,
+      y: 0,
+      size: 10,
+      alpha: 1,
+      angle: 0,
+      pressure: 1,
+      heading: 0,
+      isFirst: false,
+      seed: 1,
     };
     const { radius } = toDeviceDab(
       dab,
@@ -206,6 +213,7 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     angle: 0.1,
     pressure: 1,
     heading: Math.PI / 2,
+    isFirst: false,
     seed: 1,
   };
 
@@ -285,6 +293,30 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     expect(
       toDeviceDab(dab, { hasPressure: true }, graphite, IDENTITY).pigment
     ).toBe(1);
+  });
+
+  it("un toque con la acuarela deja mancha: su primer sello moja de más; con el grafito, no", () => {
+    const points = [{ x: 50, y: 50, pressure: 0.5 }];
+    const tap = makeStroke(points, 40);
+    const dabs = planDabs(tap, watercolor, createDabState(tap), points, true);
+    expect(dabs).toHaveLength(1);
+    const [landing] = dabs;
+    expect(landing.isFirst).toBe(true);
+    const following = { ...landing, isFirst: false };
+    const amount = (preset: GrainPreset, dab: Dab) =>
+      toDeviceDab(dab, tap, preset, IDENTITY).amount;
+
+    // Por encima del límite más alto de la mancha (el borde ondula).
+    const edgeWater = watercolor.watercolor?.edgeWater ?? NaN;
+    const waviness = watercolor.watercolor?.edgeWaviness ?? NaN;
+    expect(amount(watercolor, landing)).toBeGreaterThan(
+      edgeWater * (1 + waviness)
+    );
+    // Los demás mojan su parte de una pasada, como antes.
+    expect(amount(watercolor, following)).toBeCloseTo(
+      following.alpha * watercolor.spacing
+    );
+    expect(amount(graphite, landing)).toBe(amount(graphite, following));
   });
 });
 
