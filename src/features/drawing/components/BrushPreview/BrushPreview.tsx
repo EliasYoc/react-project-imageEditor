@@ -3,6 +3,7 @@ import { usesStampShape } from "../../../../editor/engine/brushes/presets";
 import type { BrushPresetId } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { selectBrushColor } from "../../../../editor/store/selectors";
+import { useBrushPaper } from "../../hooks/useBrushPaper";
 import { PREVIEW_SIZE, drawBrushPreview } from "../../utils/previewStroke";
 import styles from "./BrushPreview.module.css";
 
@@ -18,6 +19,8 @@ const BrushPreview = ({ presetId }: { presetId: BrushPresetId }) => {
   const shape = useEditorStore((state) =>
     usesStampShape(presetId) ? state.brush.shape : undefined
   );
+  // Se pinta otra vez cuando llega el papel de verdad (antes, con el generado).
+  const isPaperSettled = useBrushPaper(presetId);
 
   useEffect(
     function paintPreview() {
@@ -32,7 +35,7 @@ const BrushPreview = ({ presetId }: { presetId: BrushPresetId }) => {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       drawBrushPreview(ctx, presetId, settings, color, shape);
     },
-    [presetId, settings, color, shape]
+    [presetId, settings, color, shape, isPaperSettled]
   );
 
   return (

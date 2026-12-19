@@ -1,5 +1,5 @@
 import { EllipsisVertical } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, IconButton } from "../../../../components/ui/Button";
 import { CardSection } from "../../../../components/ui/CardSection";
 import { ChoiceMenu } from "../../../../components/ui/Menu";
@@ -10,6 +10,7 @@ import {
   usesStampShape,
   type BrushKind,
 } from "../../../../editor/engine/brushes/presets";
+import { preloadBrushPapers } from "../../../../editor/engine/brushes/grainPapers";
 import type { StampShape } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
@@ -65,6 +66,9 @@ const BrushLibrary = () => {
   const [collection, setCollection] = useState(() =>
     brushCollectionOf(lastDrawId)
   );
+  // Al abrir la biblioteca, antes de elegir un pincel «Realistas»: así su
+  // papel suele haber llegado cuando se dibuja con él.
+  useEffect(preloadBrushPapers, []);
 
   return (
     <div className={styles.library}>

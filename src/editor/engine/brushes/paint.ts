@@ -40,12 +40,12 @@ export interface RenderOptions {
   /** El trazo terminó (cierra la punta final). */
   last?: boolean;
   /**
-   * Tamaño de un grano del papel en píxeles del documento (por defecto, el
-   * `paperScale` del preset). Las vistas previas lo cambian: su trazo es una
-   * miniatura del real. Con él, el papel se lee con el detalle del destino,
-   * no con el del lienzo.
+   * Es la vista previa de la biblioteca: su trazo es una miniatura del real.
+   * Los pinceles de grano pintan entonces un grano del papel por píxel del
+   * destino, y con el papel que haya sin fijar el del documento (ver
+   * `createGrainStyle`).
    */
-  grainSize?: number;
+  isPreview?: boolean;
 }
 
 /**
@@ -59,7 +59,7 @@ export interface RenderOptions {
 export const renderStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  { last = true, grainSize }: RenderOptions = {}
+  { last = true, isPreview }: RenderOptions = {}
 ) => {
   if (stroke.isFill) {
     renderFill(ctx, stroke);
@@ -71,7 +71,7 @@ export const renderStroke = (
     return;
   }
   if (preset.engine === "grain") {
-    renderGrainStroke(ctx, stroke, preset, { last, grainSize });
+    renderGrainStroke(ctx, stroke, preset, { last, isPreview });
     return;
   }
   const dabs = planDabs(
@@ -352,7 +352,7 @@ export interface PaintOptions {
    */
   blurAmount?: number;
   /** Ver `RenderOptions`. */
-  grainSize?: number;
+  isPreview?: boolean;
 }
 
 /**
@@ -364,13 +364,13 @@ export const paintStroke = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
   scratch: HTMLCanvasElement | null,
-  { blurAmount, grainSize }: PaintOptions = {}
+  { blurAmount, isPreview }: PaintOptions = {}
 ) => {
   if (strokeEffect(stroke) === "blur") {
     blurInPlace(target, stroke, scratch, blurAmount);
     return;
   }
-  compositeStroke(target, stroke, scratch, strokeBlend(stroke), { grainSize });
+  compositeStroke(target, stroke, scratch, strokeBlend(stroke), { isPreview });
 };
 
 /**

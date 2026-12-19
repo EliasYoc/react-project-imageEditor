@@ -294,6 +294,20 @@ const toneSpread = (row: Pixels) => {
 const meanDarkness = (row: Pixels) =>
   paintedTones(row).reduce((sum, tone) => sum + tone, 0) / row.width;
 
+test("al abrir la biblioteca se descarga el papel de Grafito", async ({
+  page,
+}) => {
+  await openBlankCanvas(page, "Pantalla");
+  // Solo la imagen: no se descarga antes de abrir la biblioteca.
+  const paper = page.waitForResponse(
+    (response) =>
+      response.request().resourceType() === "image" &&
+      /\/graphite-paper-[\w-]+\.webp$/.test(new URL(response.url()).pathname)
+  );
+  await chooseBrush(page, "Grafito", "Realistas");
+  expect((await paper).ok()).toBe(true);
+});
+
 test.describe("Grafito", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page, "Pantalla");

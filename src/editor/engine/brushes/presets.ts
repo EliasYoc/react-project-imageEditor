@@ -1,4 +1,5 @@
 import type { BrushPresetId, StampShape } from "../../model/types";
+import type { PaperName } from "./grainPapers";
 import type { GrainTipShape } from "./grainTip";
 import type { PressureRange } from "./pressure";
 
@@ -144,6 +145,8 @@ export interface GrainPreset extends BasePreset, DabParams {
    * repasar.
    */
   grainSoftness: number;
+  /** El relieve del papel: el generado o el de un papel de verdad (`grainPapers.ts`). */
+  paper: PaperName;
   /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
   paperScale: number;
 }
@@ -354,6 +357,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // motas); con mucha, a casi todo, y el papel aún asoma en motas finas.
     depthPressure: { min: 0.5, max: 0.95 },
     grainSoftness: 0.2,
+    // Un papel de dibujo de verdad (Paper001 de ambientCG).
+    paper: "graphite",
     // Motas del tamaño de las del lápiz del video, comparado a la misma escala.
     paperScale: 0.6,
     defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
