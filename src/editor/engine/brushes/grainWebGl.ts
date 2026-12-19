@@ -30,10 +30,13 @@ export interface GrainStyle {
   /** Coordenada del papel = (píxel del destino − `paperOffset`) × `paperScale`. */
   paperOffset: readonly [number, number];
   paperScale: readonly [number, number];
+  /**
+   * El nivel de mipmap con que se lee el papel: el de la escala del
+   * documento, también al exportar a más resolución.
+   */
+  paperLod: number;
   /** Ancho del paso entre el papel que toca el grafito y el que no. */
   softness: number;
-  /** Lo que deja en los huecos a los que no llega (ver `GrainPreset`). */
-  valleyInk: number;
   tip: GrainTipShape;
 }
 
@@ -42,8 +45,8 @@ type DabUniform =
   | "regionSize"
   | "paperOffset"
   | "paperScale"
-  | "softness"
-  | "valleyInk";
+  | "paperLod"
+  | "softness";
 
 type ColorUniform = "color";
 
@@ -77,8 +80,8 @@ interface GrainPainter {
   uploadedTip: GrainTipShape | null;
 }
 
-/** Sube `data` (un canal de 8 bits, `side` × `side`) con sus mipmaps. */
-const uploadMipmapped = (
+/** Sube `data` (un canal de 8 bits, `side` × `side`) a la textura de la unidad activa. */
+const uploadR8 = (
   gl: WebGL2RenderingContext,
   side: number,
   data: Uint8Array
@@ -95,29 +98,41 @@ const uploadMipmapped = (
     gl.UNSIGNED_BYTE,
     data
   );
-  gl.generateMipmap(gl.TEXTURE_2D);
 };
 
-/**
- * Una textura con mipmaps, que se queda en su unidad: la punta y el papel
- * se pintan también más pequeños (en las vistas previas, al exportar).
- */
-const createMipmappedTexture = (
+/** Una textura que se queda en su unidad. */
+const createTexture = (
   gl: WebGL2RenderingContext,
   unit: number,
-  wrap: GLenum
+  wrap: GLenum,
+  minFilter: GLenum
 ) => {
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MIN_FILTER,
-    gl.LINEAR_MIPMAP_LINEAR
-  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, minFilter);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
 };
+
+/**
+ * El papel, con mipmaps: casi siempre se pinta más pequeño que su textura
+ * (un grano mide menos de un píxel), y sin ellos saldría con ruido de más.
+ */
+const createPaperTexture = (gl: WebGL2RenderingContext) => {
+  createTexture(gl, PAPER_UNIT, gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR);
+  uploadR8(gl, PAPER_SIZE, getPaperGrain());
+  gl.generateMipmap(gl.TEXTURE_2D);
+};
+
+/**
+ * La punta, sin mipmaps: en un sello pequeño, su versión reducida saldría
+ * tan emborronada que el centro ya no apretaría del todo, y las líneas
+ * finas se quedarían en puntos sueltos. Sus motas son ruido: leerlas
+ * salteadas no se nota.
+ */
+const createTipTexture = (gl: WebGL2RenderingContext) =>
+  createTexture(gl, TIP_UNIT, gl.CLAMP_TO_EDGE, gl.LINEAR);
 
 /** El framebuffer de la tinta sumada, con una textura de `format`; null si no se puede pintar en ella. */
 const createAccumulationTarget = (
@@ -192,8 +207,8 @@ const setUpDabProgram = (
       regionSize: location("regionSize"),
       paperOffset: location("paperOffset"),
       paperScale: location("paperScale"),
+      paperLod: location("paperLod"),
       softness: location("softness"),
-      valleyInk: location("valleyInk"),
     },
   };
 };
@@ -257,9 +272,8 @@ const createGrainPainter = (): GrainPainter | null => {
     COLOR_FRAGMENT_SHADER
   );
   if (!accumulation || !dabProgram || !colorProgram) return null;
-  createMipmappedTexture(gl, PAPER_UNIT, gl.REPEAT);
-  uploadMipmapped(gl, PAPER_SIZE, getPaperGrain());
-  createMipmappedTexture(gl, TIP_UNIT, gl.CLAMP_TO_EDGE);
+  createPaperTexture(gl);
+  createTipTexture(gl);
   const { vertexArray, buffer } = createDabVertexArray(gl);
   gl.blendFunc(gl.ONE, gl.ONE);
   return {
@@ -299,7 +313,7 @@ const prepareTip = (painter: GrainPainter, tip: GrainTipShape) => {
   if (painter.uploadedTip === tip) return;
   const { gl } = painter;
   gl.activeTexture(gl.TEXTURE0 + TIP_UNIT);
-  uploadMipmapped(gl, TIP_SIZE, createGrainTip(tip));
+  uploadR8(gl, TIP_SIZE, createGrainTip(tip));
   painter.uploadedTip = tip;
 };
 
@@ -328,8 +342,8 @@ const accumulate = (
   gl.uniform2f(dabs.uniforms.regionSize, rect.width, rect.height);
   gl.uniform2f(dabs.uniforms.paperOffset, ...style.paperOffset);
   gl.uniform2f(dabs.uniforms.paperScale, ...style.paperScale);
+  gl.uniform1f(dabs.uniforms.paperLod, style.paperLod);
   gl.uniform1f(dabs.uniforms.softness, style.softness);
-  gl.uniform1f(dabs.uniforms.valleyInk, style.valleyInk);
   gl.bindVertexArray(painter.dabVertexArray);
   gl.bindBuffer(gl.ARRAY_BUFFER, painter.dabBuffer);
   gl.bufferData(

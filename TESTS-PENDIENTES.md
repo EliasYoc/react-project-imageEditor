@@ -1324,8 +1324,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   simulada; con el dedo en otro pincel, el trazo no lleva presión.
 - **unit:** la punta gira con la dirección del trazo (`heading` de cada sello)
   y el primer sello va a 0.
-- **unit:** la vista previa pinta un grano por píxel de la pantalla
-  (`grainSize`), con cualquier densidad.
+- **e2e:** la vista previa tiene la misma densidad media a densidad de
+  pantalla 1 y 3 (el papel se lee con `paperLod`).
+- **e2e:** con un lápiz a presión mínima (0,05), la línea es continua: sin
+  tramos sin pintar más largos que su grosor.
+- **e2e:** con toda la presión, el papel aún asoma en motas finas (el trazo no
+  es un relleno plano), y el borde sale con grano, sin una banda clara
+  alrededor.
 
 ## Grupos «Básicos» / «Realistas» en la biblioteca de pinceles
 

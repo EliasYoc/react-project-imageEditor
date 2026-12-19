@@ -34,13 +34,14 @@ void main() {
 }`;
 
 /**
- * Lo que deja cada sello en un píxel: la tinta del sello × la punta × lo que
- * toca del papel. Se suma (mezcla ONE, ONE) en la textura de acumulación.
+ * Lo que deja cada sello en un píxel: la tinta del sello, si la punta toca
+ * ese píxel y lo que llega al papel. Se suma (mezcla ONE, ONE) en la textura
+ * de acumulación.
  *
  * El papel va fijo al documento: su coordenada sale del píxel del destino.
- * La presión (por lo que toca la punta en ese punto) decide la profundidad:
- * hasta qué altura del papel (ecualizado, así que es la parte del papel)
- * llega el grafito, con un paso suave. Más abajo deja solo `valleyInk`.
+ * La presión (por lo que aprieta la punta en ese punto) decide la
+ * profundidad: hasta qué altura del papel (ecualizado, así que es la parte
+ * del papel) llega el grafito, con un paso suave. Más abajo no deja nada.
  */
 export const DAB_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
@@ -49,8 +50,8 @@ uniform sampler2D paper;
 uniform vec2 regionOrigin;
 uniform vec2 paperOffset;
 uniform vec2 paperScale;
+uniform float paperLod;
 uniform float softness;
-uniform float valleyInk;
 uniform float sumScale;
 uniform float quantum;
 in vec2 tipCoord;
@@ -64,23 +65,26 @@ float hash(vec3 p) {
 }
 
 void main() {
-  vec2 corner = tipCoord * 2.0 - 1.0;
-  // Fuera del círculo no deja nada: con mipmaps, la punta se emborrona más allá.
-  float inside = step(dot(corner, corner), 1.0);
   // El centro del píxel en el destino (la fila 0 de gl_FragCoord es la de abajo).
   vec2 device = vec2(
     regionOrigin.x + gl_FragCoord.x,
     regionOrigin.y + ${GRAIN_TILE_SIDE}.0 - gl_FragCoord.y
   );
-  float height = texture(paper, (device - paperOffset) * paperScale).r;
-  // Donde la punta toca menos (el borde, entre sus motas) el grafito baja
-  // menos: el borde sale con grano, no difuminado. Dentro, toda la presión.
+  // Con el detalle de la escala del documento (paperLod), no del destino: un
+  // papel más nítido tiene más huecos, y al exportar a más resolución el
+  // trazo saldría más claro que en el lienzo.
+  float height = textureLod(paper, (device - paperOffset) * paperScale, paperLod).r;
+  // Donde la punta aprieta menos (el borde, entre sus motas) el grafito baja
+  // menos en el papel: el borde sale roto por el grano, no difuminado.
   float contact = texture(tip, tipCoord).r;
-  float threshold = 1.0 - depth * smoothstep(0.0, 0.7, contact);
+  float threshold = 1.0 - depth * contact;
+  // El paso es suave: con mucha presión, al fondo de los huecos llega algo y
+  // repasando se van llenando; con poca, no les llega nada.
   float reach = smoothstep(threshold - softness, threshold + softness, height);
-  // A los huecos también llega algo: repasando, se van llenando.
-  float touch = mix(valleyInk, 1.0, reach);
-  float value = amount * contact * touch * inside;
+  // Lo que deja no baja con lo que aprieta la punta (eso ya lo hace el
+  // grano): solo se apaga en el último tramo, para que no salga escalonado.
+  // Fuera del círculo de la punta, su textura vale 0.
+  float value = amount * smoothstep(0.0, 0.2, contact) * reach;
   // Con la acumulación de 8 bits, un ruido de medio nivel reparte el redondeo
   // (sin él, lo que deja cada sello se perdería). Con la de 16, quantum = 0.
   float dither = (hash(vec3(device, dabIndex)) - 0.5) * quantum;

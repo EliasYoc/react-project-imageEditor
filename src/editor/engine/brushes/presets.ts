@@ -138,13 +138,12 @@ export interface GrainPreset extends BasePreset, DabParams {
    * poca, solo toca los relieves; con mucha, baja casi a todos los huecos.
    */
   depthPressure: PressureRange;
-  /** Ancho del paso entre el papel que toca y el que no: más, más suave. */
-  grainSoftness: number;
   /**
-   * Lo que deja en los huecos a los que no llega, en proporción a lo que deja
-   * en los relieves: repasando, los huecos también se van llenando.
+   * Ancho del paso entre el papel que toca y el que no: más, más suave. Con
+   * mucha presión, deja algo en el fondo de los huecos, y se llenan al
+   * repasar.
    */
-  valleyInk: number;
+  grainSoftness: number;
   /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
   paperScale: number;
 }
@@ -347,12 +346,16 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     opacityPressure: { min: 0.3, max: 1 },
     angle: 0,
     jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
-    tip: { hardness: 0.75, roughness: 0.4 },
+    // El borde lo rompe el grano: la punta aprieta igual hasta el 80 % del
+    // radio y menos después.
+    tip: { hardness: 0.8, roughness: 0.25 },
     followsStroke: true,
-    depthPressure: { min: 0.3, max: 1 },
-    grainSoftness: 0.1,
-    valleyInk: 0.3,
-    paperScale: 0.5,
+    // Con poca presión llega a la mitad del papel (la línea es continua, en
+    // motas); con mucha, a casi todo, y el papel aún asoma en motas finas.
+    depthPressure: { min: 0.5, max: 0.95 },
+    grainSoftness: 0.2,
+    // Motas del tamaño de las del lápiz del video, comparado a la misma escala.
+    paperScale: 0.6,
     defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
   },
   eraserHard: {

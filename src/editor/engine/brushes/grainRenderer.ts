@@ -16,6 +16,10 @@ import type { DabPreset, GrainPreset } from "./presets";
  * Cómo se pinta el trazo con la transformación `transform` del destino: su
  * color, el papel (fijo al documento; `grainSize` es el tamaño de un grano en
  * unidades del documento) y la punta.
+ *
+ * El papel se lee siempre con el detalle que tiene a la escala del documento
+ * (`paperLod`: si un grano mide menos de un píxel, suavizado). Así, al
+ * exportar a más resolución el trazo sale igual de denso que en el lienzo.
  */
 const createGrainStyle = (
   stroke: BrushStroke,
@@ -29,8 +33,8 @@ const createGrainStyle = (
     1 / (a * grainSize * PAPER_SIZE),
     1 / (d * grainSize * PAPER_SIZE),
   ],
+  paperLod: Math.max(0, -Math.log2(grainSize)),
   softness: preset.grainSoftness,
-  valleyInk: preset.valleyInk,
   tip: preset.tip,
 });
 
