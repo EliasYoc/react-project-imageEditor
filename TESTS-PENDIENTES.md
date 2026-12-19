@@ -1355,3 +1355,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   volver a su grupo).
 - **e2e (móvil):** el segmento se usa con el dedo y la lista cambia sin
   cerrar la hoja.
+
+## Pincel «Acuarela» (`watercolorShaders`)
+
+- **e2e:** sin el papel de desarrollo (`papers/dev/` vacío, como en Vercel),
+  la acuarela se pinta con el papel generado y sin errores.
+- **e2e:** la imagen exportada al doble de resolución se ve igual que el
+  lienzo (mismo tono medio y mismo borde oscuro, en proporción).
+- **e2e (móvil):** con el dedo, un trazo lento sale más oscuro que uno rápido
+  (presión simulada).
+- **e2e:** el borde de un trazo sale más oscuro que su centro.
+- **e2e:** al rellenar una zona yendo y viniendo sin soltar, no salen rayas
+  entre pasada y pasada (el centro de la zona es liso).
+- **unit:** en una GPU sin acumulación de media precisión (`RGBA8`), la
+  acuarela se sigue pintando (con el borde oscuro).

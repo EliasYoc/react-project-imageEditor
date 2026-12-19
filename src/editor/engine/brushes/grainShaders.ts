@@ -41,6 +41,11 @@ void main() {
  * de acumulación: en el rojo, la tinta; en el verde, la tinta por el
  * pigmento del sello (solo lo usa la acuarela, ver `watercolorShaders.ts`).
  *
+ * En el alfa se queda el mayor (mezcla MAX) de lo adentro que cae el píxel
+ * en cada sello: 0 en el borde del círculo y 1 en el centro. Es la distancia
+ * al borde del trazo, en proporción al radio: la acuarela lo usa para su
+ * borde oscuro. Con el máximo, y no la suma, no crece al repasar.
+ *
  * El papel va fijo al documento: su coordenada sale del píxel del destino.
  * La presión (por lo que aprieta la punta en ese punto) decide la
  * profundidad: hasta qué altura del papel (ecualizado, así que es la parte
@@ -95,7 +100,8 @@ void main() {
     hash(vec3(device, dabIndex)),
     hash(vec3(device, dabIndex + 0.5))
   ) - 0.5) * quantum;
-  deposit = vec4(vec2(value, value * pigment) * sumScale + dither, 0.0, 0.0);
+  float inside = max(0.0, 1.0 - 2.0 * length(tipCoord - 0.5));
+  deposit = vec4(vec2(value, value * pigment) * sumScale + dither, 0.0, inside);
 }`;
 
 /** Un triángulo que cubre el viewport: (-1, -1), (3, -1) y (-1, 3). */

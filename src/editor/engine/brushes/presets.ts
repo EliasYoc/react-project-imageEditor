@@ -189,6 +189,14 @@ export interface WatercolorLook {
    * relieves (0 = igual en todo el papel).
    */
   granulation: number;
+  /**
+   * Ancho del borde oscuro (al secarse, el pigmento se va al borde de la
+   * mancha), en proporción al radio de la punta y desde su borde. Así sale
+   * igual con cualquier tamaño y al exportar a más resolución.
+   */
+  rimWidth: number;
+  /** Cuánto más pigmento tiene el borde, en su parte más oscura (0 = nada). */
+  rimStrength: number;
 }
 
 export type BrushPreset = InkPreset | DabPreset | GrainPreset;
@@ -438,6 +446,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
       edgeWater: 0.3,
       edgeSoftness: 0.03,
       granulation: 0.3,
+      rimWidth: 0.5,
+      rimStrength: 2,
     },
     defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
   },

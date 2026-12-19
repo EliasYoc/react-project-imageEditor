@@ -71,7 +71,9 @@ type WatercolorUniform =
   | "density"
   | "edgeWater"
   | "edgeSoftness"
-  | "granulation";
+  | "granulation"
+  | "rimWidth"
+  | "rimStrength";
 
 interface Program<Uniform extends string> {
   program: WebGLProgram;
@@ -89,7 +91,10 @@ interface Accumulation {
 
 /** Lo que solo usa la acuarela: se crea con su primer trazo. */
 interface WatercolorPainter {
-  /** Rojo: lo que mojan los sellos; verde: lo mismo por su pigmento. */
+  /**
+   * Rojo: lo que mojan los sellos; verde: lo mismo por su pigmento; alfa: lo
+   * adentro del trazo que cae cada píxel.
+   */
   accumulation: Accumulation;
   colors: Program<WatercolorUniform>;
 }
@@ -200,11 +205,11 @@ const createAccumulationTarget = (
 };
 
 /**
- * La tinta se suma en media precisión (`halfFloatFormat`: `R16F`, o `RG16F`
- * en la acuarela), porque los sellos dejan muy poco cada uno; Safari en iOS
- * tiene `EXT_color_buffer_half_float` desde la 14. Si esta GPU no puede
- * pintar en ella, en 8 bits con ruido contra el redondeo (se ve algo más
- * granulado, pero funciona).
+ * La tinta se suma en media precisión (`halfFloatFormat`: `R16F`, o
+ * `RGBA16F` en la acuarela), porque los sellos dejan muy poco cada uno;
+ * Safari en iOS tiene `EXT_color_buffer_half_float` desde la 14. Si esta GPU
+ * no puede pintar en ella, en 8 bits con ruido contra el redondeo (se ve algo
+ * más granulado, pero funciona).
  */
 const createAccumulation = (
   gl: WebGL2RenderingContext,
@@ -285,6 +290,8 @@ const setUpWatercolorProgram = (
       edgeWater: location("edgeWater"),
       edgeSoftness: location("edgeSoftness"),
       granulation: location("granulation"),
+      rimWidth: location("rimWidth"),
+      rimStrength: location("rimStrength"),
     },
   };
 };
@@ -340,6 +347,8 @@ const createGrainPainter = (): GrainPainter | null => {
   createTipTexture(gl);
   const { vertexArray, buffer } = createDabVertexArray(gl);
   gl.blendFunc(gl.ONE, gl.ONE);
+  // La tinta se suma; el alfa (lo adentro del trazo) se queda con el mayor.
+  gl.blendEquationSeparate(gl.FUNC_ADD, gl.MAX);
   return {
     canvas,
     gl,
@@ -365,7 +374,7 @@ const createWatercolorPainter = (
   const accumulation = createAccumulation(
     gl,
     WATERCOLOR_ACCUMULATION_UNIT,
-    gl.RG16F
+    gl.RGBA16F
   );
   const program = createProgram(
     gl,
@@ -518,6 +527,8 @@ const colorizeWatercolor = (
   gl.uniform1f(colors.uniforms.edgeWater, look.edgeWater);
   gl.uniform1f(colors.uniforms.edgeSoftness, look.edgeSoftness);
   gl.uniform1f(colors.uniforms.granulation, look.granulation);
+  gl.uniform1f(colors.uniforms.rimWidth, look.rimWidth);
+  gl.uniform1f(colors.uniforms.rimStrength, look.rimStrength);
   gl.bindVertexArray(painter.emptyVertexArray);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };
