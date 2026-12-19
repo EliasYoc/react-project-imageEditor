@@ -14,8 +14,7 @@ export type PaperName = "generated" | "graphite" | "watercolor";
 type RealPaperName = Exclude<PaperName, "generated">;
 
 /**
- * Papeles que solo valen para desarrollo: no están en git (`papers/dev/`
- * está en .gitignore), así que no llegan a GitHub ni a Vercel. Si falta el
+ * Papeles que solo valen para desarrollo (`papers/dev/`). Si falta el
  * archivo, el pincel se pinta con el papel generado.
  *
  * El de la acuarela es, de momento, una textura de TilingTextures, que no

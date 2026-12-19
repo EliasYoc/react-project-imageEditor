@@ -8,7 +8,7 @@
  *   Descarga «Paper001_2K-PNG.zip» y pasa su «Paper001_2K-PNG_Displacement.png».
  * - watercolor: SOLO PARA DESARROLLO. Una foto de papel de acuarela de
  *   TilingTextures (1024 × 1024), que no deja repartir el archivo: por eso
- *   sale en `papers/dev/`, que no está en git. Hay que cambiarla por un
+ *   sale aparte, en `papers/dev/`. Hay que cambiarla por un
  *   papel que se pueda publicar (ver PENDIENTES.md). De una foto se usa el
  *   brillo como relieve: las sombras de los poros hacen de huecos.
  *
