@@ -43,7 +43,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
-        text: "Acuarela, un pincel de pintura transparente que se oscurece donde se cruzan los trazos, con el borde más oscuro. En Dibujar, toca el pincel y elige Realistas → Acuarela.",
+        text: "Acuarela, un pincel de pintura transparente: deja manchas de borde irregular y más oscuro, y se oscurece donde se cruzan los trazos. En Dibujar, toca el pincel y elige Realistas → Acuarela.",
       },
     ],
   },
