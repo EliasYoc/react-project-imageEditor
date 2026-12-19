@@ -1302,16 +1302,28 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 ## Pincel «Grafito» (motor de grano)
 
 - **e2e:** la imagen exportada (a la resolución de una foto) lleva el grano en
-  el mismo sitio que el lienzo: los huecos del papel coinciden.
+  el mismo sitio que el lienzo: los huecos del papel coinciden y, reducida al
+  tamaño del lienzo, tiene la misma densidad media por zonas.
 - **e2e:** con el ratón, un trazo lento sale más oscuro y más grueso que uno
   rápido (presión simulada).
 - **e2e:** deshacer y rehacer un trazo de Grafito lo deja igual, píxel a píxel.
+- **e2e:** el trazo en vivo queda igual que repintado al soltar (fuera del
+  círculo del cursor), también donde se cruza consigo mismo.
+- **e2e:** un trazo que cruza el borde entre dos teselas (256 px) no deja
+  costura.
+- **e2e:** con opacidad 50 %, el trazo no pasa del 50 % aunque se repase dentro
+  de él (se compone con su opacidad al final).
+- **e2e:** sin `R16F` (sin `EXT_color_buffer_float` ni
+  `EXT_color_buffer_half_float`), el trazo sale casi igual que con él, sin
+  escalones en los tonos.
+- **e2e:** sin WebGL 2, Grafito pinta con sellos redondos, sin errores en la
+  consola.
+- **e2e:** si la GPU pierde el contexto entre dos trazos, el siguiente se pinta
+  y deshacer y rehacer repintan los dos.
 - **unit:** con un lápiz real (`pointerType: "pen"`) se usa su presión, no la
   simulada; con el dedo en otro pincel, el trazo no lleva presión.
-- **unit:** un sello que cruza el borde entre dos teselas queda continuo
-  (igual que pintado en un solo búfer).
-- **unit:** con opacidad 50 %, el trazo no se oscurece donde se cruza consigo
-  mismo.
+- **unit:** la punta gira con la dirección del trazo (`heading` de cada sello)
+  y el primer sello va a 0.
 - **unit:** la vista previa pinta un grano por píxel de la pantalla
   (`grainSize`), con cualquier densidad.
 

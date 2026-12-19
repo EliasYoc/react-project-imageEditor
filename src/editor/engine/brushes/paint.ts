@@ -40,8 +40,9 @@ export interface RenderOptions {
   /** El trazo terminó (cierra la punta final). */
   last?: boolean;
   /**
-   * Tamaño del grano del papel en píxeles del documento (por defecto 1). Las
-   * vistas previas lo reducen: su trazo es una miniatura del real.
+   * Tamaño de un grano del papel en píxeles del documento (por defecto, el
+   * `paperScale` del preset). Las vistas previas lo cambian: su trazo es una
+   * miniatura del real.
    */
   grainSize?: number;
 }

@@ -19,6 +19,13 @@ export interface Dab {
   alpha: number;
   /** Giro en radianes. */
   angle: number;
+  /** Presión en ese punto del recorrido (0–1). */
+  pressure: number;
+  /**
+   * Hacia dónde va el recorrido en ese punto, en radianes (0 en el primer
+   * sello). El motor de grano gira la punta con el trazo.
+   */
+  heading: number;
   /**
    * Semilla propia del sello (las partículas la usan para sus puntos). Así el
    * orden en que se dibujan los sellos no altera la secuencia aleatoria.
@@ -38,7 +45,7 @@ export interface DabState {
 }
 
 /** Espaciado mínimo entre sellos, en píxeles del documento. */
-const MIN_SPACING = 0.5;
+export const MIN_SPACING = 0.5;
 
 export const createDabState = (
   stroke: Pick<BrushStroke, "seed">
@@ -67,6 +74,7 @@ const makeDab = (
   stroke: BrushStroke,
   preset: DabParams,
   point: StrokePoint,
+  heading: number,
   random: Random
 ): Dab => {
   const { jitter } = preset;
@@ -97,6 +105,8 @@ const makeDab = (
     angle:
       (preset.angle * Math.PI) / 180 +
       jitter.angle * Math.PI * (rAngle * 2 - 1),
+    pressure: point.pressure,
+    heading,
     seed,
   };
 };
@@ -120,7 +130,7 @@ export const planDabs = (
   for (const point of smoothPath(state.path, points, isFinal)) {
     const last = state.last;
     if (!last) {
-      dabs.push(makeDab(stroke, preset, point, state.random));
+      dabs.push(makeDab(stroke, preset, point, 0, state.random));
       state.last = point;
       state.next = spacingAt(stroke, preset, point.pressure);
       state.travelled = 0;
@@ -130,6 +140,7 @@ export const planDabs = (
     const dx = point.x - last.x;
     const dy = point.y - last.y;
     const distance = Math.hypot(dx, dy);
+    const heading = Math.atan2(dy, dx);
     let position = 0;
     let need = state.next - state.travelled;
     while (position + need <= distance) {
@@ -140,7 +151,7 @@ export const planDabs = (
         y: last.y + dy * t,
         pressure: last.pressure + (point.pressure - last.pressure) * t,
       };
-      dabs.push(makeDab(stroke, preset, at, state.random));
+      dabs.push(makeDab(stroke, preset, at, heading, state.random));
       state.next = spacingAt(stroke, preset, at.pressure);
       state.travelled = 0;
       need = state.next;

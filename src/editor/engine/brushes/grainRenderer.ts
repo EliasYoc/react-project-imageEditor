@@ -1,118 +1,78 @@
-import { createCanvas, get2dContext } from "../../../lib/canvas";
 import type { StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
-import { createDabState, planDabs } from "./dabEngine";
-import { getCoverageTable } from "./grainCoverage";
+import { createDabState, planDabs, type Dab } from "./dabEngine";
+import { createDabRenderState, drawDabs } from "./dabRenderer";
 import {
-  TILE_SIZE,
-  createFalloff,
-  fillTilePixels,
-  forEachTile,
-  stampInTile,
-  tileKey,
-  toDeviceDabs,
-  unionRect,
-  type DeviceDab,
-  type PixelRect,
-} from "./grainStamp";
-import { createGrainReader } from "./paperGrain";
-import type { GrainPreset } from "./presets";
-
-/** La caída del borde de cada dureza, calculada una vez. */
-const falloffs = new Map<number, Float32Array>();
-
-const getFalloff = (hardness: number) => {
-  let falloff = falloffs.get(hardness);
-  if (!falloff) {
-    falloff = createFalloff(hardness);
-    falloffs.set(hardness, falloff);
-  }
-  return falloff;
-};
+  createGrainGrid,
+  toDeviceDab,
+  type GrainGrid,
+  type ScaleTranslate,
+} from "./grainDabs";
+import { canPaintGrain, paintGrainTile, type GrainStyle } from "./grainWebGl";
+import { PAPER_SIZE } from "./paperGrain";
+import type { DabPreset, GrainPreset } from "./presets";
 
 /**
- * Lo que el trazo necesita para pasar sus teselas a color en un destino.
- * `grainSize` es el tamaño de un grano del papel en píxeles del documento.
+ * Cómo se pinta el trazo con la transformación `transform` del destino: su
+ * color, el papel (fijo al documento; `grainSize` es el tamaño de un grano en
+ * unidades del documento) y la punta.
  */
-const createPainting = (
-  ctx: CanvasRenderingContext2D,
+const createGrainStyle = (
   stroke: BrushStroke,
   preset: GrainPreset,
-  grainSize = 1
+  { a, d, e, f }: ScaleTranslate,
+  grainSize = preset.paperScale
+): GrainStyle => ({
+  color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
+  paperOffset: [e, f],
+  paperScale: [
+    1 / (a * grainSize * PAPER_SIZE),
+    1 / (d * grainSize * PAPER_SIZE),
+  ],
+  softness: preset.grainSoftness,
+  valleyInk: preset.valleyInk,
+  tip: preset.tip,
+});
+
+/** Lo que deja cada sello sin WebGL: con un espaciado tan junto se acumulan muchos. */
+const FALLBACK_FLOW = 0.08;
+
+/**
+ * Sin WebGL 2 (muy raro), el trazo se pinta con sellos suaves del motor de
+ * sellos: se puede dibujar, aunque sin el grano del papel.
+ */
+const toFallbackPreset = (preset: GrainPreset): DabPreset => ({
+  ...preset,
+  engine: "dab",
+  tip: { shape: "round", hardness: preset.tip.hardness },
+  flow: FALLBACK_FLOW,
+});
+
+/** Reparte los sellos (del documento) por los trozos del destino. */
+const addDabs = (
+  grid: GrainGrid,
+  dabs: readonly Dab[],
+  stroke: BrushStroke,
+  preset: GrainPreset,
+  transform: ScaleTranslate
 ) => {
-  const transform = ctx.getTransform();
-  const coverage = getCoverageTable(preset.fill);
-  const readGrain = createGrainReader({
-    a: transform.a * grainSize,
-    d: transform.d * grainSize,
-    e: transform.e,
-    f: transform.f,
-  });
-  return {
-    transform,
-    bounds: { width: ctx.canvas.width, height: ctx.canvas.height },
-    falloff: getFalloff(preset.hardness),
-    toPixels: (
-      pixels: Uint8ClampedArray,
-      intensity: Uint8Array,
-      column: number,
-      row: number,
-      rect: PixelRect
-    ) =>
-      fillTilePixels(
-        pixels,
-        intensity,
-        column,
-        row,
-        rect,
-        stroke.color,
-        coverage,
-        readGrain
-      ),
-  };
+  for (const dab of dabs) grid.add(toDeviceDab(dab, stroke, preset, transform));
 };
 
-/** Canvas de una tesela, con sus píxeles: se reutiliza de un trazo a otro. */
-let tileSurface: {
-  canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
-  pixels: ImageData;
-} | null = null;
-
-const getTileSurface = () => {
-  if (!tileSurface) {
-    const canvas = createCanvas({ width: TILE_SIZE, height: TILE_SIZE });
-    const ctx = get2dContext(canvas);
-    tileSurface = {
-      canvas,
-      ctx,
-      pixels: ctx.createImageData(TILE_SIZE, TILE_SIZE),
-    };
-  }
-  return tileSurface;
-};
-
-interface TileDabs {
-  column: number;
-  row: number;
-  dabs: DeviceDab[];
-}
-
-/** Los sellos repartidos por las teselas que toca cada uno. */
-const groupByTile = (
-  dabs: readonly DeviceDab[],
-  bounds: { width: number; height: number }
+/** Pinta lo que cambió en los trozos de `grid` (ver `paintGrainTile`). */
+const paintChanges = (
+  ctx: CanvasRenderingContext2D,
+  grid: GrainGrid,
+  style: GrainStyle,
+  replace: boolean
 ) => {
-  const tiles = new Map<number, TileDabs>();
-  for (const dab of dabs) {
-    forEachTile(dab, bounds, (column, row) => {
-      const key = tileKey(column, row);
-      const tile = tiles.get(key);
-      if (tile) tile.dabs.push(dab);
-      else tiles.set(key, { column, row, dabs: [dab] });
-    });
+  ctx.save();
+  // Los trozos ya están en píxeles del destino.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const { tile, rect } of grid.takeChanges()) {
+    paintGrainTile(ctx, tile, rect, style, replace);
   }
-  return tiles.values();
+  ctx.restore();
 };
 
 /**
@@ -120,8 +80,9 @@ const groupByTile = (
  * (la escala de la exportación, la densidad de la pantalla en las vistas
  * previas…) y con su opacidad y su modo de fusión.
  *
- * Va tesela a tesela: estampa los sellos que la tocan, la pasa a color y la
- * dibuja. Así la memoria no crece con la resolución de la exportación.
+ * Va trozo a trozo (`GRAIN_TILE_SIDE`), solo los que toca el trazo: la tinta
+ * de sus sellos se suma en la GPU, pasa a color y se copia. Así la memoria
+ * no crece con la resolución de la exportación.
  */
 export const renderGrainStroke = (
   ctx: CanvasRenderingContext2D,
@@ -137,60 +98,26 @@ export const renderGrainStroke = (
     last
   );
   if (!dabs.length) return;
-  const painting = createPainting(ctx, stroke, preset, grainSize);
-  const surface = getTileSurface();
-  const intensity = new Uint8Array(TILE_SIZE * TILE_SIZE);
-
-  ctx.save();
-  // Las teselas ya están en píxeles del destino.
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (const { column, row, dabs: tileDabs } of groupByTile(
-    toDeviceDabs(dabs, painting.transform),
-    painting.bounds
-  )) {
-    intensity.fill(0);
-    let changed: PixelRect | null = null;
-    for (const dab of tileDabs) {
-      const rect = stampInTile(
-        intensity,
-        column,
-        row,
-        dab,
-        painting.falloff,
-        painting.bounds
-      );
-      if (rect) changed = unionRect(changed, rect);
-    }
-    if (!changed) continue;
-    const { x, y, width, height } = changed;
-    painting.toPixels(surface.pixels.data, intensity, column, row, changed);
-    surface.ctx.putImageData(surface.pixels, 0, 0, x, y, width, height);
-    ctx.drawImage(
-      surface.canvas,
-      x,
-      y,
-      width,
-      height,
-      column * TILE_SIZE + x,
-      row * TILE_SIZE + y,
-      width,
-      height
-    );
+  if (!canPaintGrain()) {
+    drawDabs(ctx, stroke, toFallbackPreset(preset), dabs);
+    return;
   }
-  ctx.restore();
+  const transform = ctx.getTransform();
+  const grid = createGrainGrid(ctx.canvas);
+  addDabs(grid, dabs, stroke, preset, transform);
+  paintChanges(
+    ctx,
+    grid,
+    createGrainStyle(stroke, preset, transform, grainSize),
+    false
+  );
 };
 
-interface LiveTile {
-  column: number;
-  row: number;
-  intensity: Uint8Array;
-}
-
 /**
- * Trazo de grano en curso: guarda la intensidad de las teselas que va
- * tocando y, con cada tanda de sellos, vuelve a pasar a color solo la parte
- * que cambió (`putImageData`: el canvas del trazo en curso solo tiene este
- * trazo). Queda idéntico a pintarlo de una vez al soltar (`renderGrainStroke`).
+ * Trazo de grano en curso: guarda sus sellos repartidos por trozos y, con
+ * cada tanda, vuelve a pintar solo la parte de cada trozo que tocan los
+ * nuevos (con todos los sellos del trozo). Queda idéntico a pintarlo de una
+ * vez al soltar (`renderGrainStroke`): la tinta se suma en el mismo orden.
  */
 export const createGrainLiveRenderer = (
   ctx: CanvasRenderingContext2D,
@@ -198,57 +125,26 @@ export const createGrainLiveRenderer = (
   preset: GrainPreset
 ) => {
   const state = createDabState(stroke);
-  const painting = createPainting(ctx, stroke, preset);
-  const tiles = new Map<number, LiveTile>();
-  const pixels = ctx.createImageData(TILE_SIZE, TILE_SIZE);
+  const planNew = (newPoints: readonly StrokePoint[]) =>
+    planDabs(stroke, preset, state, newPoints, false);
 
-  const tileAt = (column: number, row: number) => {
-    const key = tileKey(column, row);
-    let tile = tiles.get(key);
-    if (!tile) {
-      tile = { column, row, intensity: new Uint8Array(TILE_SIZE * TILE_SIZE) };
-      tiles.set(key, tile);
-    }
-    return tile;
-  };
+  if (!canPaintGrain()) {
+    const fallback = toFallbackPreset(preset);
+    const renderState = createDabRenderState();
+    return {
+      update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+        drawDabs(ctx, stroke, fallback, planNew(newPoints), renderState);
+      },
+    };
+  }
 
+  const transform = ctx.getTransform();
+  const grid = createGrainGrid(ctx.canvas);
+  const style = createGrainStyle(stroke, preset, transform);
   return {
     update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
-      const dabs = planDabs(stroke, preset, state, newPoints, false);
-      const changed = new Map<LiveTile, PixelRect>();
-      for (const dab of toDeviceDabs(dabs, painting.transform)) {
-        forEachTile(dab, painting.bounds, (column, row) => {
-          const tile = tileAt(column, row);
-          const rect = stampInTile(
-            tile.intensity,
-            column,
-            row,
-            dab,
-            painting.falloff,
-            painting.bounds
-          );
-          if (rect)
-            changed.set(tile, unionRect(changed.get(tile) ?? null, rect));
-        });
-      }
-      for (const [tile, rect] of changed) {
-        painting.toPixels(
-          pixels.data,
-          tile.intensity,
-          tile.column,
-          tile.row,
-          rect
-        );
-        ctx.putImageData(
-          pixels,
-          tile.column * TILE_SIZE,
-          tile.row * TILE_SIZE,
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height
-        );
-      }
+      addDabs(grid, planNew(newPoints), stroke, preset, transform);
+      paintChanges(ctx, grid, style, true);
     },
   };
 };

@@ -191,12 +191,17 @@
 //   simulada del dedo y del ratón (simulatedPressure). El editor mide 233,3
 //   (antes 230,8, +2,5): esos módulos miden 2,7 kB solos. No hay imports
 //   nuevos de bibliotecas.
+// - 125 / 236 / Video 119 / Stickers 121: el motor de grano pasa a WebGL
+//   (grainWebGl, grainShaders, grainDabs, grainTip, grainNoise y el papel
+//   nuevo) y sale el de la CPU (grainStamp, grainCoverage). El editor mide
+//   235,5 (antes 233,0, +2,5). El inicio, 124,6 (+0,1): los campos nuevos
+//   del preset, que ya iba en el inicio (sus valores de serie); el motor no.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 234, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 236, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

@@ -1,171 +1,157 @@
+import { boxBlur, equalize, standardize, whiteNoise } from "./grainNoise";
 import { createRandom, type Random } from "./random";
 
 /**
- * Lado de la tesela del papel, en píxeles del documento. Es potencia de 2:
- * un índice se lleva dentro de la tesela con `& GRAIN_MASK`, también si es
- * negativo.
+ * Lado de la textura del papel, en texels. Se repite sin costuras; con 512
+ * no se nota que se repite.
  */
-export const GRAIN_SIZE = 256;
-const GRAIN_MASK = GRAIN_SIZE - 1;
+export const PAPER_SIZE = 512;
+const PAPER_MASK = PAPER_SIZE - 1;
 
 /** Semilla fija: el papel es el mismo en el lienzo, al deshacer y al exportar. */
-const GRAIN_SEED = 0x9a7e;
+const PAPER_SEED = 0x9a7e;
+
+/** Lado de la celda de cada grano del papel, en texels (divide a `PAPER_SIZE`). */
+const TOOTH_SIZE = 4;
+/**
+ * Radio de cada grano, en proporción al lado de su celda: como la celda, para
+ * que entre granos no queden huecos grandes.
+ */
+const TOOTH_REACH = 1;
+/** Fibras del papel: cuántas y de qué largo (en texels). */
+const FIBER_COUNT = 2400;
+const FIBER_LENGTH = { min: 5, max: 16 };
+/** Periodo de la variación suave del papel, en texels (divide a `PAPER_SIZE`). */
+const WAVE_PERIOD = 64;
+
+/** Peso de cada capa en la altura del papel (todas con la misma variación). */
+const LAYER_WEIGHTS = { grit: 1, tooth: 0.7, fibers: 0.35, waves: 0.25 };
 
 /**
- * Radio del suavizado de las dos capas de ruido, en píxeles: la fina hace los
- * poros del papel (de 2 o 3 px) y la gruesa, sus irregularidades.
+ * La forma de un grano (una cúpula de altura 1): su altura en cada texel del
+ * cuadrado de lado `side` que la contiene, con el centro en el del cuadrado.
  */
-const FINE_RADIUS = 1;
-const COARSE_RADIUS = 3;
-/** Peso de la capa gruesa respecto a la fina (las dos con la misma variación). */
-const COARSE_WEIGHT = 0.2;
-
-/** Intervalos del histograma con el que se ecualiza. */
-const HISTOGRAM_BINS = 4096;
-
-/**
- * Media de cada valor con sus vecinos a `radius` en una dirección (`step` = 1,
- * en horizontal; `GRAIN_SIZE`, en vertical). Los bordes dan la vuelta: así la
- * tesela se repite sin costuras.
- */
-const boxBlur = (input: Float32Array, radius: number, step: number) => {
-  const output = new Float32Array(input.length);
-  const lineStep = step === 1 ? GRAIN_SIZE : 1;
-  const count = radius * 2 + 1;
-  for (let line = 0; line < GRAIN_SIZE; line++) {
-    const start = line * lineStep;
-    const at = (i: number) => input[start + (i & GRAIN_MASK) * step];
-    let sum = 0;
-    for (let i = -radius; i <= radius; i++) sum += at(i);
-    for (let i = 0; i < GRAIN_SIZE; i++) {
-      output[start + i * step] = sum / count;
-      sum += at(i + radius + 1) - at(i - radius);
+const createDome = () => {
+  const reach = TOOTH_SIZE * TOOTH_REACH;
+  const span = Math.floor(reach);
+  const side = span * 2 + 1;
+  const heights = new Float32Array(side * side);
+  for (let dy = -span; dy <= span; dy++) {
+    for (let dx = -span; dx <= span; dx++) {
+      heights[(dy + span) * side + dx + span] = Math.max(
+        0,
+        1 - (dx * dx + dy * dy) / (reach * reach)
+      );
     }
   }
-  return output;
-};
-
-/** Deja los valores con media 0 y desviación 1 (para sumar capas con un peso). */
-const standardize = (values: Float32Array) => {
-  let sum = 0;
-  for (const value of values) sum += value;
-  const mean = sum / values.length;
-  let squares = 0;
-  for (const value of values) squares += (value - mean) ** 2;
-  const deviation = Math.sqrt(squares / values.length) || 1;
-  return values.map((value) => (value - mean) / deviation);
-};
-
-/** Ruido blanco suavizado con dos pasadas de caja en cada dirección (casi una gaussiana). */
-const smoothNoise = (random: Random, radius: number, passes: number) => {
-  let values = Float32Array.from({ length: GRAIN_SIZE * GRAIN_SIZE }, () =>
-    random()
-  );
-  for (let pass = 0; pass < passes; pass++) {
-    values = boxBlur(boxBlur(values, radius, 1), radius, GRAIN_SIZE);
-  }
-  return standardize(values);
+  return { span, side, heights };
 };
 
 /**
- * Reparte los valores por igual entre 0 y 255 (los ecualiza): cada altura del
- * papel es igual de frecuente. Así, para cubrir una fracción `p` del papel
- * basta con pintar los píxeles cuyo grano pasa de 255 × (1 − p).
+ * Los granos del papel: una cúpula de altura al azar en un texel al azar de
+ * cada celda. Cada texel se queda con la más alta de las que le llegan; entre
+ * cúpulas lejanas quedan huecos. Los bordes dan la vuelta (`& PAPER_MASK`,
+ * también con índices negativos).
  */
-const equalize = (values: Float32Array) => {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const value of values) {
-    min = Math.min(min, value);
-    max = Math.max(max, value);
+const createTooth = (random: Random) => {
+  const cells = PAPER_SIZE / TOOTH_SIZE;
+  const { span, side, heights } = createDome();
+  const tooth = new Float32Array(PAPER_SIZE * PAPER_SIZE);
+  for (let row = 0; row < cells; row++) {
+    for (let column = 0; column < cells; column++) {
+      const left =
+        column * TOOTH_SIZE + Math.floor(random() * TOOTH_SIZE) - span;
+      const top = row * TOOTH_SIZE + Math.floor(random() * TOOTH_SIZE) - span;
+      const height = 0.5 + 0.5 * random();
+      for (let y = 0; y < side; y++) {
+        const rowStart = ((top + y) & PAPER_MASK) * PAPER_SIZE;
+        for (let x = 0; x < side; x++) {
+          const value = height * heights[y * side + x];
+          const index = rowStart + ((left + x) & PAPER_MASK);
+          if (value > tooth[index]) tooth[index] = value;
+        }
+      }
+    }
   }
-  const scale = (HISTOGRAM_BINS - 1) / (max - min || 1);
-  const binOf = (value: number) => Math.round((value - min) * scale);
-  const bins = new Uint32Array(HISTOGRAM_BINS);
-  for (const value of values) bins[binOf(value)]++;
-  // Cada intervalo, al puesto medio que ocupan sus valores.
-  const levels = new Uint8Array(HISTOGRAM_BINS);
-  let below = 0;
-  for (let bin = 0; bin < HISTOGRAM_BINS; bin++) {
-    const middle = below + bins[bin] / 2;
-    levels[bin] = Math.min(255, Math.floor((middle / values.length) * 256));
-    below += bins[bin];
+  return tooth;
+};
+
+/** Fibras finas del papel: trazos cortos y rectos en cualquier dirección. */
+const createFibers = (random: Random) => {
+  const fibers = new Float32Array(PAPER_SIZE * PAPER_SIZE);
+  for (let fiber = 0; fiber < FIBER_COUNT; fiber++) {
+    const startX = random() * PAPER_SIZE;
+    const startY = random() * PAPER_SIZE;
+    const angle = random() * Math.PI;
+    const length =
+      FIBER_LENGTH.min + random() * (FIBER_LENGTH.max - FIBER_LENGTH.min);
+    const strength = 0.5 + 0.5 * random();
+    // De medio en medio texel, para no saltarse ninguno.
+    const stepX = Math.cos(angle) / 2;
+    const stepY = Math.sin(angle) / 2;
+    for (let step = 0; step < length * 2; step++) {
+      const x = Math.floor(startX + stepX * step) & PAPER_MASK;
+      const y = Math.floor(startY + stepY * step) & PAPER_MASK;
+      const index = y * PAPER_SIZE + x;
+      fibers[index] = Math.max(fibers[index], strength);
+    }
   }
-  return Uint8Array.from(values, (value) => levels[binOf(value)]);
+  return boxBlur(fibers, PAPER_SIZE, 1);
+};
+
+const smoothStep = (t: number) => t * t * (3 - 2 * t);
+
+/** Variación suave a gran escala: zonas del papel con más o menos relieve. */
+const createWaves = (random: Random) => {
+  const lattice = PAPER_SIZE / WAVE_PERIOD;
+  const values = whiteNoise(lattice, random);
+  // `lattice` es potencia de 2: `& (lattice - 1)` da la vuelta.
+  const at = (column: number, row: number) =>
+    values[(row & (lattice - 1)) * lattice + (column & (lattice - 1))];
+  const waves = new Float32Array(PAPER_SIZE * PAPER_SIZE);
+  for (let y = 0; y < PAPER_SIZE; y++) {
+    const v = y / WAVE_PERIOD;
+    const row = Math.floor(v);
+    const fy = smoothStep(v - row);
+    for (let x = 0; x < PAPER_SIZE; x++) {
+      const u = x / WAVE_PERIOD;
+      const column = Math.floor(u);
+      const fx = smoothStep(u - column);
+      const top =
+        at(column, row) + (at(column + 1, row) - at(column, row)) * fx;
+      const bottom =
+        at(column, row + 1) +
+        (at(column + 1, row + 1) - at(column, row + 1)) * fx;
+      waves[y * PAPER_SIZE + x] = top + (bottom - top) * fy;
+    }
+  }
+  return waves;
+};
+
+/**
+ * Genera el papel: la altura (0–255) de cada texel, ecualizada. Suma granos
+ * de unos 5 texels, una arenilla fina, fibras y una variación suave.
+ */
+export const createPaperGrain = () => {
+  const random = createRandom(PAPER_SEED);
+  const height = new Float32Array(PAPER_SIZE * PAPER_SIZE);
+  const addLayer = (layer: Float32Array, weight: number) => {
+    const standard = standardize(layer);
+    for (let index = 0; index < height.length; index++) {
+      height[index] += weight * standard[index];
+    }
+  };
+  addLayer(createTooth(random), LAYER_WEIGHTS.tooth);
+  addLayer(
+    boxBlur(whiteNoise(PAPER_SIZE, random), PAPER_SIZE, 1),
+    LAYER_WEIGHTS.grit
+  );
+  addLayer(createFibers(random), LAYER_WEIGHTS.fibers);
+  addLayer(createWaves(random), LAYER_WEIGHTS.waves);
+  return equalize(height);
 };
 
 let paper: Uint8Array | null = null;
 
-/**
- * Tesela del papel: la altura (0–255) de cada píxel, ecualizada. Se calcula
- * la primera vez que se usa (unos milisegundos) y se guarda.
- */
-export const getPaperGrain = () => {
-  if (paper) return paper;
-  const random = createRandom(GRAIN_SEED);
-  const fine = smoothNoise(random, FINE_RADIUS, 1);
-  const coarse = smoothNoise(random, COARSE_RADIUS, 2);
-  paper = equalize(
-    fine.map((value, index) => value + COARSE_WEIGHT * coarse[index])
-  );
-  return paper;
-};
-
-/** Escala y desplazamiento de un contexto 2D (sin giro). */
-export type ScaleTranslate = Pick<DOMMatrix, "a" | "d" | "e" | "f">;
-
-/**
- * Lee el grano de `width` píxeles seguidos de la fila `y` del destino, desde
- * la columna `x`, en `out`.
- */
-export type GrainRowReader = (
-  y: number,
-  x: number,
-  width: number,
-  out: Uint8Array
-) => void;
-
-/**
- * Lector del grano para un destino con la transformación `transform`. El
- * grano va en coordenadas del DOCUMENTO: en un destino ampliado (al exportar)
- * se interpola, y cae en el mismo sitio que en el lienzo.
- */
-export const createGrainReader = ({
-  a,
-  d,
-  e,
-  f,
-}: ScaleTranslate): GrainRowReader => {
-  const tile = getPaperGrain();
-  // El lienzo y el trazo en curso: cada píxel es un píxel del papel.
-  if (a === 1 && d === 1 && Number.isInteger(e) && Number.isInteger(f)) {
-    return (y, x, width, out) => {
-      const row = ((y - f) & GRAIN_MASK) * GRAIN_SIZE;
-      for (let i = 0; i < width; i++) {
-        out[i] = tile[row + ((x + i - e) & GRAIN_MASK)];
-      }
-    };
-  }
-  return (y, x, width, out) => {
-    // El centro del píxel en el documento, medido desde el centro del
-    // primer píxel del papel.
-    const v = (y + 0.5 - f) / d - 0.5;
-    const rowIndex = Math.floor(v);
-    const fy = v - rowIndex;
-    const top = (rowIndex & GRAIN_MASK) * GRAIN_SIZE;
-    const bottom = ((rowIndex + 1) & GRAIN_MASK) * GRAIN_SIZE;
-    for (let i = 0; i < width; i++) {
-      const u = (x + i + 0.5 - e) / a - 0.5;
-      const column = Math.floor(u);
-      const fx = u - column;
-      const left = column & GRAIN_MASK;
-      const right = (column + 1) & GRAIN_MASK;
-      const upper =
-        tile[top + left] + (tile[top + right] - tile[top + left]) * fx;
-      const lower =
-        tile[bottom + left] + (tile[bottom + right] - tile[bottom + left]) * fx;
-      // + 0,5: al guardarlo en un Uint8Array se trunca; así se redondea.
-      out[i] = upper + (lower - upper) * fy + 0.5;
-    }
-  };
-};
+/** El papel, que se genera la primera vez que se usa y se guarda. */
+export const getPaperGrain = () => (paper ??= createPaperGrain());

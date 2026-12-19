@@ -1,4 +1,5 @@
 import type { BrushPresetId, StampShape } from "../../model/types";
+import type { GrainTipShape } from "./grainTip";
 import type { PressureRange } from "./pressure";
 
 /** Modo de fusión con el que el trazo se compone sobre la capa de pintura. */
@@ -76,7 +77,10 @@ export interface InkPreset extends BasePreset {
 export interface DabParams {
   /** Distancia entre sellos, en proporción al tamaño del sello. */
   spacing: number;
-  /** Cuánto deja cada sello (0–1). */
+  /**
+   * Cuánto deja cada sello (0–1). En el motor de grano, cuánto deja una
+   * pasada entera (ver `GrainPreset`).
+   */
   flow: number;
   sizePressure: PressureRange;
   /** La opacidad del sello (en el motor de grano, su intensidad). */
@@ -113,38 +117,36 @@ export interface DabPreset extends BasePreset, DabParams {
 export type BrushEffect = "blur";
 
 /**
- * Cómo llena el grafito el grano del papel (ver `grainCoverage.ts`). El grano
- * es el mismo para todos los pinceles de grano y está fijo al lienzo.
- */
-export interface GrainFill {
-  /**
-   * Parte del papel que cubre la intensidad máxima (0–1): con menos de 1,
-   * hasta apretando mucho quedan huecos del papel.
-   */
-  reach: number;
-  /**
-   * Opacidad de lo que deja la intensidad mínima, respecto a la de la
-   * máxima: con poca presión el grafito, además de no llenar los huecos, es
-   * más claro.
-   */
-  lightTone: number;
-}
-
-/**
- * Motor de grano: sellos suaves cuya intensidad (sobre todo, la presión)
- * decide cuánto del grano del papel se llena. Dentro de un trazo, cada píxel
- * se queda con la intensidad máxima de los sellos que lo tocan: el trazo no
- * se oscurece al pasar dos veces por el mismo sitio, pero otro trazo encima
- * sí (como un lápiz de verdad). Ver `grainRenderer.ts`.
+ * Motor de grano (lápices realistas): cada sello deja grafito según su punta
+ * (`tip`) y el relieve del papel, y lo que dejan se suma. Al pasar a color,
+ * la suma se satura con una curva (1 − e^−suma): repasar oscurece, pero cada
+ * vez menos, como el grafito de verdad. Ver `grainRenderer.ts`.
+ *
+ * `flow` es lo que deja una pasada con toda la presión, antes de la curva: no
+ * depende del espaciado ni del tamaño.
  *
  * Sin lápiz, la presión se simula con la velocidad del puntero
  * (`simulatesPressure`).
  */
 export interface GrainPreset extends BasePreset, DabParams {
   engine: "grain";
-  /** Parte del radio del sello con la intensidad plena; luego cae suave hasta el borde. */
-  hardness: number;
-  fill: GrainFill;
+  tip: GrainTipShape;
+  /** La punta gira con el trazo (además de su ángulo y su variación). */
+  followsStroke: boolean;
+  /**
+   * Parte del papel a la que llega el grafito (0–1) según la presión: con
+   * poca, solo toca los relieves; con mucha, baja casi a todos los huecos.
+   */
+  depthPressure: PressureRange;
+  /** Ancho del paso entre el papel que toca y el que no: más, más suave. */
+  grainSoftness: number;
+  /**
+   * Lo que deja en los huecos a los que no llega, en proporción a lo que deja
+   * en los relieves: repasando, los huecos también se van llenando.
+   */
+  valleyInk: number;
+  /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
+  paperScale: number;
 }
 
 export type BrushPreset = InkPreset | DabPreset | GrainPreset;
@@ -334,19 +336,23 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     kind: "draw",
     blend: "source-over",
     engine: "grain",
-    // Cada píxel se queda con la intensidad máxima, no con la suma: el
-    // espaciado no oscurece el trazo y con 0,15 el borde ya sale liso. Más
-    // junto solo haría más lento repintarlo (al soltar, al deshacer).
-    spacing: 0.15,
-    flow: 1,
-    // Con poca presión, una línea fina y de puntos sueltos; con mucha, gruesa
-    // y casi sólida.
-    sizePressure: { min: 0.35, max: 1 },
-    opacityPressure: { min: 0.15, max: 1 },
+    // Muy junto, como el lápiz «Swansea» de Procreate: las motas de la punta
+    // dejan vetas en la dirección del trazo.
+    spacing: 0.045,
+    // Una pasada con toda la presión llega al ~90 % en el centro del trazo.
+    flow: 4,
+    // Con poca presión, una línea fina y clara que solo toca los relieves del
+    // papel; con mucha, gruesa y casi sólida.
+    sizePressure: { min: 0.2, max: 1 },
+    opacityPressure: { min: 0.3, max: 1 },
     angle: 0,
-    jitter: { size: 0.04, angle: 0, scatter: 0.03, opacity: 0.08 },
-    hardness: 0.5,
-    fill: { reach: 0.97, lightTone: 0.35 },
+    jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
+    tip: { hardness: 0.75, roughness: 0.4 },
+    followsStroke: true,
+    depthPressure: { min: 0.3, max: 1 },
+    grainSoftness: 0.1,
+    valleyInk: 0.3,
+    paperScale: 0.5,
     defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
   },
   eraserHard: {
