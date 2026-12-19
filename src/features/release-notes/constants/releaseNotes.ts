@@ -41,6 +41,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
       },
+      {
+        kind: "new",
+        text: "Acuarela, un pincel de pintura transparente que se oscurece donde se cruzan los trazos, con el borde más oscuro y un charco donde levantas el pincel. En Dibujar, toca el pincel y elige Realistas → Acuarela.",
+      },
     ],
   },
   {
