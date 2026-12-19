@@ -409,7 +409,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
     // El borde lo rompe el grano: la punta aprieta igual hasta el 80 % del
     // radio y menos después.
-    tip: { hardness: 0.8, roughness: 0.25 },
+    tip: { hardness: 0.8, roughness: 0.25, irregularity: 0 },
     followsStroke: true,
     // Con poca presión llega a algo más de la mitad del papel (la línea es
     // continua, en motas); con mucha, a casi todo, y el papel aún asoma en
@@ -441,7 +441,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     jitter: { size: 0.02, angle: 0.02, scatter: 0, opacity: 0 },
     // Un pincel redondo: la mancha llena hasta cerca del borde, y el borde se
     // rompe un poco con el papel.
-    tip: { hardness: 0.85, roughness: 0.15 },
+    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0 },
     followsStroke: true,
     // La pintura llega a todo el papel menos en el borde de la punta, donde
     // aprieta menos y solo toca los relieves.

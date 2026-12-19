@@ -42,9 +42,10 @@ void main() {
  * pigmento del sello (solo lo usa la acuarela, ver `watercolorShaders.ts`).
  *
  * En el alfa se queda el mayor (mezcla MAX) de lo adentro que cae el píxel
- * en cada sello: 0 en el borde del círculo y 1 en el centro. Es la distancia
- * al borde del trazo, en proporción al radio: la acuarela lo usa para su
- * borde oscuro. Con el máximo, y no la suma, no crece al repasar.
+ * en cada sello: 0 en el borde de la forma de la punta y 1 en su centro (el
+ * verde de su textura, ver `createGrainTip`). Es la distancia al borde del
+ * trazo, en proporción al radio: la acuarela lo usa para su borde oscuro.
+ * Con el máximo, y no la suma, no crece al repasar.
  *
  * El papel va fijo al documento: su coordenada sale del píxel del destino.
  * La presión (por lo que aprieta la punta en ese punto) decide la
@@ -83,9 +84,10 @@ void main() {
   // papel más nítido tiene más huecos, y al exportar a más resolución el
   // trazo saldría más claro que en el lienzo.
   float height = textureLod(paper, (device - paperOffset) * paperScale, paperLod).r;
+  vec2 tipSample = texture(tip, tipCoord).rg;
   // Donde la punta aprieta menos (el borde, entre sus motas) el grafito baja
   // menos en el papel: el borde sale roto por el grano, no difuminado.
-  float contact = texture(tip, tipCoord).r;
+  float contact = tipSample.r;
   float threshold = 1.0 - depth * contact;
   // El paso es suave: con mucha presión, al fondo de los huecos llega algo y
   // repasando se van llenando; con poca, no les llega nada.
@@ -100,8 +102,7 @@ void main() {
     hash(vec3(device, dabIndex)),
     hash(vec3(device, dabIndex + 0.5))
   ) - 0.5) * quantum;
-  float inside = max(0.0, 1.0 - 2.0 * length(tipCoord - 0.5));
-  deposit = vec4(vec2(value, value * pigment) * sumScale + dither, 0.0, inside);
+  deposit = vec4(vec2(value, value * pigment) * sumScale + dither, 0.0, tipSample.g);
 }`;
 
 /** Un triángulo que cubre el viewport: (-1, -1), (3, -1) y (-1, 3). */
