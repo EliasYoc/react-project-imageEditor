@@ -18,6 +18,7 @@ export const BRUSH_COLLECTION_ITEMS: readonly SegmentedItem<BrushCollection>[] =
 const REALISTIC_BRUSHES: ReadonlySet<BrushPresetId> = new Set([
   "graphite",
   "watercolor",
+  "wetWatercolor",
 ]);
 
 export const brushCollectionOf = (id: BrushPresetId): BrushCollection =>

@@ -34,6 +34,7 @@ describe("strokeLayers", () => {
       "shapes",
       "graphite",
       "watercolor",
+      "wetWatercolor",
     ] as const) {
       expect(strokeLayers({ brush })).toEqual({
         isInPaintLayer: true,

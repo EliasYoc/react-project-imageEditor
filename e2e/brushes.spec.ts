@@ -443,3 +443,58 @@ test.describe("Acuarela", () => {
       .toBeGreaterThan(20);
   });
 });
+
+/**
+ * Cuánto mide de ancho lo pintado de una fila que cruza una línea: del
+ * primer píxel con algo de pintura al último (el papel en blanco no pasa de
+ * 2 de oscuro).
+ */
+const paintedWidth = (row: Pixels) => {
+  const painted: number[] = [];
+  for (let x = 0; x < row.width; x++) {
+    const { r, g, b } = row.at(x, 0);
+    if (255 - (r + g + b) / 3 > 2) painted.push(x);
+  }
+  return painted[painted.length - 1] - painted[0] + 1;
+};
+
+test.describe("Acuarela húmeda", () => {
+  test("su borde es liso: la línea mide lo mismo a lo largo, y la de la Acuarela no", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(
+      isMobile,
+      "En el móvil la línea sale de pocos píxeles: su borde no se puede medir"
+    );
+    await openBlankCanvas(page, "Pantalla");
+    const doc = await documentRect(page);
+    /** Lo que cambia el ancho de una línea vertical en x, en proporción a su ancho medio. */
+    const widthChangeOfLineAt = async (x: number) => {
+      await stroke(
+        page,
+        [pointIn(doc, x, 0.15), pointIn(doc, x, 0.85)],
+        isMobile
+      );
+      const center = pointIn(doc, x, 0.5);
+      await expect
+        .poll(() => meanDarknessAround(page, center))
+        .toBeGreaterThan(20);
+      const widths: number[] = [];
+      for (let offset = -100; offset <= 100; offset += 10) {
+        const at = { x: center.x, y: center.y + offset };
+        widths.push(paintedWidth(await screenRow(page, at, 80)));
+      }
+      const mean =
+        widths.reduce((sum, width) => sum + width, 0) / widths.length;
+      return (Math.max(...widths) - Math.min(...widths)) / mean;
+    };
+    await chooseBrush(page, "Acuarela", "Realistas");
+    const watercolor = await widthChangeOfLineAt(0.3);
+    await chooseBrush(page, "Acuarela húmeda", "Realistas");
+    // Del tamaño de la Acuarela (16 × 1,25⁴ ≈ 40 px).
+    for (let press = 0; press < 4; press++) await page.keyboard.press("]");
+    const wet = await widthChangeOfLineAt(0.7);
+    expect(wet).toBeLessThan(watercolor / 2);
+  });
+});

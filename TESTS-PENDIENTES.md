@@ -1387,3 +1387,16 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   todo el trazo (solo el giro al azar de cada trazo).
 - **e2e:** con el giro graduado, un trazo sale igual al exportar al doble (en
   proporción): el giro cambia de rumbo cada tamaño del pincel, no cada píxel.
+
+## Pincel «Acuarela húmeda» (`wetWatercolor` en `presets.ts`)
+
+- **e2e (móvil):** su borde es liso también en el móvil (la línea mide lo
+  mismo a lo largo). Con el zoom alto, para que la línea tenga píxeles
+  suficientes (sin zoom sale de unos pocos; por eso el e2e es solo de
+  escritorio).
+- **e2e:** el borde no tiene pelusa: fuera de la línea no quedan píxeles
+  sueltos con pintura.
+- **e2e:** al exportar al doble, el borde sigue liso y suave, en proporción.
+- **e2e:** con el dedo o el ratón, un trazo lento sale más grueso que uno
+  rápido (la presión simulada cambia el tamaño, de 0,35 a 1).
+- **e2e:** un toque sin arrastrar deja una mancha redonda, de borde limpio.

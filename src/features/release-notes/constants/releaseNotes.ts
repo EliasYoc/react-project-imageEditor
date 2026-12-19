@@ -45,6 +45,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: "new",
         text: "Acuarela, un pincel de pintura transparente: deja manchas de borde irregular y más oscuro, y se oscurece donde se cruzan los trazos. En Dibujar, toca el pincel y elige Realistas → Acuarela.",
       },
+      {
+        kind: "new",
+        text: "Acuarela húmeda, para líneas y contornos de acuarela: su borde es nítido, con una línea fina más oscura, como la pintura al secarse. En Dibujar, toca el pincel y elige Realistas → Acuarela húmeda.",
+      },
     ],
   },
   {
