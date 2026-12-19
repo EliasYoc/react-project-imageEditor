@@ -45,6 +45,9 @@ Cada una necesita un plan propio, aprobado antes de empezar:
   - **A decidir:** el video (puede pesar cientos de MB: guardarlo solo si cabe, con `navigator.storage.estimate()`, y avisar si no) y pedir `navigator.storage.persist()` (Safari borra los datos de un sitio tras 7 días sin usarlo).
   - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
   - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
+- **Pincel «Acuarela»** (idea del 19/12/2026), el siguiente de «Realistas» después de Grafito: pintura transparente que se acumula al repasar, con el borde más oscuro donde se seca y el grano del papel.
+  - **El papel, a decidir:** no hay un papel de acuarela gratuito (CC0) que sirva: ambientCG solo tiene papeles de dibujo, Poly Haven no tiene ninguno y AITextured no es CC0. Opciones: generarlo con grano de acuarela (_cold-press_), o una foto del dueño, preparada con `scripts/prepare-paper.js` (ver «El papel» en `docs/pinceles.md`).
+  - **Tamaño de la tarea:** grande y delicado (motor de pinceles en WebGL): plan con Opus en un archivo y su propia rama.
 
 ### Ideas para el video
 
