@@ -37,6 +37,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: "new",
         text: "Novedades: aquí puedes ver qué cambia en cada actualización. Se abre desde el final del inicio y desde el menú ⋮ del editor.",
       },
+      {
+        kind: "new",
+        text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
+      },
     ],
   },
   {

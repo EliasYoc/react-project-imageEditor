@@ -10,7 +10,7 @@ import {
   PLACEMENT_LOCATION,
 } from "./grainShaders";
 import { TIP_SIZE, createGrainTip, type GrainTipShape } from "./grainTip";
-import { PAPER_SIZE, getPaperGrain } from "./paperGrain";
+import { PAPER_SIZE } from "./paperGrain";
 
 /** Las unidades de textura: el papel, la punta y la tinta sumada. */
 const PAPER_UNIT = 0;
@@ -27,6 +27,8 @@ const RGBA8_SUM_SCALE = 1 / 6;
 export interface GrainStyle {
   /** Color del trazo (0–1). */
   color: readonly [number, number, number];
+  /** Las alturas del papel (`PAPER_SIZE` × `PAPER_SIZE`, ver `grainPapers.ts`). */
+  paper: Uint8Array;
   /** Coordenada del papel = (píxel del destino − `paperOffset`) × `paperScale`. */
   paperOffset: readonly [number, number];
   paperScale: readonly [number, number];
@@ -76,6 +78,8 @@ interface GrainPainter {
   /** Sin atributos: el triángulo del paso a color sale de gl_VertexID. */
   emptyVertexArray: WebGLVertexArrayObject;
   accumulation: Accumulation;
+  /** El papel que tiene subido la textura del papel. */
+  uploadedPaper: Uint8Array | null;
   /** La punta que tiene subida la textura de la punta. */
   uploadedTip: GrainTipShape | null;
 }
@@ -118,12 +122,10 @@ const createTexture = (
 /**
  * El papel, con mipmaps: casi siempre se pinta más pequeño que su textura
  * (un grano mide menos de un píxel), y sin ellos saldría con ruido de más.
+ * Sus alturas se suben con el primer trazo (`preparePaper`).
  */
-const createPaperTexture = (gl: WebGL2RenderingContext) => {
+const createPaperTexture = (gl: WebGL2RenderingContext) =>
   createTexture(gl, PAPER_UNIT, gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR);
-  uploadR8(gl, PAPER_SIZE, getPaperGrain());
-  gl.generateMipmap(gl.TEXTURE_2D);
-};
 
 /**
  * La punta, sin mipmaps: en un sello pequeño, su versión reducida saldría
@@ -285,6 +287,7 @@ const createGrainPainter = (): GrainPainter | null => {
     dabBuffer: buffer,
     emptyVertexArray: gl.createVertexArray(),
     accumulation,
+    uploadedPaper: null,
     uploadedTip: null,
   };
 };
@@ -307,6 +310,20 @@ const getPainter = () => {
  * compilados). Crea el pintor que se usará al pintar.
  */
 export const canPaintGrain = () => getPainter() !== null;
+
+/**
+ * Sube las alturas de `paper` si no son las que ya tiene. Casi nunca
+ * cambian: el documento usa siempre el mismo papel, y las vistas previas
+ * solo usan otro mientras el de verdad no ha llegado.
+ */
+const preparePaper = (painter: GrainPainter, paper: Uint8Array) => {
+  if (painter.uploadedPaper === paper) return;
+  const { gl } = painter;
+  gl.activeTexture(gl.TEXTURE0 + PAPER_UNIT);
+  uploadR8(gl, PAPER_SIZE, paper);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  painter.uploadedPaper = paper;
+};
 
 /** Sube la textura de `tip` si no es la que ya tiene. */
 const prepareTip = (painter: GrainPainter, tip: GrainTipShape) => {
@@ -332,6 +349,7 @@ const accumulate = (
   style: GrainStyle
 ) => {
   const { gl, dabs, accumulation } = painter;
+  preparePaper(painter, style.paper);
   prepareTip(painter, style.tip);
   gl.bindFramebuffer(gl.FRAMEBUFFER, accumulation.framebuffer);
   viewRegion(gl, rect);

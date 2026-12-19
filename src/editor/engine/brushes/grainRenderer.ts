@@ -8,6 +8,7 @@ import {
   type GrainGrid,
   type ScaleTranslate,
 } from "./grainDabs";
+import { getDocumentPaper, getPreviewPaper } from "./grainPapers";
 import { canPaintGrain, paintGrainTile, type GrainStyle } from "./grainWebGl";
 import { PAPER_SIZE } from "./paperGrain";
 import type { DabPreset, GrainPreset } from "./presets";
@@ -23,30 +24,34 @@ const paperLodFor = (grainPixels: number) =>
  * Cómo se pinta el trazo con la transformación `transform` del destino: su
  * color, el papel (fijo al documento) y la punta.
  *
- * El papel del documento se lee con el detalle que tiene en el lienzo, que
- * pinta los trazos a un píxel por unidad (`paperLod`). Así, al exportar a más
- * resolución el trazo sale igual de denso que en el lienzo: un papel más
- * nítido tiene más huecos. Las vistas previas dan su propio tamaño de grano
- * (`previewGrainSize`, en unidades del trazo) y lo leen con el detalle de su
- * destino.
+ * El papel del documento (`getDocumentPaper`) se lee con el detalle que
+ * tiene en el lienzo, que pinta los trazos a un píxel por unidad
+ * (`paperLod`). Así, al exportar a más resolución el trazo sale igual de
+ * denso que en el lienzo: un papel más nítido tiene más huecos.
+ *
+ * Las vistas previas (`isPreview`) son una miniatura del trazo: pintan un
+ * grano por píxel del destino, con todo su detalle (con el grano del
+ * documento se verían a manchas), y con el papel que haya
+ * (`getPreviewPaper`).
  */
 const createGrainStyle = (
   stroke: BrushStroke,
   preset: GrainPreset,
   { a, d, e, f }: ScaleTranslate,
-  previewGrainSize?: number
+  isPreview = false
 ): GrainStyle => {
-  const grainSize = previewGrainSize ?? preset.paperScale;
-  const grainPixels =
-    previewGrainSize === undefined ? grainSize : grainSize * Math.min(a, d);
+  const grainSize = isPreview ? 1 / a : preset.paperScale;
   return {
     color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
+    paper: isPreview
+      ? getPreviewPaper(preset.paper)
+      : getDocumentPaper(preset.paper),
     paperOffset: [e, f],
     paperScale: [
       1 / (a * grainSize * PAPER_SIZE),
       1 / (d * grainSize * PAPER_SIZE),
     ],
-    paperLod: paperLodFor(grainPixels),
+    paperLod: isPreview ? 0 : paperLodFor(grainSize),
     softness: preset.grainSoftness,
     tip: preset.tip,
   };
@@ -106,7 +111,7 @@ export const renderGrainStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   preset: GrainPreset,
-  { last, grainSize }: { last: boolean; grainSize?: number }
+  { last, isPreview }: { last: boolean; isPreview?: boolean }
 ) => {
   const dabs = planDabs(
     stroke,
@@ -126,7 +131,7 @@ export const renderGrainStroke = (
   paintChanges(
     ctx,
     grid,
-    createGrainStyle(stroke, preset, transform, grainSize),
+    createGrainStyle(stroke, preset, transform, isPreview),
     false
   );
 };

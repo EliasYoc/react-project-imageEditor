@@ -1,4 +1,5 @@
 import type { BrushPresetId, StampShape } from "../../model/types";
+import type { PaperName } from "./grainPapers";
 import type { GrainTipShape } from "./grainTip";
 import type { PressureRange } from "./pressure";
 
@@ -144,6 +145,8 @@ export interface GrainPreset extends BasePreset, DabParams {
    * repasar.
    */
   grainSoftness: number;
+  /** El relieve del papel: el generado o el de un papel de verdad (`grainPapers.ts`). */
+  paper: PaperName;
   /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
   paperScale: number;
 }
@@ -342,7 +345,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     flow: 4,
     // Con poca presión, una línea fina y clara que solo toca los relieves del
     // papel; con mucha, gruesa y casi sólida.
-    sizePressure: { min: 0.2, max: 1 },
+    sizePressure: { min: 0.25, max: 1 },
     opacityPressure: { min: 0.3, max: 1 },
     angle: 0,
     jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
@@ -350,12 +353,16 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // radio y menos después.
     tip: { hardness: 0.8, roughness: 0.25 },
     followsStroke: true,
-    // Con poca presión llega a la mitad del papel (la línea es continua, en
-    // motas); con mucha, a casi todo, y el papel aún asoma en motas finas.
-    depthPressure: { min: 0.5, max: 0.95 },
-    grainSoftness: 0.2,
-    // Motas del tamaño de las del lápiz del video, comparado a la misma escala.
-    paperScale: 0.6,
+    // Con poca presión llega a algo más de la mitad del papel (la línea es
+    // continua, en motas); con mucha, a casi todo, y el papel aún asoma en
+    // motas finas.
+    depthPressure: { min: 0.58, max: 0.95 },
+    grainSoftness: 0.18,
+    // Un papel de dibujo de verdad (Paper001 de ambientCG).
+    paper: "graphite",
+    // Motas del tamaño de las del lápiz del video, comparado a la misma
+    // escala. Con más, la trama del papel sale en rayitas en las líneas suaves.
+    paperScale: 0.5,
     defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
   },
   eraserHard: {

@@ -196,12 +196,18 @@
 //   nuevo) y sale el de la CPU (grainStamp, grainCoverage). El editor mide
 //   235,5 (antes 233,0, +2,5). El inicio, 124,6 (+0,1): los campos nuevos
 //   del preset, que ya iba en el inicio (sus valores de serie); el motor no.
+// - 125 / 237 / Video 119 / Stickers 121: Grafito usa el relieve de un papel
+//   real (grainPapers, paperImage y useBrushPaper: descargarlo, decidir cuál
+//   usa el documento y repintar la vista previa al llegar). El editor mide
+//   236,1 (antes 235,7, +0,4). El papel es un WebP aparte (~159 kB) que no
+//   cuenta aquí: no es JavaScript y solo se descarga al abrir la biblioteca
+//   de pinceles. El inicio, 124,6 (+0,1): el campo `paper` del preset.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 236, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 237, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

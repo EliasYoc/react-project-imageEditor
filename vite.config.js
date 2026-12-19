@@ -71,6 +71,17 @@ export default defineConfig({
               expiration: { maxEntries: 80 },
             },
           },
+          // Los papeles de los pinceles «Realistas» (~155 kB cada uno), igual:
+          // se guardan la primera vez que se abre la biblioteca de pinceles.
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname.endsWith(".webp"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "papeles",
+              expiration: { maxEntries: 10 },
+            },
+          },
         ],
         // Las rutas de la app sin conexión responden con index.html.
         navigateFallback: "/index.html",

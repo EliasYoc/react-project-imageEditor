@@ -1332,6 +1332,21 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   es un relleno plano), y el borde sale con grano, sin una banda clara
   alrededor.
 
+## Papel real de Grafito (`grainPapers`)
+
+- **e2e:** con el service worker, el papel se guarda en la caché «papeles» al
+  abrir la biblioteca y, sin conexión, se sigue usando (probado a mano con el
+  build).
+- **e2e:** si la descarga falla (sin conexión la primera vez), Grafito pinta
+  con el papel generado y la biblioteca funciona igual.
+- **e2e:** la miniatura de Grafito se vuelve a pintar cuando llega el papel (si
+  tarda, primero sale con el generado).
+- **e2e:** el papel no se descarga hasta abrir la biblioteca (ni al abrir la
+  app ni al entrar en «Dibujar»).
+- **unit:** `readPaperHeights` rechaza una imagen que no mide 512 × 512.
+- **unit:** con el contexto de WebGL perdido y recreado, el documento sigue con
+  el mismo papel (se vuelve a subir el fijado).
+
 ## Grupos «Básicos» / «Realistas» en la biblioteca de pinceles
 
 - **unit:** con un borrador activo, la biblioteca abre el grupo del último
