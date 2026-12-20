@@ -7,7 +7,7 @@ import {
   type TipShape,
 } from "./presets";
 import { createRandom } from "./random";
-import { getTip, tipBucket } from "./tips";
+import { getTip, tipBucket, tipDrawScale } from "./tips";
 
 /** Escala actual del contexto (1 en pantalla, mayor al exportar). */
 const contextScale = (ctx: CanvasRenderingContext2D) => {
@@ -48,11 +48,13 @@ const drawBitmapDabs = (
   baseAlpha: number
 ) => {
   const scale = contextScale(ctx);
+  const drawScale = tipDrawScale(tipShape);
   let bucket = 0;
   let figure: StampFigure | null = null;
   let tip: HTMLCanvasElement | null = null;
   for (const dab of dabs) {
-    const needed = tipBucket(dab.size * scale);
+    const size = dab.size * drawScale;
+    const needed = tipBucket(size * scale);
     // Formas: la punta depende además de la figura de este sello.
     const needsFigure =
       tipShape.shape === "stamp" ? stampFigure(stroke, dab) : null;
@@ -67,16 +69,16 @@ const drawBitmapDabs = (
         bucket
       );
     }
-    const half = dab.size / 2;
+    const half = size / 2;
     ctx.globalAlpha = baseAlpha * dab.alpha;
     if (dab.angle) {
       ctx.save();
       ctx.translate(dab.x, dab.y);
       ctx.rotate(dab.angle);
-      ctx.drawImage(tip, -half, -half, dab.size, dab.size);
+      ctx.drawImage(tip, -half, -half, size, size);
       ctx.restore();
     } else {
-      ctx.drawImage(tip, dab.x - half, dab.y - half, dab.size, dab.size);
+      ctx.drawImage(tip, dab.x - half, dab.y - half, size, size);
     }
   }
 };

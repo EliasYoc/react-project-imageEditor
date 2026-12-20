@@ -1,5 +1,12 @@
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import type { Rgba } from "../../model/types";
+import {
+  createGrainTip,
+  type GrainTipShape,
+  TIP_CHANNELS,
+  TIP_SIZE,
+  tipSizeScale,
+} from "./grainTip";
 import type { StampFigure, TipShape } from "./presets";
 import { createRandom } from "./random";
 
@@ -25,6 +32,14 @@ const cache = new Map<string, HTMLCanvasElement>();
  */
 export const tipBucket = (pixelSize: number) =>
   Math.min(1024, 2 ** Math.ceil(Math.log2(Math.max(4, pixelSize))));
+
+/**
+ * Por cuánto se multiplica el tamaño del sello al dibujar su punta. La mancha
+ * de los pinceles realistas tiene entradas: se amplía para que mida, de
+ * media, lo que el disco (`tipSizeScale`). Las demás, por 1.
+ */
+export const tipDrawScale = (tip: TipShape) =>
+  tip.shape === "blot" ? tipSizeScale(tip.blot) : 1;
 
 const rgb = ({ r, g, b }: Rgba, alpha = 1) =>
   `rgba(${r}, ${g}, ${b}, ${alpha})`;
@@ -152,6 +167,39 @@ const drawFigure = (
   ctx.fill();
 };
 
+/**
+ * La mancha de los pinceles realistas, con el color: la textura de la punta
+ * de grano (`createGrainTip`, de `TIP_SIZE` px) pasa a la opacidad de un
+ * canvas. Se reduce a la mitad una y otra vez hasta el tamaño pedido:
+ * reducirla de golpe se saltaría píxeles y el borde saldría dentado.
+ */
+const drawBlot = (
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  blot: GrainTipShape,
+  color: Rgba
+) => {
+  const texture = createGrainTip(blot);
+  const image = new ImageData(TIP_SIZE, TIP_SIZE);
+  for (let texel = 0; texel < TIP_SIZE * TIP_SIZE; texel++) {
+    image.data[texel * 4] = color.r;
+    image.data[texel * 4 + 1] = color.g;
+    image.data[texel * 4 + 2] = color.b;
+    image.data[texel * 4 + 3] = texture[texel * TIP_CHANNELS];
+  }
+  let source = createCanvas({ width: TIP_SIZE, height: TIP_SIZE });
+  get2dContext(source).putImageData(image, 0, 0);
+  while (source.width / 2 >= size) {
+    const half = createCanvas({
+      width: source.width / 2,
+      height: source.height / 2,
+    });
+    get2dContext(half).drawImage(source, 0, 0, half.width, half.height);
+    source = half;
+  }
+  ctx.drawImage(source, 0, 0, size, size);
+};
+
 const tipKey = (tip: BitmapTip, color: Rgba, bucket: number) =>
   `${JSON.stringify(tip)}|${color.r},${color.g},${color.b}|${bucket}`;
 
@@ -172,6 +220,8 @@ export const getTip = (tip: BitmapTip, color: Rgba, bucket: number) => {
     drawFlat(ctx, bucket, tip.ratio, color);
   } else if (tip.shape === "stamp") {
     drawFigure(ctx, bucket, tip.figure, color);
+  } else if (tip.shape === "blot") {
+    drawBlot(ctx, bucket, tip.blot, color);
   } else {
     drawRound(ctx, bucket, tip.hardness, color);
     if (tip.shape === "grain") applyGrain(ctx, bucket, tip.density);

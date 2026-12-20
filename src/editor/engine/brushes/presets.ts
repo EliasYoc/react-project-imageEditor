@@ -41,7 +41,12 @@ export type TipShape =
    * Tubo de neón: un halo difuso del color del trazo y, encima, un núcleo
    * blanco. `core` = diámetro del núcleo respecto al del sello.
    */
-  | { shape: "glow"; core: number };
+  | { shape: "glow"; core: number }
+  /**
+   * La mancha de los pinceles realistas (`grainTip.ts`): una forma de gota,
+   * con el borde roto y motas. Gira con el sello.
+   */
+  | { shape: "blot"; blot: GrainTipShape };
 
 /** Figuras que se pueden estampar ("mix" elige una de estas en cada sello). */
 export type StampFigure = Exclude<StampShape, "mix">;
@@ -123,13 +128,36 @@ export interface DabPreset extends BasePreset, DabParams {
   engine: "dab";
   tip: TipShape;
   /**
-   * El trazo no pinta con color: su forma es la máscara de un efecto que se
-   * aplica a lo que tiene debajo ("blur" = desenfocarlo).
+   * El trazo no pinta con color: actúa sobre lo que tiene debajo. "blur" lo
+   * desenfoca (la forma del trazo es la máscara); "smudge" lo arrastra y lo
+   * mezcla sello a sello (ver `smudge.ts` y `smudge`).
    */
   effect?: BrushEffect;
+  /** Solo con `effect: "smudge"`: cómo arrastra y mezcla lo pintado. */
+  smudge?: SmudgeLook;
 }
 
-export type BrushEffect = "blur";
+export type BrushEffect = "blur" | "smudge";
+
+/**
+ * Cómo mezcla el mezclador (`smudge.ts`). El pincel lleva cargado un trozo de
+ * lo pintado; en cada sello recoge parte de lo que hay debajo y lo deja
+ * mezclado con lo que llevaba. Los valores son por sello: con otro
+ * espaciado cambia cuánto arrastra.
+ */
+export interface SmudgeLook {
+  /**
+   * Cuánto recoge de lo que hay debajo en cada sello, antes de dejarlo (0–1).
+   * Menos, arrastra los colores más lejos.
+   */
+  pickup: number;
+  /**
+   * Cuánto se difumina lo que lleva cargado en cada sello, en proporción al
+   * tamaño del pincel (0 = nada): los colores se funden en vez de
+   * arrastrarse nítidos.
+   */
+  softness: number;
+}
 
 /**
  * Motor de grano (lápices realistas): cada sello deja grafito según su punta
@@ -185,8 +213,8 @@ export interface WatercolorLook {
   /**
    * Hasta dónde llega la mancha: lo que tienen que dejar los sellos en un
    * píxel para mojarlo (una pasada deja `flow` en el centro del trazo). La
-   * mancha acaba ahí, en un paso del ancho de `edgeSoftness`: de golpe en la
-   * Acuarela, difuminada en la Acuarela húmeda.
+   * mancha acaba ahí, en un paso del ancho de `edgeSoftness`: casi de golpe
+   * en las dos acuarelas, que tienen el borde nítido.
    */
   edgeWater: number;
   /** Ancho del paso entre lo mojado y lo seco, en las mismas unidades. */
@@ -235,6 +263,24 @@ export type BrushPreset = InkPreset | DabPreset | GrainPreset;
 
 const NO_JITTER = { size: 0, angle: 0, scatter: 0, opacity: 0 };
 const FULL = { min: 1, max: 1 };
+
+/**
+ * La punta de la Acuarela: una gota marcada. La mancha llena hasta cerca del
+ * borde, y el borde se rompe un poco. «Mezclar con agua» usa su forma.
+ */
+const WATERCOLOR_TIP: GrainTipShape = {
+  hardness: 0.85,
+  roughness: 0.15,
+  irregularity: 0.6,
+};
+
+/**
+ * La gota de la Acuarela gira poco a poco a lo largo del trazo (cambia de
+ * rumbo cada tamaño del pincel): los lados se ensanchan y se estrechan con su
+ * forma. Girando al azar en cada sello, la forma se compensaba y solo se veía
+ * en los toques. Cada toque sale girado de otra forma.
+ */
+const WATERCOLOR_ANGLE_DRIFT: AngleDrift = { amount: 1, length: 1 };
 
 /** Cómo pasa a color la Acuarela; la Acuarela húmeda cambia su borde. */
 const WATERCOLOR_LOOK: WatercolorLook = {
@@ -479,14 +525,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     opacityPressure: FULL,
     angle: 0,
     jitter: { size: 0.02, angle: 0, scatter: 0, opacity: 0 },
-    // La gota gira poco a poco a lo largo del trazo (cambia de rumbo cada
-    // tamaño del pincel): los lados se ensanchan y se estrechan con su forma.
-    // Girando al azar en cada sello, la forma se compensaba y solo se veía en
-    // los toques. Cada toque sale girado de otra forma.
-    angleDrift: { amount: 1, length: 1 },
-    // Una gota marcada: la mancha llena hasta cerca del borde, y el borde se
-    // rompe un poco con el papel.
-    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0.6 },
+    angleDrift: WATERCOLOR_ANGLE_DRIFT,
+    tip: WATERCOLOR_TIP,
     followsStroke: false,
     // La pintura llega a todo el papel menos en el borde de la punta, donde
     // aprieta menos y solo toca los relieves.
@@ -535,6 +575,35 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // Fina y con la estabilización de la Pluma, para líneas.
     defaults: { size: 16, opacity: 1, stabilizer: 0.3 },
   },
+  wetBlender: {
+    id: "wetBlender",
+    name: "Mezclar con agua",
+    kind: "draw",
+    blend: "source-over",
+    engine: "dab",
+    // No pone color: arrastra y mezcla lo pintado (`smudge.ts`).
+    effect: "smudge",
+    // Recoge poco en cada sello (arrastra el color un trecho) y difumina lo
+    // que lleva: los colores se funden en vez de arrastrarse nítidos. Elegido
+    // con una hoja de prueba sobre las acuarelas, la Pluma y el Marcador.
+    smudge: { pickup: 0.3, softness: 0.2 },
+    // La gota de la Acuarela, con su giro: lo mezclado tiene la forma de sus
+    // manchas. Con su borde duro se veía el de cada sello (estos van más
+    // separados que los de la Acuarela); más blando, se funde con lo de
+    // alrededor.
+    tip: { shape: "blot", blot: { ...WATERCOLOR_TIP, hardness: 0.5 } },
+    angleDrift: WATERCOLOR_ANGLE_DRIFT,
+    // Con lo cargado difuminado no se ven los sellos, y cada uno cuesta:
+    // más separados que los del Desenfoque.
+    spacing: 0.25,
+    flow: 1,
+    sizePressure: { min: 0.6, max: 1 },
+    // Con lápiz, apretar más mezcla más. La opacidad del pincel es la fuerza.
+    opacityPressure: { min: 0.3, max: 1 },
+    angle: 0,
+    jitter: NO_JITTER,
+    defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
+  },
   eraserHard: {
     id: "eraserHard",
     name: "Borrador duro",
@@ -577,6 +646,13 @@ export const brushEffect = (id: BrushPresetId): BrushEffect | null => {
   const preset = BRUSH_PRESETS[id];
   return (preset.engine === "dab" && preset.effect) || null;
 };
+
+/**
+ * El botón «Rellenar» sirve con el pincel: con el mezclador no, porque no
+ * pone color y mezclar todo el lienzo de golpe no tiene sentido.
+ */
+export const canFillCanvas = (id: BrushPresetId) =>
+  brushEffect(id) !== "smudge";
 
 /** El preset estampa la figura elegida por el usuario (pincel de formas). */
 export const usesStampShape = (id: BrushPresetId) => {

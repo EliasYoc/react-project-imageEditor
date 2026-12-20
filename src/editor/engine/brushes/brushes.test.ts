@@ -9,6 +9,7 @@ import {
   BRUSH_PRESET_IDS,
   STAMP_FIGURES,
   brushEffect,
+  canFillCanvas,
   usesStampShape,
   type DabPreset,
 } from "./presets";
@@ -364,11 +365,19 @@ describe("presets", () => {
     expect(calligraphy.defaults.opacity).toBe(1);
   });
 
-  it("solo el Desenfoque aplica un efecto en vez de pintar con color", () => {
+  it("solo el Desenfoque y Mezclar con agua actúan sobre lo pintado en vez de pintar con color", () => {
     expect(BRUSH_PRESET_IDS.filter((id) => brushEffect(id) !== null)).toEqual([
       "blur",
+      "wetBlender",
     ]);
     expect(brushEffect("blur")).toBe("blur");
+    expect(brushEffect("wetBlender")).toBe("smudge");
+  });
+
+  it("solo con Mezclar con agua no se puede rellenar el lienzo", () => {
+    expect(BRUSH_PRESET_IDS.filter((id) => !canFillCanvas(id))).toEqual([
+      "wetBlender",
+    ]);
   });
 });
 

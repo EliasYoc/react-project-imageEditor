@@ -6,6 +6,7 @@ import { Panel } from "../../../../components/ui/Panel";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import {
   brushEffect,
+  canFillCanvas,
   getBrushPreset,
 } from "../../../../editor/engine/brushes/presets";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
@@ -25,6 +26,10 @@ const FILL_LABELS = {
   blur: "Desenfocar el lienzo",
   erase: "Borrar todo el lienzo",
 } as const;
+
+/** Por qué «Rellenar» está desactivado (con el mezclador). */
+const fillUnavailableLabel = (brushName: string) =>
+  `Rellenar no funciona con ${brushName}`;
 
 /**
  * Herramientas de dibujo: pincel, borrador, rellenar y color.
@@ -49,11 +54,14 @@ const DrawingTools = () => {
   const isErasing = getBrushPreset(presetId).kind === "eraser";
   const drawBrush = getBrushPreset(lastDrawId);
   const eraser = getBrushPreset(lastEraserId);
-  const fillLabel = isErasing
-    ? FILL_LABELS.erase
-    : brushEffect(presetId) === "blur"
-      ? FILL_LABELS.blur
-      : FILL_LABELS.paint;
+  const canFill = canFillCanvas(presetId);
+  const fillLabel = !canFill
+    ? fillUnavailableLabel(getBrushPreset(presetId).name)
+    : isErasing
+      ? FILL_LABELS.erase
+      : brushEffect(presetId) === "blur"
+        ? FILL_LABELS.blur
+        : FILL_LABELS.paint;
 
   return (
     <>
@@ -87,6 +95,10 @@ const DrawingTools = () => {
         <IconButton
           icon={PaintBucket}
           aria-label={fillLabel}
+          // `aria-disabled` y no `disabled`: un botón `disabled` no recibe
+          // el ratón, y su tooltip, que explica por qué, no saldría. Al
+          // pulsarlo no hace nada (`fillCanvas` no rellena con este pincel).
+          aria-disabled={!canFill || undefined}
           onClick={fillCanvas}
         />
       </ToolbarButton>

@@ -3,7 +3,7 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
-import { getBrushPreset } from "../engine/brushes/presets";
+import { canFillCanvas, getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
   createImageElement,
@@ -478,6 +478,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           fillCanvas: () => {
             const { brush } = get();
+            if (!canFillCanvas(brush.presetId)) return;
             get().addStroke({
               ...createStroke({
                 brush: brush.presetId,

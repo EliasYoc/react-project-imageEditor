@@ -52,6 +52,7 @@ export type BrushPresetId =
   | "graphite"
   | "watercolor"
   | "wetWatercolor"
+  | "wetBlender"
   | "eraserHard"
   | "eraserSoft";
 

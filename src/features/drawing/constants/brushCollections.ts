@@ -12,13 +12,14 @@ export const BRUSH_COLLECTION_ITEMS: readonly SegmentedItem<BrushCollection>[] =
 
 /**
  * Los pinceles de «Realistas»: imitan un material de verdad (el grafito y la
- * acuarela en el grano del papel). Los demás pinceles de dibujo van en
- * «Básicos», y los borradores salen en los dos.
+ * acuarela en el grano del papel, y el agua que la mezcla). Los demás
+ * pinceles de dibujo van en «Básicos», y los borradores salen en los dos.
  */
 const REALISTIC_BRUSHES: ReadonlySet<BrushPresetId> = new Set([
   "graphite",
   "watercolor",
   "wetWatercolor",
+  "wetBlender",
 ]);
 
 export const brushCollectionOf = (id: BrushPresetId): BrushCollection =>

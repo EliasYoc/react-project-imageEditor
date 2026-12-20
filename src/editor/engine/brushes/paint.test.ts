@@ -16,6 +16,7 @@ import { BRUSH_PRESETS, type DabPreset } from "./presets";
 vi.mock("./tips", () => ({
   getTip: (tip: unknown, color: unknown) => ({ tip, color }),
   tipBucket: (size: number) => size,
+  tipDrawScale: () => 1,
 }));
 
 const fakes = vi.hoisted(() => ({

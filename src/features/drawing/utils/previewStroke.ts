@@ -29,6 +29,11 @@ const BLUR_BARS = { color: "#3c3c3c", width: 3, gap: 5 };
  * con el real (un 1,5 % de 52 px) no se vería nada.
  */
 const PREVIEW_BLUR_AMOUNT = 0.06;
+/**
+ * Dos franjas, una azul encima de otra amarilla, que funde el mezclador: la
+ * curva de muestra cruza su borde y arrastra cada color dentro del otro.
+ */
+const SMUDGE_BANDS = ["rgb(60, 100, 200)", "rgb(245, 200, 40)"] as const;
 
 /**
  * Grosor del trazo de muestra: el tamaño real no cabe (un aerógrafo de 120 px
@@ -79,7 +84,8 @@ export const previewStroke = (
 /**
  * Pinta la vista previa con el mismo motor que el lienzo. Para los borradores
  * pinta antes una franja gris: lo que borran se ve como un hueco. Para el
- * desenfoque, unas barras finas: lo que desenfoca se ve borroso.
+ * desenfoque, unas barras finas: lo que desenfoca se ve borroso. Para el
+ * mezclador, dos franjas de color: se ve cómo las funde.
  */
 export const drawBrushPreview = (
   ctx: CanvasRenderingContext2D,
@@ -120,6 +126,19 @@ export const drawBrushPreview = (
         PREVIEW_SIZE.height - PADDING
       );
     }
+  }
+
+  if (brushEffect(brush) === "smudge") {
+    const bandHeight = (PREVIEW_SIZE.height - PADDING) / SMUDGE_BANDS.length;
+    SMUDGE_BANDS.forEach((band, index) => {
+      ctx.fillStyle = band;
+      ctx.fillRect(
+        PADDING / 2,
+        PADDING / 2 + index * bandHeight,
+        PREVIEW_SIZE.width - PADDING,
+        bandHeight
+      );
+    });
   }
 
   paintStroke(

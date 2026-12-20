@@ -35,6 +35,8 @@ describe("strokeLayers", () => {
       "graphite",
       "watercolor",
       "wetWatercolor",
+      // El mezclador solo mezcla la pintura (no el resaltador ni la foto).
+      "wetBlender",
     ] as const) {
       expect(strokeLayers({ brush })).toEqual({
         isInPaintLayer: true,
