@@ -1413,6 +1413,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   final del trazo (el tramo que el estabilizador alcanza al soltar).
 - **e2e:** el mezclador no cambia el resaltador ni el fondo: solo la capa de
   pintura.
+- **e2e:** lo mezclado tiene el contorno irregular de la gota de la Acuarela
+  (no es redondo), y su ancho cambia a lo largo del trazo al girar la gota.
 - **e2e:** al pasar del mezclador a otro pincel, «Rellenar» vuelve a estar
   activo y a rellenar.
 - **e2e (móvil):** al tocar «Rellenar» con el mezclador no pasa nada (sin

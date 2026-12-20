@@ -41,7 +41,12 @@ export type TipShape =
    * Tubo de neón: un halo difuso del color del trazo y, encima, un núcleo
    * blanco. `core` = diámetro del núcleo respecto al del sello.
    */
-  | { shape: "glow"; core: number };
+  | { shape: "glow"; core: number }
+  /**
+   * La mancha de los pinceles realistas (`grainTip.ts`): una forma de gota,
+   * con el borde roto y motas. Gira con el sello.
+   */
+  | { shape: "blot"; blot: GrainTipShape };
 
 /** Figuras que se pueden estampar ("mix" elige una de estas en cada sello). */
 export type StampFigure = Exclude<StampShape, "mix">;
@@ -258,6 +263,24 @@ export type BrushPreset = InkPreset | DabPreset | GrainPreset;
 
 const NO_JITTER = { size: 0, angle: 0, scatter: 0, opacity: 0 };
 const FULL = { min: 1, max: 1 };
+
+/**
+ * La punta de la Acuarela: una gota marcada. La mancha llena hasta cerca del
+ * borde, y el borde se rompe un poco. «Mezclar con agua» usa su forma.
+ */
+const WATERCOLOR_TIP: GrainTipShape = {
+  hardness: 0.85,
+  roughness: 0.15,
+  irregularity: 0.6,
+};
+
+/**
+ * La gota de la Acuarela gira poco a poco a lo largo del trazo (cambia de
+ * rumbo cada tamaño del pincel): los lados se ensanchan y se estrechan con su
+ * forma. Girando al azar en cada sello, la forma se compensaba y solo se veía
+ * en los toques. Cada toque sale girado de otra forma.
+ */
+const WATERCOLOR_ANGLE_DRIFT: AngleDrift = { amount: 1, length: 1 };
 
 /** Cómo pasa a color la Acuarela; la Acuarela húmeda cambia su borde. */
 const WATERCOLOR_LOOK: WatercolorLook = {
@@ -502,14 +525,8 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     opacityPressure: FULL,
     angle: 0,
     jitter: { size: 0.02, angle: 0, scatter: 0, opacity: 0 },
-    // La gota gira poco a poco a lo largo del trazo (cambia de rumbo cada
-    // tamaño del pincel): los lados se ensanchan y se estrechan con su forma.
-    // Girando al azar en cada sello, la forma se compensaba y solo se veía en
-    // los toques. Cada toque sale girado de otra forma.
-    angleDrift: { amount: 1, length: 1 },
-    // Una gota marcada: la mancha llena hasta cerca del borde, y el borde se
-    // rompe un poco con el papel.
-    tip: { hardness: 0.85, roughness: 0.15, irregularity: 0.6 },
+    angleDrift: WATERCOLOR_ANGLE_DRIFT,
+    tip: WATERCOLOR_TIP,
     followsStroke: false,
     // La pintura llega a todo el papel menos en el borde de la punta, donde
     // aprieta menos y solo toca los relieves.
@@ -570,8 +587,12 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // que lleva: los colores se funden en vez de arrastrarse nítidos. Elegido
     // con una hoja de prueba sobre las acuarelas, la Pluma y el Marcador.
     smudge: { pickup: 0.3, softness: 0.2 },
-    // Borde suave: lo mezclado se funde con lo que queda alrededor.
-    tip: { shape: "round", hardness: 0.4 },
+    // La gota de la Acuarela, con su giro: lo mezclado tiene la forma de sus
+    // manchas. Con su borde duro se veía el de cada sello (estos van más
+    // separados que los de la Acuarela); más blando, se funde con lo de
+    // alrededor.
+    tip: { shape: "blot", blot: { ...WATERCOLOR_TIP, hardness: 0.5 } },
+    angleDrift: WATERCOLOR_ANGLE_DRIFT,
     // Con lo cargado difuminado no se ven los sellos, y cada uno cuesta:
     // más separados que los del Desenfoque.
     spacing: 0.25,

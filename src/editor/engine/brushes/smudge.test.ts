@@ -9,6 +9,7 @@ import {
   smudgeStrength,
   softeningSides,
 } from "./smudge";
+import { tipDrawScale } from "./tips";
 
 /** Un mezclador de prueba: el Desenfoque con el efecto de mezclar. */
 const mixer: DabPreset = {
@@ -50,6 +51,15 @@ describe("mezclador: el recuadro de cada sello", () => {
         expect(box.y + side).toBeGreaterThanOrEqual(box.centerY + biggest / 2);
       }
     }
+  });
+
+  it("con la gota de la Acuarela, contiene la punta ampliada, que mide más que el sello", () => {
+    const blender = BRUSH_PRESETS.wetBlender as DabPreset;
+    const drawn = 40 * tipDrawScale(blender.tip);
+    expect(drawn).toBeGreaterThan(40);
+    expect(smudgeBoxSide({ size: 40 }, blender, 1)).toBeGreaterThanOrEqual(
+      Math.ceil(drawn) + 2
+    );
   });
 
   it("su centro es el del sello, en píxeles del destino", () => {

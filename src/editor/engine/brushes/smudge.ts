@@ -3,7 +3,7 @@ import type { Rgba } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
 import type { Dab } from "./dabEngine";
 import type { DabPreset, SmudgeLook } from "./presets";
-import { getTip, tipBucket } from "./tips";
+import { getTip, tipBucket, tipDrawScale } from "./tips";
 
 /**
  * El mezclador: no pinta con color, arrastra y mezcla lo que ya hay pintado
@@ -62,17 +62,22 @@ export interface SmudgeBox {
 /**
  * Lado del recuadro que mueve cada sello, en píxeles del destino: el del
  * sello más grande que puede tener el trazo (tamaño × la presión máxima × la
- * variación), con un píxel de margen por lado para el borde suavizado de la
- * punta. Sale de los ajustes, no de los sellos: el trazo en vivo, que no sabe
+ * variación × lo que se amplía su punta), con un píxel de margen por lado
+ * para el borde suavizado. La punta cabe en el círculo del sello, así que
+ * girada también cabe. Sale de los ajustes, no de los sellos: el trazo en vivo, que no sabe
  * aún cómo serán los siguientes, usa el mismo que al repintarlo entero.
  */
 export const smudgeBoxSide = (
   stroke: Pick<BrushStroke, "size">,
-  preset: Pick<DabPreset, "sizePressure" | "jitter">,
+  preset: Pick<DabPreset, "sizePressure" | "jitter" | "tip">,
   scale: number
 ) =>
   Math.ceil(
-    stroke.size * preset.sizePressure.max * (1 + preset.jitter.size) * scale
+    stroke.size *
+      preset.sizePressure.max *
+      (1 + preset.jitter.size) *
+      tipDrawScale(preset.tip) *
+      scale
   ) + 2;
 
 /** El recuadro de un sello: centrado en él, con su esquina en píxeles enteros. */
@@ -218,17 +223,18 @@ export const createSmudger = (
   preset: DabPreset,
   look: SmudgeLook
 ) => {
-  if (preset.tip.shape !== "round") {
-    throw new Error("El mezclador solo usa puntas redondas");
+  if (preset.tip.shape !== "round" && preset.tip.shape !== "blot") {
+    throw new Error("El mezclador solo usa puntas redondas o manchas");
   }
   const tip = preset.tip;
+  const drawScale = tipDrawScale(tip);
   /** Se crea con el primer sello: su tamaño depende de la escala del destino. */
   let workspace: Workspace | null = null;
   let isLoaded = false;
 
   /**
    * Deja lo cargado en el destino con la forma de la punta (en el sitio exacto
-   * del sello) y la fuerza `strength`.
+   * del sello y con su giro) y la fuerza `strength`.
    */
   const deposit = (
     target: CanvasRenderingContext2D,
@@ -239,21 +245,27 @@ export const createSmudger = (
     strength: number
   ) => {
     const side = load.canvas.width;
-    const width = dab.size * a;
-    const height = dab.size * d;
+    const width = dab.size * a * drawScale;
+    const height = dab.size * d * drawScale;
     const tipImage = getTip(tip, WHITE, tipBucket(Math.max(width, height)));
-    const left = box.centerX - width / 2;
-    const top = box.centerY - height / 2;
-    // Lo cargado, recortado con la punta (en el sitio exacto del sello).
+    const cos = Math.cos(dab.angle);
+    const sin = Math.sin(dab.angle);
+    /** La punta, girada, con su centro en (x, y) de `into`. */
+    const drawTip = (into: CanvasRenderingContext2D, x: number, y: number) => {
+      into.setTransform(cos, sin, -sin, cos, x, y);
+      into.drawImage(tipImage, -width / 2, -height / 2, width, height);
+      into.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    // Lo cargado, recortado con la punta.
     patch.globalCompositeOperation = "source-over";
     patch.clearRect(0, 0, side, side);
-    patch.drawImage(tipImage, left - box.x, top - box.y, width, height);
+    drawTip(patch, box.centerX - box.x, box.centerY - box.y);
     patch.globalCompositeOperation = "source-in";
     patch.drawImage(load.canvas, 0, 0);
 
     target.globalAlpha = strength;
     target.globalCompositeOperation = "destination-out";
-    target.drawImage(tipImage, left, top, width, height);
+    drawTip(target, box.centerX, box.centerY);
     target.globalCompositeOperation = "lighter";
     target.drawImage(patch.canvas, box.x, box.y);
   };
