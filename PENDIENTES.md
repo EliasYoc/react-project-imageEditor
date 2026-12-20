@@ -45,23 +45,25 @@ Cada una necesita un plan propio, aprobado antes de empezar:
   - **A decidir:** el video (puede pesar cientos de MB: guardarlo solo si cabe, con `navigator.storage.estimate()`, y avisar si no) y pedir `navigator.storage.persist()` (Safari borra los datos de un sitio tras 7 días sin usarlo).
   - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
   - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
-- **Más pinceles de acuarela** (del video de referencia, Procreate «Realistic watercolour»). El principal, «Acuarela», ya está (`feat/watercolor-brush`, 19/12/2026): transparente, con borde oscuro, manchas claras y oscuras, fibras y granulación. Desde `feat/mejoras-watercolor-brush`, su borde ondula y su punta es una gota, que desde `feat/mejoras-watercolor-brush-2` gira poco a poco a lo largo del trazo. Un charco al final del trazo (al soltar) se probó y el dueño lo quitó: no se vuelve a proponer. Cada uno de estos, con permiso del dueño:
-  - **Otros bordes:** las motas de pigmento fuera de la mancha («Rough Edged»; el borde que ondula ya está) e interior lavado con una línea fina y oscura en todo el borde («Dark Edge Wash»). Pueden ser presets del mismo motor, como la «Acuarela húmeda» («Wet Brush», hecha en `feat/new-watercolor-brushes`).
-  - **Colores que se corren** («Water Bleed»): borde muy difuso y deshilachado, y un color húmedo invade al de al lado. Puede partir del mezclador de «Mezclar con agua» (`smudge.ts`, hecho en `feat/wet-blender`), que ya recoge y deja el color de la capa sello a sello.
-  - **Una hoja de papel como fondo** (una opción nueva en Fondo): el papel se ve también donde no hay pintura. Cambio visible: antes, boceto para el dueño.
-  - **El resto de la forma de la punta** («Shape» de Procreate; la gota y el giro graduado ya están en Acuarela):
-    - **Que siga la inclinación del Apple Pencil**, sobre todo en Grafito (sombrear con el lateral de la mina), y como pieza de ella, que la punta se aplaste (también con la presión, si algún pincel lo necesita). Para ajustarla hace falta un iPad con Apple Pencil o una tableta con un lápiz que dé la inclinación.
-    - **Una imagen como punta**, para pinceles profesionales de sellos separados (una esponja, salpicaduras). En Grafito y Acuarela solo se vería en los toques. Pide imágenes con licencia libre (CC0), avisadas en `licencias.txt`.
-  - **Retoques de «Acuarela»**, si al probarla hacen falta: que el trazo empiece más claro y suave (como en la imagen de referencia del dueño) y vetas de pincel seco cuando va rápido o le queda poca agua.
-  - **Rendimiento de «Mezclar con agua»** (`smudge.ts`, medido el 19/12/2026 en Edge, con una capa de 1080 × 1920, el pincel a 60 px y un trazo de 1000 px). En el iPhone va bien.
-    - **Al arrastrar va fluido:** 0,2 ms por cada 5 puntos (1,6 ms con la CPU 4 veces más lenta).
-    - **Repintar el trazo entero** (al soltar y al deshacer) tarda unos 42 ms, y 80 ms con la CPU lenta. El objetivo del plan era menos de 30 ms; el Desenfoque tarda 35. Un pincel pequeño pone más sellos y tarda más: a 15 px, 200 ms con la CPU lenta.
-    - **Deshacer** vuelve a la última copia guardada (cada 20 trazos) y repinta desde ahí: tras muchos trazos del mezclador, puede tardar medio segundo o más en un móvil lento (calculado con el tiempo de cada trazo, sin medirlo).
-    - **Si en un móvil lento se notan pausas**, una de estas opciones:
-      1. **Guardar las copias según lo que tarda pintar** (`PaintRaster`), no solo cada 20 trazos: deshacer vuelve a ser rápido. Pequeño, con la misma memoria.
-      2. **Al soltar, quedarse con lo pintado en vivo** en vez de repintarlo: quita la pausa al soltar. Mediano y delicado: deshacer y rehacer tienen que dar lo mismo.
-      3. **El mezclador en WebGL**, como el Grafito: todo mucho más rápido (sin medir). Grande, con su plan.
-    - **Descartado:** difuminar cada 2 sellos. Cuesta un 30 % menos, pero deja un escalón leve al principio de cada rastro.
+- **Pinceles realistas: mejorar los que hay, no añadir más.** El dueño decidió (19/12/2026) no añadir más pinceles a «Realistas»: el trabajo va a mejorar los que ya están, Grafito, Acuarela, Acuarela húmeda y Mezclar con agua. No se proponen pinceles realistas nuevos.
+  - **Lo que hay** (del video de referencia, Procreate «Realistic watercolour»): «Acuarela» (`feat/watercolor-brush`, 19/12/2026) es transparente, con borde oscuro, manchas claras y oscuras, fibras y granulación. Desde `feat/mejoras-watercolor-brush`, su borde ondula y su punta es una gota, que desde `feat/mejoras-watercolor-brush-2` gira poco a poco a lo largo del trazo. «Acuarela húmeda» (`feat/new-watercolor-brushes`) y «Mezclar con agua» (`feat/wet-blender`) también están.
+  - **No se vuelve a proponer:** un charco al final del trazo (al soltar) se probó en la Acuarela y el dueño lo quitó.
+  - **Descartados como pinceles nuevos:** otros bordes de acuarela (las motas de pigmento fuera de la mancha, «Rough Edged», y el interior lavado con una línea fina y oscura en todo el borde, «Dark Edge Wash») y los colores que se corren («Water Bleed»). Solo vuelven si sirven para mejorar uno de los que hay (por ejemplo, como un ajuste de la Acuarela), y se proponen así.
+  - **Mejoras posibles**, cada una con permiso del dueño:
+    - **Una hoja de papel como fondo** (una opción nueva en Fondo): el papel se ve también donde no hay pintura. Cambio visible: antes, boceto para el dueño.
+    - **El resto de la forma de la punta** («Shape» de Procreate; la gota y el giro graduado ya están en Acuarela):
+      - **Que siga la inclinación del Apple Pencil**, sobre todo en Grafito (sombrear con el lateral de la mina), y como pieza de ella, que la punta se aplaste (también con la presión, si algún pincel lo necesita). Para ajustarla hace falta un iPad con Apple Pencil o una tableta con un lápiz que dé la inclinación.
+      - **Una imagen como punta**, para pinceles profesionales de sellos separados (una esponja, salpicaduras). En Grafito y Acuarela solo se vería en los toques. Pide imágenes con licencia libre (CC0), avisadas en `licencias.txt`.
+    - **Retoques de «Acuarela»**, si al probarla hacen falta: que el trazo empiece más claro y suave (como en la imagen de referencia del dueño) y vetas de pincel seco cuando va rápido o le queda poca agua.
+    - **Rendimiento de «Mezclar con agua»** (`smudge.ts`, medido el 19/12/2026 en Edge, con una capa de 1080 × 1920, el pincel a 60 px y un trazo de 1000 px). En el iPhone va bien.
+      - **Al arrastrar va fluido:** 0,2 ms por cada 5 puntos (1,6 ms con la CPU 4 veces más lenta).
+      - **Repintar el trazo entero** (al soltar y al deshacer) tarda unos 42 ms, y 80 ms con la CPU lenta. El objetivo del plan era menos de 30 ms; el Desenfoque tarda 35. Un pincel pequeño pone más sellos y tarda más: a 15 px, 200 ms con la CPU lenta.
+      - **Deshacer** vuelve a la última copia guardada (cada 20 trazos) y repinta desde ahí: tras muchos trazos del mezclador, puede tardar medio segundo o más en un móvil lento (calculado con el tiempo de cada trazo, sin medirlo).
+      - **Si en un móvil lento se notan pausas**, una de estas opciones:
+        1. **Guardar las copias según lo que tarda pintar** (`PaintRaster`), no solo cada 20 trazos: deshacer vuelve a ser rápido. Pequeño, con la misma memoria.
+        2. **Al soltar, quedarse con lo pintado en vivo** en vez de repintarlo: quita la pausa al soltar. Mediano y delicado: deshacer y rehacer tienen que dar lo mismo.
+        3. **El mezclador en WebGL**, como el Grafito: todo mucho más rápido (sin medir). Grande, con su plan.
+      - **Descartado:** difuminar cada 2 sellos. Cuesta un 30 % menos, pero deja un escalón leve al principio de cada rastro.
   - **Tamaño de la tarea:** mediano o grande y delicado (motor de pinceles en WebGL): Opus, con un plan en un archivo si es grande.
 
 ### Ideas para el video
