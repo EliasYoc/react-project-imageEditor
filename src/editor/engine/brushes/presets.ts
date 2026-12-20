@@ -208,8 +208,8 @@ export interface WatercolorLook {
   /**
    * Hasta dónde llega la mancha: lo que tienen que dejar los sellos en un
    * píxel para mojarlo (una pasada deja `flow` en el centro del trazo). La
-   * mancha acaba ahí, en un paso del ancho de `edgeSoftness`: de golpe en la
-   * Acuarela, difuminada en la Acuarela húmeda.
+   * mancha acaba ahí, en un paso del ancho de `edgeSoftness`: casi de golpe
+   * en las dos acuarelas, que tienen el borde nítido.
    */
   edgeWater: number;
   /** Ancho del paso entre lo mojado y lo seco, en las mismas unidades. */
