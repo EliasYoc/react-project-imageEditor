@@ -123,13 +123,36 @@ export interface DabPreset extends BasePreset, DabParams {
   engine: "dab";
   tip: TipShape;
   /**
-   * El trazo no pinta con color: su forma es la máscara de un efecto que se
-   * aplica a lo que tiene debajo ("blur" = desenfocarlo).
+   * El trazo no pinta con color: actúa sobre lo que tiene debajo. "blur" lo
+   * desenfoca (la forma del trazo es la máscara); "smudge" lo arrastra y lo
+   * mezcla sello a sello (ver `smudge.ts` y `smudge`).
    */
   effect?: BrushEffect;
+  /** Solo con `effect: "smudge"`: cómo arrastra y mezcla lo pintado. */
+  smudge?: SmudgeLook;
 }
 
-export type BrushEffect = "blur";
+export type BrushEffect = "blur" | "smudge";
+
+/**
+ * Cómo mezcla el mezclador (`smudge.ts`). El pincel lleva cargado un trozo de
+ * lo pintado; en cada sello recoge parte de lo que hay debajo y lo deja
+ * mezclado con lo que llevaba. Los valores son por sello: con otro
+ * espaciado cambia cuánto arrastra.
+ */
+export interface SmudgeLook {
+  /**
+   * Cuánto recoge de lo que hay debajo en cada sello, antes de dejarlo (0–1).
+   * Menos, arrastra los colores más lejos.
+   */
+  pickup: number;
+  /**
+   * Cuánto se difumina lo que lleva cargado en cada sello, en proporción al
+   * tamaño del pincel (0 = nada): los colores se funden en vez de
+   * arrastrarse nítidos.
+   */
+  softness: number;
+}
 
 /**
  * Motor de grano (lápices realistas): cada sello deja grafito según su punta

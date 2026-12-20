@@ -13,6 +13,7 @@ import {
   type BrushEffect,
   type DabPreset,
 } from "./presets";
+import { createSmudger } from "./smudge";
 
 /** Modo de fusión con el que se compone el trazo (el del preset). */
 export const strokeBlend = (stroke: Pick<BrushStroke, "brush">): BrushBlend =>
@@ -344,6 +345,28 @@ const blurInPlace = (
   target.restore();
 };
 
+/**
+ * Trazo del mezclador sobre una capa de trazos: arrastra y mezcla lo que ya
+ * hay pintado en `target`, en el sitio y sello a sello (`smudge.ts`).
+ */
+const smudgeInPlace = (
+  target: CanvasRenderingContext2D,
+  stroke: BrushStroke
+) => {
+  const preset = getBrushPreset(stroke.brush);
+  if (preset.engine !== "dab" || !preset.smudge) {
+    throw new Error(`El pincel «${preset.name}» no sabe mezclar`);
+  }
+  const dabs = planDabs(
+    stroke,
+    preset,
+    createDabState(stroke),
+    stroke.points,
+    true
+  );
+  createSmudger(stroke, preset, preset.smudge).apply(target, dabs);
+};
+
 export interface PaintOptions {
   /**
    * Radio del desenfoque en proporción al lado corto del destino (por
@@ -358,7 +381,8 @@ export interface PaintOptions {
 /**
  * Pinta un trazo terminado sobre `target` (el raster de una capa de trazos o
  * la imagen exportada): con color (`compositeStroke`) o, si es de
- * desenfoque, desenfocando lo que ya hay en la capa.
+ * desenfoque o del mezclador, desenfocando o mezclando lo que ya hay en la
+ * capa.
  */
 export const paintStroke = (
   target: CanvasRenderingContext2D,
@@ -368,6 +392,10 @@ export const paintStroke = (
 ) => {
   if (strokeEffect(stroke) === "blur") {
     blurInPlace(target, stroke, scratch, blurAmount);
+    return;
+  }
+  if (strokeEffect(stroke) === "smudge") {
+    smudgeInPlace(target, stroke);
     return;
   }
   compositeStroke(target, stroke, scratch, strokeBlend(stroke), { isPreview });

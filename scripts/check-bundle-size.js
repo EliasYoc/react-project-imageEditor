@@ -216,12 +216,17 @@
 //   grainDabs) y el borde de la mancha ondula (otro ruido en su shader). El
 //   editor mide 239,4 (antes 238,7 con el charco quitado, +0,7). No hay
 //   imports nuevos.
+// - 125 / 242 / Video 119 / Stickers 121: el motor del mezclador
+//   (smudge.ts: arrastra y mezcla lo pintado, sello a sello). El editor mide
+//   240,7 (antes 239,8, +0,9). No hay imports nuevos. Se sube a 242 por el
+//   pincel «Mezclar con agua» que lo usa (preset, icono, vista previa y
+//   trazo en vivo), que va en el commit siguiente.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 240, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 242, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
