@@ -1400,3 +1400,20 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con el dedo o el ratón, un trazo lento sale más grueso que uno
   rápido (la presión simulada cambia el tamaño, de 0,35 a 1).
 - **e2e:** un toque sin arrastrar deja una mancha redonda, de borde limpio.
+
+## Pincel «Mezclar con agua» (`smudge.ts`, `wetBlender` en `presets.ts`)
+
+- **e2e:** al exportar al doble, lo mezclado se ve igual que en el lienzo, en
+  proporción (el recuadro de la carga y el difuminado crecen con la escala).
+- **e2e:** con colores muy transparentes y muchas pasadas por el mismo sitio,
+  el color no se oscurece ni se aclara poco a poco (el redondeo a 8 bits).
+- **e2e:** un trazo que entra en la pintura desde el papel en blanco la aclara
+  un poco al entrar, y uno que sale de la pintura la lleva al papel.
+- **e2e:** al soltar, lo único que cambia respecto a lo que se veía es el
+  final del trazo (el tramo que el estabilizador alcanza al soltar).
+- **e2e:** el mezclador no cambia el resaltador ni el fondo: solo la capa de
+  pintura.
+- **e2e:** al pasar del mezclador a otro pincel, «Rellenar» vuelve a estar
+  activo y a rellenar.
+- **e2e (móvil):** al tocar «Rellenar» con el mezclador no pasa nada (sin
+  ratón, el tooltip no sale).
