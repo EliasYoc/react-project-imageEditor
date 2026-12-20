@@ -51,9 +51,20 @@ Cada una necesita un plan propio, aprobado antes de empezar:
   - **Descartados como pinceles nuevos:** otros bordes de acuarela (las motas de pigmento fuera de la mancha, «Rough Edged», y el interior lavado con una línea fina y oscura en todo el borde, «Dark Edge Wash») y los colores que se corren («Water Bleed»). Solo vuelven si sirven para mejorar uno de los que hay (por ejemplo, como un ajuste de la Acuarela), y se proponen así.
   - **Mejoras posibles**, cada una con permiso del dueño:
     - **Una hoja de papel como fondo** (una opción nueva en Fondo): el papel se ve también donde no hay pintura. Cambio visible: antes, boceto para el dueño.
-    - **El resto de la forma de la punta** («Shape» de Procreate; la gota y el giro graduado ya están en Acuarela):
-      - **Que siga la inclinación del Apple Pencil**, sobre todo en Grafito (sombrear con el lateral de la mina), y como pieza de ella, que la punta se aplaste (también con la presión, si algún pincel lo necesita). Para ajustarla hace falta un iPad con Apple Pencil o una tableta con un lápiz que dé la inclinación.
-      - **Una imagen como punta**, para pinceles profesionales de sellos separados (una esponja, salpicaduras). En Grafito y Acuarela solo se vería en los toques. Pide imágenes con licencia libre (CC0), avisadas en `licencias.txt`.
+    - **Que la punta siga la inclinación del Apple Pencil** («Shape» de Procreate; la gota y el giro graduado ya están en Acuarela), sobre todo en Grafito (sombrear con el lateral de la mina), y como pieza de ella, que la punta se aplaste (también con la presión, si algún pincel lo necesita). Para ajustarla hace falta un iPad con Apple Pencil o una tableta con un lápiz que dé la inclinación.
+    - **Origen de forma y origen de grano, como el Brush Studio de Procreate** (idea del dueño, 19/12/2026), en los cuatro pinceles realistas. Solo estas funciones:
+      - **Cada pincel trae una imagen de punta de serie** («origen de forma», Shape source), en vez de la punta que dibuja el código. El borde del trazo y los toques salen de ella, y se ven más naturales.
+      - **El grano también es una imagen** («origen de grano», Grain source). Grafito y las acuarelas ya la tienen: los papeles de `grainPapers.ts`, fijos al lienzo como el modo «texturizado» de Procreate. Mezclar con agua no tiene grano; si lleva uno, se decide con una hoja de comparación.
+      - **El usuario puede cambiar las dos** por una imagen suya.
+      - **«Restablecer»** vuelve a las imágenes de serie si no le gusta el cambio.
+      - **Lo que hay que resolver:**
+        - **Las imágenes de serie.** Las de Procreate no se pueden copiar (licencia propia). Tienen que ser CC0 (avisadas en `licencias.txt`, como los papeles) o hechas para la app, por ejemplo fotos o escaneos de manchas y trazos reales; el dueño puede aportar algunas.
+        - **El borde oscuro de las acuarelas.** Usa lo lejos que está cada píxel del borde de la forma (el canal G de `createGrainTip`); con una imagen hay que calcularlo al cargarla. También `tipSizeScale` (lo que mide de media el contorno).
+        - **La resolución.** Con pinceles grandes y al exportar al doble, una imagen pequeña sale borrosa: quizá de 256 o 512 px. Mientras se descarga la de serie, se pinta con la punta de ahora.
+        - **Cambia el aspecto de pinceles ya aprobados:** hojas de comparación y prueba en el iPhone, pincel a pincel.
+        - **Lo que ya está pintado no cambia.** Al cambiar la imagen, los trazos anteriores conservan la suya al deshacer, rehacer y exportar: la imagen va con el trazo, como la figura del pincel Formas.
+        - **Las imágenes del usuario:** dónde se eligen (en la biblioteca de pinceles; es un cambio visible, con boceto antes), comprobarlas al entrar (formato y tamaño, pasadas a escala de grises) y si se guardan para la próxima vez (hoy la app no guarda nada en el navegador; ver «Guardar el documento en el navegador»).
+      - **Tamaño de la tarea:** grande y delicado (el motor de pinceles en WebGL, una pantalla nueva y las imágenes del usuario). Plan con Opus en un archivo y su propia rama.
     - **Retoques de «Acuarela»**, si al probarla hacen falta: que el trazo empiece más claro y suave (como en la imagen de referencia del dueño) y vetas de pincel seco cuando va rápido o le queda poca agua.
     - **Rendimiento de «Mezclar con agua»** (`smudge.ts`, medido el 19/12/2026 en Edge, con una capa de 1080 × 1920, el pincel a 60 px y un trazo de 1000 px). En el iPhone va bien.
       - **Al arrastrar va fluido:** 0,2 ms por cada 5 puntos (1,6 ms con la CPU 4 veces más lenta).
