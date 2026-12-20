@@ -220,7 +220,9 @@
 //   (smudge.ts: arrastra y mezcla lo pintado, sello a sello). El editor mide
 //   240,7 (antes 239,8, +0,9). No hay imports nuevos. Se sube a 242 por el
 //   pincel «Mezclar con agua» que lo usa (preset, icono, vista previa y
-//   trazo en vivo), que va en el commit siguiente.
+//   trazo en vivo), que va en el commit siguiente. Con el pincel, el editor
+//   mide 241,0 (+0,3) e Inicio 124,94 (+0,1: la tabla de los pinceles,
+//   presets.ts, ya iba en el chunk del inicio).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";

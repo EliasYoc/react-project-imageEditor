@@ -187,6 +187,35 @@ const createBlurRevealer = (
   };
 };
 
+/** El mezclador del trazo; falla si su pincel no mezcla. */
+const smudgerOf = (stroke: BrushStroke, preset: DabPreset) => {
+  if (!preset.smudge) {
+    throw new Error(`El pincel «${preset.name}» no sabe mezclar`);
+  }
+  return createSmudger(stroke, preset, preset.smudge);
+};
+
+/**
+ * Trazo del mezclador en curso: mezcla en el sitio, sobre el canvas del
+ * trazo, que al empezar recibe una copia de la capa de pintura (ver
+ * `strokeSession.ts`). El mezclador conserva lo que lleva cargado de una
+ * tanda de puntos a la siguiente: al soltar, la capa repite la misma mezcla
+ * sobre lo mismo y queda igual que lo que se veía.
+ */
+const createSmudgeLiveRenderer = (
+  ctx: CanvasRenderingContext2D,
+  stroke: BrushStroke,
+  preset: DabPreset
+) => {
+  const state = createDabState(stroke);
+  const smudger = smudgerOf(stroke, preset);
+  return {
+    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+      smudger.apply(ctx, planDabs(stroke, preset, state, newPoints, false));
+    },
+  };
+};
+
 /**
  * Pinta el trazo en curso en su canvas, a medida que llegan puntos.
  *
@@ -194,6 +223,8 @@ const createBlurRevealer = (
  * - Sellos: solo se estampan los sellos nuevos (el estado se conserva).
  * - Grano: los sellos nuevos y solo la parte del papel que cambia.
  * - Desenfoque: los sellos nuevos revelan la copia desenfocada (`blurred`).
+ * - Mezclador: los sellos nuevos mezclan la copia de la capa que hay en el
+ *   canvas (`createSmudgeLiveRenderer`).
  */
 export const createLiveRenderer = (
   ctx: CanvasRenderingContext2D,
@@ -221,6 +252,10 @@ export const createLiveRenderer = (
     return blurred
       ? createBlurRevealer(ctx, stroke, preset, blurred)
       : { update() {} };
+  }
+
+  if (preset.effect === "smudge") {
+    return createSmudgeLiveRenderer(ctx, stroke, preset);
   }
 
   const state = createDabState(stroke);
@@ -354,7 +389,7 @@ const smudgeInPlace = (
   stroke: BrushStroke
 ) => {
   const preset = getBrushPreset(stroke.brush);
-  if (preset.engine !== "dab" || !preset.smudge) {
+  if (preset.engine !== "dab") {
     throw new Error(`El pincel «${preset.name}» no sabe mezclar`);
   }
   const dabs = planDabs(
@@ -364,7 +399,7 @@ const smudgeInPlace = (
     stroke.points,
     true
   );
-  createSmudger(stroke, preset, preset.smudge).apply(target, dabs);
+  smudgerOf(stroke, preset).apply(target, dabs);
 };
 
 export interface PaintOptions {

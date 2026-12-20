@@ -213,6 +213,13 @@ describe("historial", () => {
     expect(selectStrokes(state())).toEqual([]);
   });
 
+  it("fillCanvas no hace nada con «Mezclar con agua» (no pone color)", () => {
+    state().setBrushPreset("wetBlender");
+    state().fillCanvas();
+    expect(selectStrokes(state())).toEqual([]);
+    expect(state().past).toEqual([]);
+  });
+
   it("undo quita el último cambio y no falla con el historial vacío", () => {
     state().undo();
     state().addStroke(stroke(1));

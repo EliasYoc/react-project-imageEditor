@@ -58,6 +58,12 @@ interface StrokeSessionOptions {
   /** Canvas (tamaño del documento) donde se ve el trazo mientras se dibuja. */
   liveCanvas: HTMLCanvasElement;
   liveNodes: LiveNodes;
+  /**
+   * Nodo de Konva que muestra la capa de pintura. El mezclador la copia en
+   * `liveCanvas` al empezar y la oculta mientras dura el trazo: mezcla sobre
+   * la copia, y al soltar la capa hace la misma mezcla.
+   */
+  paintRasterNode: RefObject<KonvaImageNode | null>;
   /** Pide a Konva que vuelva a pintar las capas de trazos en el próximo frame. */
   requestDraw: () => void;
   liveBlur?: LiveBlur;
@@ -81,12 +87,17 @@ type Rect = Pick<DOMRect, "left" | "top">;
  * cada capa se desenfoca de verdad (`paintStroke`). Las dos cosas se ven
  * prácticamente igual.
  *
+ * El mezclador también: no pinta un trazo encima, cambia lo que hay. Mezcla
+ * sobre una copia de la capa de pintura, en el canvas del trazo, con la capa
+ * oculta; al soltar, la capa hace la misma mezcla y vuelve a verse.
+ *
  * Vive en variables locales, no en estado de React: dibujar no provoca
  * ningún render.
  */
 export const createStrokeSession = ({
   liveCanvas,
   liveNodes,
+  paintRasterNode,
   requestDraw,
   liveBlur,
 }: StrokeSessionOptions) => {
@@ -95,6 +106,17 @@ export const createStrokeSession = ({
 
   const clearLive = () =>
     ctx.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
+
+  /** El mezclador: la copia de la capa de pintura pasa a verse en su lugar. */
+  const swapPaintForCopy = () => {
+    const node = paintRasterNode.current;
+    const paint = node?.image();
+    if (!node || !paint) return;
+    ctx.drawImage(paint, 0, 0);
+    node.visible(false);
+  };
+
+  const showPaint = () => paintRasterNode.current?.visible(true);
 
   const addPoints = (raw: StrokePoint[]) => {
     if (!active || !raw.length) return;
@@ -145,7 +167,9 @@ export const createStrokeSession = ({
         shape: brush.shape,
       });
       const layers = strokeLayers(stroke);
-      const isBlur = strokeEffect(stroke) === "blur";
+      const effect = strokeEffect(stroke);
+      const isBlur = effect === "blur";
+      const isSmudge = effect === "smudge";
       // La capa del resaltador se oculta mientras está vacía.
       if (isOnlyInHighlightLayer(stroke)) {
         liveNodes.highlight.current?.getLayer()?.visible(true);
@@ -159,10 +183,13 @@ export const createStrokeSession = ({
         // El desenfoque en curso es una imagen de todo lo que se ve: va una
         // sola vez, encima (en la capa de pintura).
         node?.visible(isBlur ? layer === "paint" : isInLayer[layer]);
-        node?.opacity(stroke.opacity);
+        // El mezclador aplica su fuerza (la opacidad) en cada sello: lo que
+        // hay en el canvas ya es el resultado.
+        node?.opacity(isSmudge ? 1 : stroke.opacity);
         node?.globalCompositeOperation(strokeBlend(stroke));
       }
       clearLive();
+      if (isSmudge) swapPaintForCopy();
       // Un borrador también quita el desenfoque del fondo mientras se arrastra.
       if (layers.isInBlurLayer && !isBlur) {
         liveBlur?.setLiveEraser({
@@ -201,7 +228,9 @@ export const createStrokeSession = ({
       if (finalPoints.length) {
         editorStore.getState().addStroke({ ...stroke, points: finalPoints });
       }
+      // La capa ya se puso al día al guardar el trazo (`PaintRaster.sync`).
       clearLive();
+      showPaint();
       requestDraw();
     },
 
@@ -210,6 +239,7 @@ export const createStrokeSession = ({
       if (!active) return;
       active = null;
       clearLive();
+      showPaint();
       liveBlur?.setLiveEraser(null);
       requestDraw();
     },

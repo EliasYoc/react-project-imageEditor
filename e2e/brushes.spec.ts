@@ -5,6 +5,7 @@ import {
   colorDistance,
   documentRect,
   drag,
+  expectColorAt,
   exportImage,
   fakeShareSheet,
   fittedCenter,
@@ -15,6 +16,7 @@ import {
   photoRect,
   pointIn,
   readPng,
+  screenColor,
   screenPixels,
   type Pixels,
   type Point,
@@ -496,5 +498,128 @@ test.describe("Acuarela húmeda", () => {
     for (let press = 0; press < 4; press++) await page.keyboard.press("]");
     const wet = await widthChangeOfLineAt(0.7);
     expect(wet).toBeLessThan(watercolor / 2);
+  });
+});
+
+/** Elige una de las muestras del selector de color del pincel y lo cierra. */
+async function chooseColor(page: Page, hex: string, isMobile: boolean) {
+  await page.getByRole("button", { name: "Color del pincel" }).click();
+  const picker = page.getByRole("dialog", { name: "Color del pincel" });
+  await picker.getByRole("button", { name: `Color ${hex}` }).click();
+  if (isMobile) await picker.getByRole("button", { name: "Cerrar" }).click();
+  else await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+}
+
+/** Zigzag que rellena la franja del documento entre `top` y `bottom` (0–1). */
+const bandPoints = (doc: Rect, top: number, bottom: number) => {
+  const points: Point[] = [];
+  for (let row = 0; top + row * 0.01 <= bottom + 1e-9; row++) {
+    const [from, to] = row % 2 ? [0.8, 0.2] : [0.2, 0.8];
+    points.push(
+      pointIn(doc, from, top + row * 0.01),
+      pointIn(doc, to, top + row * 0.01)
+    );
+  }
+  return points;
+};
+
+/** El amarillo de las muestras (#ffcc00). */
+const isYellow = ({ r, g, b }: { r: number; g: number; b: number }) =>
+  r > 220 && g > 170 && b < 60;
+
+/** Espera a que el navegador pinte dos frames (Konva pinta en el siguiente). */
+const nextFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  );
+
+/** La mayor diferencia de color entre dos columnas de píxeles iguales de alto. */
+const largestColorChange = (before: Pixels, after: Pixels) => {
+  let largest = 0;
+  for (let y = 0; y < before.height; y++) {
+    largest = Math.max(largest, colorDistance(before.at(0, y), after.at(0, y)));
+  }
+  return largest;
+};
+
+test.describe("Mezclar con agua", () => {
+  test("«Rellenar» está desactivado y no rellena", async ({ page }) => {
+    await openBlankCanvas(page, "Pantalla");
+    const doc = await documentRect(page);
+    await chooseBrush(page, "Mezclar con agua", "Realistas");
+    const fill = page.getByRole("button", {
+      name: "Rellenar no funciona con Mezclar con agua",
+    });
+    await expect(fill).toHaveAttribute("aria-disabled", "true");
+    await fill.click({ force: true });
+    await nextFrames(page);
+    await expectColorAt(page, pointIn(doc, 0.5, 0.5), isWhite);
+  });
+
+  test("arrastra un color dentro del otro; al soltar queda como se veía, y deshacer lo quita", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Pantalla");
+    const doc = await documentRect(page);
+    // El lienzo, negro con «Rellenar» (es más rápido que pintarlo), y una
+    // franja amarilla de Marcador encima.
+    await chooseBrush(page, "Marcador");
+    await page.getByRole("button", { name: "Rellenar el lienzo" }).click();
+    await chooseColor(page, "#ffcc00", isMobile);
+    await stroke(page, bandPoints(doc, 0.45, 0.52), isMobile);
+
+    // Dónde empieza el amarillo en la columna por la que pasará el mezclador.
+    const top = pointIn(doc, 0.5, 0.3);
+    await expectColorAt(page, pointIn(doc, 0.5, 0.49), isYellow);
+    const column = await screenPixels(page, {
+      x: top.x,
+      y: top.y,
+      width: 1,
+      height: Math.round(doc.height * 0.3),
+    });
+    let edge = 0;
+    while (edge < column.height && isDark(column.at(0, edge))) edge++;
+    const edgeY = top.y + edge;
+    const inStroke = { x: top.x, y: edgeY + 8 };
+    const aside = { x: pointIn(doc, 0.3, 0).x, y: edgeY + 8 };
+    await expectColorAt(page, inStroke, isYellow);
+
+    // El mezclador baja del negro al amarillo. Se mira una columna del borde
+    // entre los dos colores mientras se arrastra (antes de soltar).
+    await chooseBrush(page, "Mezclar con agua", "Realistas");
+    const window: Rect = { x: top.x, y: edgeY - 15, width: 1, height: 40 };
+    let live: Pixels | null = null;
+    await drag(
+      page,
+      [pointIn(doc, 0.5, 0.34), pointIn(doc, 0.5, 0.5)],
+      isMobile,
+      {
+        beforeRelease: async () => {
+          await expect
+            .poll(async () => isYellow(await screenColor(page, inStroke)))
+            .toBe(false);
+          live = await screenPixels(page, window);
+        },
+      }
+    );
+    if (!isMobile) await page.mouse.move(0, 0);
+    await nextFrames(page);
+
+    // El negro arrastrado oscurece el amarillo; al lado del trazo, no.
+    expect(isYellow(await screenColor(page, inStroke))).toBe(false);
+    await expectColorAt(page, aside, isYellow);
+    // Al soltar, la capa repite la mezcla: queda igual que en vivo.
+    if (!live) throw new Error("No se leyó el trazo en vivo");
+    expect(
+      largestColorChange(live, await screenPixels(page, window))
+    ).toBeLessThanOrEqual(3);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expectColorAt(page, inStroke, isYellow);
   });
 });

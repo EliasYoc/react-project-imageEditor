@@ -124,12 +124,11 @@ const createSquare = (side: number) =>
 
 /**
  * Los canvas de un mezclador, todos del tamaño justo (ver arriba): lo
- * cargado, la punta, lo cargado recortado con la punta y las copias
- * reducidas del difuminado.
+ * cargado, lo cargado recortado con la punta y las copias reducidas del
+ * difuminado.
  */
 const createWorkspace = (side: number, look: SmudgeLook) => ({
   load: createSquare(side),
-  mask: createSquare(side),
   patch: createSquare(side),
   softening: softeningSides(side, look.softness).map(createSquare),
 });
@@ -233,7 +232,7 @@ export const createSmudger = (
    */
   const deposit = (
     target: CanvasRenderingContext2D,
-    { load, mask, patch }: Workspace,
+    { load, patch }: Workspace,
     box: SmudgeBox,
     dab: Dab,
     { a, d }: DeviceTransform,
@@ -242,23 +241,19 @@ export const createSmudger = (
     const side = load.canvas.width;
     const width = dab.size * a;
     const height = dab.size * d;
-    mask.clearRect(0, 0, side, side);
-    mask.drawImage(
-      getTip(tip, WHITE, tipBucket(Math.max(width, height))),
-      box.centerX - width / 2 - box.x,
-      box.centerY - height / 2 - box.y,
-      width,
-      height
-    );
-    // Lo cargado, recortado con la punta.
-    patch.globalCompositeOperation = "copy";
-    patch.drawImage(mask.canvas, 0, 0);
+    const tipImage = getTip(tip, WHITE, tipBucket(Math.max(width, height)));
+    const left = box.centerX - width / 2;
+    const top = box.centerY - height / 2;
+    // Lo cargado, recortado con la punta (en el sitio exacto del sello).
+    patch.globalCompositeOperation = "source-over";
+    patch.clearRect(0, 0, side, side);
+    patch.drawImage(tipImage, left - box.x, top - box.y, width, height);
     patch.globalCompositeOperation = "source-in";
     patch.drawImage(load.canvas, 0, 0);
 
     target.globalAlpha = strength;
     target.globalCompositeOperation = "destination-out";
-    target.drawImage(mask.canvas, box.x, box.y);
+    target.drawImage(tipImage, left, top, width, height);
     target.globalCompositeOperation = "lighter";
     target.drawImage(patch.canvas, box.x, box.y);
   };

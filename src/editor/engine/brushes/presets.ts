@@ -558,6 +558,31 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // Fina y con la estabilización de la Pluma, para líneas.
     defaults: { size: 16, opacity: 1, stabilizer: 0.3 },
   },
+  wetBlender: {
+    id: "wetBlender",
+    name: "Mezclar con agua",
+    kind: "draw",
+    blend: "source-over",
+    engine: "dab",
+    // No pone color: arrastra y mezcla lo pintado (`smudge.ts`).
+    effect: "smudge",
+    // Recoge poco en cada sello (arrastra el color un trecho) y difumina lo
+    // que lleva: los colores se funden en vez de arrastrarse nítidos. Elegido
+    // con una hoja de prueba sobre las acuarelas, la Pluma y el Marcador.
+    smudge: { pickup: 0.3, softness: 0.2 },
+    // Borde suave: lo mezclado se funde con lo que queda alrededor.
+    tip: { shape: "round", hardness: 0.4 },
+    // Con lo cargado difuminado no se ven los sellos, y cada uno cuesta:
+    // más separados que los del Desenfoque.
+    spacing: 0.25,
+    flow: 1,
+    sizePressure: { min: 0.6, max: 1 },
+    // Con lápiz, apretar más mezcla más. La opacidad del pincel es la fuerza.
+    opacityPressure: { min: 0.3, max: 1 },
+    angle: 0,
+    jitter: NO_JITTER,
+    defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
+  },
   eraserHard: {
     id: "eraserHard",
     name: "Borrador duro",
@@ -600,6 +625,13 @@ export const brushEffect = (id: BrushPresetId): BrushEffect | null => {
   const preset = BRUSH_PRESETS[id];
   return (preset.engine === "dab" && preset.effect) || null;
 };
+
+/**
+ * El botón «Rellenar» sirve con el pincel: con el mezclador no, porque no
+ * pone color y mezclar todo el lienzo de golpe no tiene sentido.
+ */
+export const canFillCanvas = (id: BrushPresetId) =>
+  brushEffect(id) !== "smudge";
 
 /** El preset estampa la figura elegida por el usuario (pincel de formas). */
 export const usesStampShape = (id: BrushPresetId) => {

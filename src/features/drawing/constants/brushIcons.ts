@@ -12,6 +12,7 @@ import {
   Zap,
   createLucideIcon,
   type LucideIcon,
+  type LucideIconNode,
 } from "lucide-react";
 import type { BrushPresetId } from "../../../editor/model/types";
 
@@ -60,10 +61,10 @@ const Graphite = createLucideIcon("graphite", [
 ]);
 
 /**
- * Acuarela: el pincel redondo de lucide con una gota al lado (el pincel solo
- * es el del Aerógrafo).
+ * El pincel redondo de lucide (el del Aerógrafo): los iconos de las
+ * acuarelas lo llevan con algo al lado.
  */
-const Watercolor = createLucideIcon("watercolor", [
+const ROUND_BRUSH: LucideIconNode[] = [
   ["path", { d: "m11 10 3 3", key: "band" }],
   [
     "path",
@@ -79,6 +80,11 @@ const Watercolor = createLucideIcon("watercolor", [
       key: "handle",
     },
   ],
+];
+
+/** Acuarela: el pincel redondo con una gota al lado. */
+const Watercolor = createLucideIcon("watercolor", [
+  ...ROUND_BRUSH,
   [
     "path",
     {
@@ -89,26 +95,34 @@ const Watercolor = createLucideIcon("watercolor", [
 ]);
 
 /**
- * Acuarela húmeda: el pincel de la Acuarela con una línea ondulada al lado,
- * en vez de la gota (es el pincel de acuarela para líneas).
+ * Acuarela húmeda: el pincel redondo con una línea ondulada al lado, en vez
+ * de la gota (es el pincel de acuarela para líneas).
  */
 const WetWatercolor = createLucideIcon("wet-watercolor", [
-  ["path", { d: "m11 10 3 3", key: "band" }],
-  [
-    "path",
-    {
-      d: "M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z",
-      key: "tip",
-    },
-  ],
-  [
-    "path",
-    {
-      d: "M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031",
-      key: "handle",
-    },
-  ],
+  ...ROUND_BRUSH,
   ["path", { d: "M13 20c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0", key: "line" }],
+]);
+
+/**
+ * Mezclar con agua: el pincel redondo con dos gotas pequeñas (la de la
+ * Acuarela, a tres cuartos), porque mezcla con agua en vez de pintar.
+ */
+const WetBlender = createLucideIcon("wet-blender", [
+  ...ROUND_BRUSH,
+  [
+    "path",
+    {
+      d: "M15.5 16c-.45.9-1.5 1.725-1.5 2.85a1.5 1.5 0 0 0 3 0c0-1.125-1.05-1.95-1.5-2.85z",
+      key: "drop-low",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M20 12c-.45.9-1.5 1.725-1.5 2.85a1.5 1.5 0 0 0 3 0c0-1.125-1.05-1.95-1.5-2.85z",
+      key: "drop-high",
+    },
+  ],
 ]);
 
 /** Icono de cada preset (lucide, con el mismo trazo que el resto). */
@@ -127,6 +141,7 @@ export const BRUSH_ICONS: Record<BrushPresetId, LucideIcon> = {
   graphite: Graphite,
   watercolor: Watercolor,
   wetWatercolor: WetWatercolor,
+  wetBlender: WetBlender,
   eraserHard: Eraser,
   eraserSoft: SoftEraser,
 };

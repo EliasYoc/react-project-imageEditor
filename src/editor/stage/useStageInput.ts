@@ -61,6 +61,8 @@ interface StageInputOptions {
   /** Nodos del trazo en curso en la capa de pintura y en la del resaltador. */
   liveNodeRef: RefObject<KonvaImageNode | null>;
   highlightLiveNodeRef: RefObject<KonvaImageNode | null>;
+  /** Nodo de la capa de pintura (ver `paintRasterNode` en `strokeSession`). */
+  paintRasterNodeRef: RefObject<KonvaImageNode | null>;
   /** Grupo de Konva con los círculos que marcan el tamaño del pincel. */
   cursorRef: RefObject<KonvaGroup | null>;
   requestDraw: () => void;
@@ -124,6 +126,7 @@ export function useStageInput({
   liveCanvas,
   liveNodeRef,
   highlightLiveNodeRef,
+  paintRasterNodeRef,
   cursorRef,
   requestDraw,
   liveBlur,
@@ -138,6 +141,7 @@ export function useStageInput({
     const strokes = createStrokeSession({
       liveCanvas,
       liveNodes: { paint: liveNodeRef, highlight: highlightLiveNodeRef },
+      paintRasterNode: paintRasterNodeRef,
       requestDraw,
       liveBlur,
     });
@@ -511,6 +515,7 @@ export function useStageInput({
     liveCanvas,
     liveNodeRef,
     highlightLiveNodeRef,
+    paintRasterNodeRef,
     cursorRef,
     requestDraw,
     liveBlur,
