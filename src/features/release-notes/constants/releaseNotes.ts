@@ -49,6 +49,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: "new",
         text: "Acuarela húmeda, para líneas y contornos de acuarela: su borde es nítido, con una línea fina más oscura, como la pintura al secarse. En Dibujar, toca el pincel y elige Realistas → Acuarela húmeda.",
       },
+      {
+        kind: "new",
+        text: "Mezclar con agua, un pincel que no pinta: arrastra y funde los colores que ya has pintado, como un pincel mojado sobre la acuarela. En Dibujar, toca el pincel y elige Realistas → Mezclar con agua.",
+      },
     ],
   },
   {
