@@ -53,6 +53,15 @@ Cada una necesita un plan propio, aprobado antes de empezar:
     - **Que siga la inclinación del Apple Pencil**, sobre todo en Grafito (sombrear con el lateral de la mina), y como pieza de ella, que la punta se aplaste (también con la presión, si algún pincel lo necesita). Para ajustarla hace falta un iPad con Apple Pencil o una tableta con un lápiz que dé la inclinación.
     - **Una imagen como punta**, para pinceles profesionales de sellos separados (una esponja, salpicaduras). En Grafito y Acuarela solo se vería en los toques. Pide imágenes con licencia libre (CC0), avisadas en `licencias.txt`.
   - **Retoques de «Acuarela»**, si al probarla hacen falta: que el trazo empiece más claro y suave (como en la imagen de referencia del dueño) y vetas de pincel seco cuando va rápido o le queda poca agua.
+  - **Rendimiento de «Mezclar con agua»** (`smudge.ts`, medido el 19/12/2026 en Edge, con una capa de 1080 × 1920, el pincel a 60 px y un trazo de 1000 px). En el iPhone va bien.
+    - **Al arrastrar va fluido:** 0,2 ms por cada 5 puntos (1,6 ms con la CPU 4 veces más lenta).
+    - **Repintar el trazo entero** (al soltar y al deshacer) tarda unos 42 ms, y 80 ms con la CPU lenta. El objetivo del plan era menos de 30 ms; el Desenfoque tarda 35. Un pincel pequeño pone más sellos y tarda más: a 15 px, 200 ms con la CPU lenta.
+    - **Deshacer** vuelve a la última copia guardada (cada 20 trazos) y repinta desde ahí: tras muchos trazos del mezclador, puede tardar medio segundo o más en un móvil lento (calculado con el tiempo de cada trazo, sin medirlo).
+    - **Si en un móvil lento se notan pausas**, una de estas opciones:
+      1. **Guardar las copias según lo que tarda pintar** (`PaintRaster`), no solo cada 20 trazos: deshacer vuelve a ser rápido. Pequeño, con la misma memoria.
+      2. **Al soltar, quedarse con lo pintado en vivo** en vez de repintarlo: quita la pausa al soltar. Mediano y delicado: deshacer y rehacer tienen que dar lo mismo.
+      3. **El mezclador en WebGL**, como el Grafito: todo mucho más rápido (sin medir). Grande, con su plan.
+    - **Descartado:** difuminar cada 2 sellos. Cuesta un 30 % menos, pero deja un escalón leve al principio de cada rastro.
   - **Tamaño de la tarea:** mediano o grande y delicado (motor de pinceles en WebGL): Opus, con un plan en un archivo si es grande.
 
 ### Ideas para el video
