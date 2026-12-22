@@ -1,7 +1,10 @@
 import { ResetButton } from "../../../../components/ui/ResetButton";
 import { Slider } from "../../../../components/ui/Slider";
 import { Section } from "../../../../components/ui/Section";
-import { getBrushPreset } from "../../../../editor/engine/brushes/presets";
+import {
+  brushEffect,
+  getBrushPreset,
+} from "../../../../editor/engine/brushes/presets";
 import { BRUSH_SIZE_RANGE } from "../../../../editor/model/factories";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
@@ -24,7 +27,8 @@ const percent = (value: number) => `${Math.round(value * 100)} %`;
  * opacidad del Marcador no cambia la del Lápiz.
  */
 const BrushSettingsPanel = () => {
-  const preset = getBrushPreset(useEditorStore(selectBrushPresetId));
+  const presetId = useEditorStore(selectBrushPresetId);
+  const preset = getBrushPreset(presetId);
   const settings = useEditorStore(selectCurrentBrush);
   const { size, opacity, stabilizer } = settings;
   const setBrushSize = useEditorStore((state) => state.setBrushSize);
@@ -65,7 +69,8 @@ const BrushSettingsPanel = () => {
         }
       />
       <Slider
-        label="Opacidad"
+        // El Desenfoque y el mezclador no pintan: cambian lo que hay debajo.
+        label={brushEffect(presetId) ? "Intensidad" : "Opacidad"}
         min={1}
         max={100}
         value={Math.round(opacity * 100)}

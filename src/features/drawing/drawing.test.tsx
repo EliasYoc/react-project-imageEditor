@@ -155,7 +155,7 @@ describe("BrushLibrary", () => {
     expect(previews).toHaveLength(13);
   });
 
-  it("el Desenfoque está entre los pinceles de dibujo, con los mismos ajustes", async () => {
+  it("el Desenfoque está entre los pinceles de dibujo; en vez de «Opacidad» tiene «Intensidad»", async () => {
     render(<BrushLibrary />);
     const drawing = screen.getByRole("region", { name: "Dibujo" });
     await userEvent.click(
@@ -163,10 +163,10 @@ describe("BrushLibrary", () => {
     );
     expect(editorStore.getState().brush.presetId).toBe("blur");
     expect(
-      within(
-        screen.getByRole("region", { name: "Ajustes de Desenfoque" })
-      ).getAllByRole("slider")
-    ).toHaveLength(3);
+      within(screen.getByRole("region", { name: "Ajustes de Desenfoque" }))
+        .getAllByRole("slider")
+        .map((slider) => slider.getAttribute("aria-label"))
+    ).toEqual(["Tamaño", "Intensidad", "Estabilización"]);
   });
 
   it("solo el pincel de formas tiene botón de más opciones", () => {
