@@ -43,7 +43,8 @@ export const useEditingBox = (
   // El tamaño de un texto nuevo sale de lo que se ve del documento: con zoom,
   // el editor no se abre enorme.
   const newTextFontSize = defaultFontSize(
-    visibleDocumentSize(canvasSize, area, view.scale)
+    visibleDocumentSize(canvasSize, area, view.scale),
+    canvasSize
   );
   return textEditingBox(
     contentSize,

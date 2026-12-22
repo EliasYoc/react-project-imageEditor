@@ -64,20 +64,36 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   gradient: null,
 });
 
-/** Límites del tamaño de texto que ofrece el slider (píxeles del documento). */
-export const TEXT_SIZE_RANGE = { min: 8, max: 600 } as const;
+/**
+ * Límites del tamaño de letra del slider, respecto al lado menor del documento
+ * (como el de un texto nuevo, el 8 %). Con píxeles fijos (eran 8 y 600), en
+ * un lienzo de 1080 los extremos eran exagerados y en una foto de 4000 el
+ * máximo se quedaba corto. Hasta el 25 %, un texto de ancho automático (que
+ * llega al 90 % del ancho) tiene sitio para una letra con los dos márgenes
+ * más grandes de la caja (el 75 % de la letra cada uno); con 600 px en un
+ * lienzo de 1080, no cabía ninguna y el texto no se pintaba.
+ */
+const TEXT_SIZE_RATIO = { min: 0.02, max: 0.25 } as const;
+
+/** Límites del tamaño de letra del slider, en píxeles del documento. */
+export const textSizeRange = ({ width, height }: Size) => {
+  const side = Math.min(width, height);
+  const min = Math.max(1, Math.round(side * TEXT_SIZE_RATIO.min));
+  const max = Math.max(min + 1, Math.round(side * TEXT_SIZE_RATIO.max));
+  return { min, max };
+};
 
 /**
  * Tamaño de letra de un texto nuevo: un 8 % del lado menor de lo que se ve del
  * documento (`visibleDocumentSize`). Así se lee igual en un lienzo pequeño que
  * en una foto de 4000 px, y con zoom no sale enorme (con mucho zoom se queda
- * en el mínimo del slider).
+ * en el mínimo del slider, que depende del documento entero: `canvas`).
  */
-export const defaultFontSize = ({ width, height }: Size) =>
-  Math.min(
-    TEXT_SIZE_RANGE.max,
-    Math.max(TEXT_SIZE_RANGE.min, Math.round(Math.min(width, height) * 0.08))
-  );
+export const defaultFontSize = (visible: Size, canvas: Size) => {
+  const { min, max } = textSizeRange(canvas);
+  const size = Math.round(Math.min(visible.width, visible.height) * 0.08);
+  return Math.min(max, Math.max(min, size));
+};
 /** Límites del tamaño de pincel que ofrece el slider. */
 export const BRUSH_SIZE_RANGE = { min: 1, max: 200 } as const;
 

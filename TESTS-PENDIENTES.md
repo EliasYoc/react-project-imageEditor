@@ -1058,6 +1058,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   más oscuro.
 - **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
   no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
+- **e2e:** dos líneas de ancho parecido (un escalón de menos de dos radios a
+  cada lado) llevan la misma caja, sin curvas pequeñas, en el lienzo y en la
+  imagen exportada.
+- **e2e:** con «Esquinas» al 100 %, un escalón de una línea de alto se queda
+  (las curvas, de media línea) y uno menor se iguala.
 
 ## Fondo líquido (cajas de texto que se funden)
 
@@ -1515,3 +1520,24 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   halo de la segunda pasada).
 - **e2e:** lo que se ve al arrastrar queda igual al soltar (con un margen de 3
   niveles por el redondeo a 8 bits).
+
+## Asas laterales de un texto (`textSideHandles.ts`, `textWidthLimits.ts`)
+
+- **e2e:** con el asa izquierda, el lado derecho no se mueve; también con el
+  texto girado 90°.
+- **e2e:** con «Contorno», al estrechar y ensanchar del todo, el lado contrario
+  vuelve al mismo sitio (sin desviarse).
+- **e2e:** un texto agrandado con las asas de las esquinas no pasa, con las
+  laterales, del 90 % del ancho del lienzo.
+- **e2e:** una palabra más ancha que el máximo no se parte: el asa no cambia
+  el texto.
+- **e2e:** una palabra con guion se parte después del guion al estrechar.
+
+## Límites del slider de tamaño de texto (`textSizeRange`)
+
+- **e2e:** en una foto grande (p. ej. 4000 × 3000) el máximo del slider es
+  750 px, y en una «Historia» (1080 × 1920), 270 px.
+- **e2e:** un texto de antes más grande que el máximo no encoge con la flecha
+  hacia arriba, y con la de abajo entra en el rango.
+- **e2e:** un texto nuevo con el zoom al máximo empieza en el mínimo del
+  slider (el 2 % del documento entero).

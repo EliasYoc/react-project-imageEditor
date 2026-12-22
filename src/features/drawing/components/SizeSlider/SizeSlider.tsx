@@ -1,7 +1,7 @@
 import { VerticalSlider } from "../../../../components/ui/VerticalSlider";
 import {
   BRUSH_SIZE_RANGE,
-  TEXT_SIZE_RANGE,
+  textSizeRange,
 } from "../../../../editor/model/factories";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
@@ -35,6 +35,7 @@ const SizeSlider = () => {
   const brushSize = useEditorStore((state) => selectCurrentBrush(state).size);
   const selectedText = useEditorStore(selectSelectedText);
   const setBrushSize = useEditorStore((state) => state.setBrushSize);
+  const canvasSize = useEditorStore((state) => state.canvasSize);
 
   if (mode === "draw") {
     return (
@@ -57,6 +58,7 @@ const SizeSlider = () => {
   }
 
   if (mode === "text" && selectedText) {
+    const range = textSizeRange(canvasSize);
     const setTextSize = (fontSize: number) =>
       editTextStyle(
         selectedText.id,
@@ -69,17 +71,13 @@ const SizeSlider = () => {
         <div className={styles.wrapper}>
           <VerticalSlider
             label="Tamaño del texto"
-            value={sizeToSlider(selectedText.fontSize, TEXT_SIZE_RANGE)}
+            value={sizeToSlider(selectedText.fontSize, range)}
             min={0}
             max={SLIDER_STEPS}
             valueText={`${selectedText.fontSize} px`}
-            onChange={(position) =>
-              setTextSize(sliderToSize(position, TEXT_SIZE_RANGE))
-            }
+            onChange={(position) => setTextSize(sliderToSize(position, range))}
             onStep={(steps) =>
-              setTextSize(
-                stepSize(selectedText.fontSize, steps, TEXT_SIZE_RANGE)
-              )
+              setTextSize(stepSize(selectedText.fontSize, steps, range))
             }
           />
         </div>
