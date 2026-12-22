@@ -157,11 +157,11 @@ const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
 
 /**
  * Quita la selección con un toque en el fondo, que pasa a Dibujar. Espera
- * también a la barra: una captura de pantalla justo cuando el navegador la
- * cambia puede dejar la página parada 4 s, y el test se queda sin tiempo.
+ * también a la barra: mientras el navegador la cambia, otro toque se pierde, y
+ * una captura de pantalla puede dejar la página parada 4 s.
  */
-const deselect = async (page: Page, doc: Rect, touch: boolean) => {
-  await tapAt(page, belowText(doc), touch);
+const deselect = async (page: Page, background: Point, touch: boolean) => {
+  await tapAt(page, background, touch);
   await expect(
     page.getByRole("toolbar", { name: "Acciones del elemento" })
   ).toBeHidden();
@@ -180,7 +180,7 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
   await tapAt(page, belowText(doc), touch);
   await expect(editor).toBeHidden();
-  await deselect(page, doc, touch);
+  await deselect(page, belowText(doc), touch);
   return where;
 };
 
@@ -495,7 +495,7 @@ test.describe("Texto", () => {
     // sin el marco ni su barra.
     await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
     await expect(editor).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await deselect(page, pointIn(doc, 0.1, 0.97), isMobile);
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
     // caben el texto más grande y el de otra fuente.
@@ -773,7 +773,7 @@ test.describe("Texto", () => {
     // toque cae sobre ella (aquí desmarcaría el degradado).
     await expect(panel).toBeHidden();
     // Sin selección: el marco azul no cuenta como color del texto.
-    await deselect(page, doc, isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isColorful))
@@ -837,7 +837,7 @@ test.describe("Texto", () => {
     await picker.getByLabel("Hex").fill("ffe066");
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
-    await deselect(page, doc, isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
     // blancas, no quedarían píxeles oscuros.
@@ -866,7 +866,7 @@ test.describe("Texto", () => {
     await expect(picker).toBeHidden();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
-    await deselect(page, doc, isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isSwatchBlue))
@@ -1549,7 +1549,7 @@ test.describe("Texto con dos dedos", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
-    await tapAt(page, center, true); // lo selecciona
+    await selectText(page, center, true);
     const before = await textBoxWidth(page, centerBand(doc, where));
 
     await pinch(page, center, 40, 120);
@@ -1567,7 +1567,7 @@ test.describe("Texto con dos dedos", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
-    await tapAt(page, center, true); // lo selecciona
+    await selectText(page, center, true);
     // Un texto nuevo sale centrado en horizontal (en vertical, no).
     const before = await boxBounds(page, centerBand(doc, where));
 
