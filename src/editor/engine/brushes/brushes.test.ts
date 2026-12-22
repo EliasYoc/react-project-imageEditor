@@ -243,6 +243,25 @@ describe("planDabs (los sellos de un trazo)", () => {
     expect(Math.max(...turns)).toBeGreaterThan(0);
   });
 
+  it("un punto repetido (el pincel quieto) es un sello más ahí, si suelta pintura quieto", () => {
+    const spray = BRUSH_PRESETS.spray as DabPreset;
+    const still = Array.from({ length: 5 }, () => point(40, 0));
+    const points = [point(0, 0), ...still, point(90, 0)];
+    const s = stroke("spray", points);
+    const plan = (params: DabParams, path: StrokePoint[]) =>
+      planDabs(s, params, createDabState(s), path, true);
+
+    const dabs = plan(spray, points);
+    const moving = plan(spray, [point(0, 0), point(40, 0), point(90, 0)]);
+    // El primero de los cinco es llegar; los otros cuatro, quedarse.
+    expect(dabs.filter(({ x, y }) => x === 40 && y === 0)).toHaveLength(4);
+    expect(dabs.length).toBeGreaterThanOrEqual(moving.length + 3);
+    expect(planInChunks(s, spray, [2, 1, 1, 2])).toEqual(dabs);
+
+    const without = plan({ ...spray, buildsUp: false }, points);
+    expect(without.filter(({ x }) => x === 40)).toHaveLength(0);
+  });
+
   it("la misma semilla repite el trazo; otra semilla cambia la variación", () => {
     const a = stroke("pencil", zigzag());
     const plan = (s: BrushStroke) =>

@@ -50,6 +50,9 @@ const midpoint = (a: StrokePoint, b: StrokePoint): StrokePoint => ({
   pressure: (a.pressure + b.pressure) / 2,
 });
 
+const isSamePlace = (a: StrokePoint, b: StrokePoint) =>
+  a.x === b.x && a.y === b.y;
+
 /** Puntos de la curva cuadrática a → b con control c (sin incluir a). */
 const flattenQuadratic = (
   a: StrokePoint,
@@ -79,6 +82,9 @@ const flattenQuadratic = (
  * el trazo en curso va medio tramo por detrás. Con `isFinal` se emite el
  * último tramo hasta el punto final. Procesar los puntos por partes da
  * exactamente el mismo recorrido que de una vez.
+ *
+ * Un punto repetido es el pincel quieto (`buildsUp`): el recorrido llega hasta
+ * él y también lo repite.
  */
 export const smoothPath = (
   state: SmoothPathState,
@@ -89,6 +95,13 @@ export const smoothPath = (
   const out: StrokePoint[] = [];
   for (const point of points) {
     if (!state.previous || !state.cursor) {
+      out.push(point);
+      state.previous = point;
+      state.cursor = point;
+      continue;
+    }
+    if (isSamePlace(point, state.previous)) {
+      if (!isSamePlace(point, state.cursor)) out.push(state.previous);
       out.push(point);
       state.previous = point;
       state.cursor = point;

@@ -1471,6 +1471,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `strokeSession`: si el puntero se mueve dentro de la cuerda, el
   trazo no tiene puntos nuevos, pero su final lo sigue.
 
+## Soltar pintura quieto (`buildsUp`, `sprayWhileStill.ts`)
+
+- **e2e:** el Aerógrafo mantenido 2 s deja una mancha más oscura que con 0,3 s,
+  sin aros alrededor.
+- **e2e (móvil):** un pellizco no deja pintura: si el segundo dedo llega antes de
+  300 ms, el trazo se descarta con lo que haya soltado.
+- **e2e:** con la estabilización al máximo, al quedarse quieto el trazo llega
+  hasta el puntero y suelta la pintura ahí.
+- **unit:** `strokeSession`: al soltar o cancelar el trazo, el temporizador se
+  para.
+
 ## Salpicaduras del Spray (`spatterTip.ts`)
 
 - **e2e:** al exportar al doble, las gotas caen en el mismo sitio que en el

@@ -61,6 +61,8 @@ Cada trazo se pinta primero en un **búfer** y luego se compone con su **opacida
 - **Mezclar con agua** es el único que no lo adelanta: habría que deshacer también lo que lleva cargado el pincel.
 - **Medido** en Edge, con lienzos de 1080 × 1920 y de 12 MP: hasta 0,1 ms más por movimiento del puntero (0,2–0,4 ms en total).
 
+**El Spray y el Aerógrafo sueltan pintura también quietos** (`buildsUp`), como un aerosol de verdad: 25 sellos por segundo mientras se mantiene pulsado (`sprayWhileStill.ts`). Lo mismo al moverse tan despacio que en ese tiempo no toca otro sello, así que cuanto más despacio, más pintura. Se guardan como **puntos repetidos** en el trazo: no hace falta guardar tiempos, y se repinta igual al deshacer o al exportar.
+
 Los presets están en `presets.ts`: cambiar uno cambia cómo se ven los trazos ya hechos.
 
 El **resaltador** tiene su propia capa (`layers.ts`), entre el fondo y la pintura, que se **multiplica** con la foto (en el lienzo con `mix-blend-mode: multiply`; al exportar, con el mismo modo). Así tiñe la foto como un rotulador real en vez de verse como un color translúcido. Los borradores borran en todas las capas, y el resaltador queda siempre **debajo de la tinta**, aunque se pinte después (como al subrayar un texto impreso). Cada capa es un `<canvas>` del tamaño de la pantalla, que ocupa memoria aunque esté vacío (unos 7 MB en un portátil, más en un móvil): la del resaltador solo se crea al elegirlo y sigue hasta el siguiente documento (`HighlightLayer.tsx`).

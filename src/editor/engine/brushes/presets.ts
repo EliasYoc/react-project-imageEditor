@@ -115,6 +115,12 @@ export interface DabParams {
    * azar). Sin él, no gira así.
    */
   angleDrift?: AngleDrift;
+  /**
+   * Suelta pintura también quieto, como un aerosol: mientras se mantiene
+   * pulsado sin moverse, o moviéndose muy despacio, deja sellos cada poco
+   * tiempo (`sprayWhileStill.ts`). Se guardan como puntos repetidos.
+   */
+  buildsUp?: boolean;
   /** Variación aleatoria por sello (0 = ninguna). */
   jitter: {
     /** Tamaño: ± esta proporción. */
@@ -420,6 +426,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     sizePressure: { min: 0.8, max: 1 },
     opacityPressure: { min: 0.2, max: 1 },
     angle: 0,
+    buildsUp: true,
     jitter: NO_JITTER,
     tip: { hardness: 0, roughness: 0, irregularity: 0 },
     followsStroke: false,
@@ -438,6 +445,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     sizePressure: { min: 0.7, max: 1 },
     opacityPressure: { min: 0.4, max: 1 },
     angle: 0,
+    buildsUp: true,
     jitter: { ...NO_JITTER, angle: 1 },
     defaults: { size: 80, opacity: 1, stabilizer: 0 },
   },

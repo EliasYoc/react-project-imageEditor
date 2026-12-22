@@ -28,8 +28,13 @@ import {
  * el tamaño del pincel se queda donde acabó el trazo y saldría en los píxeles
  * que se leen después.
  */
-async function stroke(page: Page, points: Point[], isMobile: boolean) {
-  await drag(page, points, isMobile);
+async function stroke(
+  page: Page,
+  points: Point[],
+  isMobile: boolean,
+  options?: Parameters<typeof drag>[3]
+) {
+  await drag(page, points, isMobile, options);
   if (!isMobile) await page.mouse.move(0, 0);
 }
 
@@ -348,6 +353,35 @@ test.describe("Grafito", () => {
   });
 });
 
+test.describe("Spray", () => {
+  test("sigue soltando pintura mientras se mantiene pulsado", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Pantalla");
+    await chooseBrush(page, "Spray");
+    const doc = await documentRect(page);
+    const quick = pointIn(doc, 0.3, 0.5);
+    const held = pointIn(doc, 0.7, 0.5);
+    /** Todo el centro de la mancha: las gotas caen al azar. */
+    const paintAt = (point: Point) => meanDarknessAround(page, point, 15);
+    await stroke(page, [quick], isMobile);
+    await stroke(page, [held], isMobile, { holdMs: 1000 });
+
+    await expect.poll(() => paintAt(held)).toBeGreaterThan(100);
+    const painted = await paintAt(held);
+    // Unas 25 salpicaduras contra las 1 o 2 de un toque; con el equipo muy
+    // ocupado, un toque puede durar bastante más.
+    expect(painted).toBeGreaterThan(1.3 * (await paintAt(quick)));
+
+    // Es parte del trazo: se deshace y se rehace con él.
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(() => paintAt(held)).toBe(0);
+    await page.getByRole("button", { name: "Rehacer" }).click();
+    await expect.poll(() => paintAt(held)).toBe(painted);
+  });
+});
+
 test.describe("Lápiz", () => {
   // Con el Lápiz y no con Grafito: el tono de este depende de la velocidad del
   // ratón, y la de la prueba, de lo ocupado que esté el equipo.
@@ -387,13 +421,20 @@ test.describe("Lápiz", () => {
   });
 });
 
-/** Lo oscura que se ve, de media, una zona de 9 × 9 píxeles (0 = blanca). */
-const meanDarknessAround = async (page: Page, { x, y }: Point) => {
+/**
+ * Lo oscura que se ve, de media, una zona cuadrada (0 = blanca): hasta `reach`
+ * píxeles a cada lado del centro.
+ */
+const meanDarknessAround = async (
+  page: Page,
+  { x, y }: Point,
+  reach: number = 4
+) => {
   const area = await screenPixels(page, {
-    x: Math.round(x) - 4,
-    y: Math.round(y) - 4,
-    width: 9,
-    height: 9,
+    x: Math.round(x) - reach,
+    y: Math.round(y) - reach,
+    width: 2 * reach + 1,
+    height: 2 * reach + 1,
   });
   let total = 0;
   for (let row = 0; row < area.height; row++) {

@@ -8,6 +8,7 @@ import {
   strokeBlend,
   strokeEffect,
 } from "../engine/brushes/paint";
+import { getBrushPreset } from "../engine/brushes/presets";
 import {
   createPressureSimulator,
   type PressureSimulator,
@@ -18,6 +19,7 @@ import { createStroke } from "../model/factories";
 import type { StrokeEntry, StrokePoint } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import type { LiveEraser } from "./backgroundBlur";
+import { sprayWhileStill } from "./sprayWhileStill";
 import { viewStore } from "./viewStore";
 
 interface ActiveStroke {
@@ -112,6 +114,17 @@ export const createStrokeSession = ({
 }: StrokeSessionOptions) => {
   const ctx = get2dContext(liveCanvas);
   let active: ActiveStroke | null = null;
+  /** Para el aerosol del trazo en curso; null si su pincel no es uno. */
+  let stopSpraying: (() => void) | null = null;
+
+  /** El trazo en curso se acabó: devuelve cómo estaba (null si no había). */
+  const close = () => {
+    const closed = active;
+    active = null;
+    stopSpraying?.();
+    stopSpraying = null;
+    return closed;
+  };
 
   const clearLive = () =>
     ctx.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
@@ -127,14 +140,30 @@ export const createStrokeSession = ({
 
   const showPaint = () => paintRasterNode.current?.visible(true);
 
+  /** Añade puntos al trazo y lo pinta hasta el puntero. */
+  const paint = (stroke: ActiveStroke, points: readonly StrokePoint[]) => {
+    stroke.points.push(...points);
+    stroke.renderer.update(points, tailOf(stroke));
+    requestDraw();
+  };
+
   const addPoints = (raw: StrokePoint[]) => {
     if (!active || !raw.length) return;
     active.lastRaw = raw[raw.length - 1];
     const { points, anchor } = stabilizePoints(active.anchor, raw, active.rope);
     active.anchor = anchor;
-    active.points.push(...points);
-    active.renderer.update(points, tailOf(active));
-    requestDraw();
+    paint(active, points);
+  };
+
+  /**
+   * El pincel suelta pintura quieto: llega hasta el puntero, si el
+   * estabilizador lo llevaba por detrás, y repite el punto (`buildsUp`).
+   */
+  const sprayAtPointer = (pointer: StrokePoint) => {
+    if (!active) return;
+    const toPointer = tailOf(active);
+    active.anchor = pointer;
+    paint(active, [...toPointer, pointer]);
   };
 
   const extend = (samples: readonly PointerSample[], rect: Rect) => {
@@ -217,19 +246,26 @@ export const createStrokeSession = ({
         startedAt: performance.now(),
       };
       extend([sample], rect);
+      const preset = getBrushPreset(brush.presetId);
+      if (preset.engine !== "ink" && preset.buildsUp) {
+        stopSpraying = sprayWhileStill({
+          getPointer: () => active?.lastRaw ?? null,
+          spacing: preset.spacing * stroke.size,
+          spray: sprayAtPointer,
+        });
+      }
     },
 
     extend,
 
     finish() {
-      if (!active) return;
-      const { stroke } = active;
-      const points = [...active.points, ...tailOf(active)];
-      active = null;
+      const finished = close();
+      if (!finished) return;
+      const points = [...finished.points, ...tailOf(finished)];
       // Antes de guardar el trazo: al guardarlo, la máscara ya lo incluye.
       liveBlur?.setLiveEraser(null);
       if (points.length)
-        editorStore.getState().addStroke({ ...stroke, points });
+        editorStore.getState().addStroke({ ...finished.stroke, points });
       // La capa ya se puso al día al guardar el trazo (`PaintRaster.sync`).
       clearLive();
       showPaint();
@@ -238,8 +274,7 @@ export const createStrokeSession = ({
 
     /** Descarta el trazo (p. ej. era el inicio de un gesto con dos dedos). */
     cancel() {
-      if (!active) return;
-      active = null;
+      if (!close()) return;
       clearLive();
       showPaint();
       liveBlur?.setLiveEraser(null);
