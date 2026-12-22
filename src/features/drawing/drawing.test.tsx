@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getBrushPreset } from "../../editor/engine/brushes/presets";
 import { NO_INSETS } from "../../editor/engine/viewport";
 import { BRUSH_SIZE_RANGE } from "../../editor/model/factories";
 import TextEditorOverlay from "../../editor/stage/textEditor/TextEditorOverlay";
@@ -215,6 +216,40 @@ describe("BrushLibrary", () => {
       "aria-valuetext",
       "1 %"
     );
+  });
+});
+
+describe("«Restablecer» en los ajustes del pincel", () => {
+  beforeEach(() => {
+    editorStore.setState({ ...createInitialState(), mode: "draw" });
+  });
+
+  it("tras confirmarlo, el pincel actual vuelve a sus ajustes de partida; los demás siguen igual", async () => {
+    const user = userEvent.setup();
+    const { setBrushPreset, setBrushSize } = editorStore.getState();
+    setBrushPreset("marker");
+    setBrushSize(90);
+    setBrushPreset("chalk");
+    render(<BrushLibrary />);
+    const reset = screen.getByRole("button", { name: "Restablecer" });
+    expect(reset).toBeDisabled();
+
+    screen.getByRole("slider", { name: "Tamaño" }).focus();
+    await user.keyboard("{End}");
+    expect(editorStore.getState().brush.settings.chalk.size).toBe(200);
+    await user.click(reset);
+    await user.click(
+      within(
+        screen.getByRole("alertdialog", {
+          name: "¿Restablecer los ajustes de Tiza?",
+        })
+      ).getByRole("button", { name: "Restablecer" })
+    );
+
+    const { settings } = editorStore.getState().brush;
+    expect(settings.chalk).toEqual(getBrushPreset("chalk").defaults);
+    expect(settings.marker.size).toBe(90);
+    expect(reset).toBeDisabled();
   });
 });
 

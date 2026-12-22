@@ -1342,6 +1342,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   lento (no simulan la presión).
 - **e2e:** repasar con la Tiza va llenando los huecos del papel.
 
+## «Restablecer» en los ajustes del pincel
+
+- **e2e (móvil):** «Cancelar» o Escape cierran solo la pregunta: la biblioteca
+  sigue abierta, con los ajustes como estaban.
+- **e2e:** tras restablecer, los trazos ya hechos se ven igual.
+
 ## El círculo del tamaño del pincel (`brushCursor.ts`)
 
 - **e2e (escritorio):** con el ratón quieto sobre el lienzo, `]` y Ctrl + «+»
