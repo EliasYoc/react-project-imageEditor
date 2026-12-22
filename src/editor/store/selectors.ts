@@ -186,10 +186,11 @@ export const selectBackgroundImage = (state: EditorStore) =>
 
 /**
  * El documento tiene algo que se perdería al empezar otro: dibujo, textos o
- * imágenes, una foto o un video, o una capa de color.
+ * imágenes, una foto o un video, una capa de color o un audio.
  */
 export const selectHasDocumentContent = (state: EditorStore) =>
   state.log.length > 0 ||
   selectHasBackground(state) ||
-  state.backdrop.fill !== null;
+  state.backdrop.fill !== null ||
+  state.audio !== null;
 export const selectCanRedo = (state: EditorStore) => state.future.length > 0;

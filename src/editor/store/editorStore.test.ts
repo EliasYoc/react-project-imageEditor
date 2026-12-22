@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAudioClip, moveClip } from "../model/audioClip";
 import { createDefaultTextStyle, createStroke } from "../model/factories";
 import {
   MAX_GOOEY_TEXTS,
@@ -184,6 +185,75 @@ describe("foto y capa de color", () => {
     expect(state().backdrop.opacity).toBe(0.5);
     state().undo();
     expect(state().backdrop.fill).toBeNull();
+  });
+});
+
+describe("audio", () => {
+  const song = createAudioClip({
+    file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
+    title: "cancion",
+    artist: null,
+    cover: null,
+    duration: 222,
+  });
+
+  it("setAudio pone y quita el audio, y se puede deshacer y rehacer", () => {
+    state().setAudio(song);
+    expect(state().audio).toBe(song);
+    expect(selectHasDocumentContent(state())).toBe(true);
+
+    state().setAudio(null);
+    expect(state().audio).toBeNull();
+    state().undo();
+    expect(state().audio).toBe(song);
+    state().undo();
+    expect(state().audio).toBeNull();
+    state().redo();
+    expect(state().audio).toBe(song);
+  });
+
+  it("deshacer un trazo no cambia el audio que se puso antes", () => {
+    state().setAudio(song);
+    state().addStroke(stroke());
+    state().undo();
+    expect(state().audio).toBe(song);
+    expect(state().log).toHaveLength(0);
+  });
+
+  it("arrastrar el trozo es un solo paso hasta que termina el gesto", () => {
+    state().setAudio(song);
+    const pastBefore = state().past.length;
+    for (const start of [10, 20, 42]) {
+      state().setAudio(moveClip(song, start), "audio-start");
+    }
+    expect(state().past).toHaveLength(pastBefore + 1);
+    expect(state().audio?.start).toBe(42);
+
+    state().endMerge();
+    state().setAudio(moveClip(song, 50), "audio-start");
+    expect(state().past).toHaveLength(pastBefore + 2);
+    state().undo();
+    expect(state().audio?.start).toBe(42);
+    state().undo();
+    expect(state().audio?.start).toBe(0);
+  });
+
+  it("una foto nueva, un lienzo nuevo y «Borrar todo» quitan el audio; «Borrar el dibujo», no", () => {
+    state().setAudio(song);
+    state().addStroke(stroke());
+    state().clearLog();
+    expect(state().audio).toBe(song);
+
+    state().resetDrawing();
+    expect(state().audio).toBeNull();
+
+    state().setAudio(song);
+    state().newDocument({ width: 100, height: 100 });
+    expect(state().audio).toBeNull();
+
+    state().setAudio(song);
+    state().loadPhoto({ ...emptyPhoto, size: { width: 10, height: 10 } });
+    expect(state().audio).toBeNull();
   });
 });
 

@@ -314,6 +314,30 @@ export interface VideoSource {
 }
 
 /**
+ * El audio de una foto o un lienzo: un trozo de un archivo que suena al
+ * exportar el documento como video. Va en el historial, como la capa de
+ * color. Los límites del trozo y sus fundidos están en `audioClip.ts`.
+ */
+export interface AudioClip {
+  /** El archivo original: se lee por partes, sin cargarlo entero en memoria. */
+  file: File;
+  /** El título de sus metadatos o, si no tiene, el nombre del archivo. */
+  title: string;
+  /** El artista, si los metadatos lo traen. */
+  artist: string | null;
+  /** La carátula, si los metadatos la traen. */
+  cover: Blob | null;
+  /** Lo que dura el archivo, en segundos. */
+  duration: number;
+  /** Dónde empieza el trozo, en segundos del archivo. */
+  start: number;
+  /** Lo que dura el trozo, en segundos. */
+  length: number;
+  /** Volumen, de 0 a 1. */
+  volume: number;
+}
+
+/**
  * El fondo abierto desde un archivo: una foto o un video (todo null en un
  * lienzo en blanco). Un video no tiene `source` ni `preview`: va en `video`.
  */

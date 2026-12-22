@@ -1541,3 +1541,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   hacia arriba, y con la de abajo entra en el rango.
 - **e2e:** un texto nuevo con el zoom al máximo empieza en el mínimo del
   slider (el 2 % del documento entero).
+
+## Audio en la foto y el lienzo
+
+- **unit:** `discardNewText` no se salta un cambio del audio hecho mientras
+  se escribía el texto (lo quita con `removeElement`, como un cambio de la
+  capa de color).
