@@ -37,9 +37,11 @@ export type TipShape =
   | { shape: "stamp" }
   /**
    * Tubo de neón: un halo difuso del color del trazo y, encima, un núcleo
-   * blanco. `core` = diámetro del núcleo respecto al del sello.
+   * blanco. `core` = diámetro del núcleo respecto al del sello. `landing` =
+   * opacidad del halo del primer sello: con la de los demás, que se acumulan,
+   * un toque sin arrastrar casi no brillaría.
    */
-  | { shape: "glow"; core: number }
+  | { shape: "glow"; core: number; landing: number }
   /**
    * La mancha de los pinceles realistas (`grainTip.ts`): una forma de gota,
    * con el borde roto y motas. Gira con el sello.
@@ -430,7 +432,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     kind: "draw",
     blend: "source-over",
     engine: "dab",
-    tip: { shape: "glow", core: 0.28 },
+    tip: { shape: "glow", core: 0.28, landing: 0.6 },
     spacing: 0.08,
     // Es el flujo del halo: se acumula hasta el color pleno junto al núcleo.
     flow: 0.25,

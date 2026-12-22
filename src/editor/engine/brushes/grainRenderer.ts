@@ -1,7 +1,7 @@
 import type { StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
 import { createDabState, planDabs, type Dab } from "./dabEngine";
-import { createDabRenderState, drawDabs } from "./dabRenderer";
+import { drawDabs } from "./dabRenderer";
 import {
   createGrainGrid,
   toDeviceDab,
@@ -192,10 +192,9 @@ export const createGrainLiveRenderer = (
 
   if (!canPaint(preset)) {
     const fallback = toFallbackPreset(preset);
-    const renderState = createDabRenderState();
     return {
       update(newPoints: readonly StrokePoint[]) {
-        drawDabs(ctx, stroke, fallback, planNew(newPoints), renderState);
+        drawDabs(ctx, stroke, fallback, planNew(newPoints), true);
       },
     };
   }

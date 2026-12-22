@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { blurLayers } from "./blur";
 import type { BrushStroke } from "./brushStroke";
 import type { Dab } from "./dabEngine";
-import { createDabRenderState, drawDabs, glowTailLength } from "./dabRenderer";
+import { drawDabs } from "./dabRenderer";
 import {
   createLiveRenderer,
   paintBlurMask,
@@ -334,8 +334,8 @@ describe("pincel de formas", () => {
 
 describe("neón", () => {
   const neon = BRUSH_PRESETS.neon as DabPreset;
-  const core = neon.tip.shape === "glow" ? neon.tip.core : 0;
-  const tail = glowTailLength(neon.spacing, core);
+  const { core, landing } =
+    neon.tip.shape === "glow" ? neon.tip : { core: 0, landing: 0 };
   const s = stroke("neon", 1);
   /** Sellos en línea, tan juntos como los pone el preset. */
   const dabs: Dab[] = Array.from({ length: 14 }, (_, i) => ({
@@ -352,7 +352,7 @@ describe("neón", () => {
 
   /** Cada cosa estampada: si es núcleo o halo y sobre qué sello (por su x). */
   const stamps = (ctx: ReturnType<typeof createContext>) =>
-    draws(ctx).map(({ alpha, args }) => {
+    draws(ctx).map(({ alpha, blend, args }) => {
       const [image, x, , size] = args as [
         { tip: { hardness: number }; color: { r: number } },
         number,
@@ -366,49 +366,51 @@ describe("neón", () => {
         white: image.color.r === 255,
         alpha,
         size,
+        isUnder: blend === "destination-over",
       };
     });
 
   it("el halo es del color del trazo y el núcleo, blanco, opaco y más fino", () => {
     const ctx = createContext("target");
-    drawDabs(asCtx(ctx), s, neon, dabs.slice(0, 1));
+    drawDabs(asCtx(ctx), s, neon, dabs.slice(1, 2));
     expect(stamps(ctx)).toEqual([
-      { isCore: false, dab: 0, white: false, alpha: neon.flow, size: 44 },
-      { isCore: true, dab: 0, white: true, alpha: 1, size: 44 * core },
+      {
+        isCore: false,
+        dab: 1,
+        white: false,
+        alpha: neon.flow,
+        size: 44,
+        isUnder: false,
+      },
+      {
+        isCore: true,
+        dab: 1,
+        white: true,
+        alpha: 1,
+        size: 44 * core,
+        isUnder: false,
+      },
     ]);
   });
 
-  it("después de cada halo repasa el núcleo de los últimos sellos", () => {
-    expect(tail).toBeGreaterThan(3);
+  it("el halo del primer sello brilla más: un toque también se ve", () => {
+    const ctx = createContext("target");
+    drawDabs(asCtx(ctx), s, neon, dabs.slice(0, 1));
+    expect(stamps(ctx)[0]).toMatchObject({ isCore: false, alpha: landing });
+    expect(landing).toBeGreaterThan(neon.flow);
+  });
+
+  it("de una vez, todos los núcleos van encima de todos los halos", () => {
     const ctx = createContext("target");
     drawDabs(asCtx(ctx), s, neon, dabs);
     const all = stamps(ctx);
-
-    let index = 0;
-    for (let i = 0; i < dabs.length; i++) {
-      expect(all[index++]).toMatchObject({ isCore: false, dab: i });
-      // Los anteriores al alcance del halo, y al final el suyo.
-      for (let previous = Math.max(0, i - tail); previous <= i; previous++) {
-        expect(all[index++]).toMatchObject({ isCore: true, dab: previous });
-      }
-    }
-    expect(index).toBe(all.length);
+    const inOrder = dabs.map((_, i) => i);
+    expect(all.slice(0, dabs.length).every(({ isCore }) => !isCore)).toBe(true);
+    expect(all.slice(dabs.length).every(({ isCore }) => isCore)).toBe(true);
+    expect(all.map(({ dab }) => dab)).toEqual([...inOrder, ...inOrder]);
   });
 
-  it("pintado por partes (en vivo) queda igual que de una vez", () => {
-    const whole = createContext("target");
-    drawDabs(asCtx(whole), s, neon, dabs);
-
-    const parts = createContext("target");
-    const state = createDabRenderState();
-    drawDabs(asCtx(parts), s, neon, dabs.slice(0, 3), state);
-    drawDabs(asCtx(parts), s, neon, dabs.slice(3, 4), state);
-    drawDabs(asCtx(parts), s, neon, dabs.slice(4), state);
-
-    expect(stamps(parts)).toEqual(stamps(whole));
-  });
-
-  it("el trazo en curso recuerda los últimos sellos entre una tanda y otra", () => {
+  it("en curso, cada sello se estampa una vez y su halo va por debajo de lo que ya hay", () => {
     const live = createContext("live");
     const points = Array.from({ length: 30 }, (_, i) => ({
       x: 20 + i * 6,
@@ -417,15 +419,12 @@ describe("neón", () => {
     }));
     const renderer = createLiveRenderer(asCtx(live), { ...s, points: [] });
     renderer.update(points.slice(0, 15));
-    const cores = () => draws(live).filter((c) => c.alpha === 1).length;
-    const halos = () => draws(live).length - cores();
-    const firstHalos = halos();
-    const firstCores = cores();
     renderer.update(points.slice(15));
-    // Una tanda que empezara de cero solo repasaría sus propios núcleos.
-    const newHalos = halos() - firstHalos;
-    expect(newHalos).toBeGreaterThan(tail);
-    expect(cores() - firstCores).toBe(newHalos * (tail + 1));
+    const all = stamps(live);
+    const cores = all.filter(({ isCore }) => isCore);
+    expect(cores.length).toBeGreaterThan(20);
+    expect(all.length).toBe(cores.length * 2);
+    expect(all.every(({ isCore, isUnder }) => isUnder === !isCore)).toBe(true);
   });
 });
 

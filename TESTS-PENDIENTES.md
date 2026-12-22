@@ -1433,3 +1433,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `rectAround` da null si todo cae fuera del canvas, y se recorta a
   él si cae a medias.
 - **unit:** `fewestSteps` no se separa de la curva más de lo pedido.
+
+## Neón en dos capas (`dabRenderer.ts`)
+
+- **e2e:** donde el trazo se cruza, el núcleo sigue blanco (no se tiñe con el
+  halo de la segunda pasada).
+- **e2e:** lo que se ve al arrastrar queda igual al soltar (con un margen de 3
+  niveles por el redondeo a 8 bits).

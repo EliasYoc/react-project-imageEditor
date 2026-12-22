@@ -3,7 +3,7 @@ import type { StrokePoint } from "../../model/types";
 import { blurLayers, revealBlurred } from "./blur";
 import type { BrushStroke } from "./brushStroke";
 import { createDabState, planDabs } from "./dabEngine";
-import { createDabRenderState, drawDabs } from "./dabRenderer";
+import { drawDabs } from "./dabRenderer";
 import { createGrainLiveRenderer, renderGrainStroke } from "./grainRenderer";
 import { createInkLiveRenderer, renderInk } from "./inkEngine";
 import { rectAround } from "./pixelRect";
@@ -225,7 +225,6 @@ export const createLiveRenderer = (
   }
 
   const state = createDabState(stroke);
-  const renderState = createDabRenderState();
   return {
     update(newPoints: readonly StrokePoint[]) {
       drawDabs(
@@ -233,7 +232,7 @@ export const createLiveRenderer = (
         stroke,
         preset,
         planDabs(stroke, preset, state, newPoints, false),
-        renderState
+        true
       );
     },
   };
