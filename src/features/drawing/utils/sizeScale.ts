@@ -1,5 +1,7 @@
 /** Posiciones del slider (más que tamaños: así el movimiento es continuo). */
 export const SLIDER_STEPS = 1000;
+/** Cuántas posiciones avanza un paso del teclado. */
+const KEYBOARD_STEP = 5;
 
 interface Range {
   min: number;
@@ -19,3 +21,18 @@ export const sizeToSlider = (size: number, { min, max }: Range) =>
     SLIDER_STEPS *
       Math.sqrt(Math.min(1, Math.max(0, (size - min) / (max - min))))
   );
+
+/**
+ * El tamaño que queda al dar unos pasos con el teclado: como mínimo cambia
+ * 1 px. En los tamaños pequeños, un paso del slider es menos que eso: se
+ * redondearía al mismo tamaño y las flechas no harían nada.
+ */
+export const stepSize = (size: number, steps: number, range: Range) => {
+  const position = sizeToSlider(size, range) + steps * KEYBOARD_STEP;
+  const next = sliderToSize(
+    Math.min(SLIDER_STEPS, Math.max(0, position)),
+    range
+  );
+  const stepped = next === size ? size + Math.sign(steps) : next;
+  return Math.min(range.max, Math.max(range.min, stepped));
+};

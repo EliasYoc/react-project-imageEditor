@@ -14,6 +14,7 @@ import {
   SLIDER_STEPS,
   sizeToSlider,
   sliderToSize,
+  stepSize,
 } from "../../utils/sizeScale";
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
@@ -58,6 +59,9 @@ const BrushSettingsPanel = () => {
         valueText={`${size} px`}
         onChange={(position) =>
           setBrushSize(sliderToSize(position, BRUSH_SIZE_RANGE))
+        }
+        onStep={(steps) =>
+          setBrushSize(stepSize(size, steps, BRUSH_SIZE_RANGE))
         }
       />
       <Slider

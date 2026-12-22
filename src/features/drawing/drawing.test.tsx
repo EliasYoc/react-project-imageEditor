@@ -19,7 +19,12 @@ import {
   previewStroke,
   previewStrokeSize,
 } from "./utils/previewStroke";
-import { SLIDER_STEPS, sizeToSlider, sliderToSize } from "./utils/sizeScale";
+import {
+  SLIDER_STEPS,
+  sizeToSlider,
+  sliderToSize,
+  stepSize,
+} from "./utils/sizeScale";
 
 // Konva no puede crear un lienzo en jsdom: el editor de texto se prueba sin el
 // dibujo del texto (lo que dibuja se comprueba en el e2e).
@@ -43,6 +48,16 @@ describe("escala del slider de tamaño", () => {
         sliderToSize(sizeToSlider(size, BRUSH_SIZE_RANGE), BRUSH_SIZE_RANGE)
       ).toBe(size);
     }
+  });
+
+  it("con el teclado, cada paso cambia el tamaño, también en los pequeños", () => {
+    const { min, max } = BRUSH_SIZE_RANGE;
+    for (let size: number = min; size < max; size++) {
+      expect(stepSize(size, 1, BRUSH_SIZE_RANGE)).toBeGreaterThan(size);
+      expect(stepSize(size + 1, -1, BRUSH_SIZE_RANGE)).toBeLessThan(size + 1);
+    }
+    expect(stepSize(max, 1, BRUSH_SIZE_RANGE)).toBe(max);
+    expect(stepSize(min, -1, BRUSH_SIZE_RANGE)).toBe(min);
   });
 });
 
@@ -200,6 +215,18 @@ describe("BrushLibrary", () => {
       "aria-pressed",
       "true"
     );
+  });
+
+  it("las flechas cambian el tamaño de un pincel fino", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().setBrushSize(5);
+    render(<BrushLibrary />);
+    const slider = screen.getByRole("slider", { name: "Tamaño" });
+    slider.focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(slider).toHaveAttribute("aria-valuetext", "7 px");
+    await user.keyboard("{ArrowLeft}");
+    expect(slider).toHaveAttribute("aria-valuetext", "6 px");
   });
 
   it("los sliders cambian los ajustes solo del pincel actual", async () => {

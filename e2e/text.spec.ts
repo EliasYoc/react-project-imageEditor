@@ -385,7 +385,7 @@ test.describe("Texto", () => {
       );
     const sizeBefore = await fontSize();
     const fontBefore = await editorFontOnScreen();
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await slider.press("PageUp");
     await expect.poll(fontSize).toBeGreaterThan(sizeBefore * 1.1);
     const growth = (await fontSize()) / sizeBefore;
     await expect
@@ -568,10 +568,10 @@ test.describe("Texto", () => {
     const withShortcut = await letters();
     await expectCenterKept(start.center, start.width, 0.015);
 
-    // Tamaño: cada RePág sube un paso del slider (86 → 110 px con dos). Con
-    // más, el texto pasaría del 90 % del lienzo y se repartiría en líneas.
+    // Tamaño: un RePág lo sube de 86 a 110 px. Con dos, el texto pasaría del
+    // 90 % del lienzo y se repartiría en líneas.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await slider.press("PageUp");
     await expect
       .poll(async () => (await letters()).width)
       .toBeGreaterThan(withShortcut.width * 1.15);
@@ -1091,8 +1091,8 @@ test.describe("Texto", () => {
     const original = await textBoxWidth(page, band);
     await tapAt(page, center, isMobile); // lo selecciona
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    // Cada RePág sube un paso del slider (86 → 110 px con dos).
-    for (let press = 0; press < 4; press++) await slider.press("PageUp");
+    // De 86 a 110 px, y de ahí a 135.
+    for (let press = 0; press < 2; press++) await slider.press("PageUp");
     await expect
       .poll(() => textBoxWidth(page, band))
       .toBeGreaterThan(original * 1.5);

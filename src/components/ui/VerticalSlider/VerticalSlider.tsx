@@ -1,5 +1,6 @@
 import { Slider } from "radix-ui";
 import { classNames } from "../../../lib/classNames";
+import { handleStepKeys } from "../sliderKeys";
 import styles from "./VerticalSlider.module.css";
 
 export interface VerticalSliderProps {
@@ -10,6 +11,8 @@ export interface VerticalSliderProps {
   max: number;
   step?: number;
   onChange: (value: number) => void;
+  /** Qué hace un paso del teclado, si no es mover `step` (ver `SliderBar`). */
+  onStep?: (steps: number) => void;
   /** El valor legible para el lector de pantalla, p. ej. "24 px". */
   valueText: string;
   className?: string;
@@ -30,6 +33,7 @@ export function VerticalSlider({
   max,
   step = 1,
   onChange,
+  onStep,
   valueText,
   className,
 }: VerticalSliderProps) {
@@ -42,6 +46,7 @@ export function VerticalSlider({
       step={step}
       value={[value]}
       onValueChange={([next]) => onChange(next)}
+      onKeyDown={onStep && ((event) => handleStepKeys(event, onStep))}
     >
       <Slider.Track className={styles.track}>
         <Slider.Range className={styles.range} />

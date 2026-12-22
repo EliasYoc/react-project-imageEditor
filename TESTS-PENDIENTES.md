@@ -1342,6 +1342,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   lento (no simulan la presión).
 - **e2e:** repasar con la Tiza va llenando los huecos del papel.
 
+## Las flechas en los sliders de tamaño (`stepSize`)
+
+- **e2e (escritorio):** en el slider lateral, ↑ y ↓ cambian de 1 en 1 px un
+  pincel de 5 px; RePág y AvPág lo cambian más.
+- **unit:** el slider del texto cambia con las flechas desde el mínimo (8 px).
+
 ## «Restablecer» en los ajustes del pincel
 
 - **e2e (móvil):** «Cancelar» o Escape cierran solo la pregunta: la biblioteca

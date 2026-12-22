@@ -14,11 +14,9 @@ import {
   SLIDER_STEPS,
   sizeToSlider,
   sliderToSize,
+  stepSize,
 } from "../../utils/sizeScale";
 import styles from "./SizeSlider.module.css";
-
-/** Pasos del slider (de SLIDER_STEPS): con el teclado se nota el cambio. */
-const SIZE_STEP = 5;
 
 /**
  * Slider de tamaño del borde izquierdo: asoma a medias y se despliega al
@@ -46,10 +44,12 @@ const SizeSlider = () => {
           value={sizeToSlider(brushSize, BRUSH_SIZE_RANGE)}
           min={0}
           max={SLIDER_STEPS}
-          step={SIZE_STEP}
           valueText={`${brushSize} px`}
           onChange={(position) =>
             setBrushSize(sliderToSize(position, BRUSH_SIZE_RANGE))
+          }
+          onStep={(steps) =>
+            setBrushSize(stepSize(brushSize, steps, BRUSH_SIZE_RANGE))
           }
         />
       </div>
@@ -57,6 +57,12 @@ const SizeSlider = () => {
   }
 
   if (mode === "text" && selectedText) {
+    const setTextSize = (fontSize: number) =>
+      editTextStyle(
+        selectedText.id,
+        { fontSize },
+        `fontSize:${selectedText.id}`
+      );
     return (
       // Se puede usar mientras se escribe el texto, sin terminar de editarlo.
       <TextEditingControls>
@@ -66,13 +72,13 @@ const SizeSlider = () => {
             value={sizeToSlider(selectedText.fontSize, TEXT_SIZE_RANGE)}
             min={0}
             max={SLIDER_STEPS}
-            step={SIZE_STEP}
             valueText={`${selectedText.fontSize} px`}
             onChange={(position) =>
-              editTextStyle(
-                selectedText.id,
-                { fontSize: sliderToSize(position, TEXT_SIZE_RANGE) },
-                `fontSize:${selectedText.id}`
+              setTextSize(sliderToSize(position, TEXT_SIZE_RANGE))
+            }
+            onStep={(steps) =>
+              setTextSize(
+                stepSize(selectedText.fontSize, steps, TEXT_SIZE_RANGE)
               )
             }
           />
