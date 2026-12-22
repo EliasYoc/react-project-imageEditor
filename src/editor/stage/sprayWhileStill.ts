@@ -30,12 +30,20 @@ export const sprayWhileStill = ({
   let last = getPointer();
   const timer = setInterval(() => {
     const pointer = getPointer();
-    // Al cambiar de ventana con el botón apretado puede no llegar el aviso de
-    // que se soltó: sin el foco, no pinta.
-    if (!pointer || !last || !document.hasFocus()) return;
+    if (!pointer || !last) return;
     const moved = Math.hypot(pointer.x - last.x, pointer.y - last.y);
     last = pointer;
     if (moved < spacing) spray(pointer);
   }, SPRAY_INTERVAL_MS);
-  return () => clearInterval(timer);
+
+  const stop = () => {
+    clearInterval(timer);
+    window.removeEventListener("blur", stop);
+  };
+  // Al cambiar de ventana con el botón apretado puede no llegar el aviso de
+  // que se soltó, y seguiría pintando solo. No se pregunta por el foco
+  // (`document.hasFocus()`): en el iPhone, fuera de Safari, puede decir que no
+  // lo hay aunque se esté dibujando.
+  window.addEventListener("blur", stop);
+  return stop;
 };

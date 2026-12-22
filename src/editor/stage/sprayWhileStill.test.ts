@@ -12,14 +12,12 @@ describe("sprayWhileStill (un aerosol suelta pintura quieto)", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.spyOn(document, "hasFocus").mockReturnValue(true);
     spray.mockReset();
     pointer = { x: 50, y: 50, pressure: 0.5 };
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   it("quieto o casi, suelta pintura cada intervalo, donde está el puntero", () => {
@@ -44,11 +42,11 @@ describe("sprayWhileStill (un aerosol suelta pintura quieto)", () => {
     stop();
   });
 
-  it("sin el foco de la ventana, no pinta", () => {
-    vi.mocked(document.hasFocus).mockReturnValue(false);
-    const stop = start();
+  it("si la ventana pierde el foco, para: puede no llegar el aviso de que se soltó", () => {
+    start();
+    wait(1);
+    window.dispatchEvent(new Event("blur"));
     wait(3);
-    expect(spray).not.toHaveBeenCalled();
-    stop();
+    expect(spray).toHaveBeenCalledTimes(1);
   });
 });
