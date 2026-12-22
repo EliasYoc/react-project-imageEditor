@@ -258,7 +258,7 @@ describe("desenfoque", () => {
   });
 
   it("los demás pinceles no desenfocan nada", () => {
-    for (const brush of ["pen", "airbrush", "eraserSoft"] as const) {
+    for (const brush of ["pen", "spray", "eraserSoft"] as const) {
       paintStroke(
         asCtx(createContext("target")),
         stroke(brush, 0.5),
@@ -457,7 +457,7 @@ describe("createLiveRenderer", () => {
 
   it("sellos: estampa los nuevos una sola vez, y el final provisional se quita con la siguiente tanda", () => {
     const live = createContext("live", 400, 200);
-    const s = stroke("airbrush", 1);
+    const s = stroke("eraserSoft", 1);
     const [start, middle] = s.points;
     const pointer = { x: 100, y: 40, pressure: 0.5 };
     const renderer = createLiveRenderer(asCtx(live), s);

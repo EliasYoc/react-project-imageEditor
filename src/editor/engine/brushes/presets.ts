@@ -167,11 +167,31 @@ export interface SmudgeLook {
   softness: number;
 }
 
+/** El papel de un pincel de grano, y hasta dónde llega el material en él. */
+export interface PaperContact {
+  /** Su relieve: el generado o el de un papel de verdad (`grainPapers.ts`). */
+  name: PaperName;
+  /** Tamaño de un grano (un texel de su textura), en píxeles del documento. */
+  scale: number;
+  /**
+   * Parte del papel a la que llega el grafito (0–1) según la presión: con
+   * poca, solo toca los relieves; con mucha, baja casi a todos los huecos.
+   */
+  depthPressure: PressureRange;
+  /**
+   * Ancho del paso entre el papel que toca y el que no: más, más suave. Con
+   * mucha presión, deja algo en el fondo de los huecos, y se llenan al
+   * repasar.
+   */
+  softness: number;
+}
+
 /**
- * Motor de grano (lápices, tiza y acuarelas): cada sello deja material según
- * su punta (`tip`) y el relieve del papel, y lo que dejan se suma. Al pasar a
- * color, la suma se satura con una curva (1 − e^−suma): repasar oscurece, pero
- * cada vez menos, como el grafito de verdad. Ver `grainRenderer.ts`.
+ * Motor de grano (lápices, tiza, aerógrafo y acuarelas): cada sello deja
+ * material según su punta (`tip`) y el relieve del papel, y lo que dejan se
+ * suma. Al pasar a color, la suma se satura con una curva (1 − e^−suma):
+ * repasar oscurece, pero cada vez menos, como el grafito de verdad. Ver
+ * `grainRenderer.ts`.
  *
  * `flow` es lo que deja una pasada con toda la presión, antes de la curva: no
  * depende del espaciado ni del tamaño.
@@ -190,20 +210,10 @@ export interface GrainPreset extends BasePreset, DabParams {
   /** La punta gira con el trazo (además de su ángulo y su variación). */
   followsStroke: boolean;
   /**
-   * Parte del papel a la que llega el grafito (0–1) según la presión: con
-   * poca, solo toca los relieves; con mucha, baja casi a todos los huecos.
+   * El papel que toca. null: ninguno, como un aerógrafo. La pintura cae en
+   * proporción a la punta, sin grano.
    */
-  depthPressure: PressureRange;
-  /**
-   * Ancho del paso entre el papel que toca y el que no: más, más suave. Con
-   * mucha presión, deja algo en el fondo de los huecos, y se llenan al
-   * repasar.
-   */
-  grainSoftness: number;
-  /** El relieve del papel: el generado o el de un papel de verdad (`grainPapers.ts`). */
-  paper: PaperName;
-  /** Tamaño de un grano del papel (un texel de su textura), en píxeles del documento. */
-  paperScale: number;
+  paper: PaperContact | null;
   /** Solo en la acuarela: cómo pasa a color (ver `WatercolorLook`). */
   watercolor?: WatercolorLook;
 }
@@ -360,11 +370,13 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
     tip: { hardness: 0.8, roughness: 0.25, irregularity: 0 },
     followsStroke: true,
-    // Llega a casi todo el papel: la línea es continua, con alguna mota.
-    depthPressure: { min: 0.62, max: 0.85 },
-    grainSoftness: 0.25,
-    paper: "graphite",
-    paperScale: 0.4,
+    paper: {
+      name: "graphite",
+      scale: 0.4,
+      // Llega a casi todo: la línea es continua, con alguna mota.
+      depthPressure: { min: 0.62, max: 0.85 },
+      softness: 0.25,
+    },
     defaults: { size: 6, opacity: 0.9, stabilizer: 0.15 },
   },
   chalk: {
@@ -384,12 +396,14 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // Una barra áspera: aprieta de forma desigual y deja vetas a lo largo.
     tip: { hardness: 0.65, roughness: 0.6, irregularity: 0 },
     followsStroke: true,
-    // Seca: no baja a los huecos hondos, y al repasar se van llenando.
-    depthPressure: { min: 0.65, max: 0.92 },
-    grainSoftness: 0.22,
-    paper: "graphite",
-    // Motas más grandes que las de los lápices.
-    paperScale: 0.8,
+    paper: {
+      name: "graphite",
+      // Motas más grandes que las de los lápices.
+      scale: 0.8,
+      // Seca: no baja a los huecos hondos, y al repasar se van llenando.
+      depthPressure: { min: 0.65, max: 0.92 },
+      softness: 0.22,
+    },
     defaults: { size: 40, opacity: 1, stabilizer: 0 },
   },
   airbrush: {
@@ -397,14 +411,19 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     name: "Aerógrafo",
     kind: "draw",
     blend: "source-over",
-    engine: "dab",
-    tip: { shape: "round", hardness: 0 },
+    // En el motor de grano por cómo suma: cada sello deja muy poca pintura, y
+    // en los 8 bits de un canvas se perdía en el borde.
+    engine: "grain",
     spacing: 0.08,
-    flow: 0.08,
+    flow: 1,
+    simulatesPressure: false,
     sizePressure: { min: 0.8, max: 1 },
     opacityPressure: { min: 0.2, max: 1 },
     angle: 0,
     jitter: NO_JITTER,
+    tip: { hardness: 0, roughness: 0, irregularity: 0 },
+    followsStroke: false,
+    paper: null,
     defaults: { size: 120, opacity: 0.8, stabilizer: 0.1 },
   },
   spray: {
@@ -520,16 +539,19 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // radio y menos después.
     tip: { hardness: 0.8, roughness: 0.25, irregularity: 0 },
     followsStroke: true,
-    // Con poca presión llega a algo más de la mitad del papel (la línea es
-    // continua, en motas); con mucha, a casi todo, y el papel aún asoma en
-    // motas finas.
-    depthPressure: { min: 0.58, max: 0.95 },
-    grainSoftness: 0.18,
-    // Un papel de dibujo de verdad (Paper001 de ambientCG).
-    paper: "graphite",
-    // Motas del tamaño de las del lápiz del video, comparado a la misma
-    // escala. Con más, la trama del papel sale en rayitas en las líneas suaves.
-    paperScale: 0.5,
+    paper: {
+      // Un papel de dibujo de verdad (Paper001 de ambientCG).
+      name: "graphite",
+      // Motas del tamaño de las del lápiz del video, comparado a la misma
+      // escala. Con más, la trama del papel sale en rayitas en las líneas
+      // suaves.
+      scale: 0.5,
+      // Con poca presión llega a algo más de la mitad del papel (la línea es
+      // continua, en motas); con mucha, a casi todo, y el papel aún asoma en
+      // motas finas.
+      depthPressure: { min: 0.58, max: 0.95 },
+      softness: 0.18,
+    },
     defaults: { size: 8, opacity: 1, stabilizer: 0.1 },
   },
   watercolor: {
@@ -552,12 +574,14 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     angleDrift: WATERCOLOR_ANGLE_DRIFT,
     tip: WATERCOLOR_TIP,
     followsStroke: false,
-    // La pintura llega a todo el papel menos en el borde de la punta, donde
-    // aprieta menos y solo toca los relieves.
-    depthPressure: { min: 1, max: 1.2 },
-    grainSoftness: 0.2,
-    paper: "watercolor",
-    paperScale: 1.2,
+    paper: {
+      name: "watercolor",
+      scale: 1.2,
+      // La pintura llega a todo el papel menos en el borde de la punta, donde
+      // aprieta menos y solo toca los relieves.
+      depthPressure: { min: 1, max: 1.2 },
+      softness: 0.2,
+    },
     watercolor: WATERCOLOR_LOOK,
     defaults: { size: 40, opacity: 1, stabilizer: 0.15 },
   },
@@ -579,13 +603,15 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // Redonda y sin motas: la línea sale continua, sin los bultos de la gota.
     tip: { hardness: 0.6, roughness: 0, irregularity: 0 },
     followsStroke: false,
-    // Tan hondo que la pintura llega a todo el papel salvo en el último filo
-    // de la punta: el grano no rompe el borde, que sale limpio, sin pelusa.
-    // Dentro, el papel se sigue viendo por la granulación y las fibras.
-    depthPressure: { min: 20, max: 20 },
-    grainSoftness: 0.2,
-    paper: "watercolor",
-    paperScale: 1.2,
+    paper: {
+      name: "watercolor",
+      scale: 1.2,
+      // Tan hondo que la pintura llega a todo el papel salvo en el último filo
+      // de la punta: el grano no rompe el borde, que sale limpio, sin pelusa.
+      // Dentro, el papel se sigue viendo por la granulación y las fibras.
+      depthPressure: { min: 20, max: 20 },
+      softness: 0.2,
+    },
     // El borde de la pintura mojada al secarse: nítido, casi recto y con una
     // línea fina algo más oscura (`rimWidth` y `rimStrength`).
     watercolor: {

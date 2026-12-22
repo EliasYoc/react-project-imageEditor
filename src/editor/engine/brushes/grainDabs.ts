@@ -38,7 +38,7 @@ export interface DeviceDab {
   angle: number;
   /** Tinta que deja donde la punta está llena. */
   amount: number;
-  /** Parte del papel a la que llega (0–1). */
+  /** Parte del papel a la que llega (0–1); no cuenta si no lo toca. */
   depth: number;
   /** Pigmento que lleva (0–1): solo cuenta en la acuarela. */
   pigment: number;
@@ -92,11 +92,13 @@ export const toDeviceDab = (
     radius: drawnRadius,
     angle: dab.angle + (preset.followsStroke ? dab.heading : 0),
     amount: dab.alpha * shareOfPass(dab, preset, travelled) * shrink * shrink,
-    depth: pressureFactor(
-      dab.pressure,
-      preset.depthPressure,
-      stroke.hasPressure
-    ),
+    depth: preset.paper
+      ? pressureFactor(
+          dab.pressure,
+          preset.paper.depthPressure,
+          stroke.hasPressure
+        )
+      : 1,
     pigment: preset.watercolor
       ? pressureFactor(
           dab.pressure,

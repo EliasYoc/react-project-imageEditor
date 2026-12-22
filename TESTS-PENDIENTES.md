@@ -1342,6 +1342,16 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   lento (no simulan la presión).
 - **e2e:** repasar con la Tiza va llenando los huecos del papel.
 
+## Aerógrafo sin aros (`paper: null` en `presets.ts`)
+
+- **e2e:** ocho trazos superpuestos al 8 % de opacidad dejan un degradado
+  continuo: del centro al borde, el tono medio de cada columna no salta más de
+  un nivel.
+- **e2e:** fuera del trazo no queda ruido: los píxeles de alrededor siguen
+  transparentes, también en la imagen exportada.
+- **unit:** `getBrushPaper("airbrush")` no da ningún papel, y su vista previa
+  se pinta sin esperar a las descargas.
+
 ## Vistas previas repartidas en fotogramas (`paintQueue.ts`)
 
 - **e2e:** al abrir la biblioteca, todas las vistas previas acaban pintadas, y
@@ -1452,8 +1462,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 ## El trazo llega hasta el puntero (`liveRenderer.ts`, `dabLiveRenderer.ts`)
 
 - **e2e:** también con el Aerógrafo, el Neón, el Lápiz y el Desenfoque, y al
-  soltar no cambia (con un margen de 4 niveles en el Neón y de 2 en el Lápiz
-  por el redondeo a 8 bits).
+  soltar no cambia (con un margen de 4 niveles en el Neón y de 2 en el Lápiz y
+  el Aerógrafo por el redondeo a 8 bits).
 - **e2e:** con la estabilización al máximo, girar el puntero alrededor del
   final del trazo no deja restos de los finales anteriores.
 - **e2e:** con «Mezclar con agua», al soltar se mezcla también el tramo hasta el

@@ -229,7 +229,7 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     expect(device.y).toBe(100);
     expect(device.radius).toBe(10);
     expect(device.angle).toBeCloseTo(0.1 + Math.PI / 2);
-    expect(device.depth).toBeCloseTo(graphite.depthPressure.max);
+    expect(device.depth).toBe(graphite.paper?.depthPressure.max);
   });
 
   it("un sello de menos de un píxel se pinta más grande y con menos tinta: deja lo mismo", () => {

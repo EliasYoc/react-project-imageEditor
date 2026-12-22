@@ -183,7 +183,7 @@ describe("smoothPath", () => {
 
 describe("planDabs (los sellos de un trazo)", () => {
   const pencil = BRUSH_PRESETS.pencil as GrainPreset;
-  const airbrush = BRUSH_PRESETS.airbrush as DabPreset;
+  const airbrush = BRUSH_PRESETS.airbrush as GrainPreset;
 
   it("un toque deja un sello", () => {
     const s = stroke("airbrush", [point(5, 5)]);

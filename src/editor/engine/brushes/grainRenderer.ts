@@ -65,6 +65,10 @@ const createWatercolorStyle = (
  * grano por píxel del destino, con todo su detalle (con el grano del
  * documento se verían a manchas), y con el papel que haya
  * (`getPreviewPaper`).
+ *
+ * Sin papel (el Aerógrafo), dónde y cómo se lee no cuenta. Lleva a cambio un
+ * ruido de medio nivel de los 256 del lienzo (`dither`), ya con la opacidad
+ * del trazo: se le aplica al componerlo, y es entonces cuando se redondea.
  */
 const createGrainStyle = (
   stroke: BrushStroke,
@@ -73,20 +77,22 @@ const createGrainStyle = (
   isPreview = false
 ): GrainStyle => {
   const { a, d, e, f } = transform;
-  const grainSize = isPreview ? 1 / a : preset.paperScale;
+  const { paper } = preset;
+  const grainSize = isPreview || !paper ? 1 / a : paper.scale;
+  const getPaper = isPreview ? getPreviewPaper : getDocumentPaper;
   return {
     color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
-    paper: isPreview
-      ? getPreviewPaper(preset.paper)
-      : getDocumentPaper(preset.paper),
+    paper: paper && getPaper(paper.name),
     paperOffset: [e, f],
     paperScale: [
       1 / (a * grainSize * PAPER_SIZE),
       1 / (d * grainSize * PAPER_SIZE),
     ],
     paperLod: isPreview ? 0 : paperLodFor(grainSize),
-    softness: preset.grainSoftness,
+    softness: paper?.softness ?? 0,
     tip: preset.tip,
+    dither: paper ? 0 : 1 / (255 * stroke.opacity),
+    ditherSeed: createRandom(stroke.seed)() * 100,
     watercolor:
       preset.watercolor &&
       createWatercolorStyle(stroke, preset.watercolor, transform),
