@@ -3,7 +3,7 @@ import type { StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
 import { createDabState, planDabs, type Dab } from "./dabEngine";
 import { stampFigure } from "./dabRenderer";
-import { inkOutline } from "./inkEngine";
+import { inkOutlines } from "./inkEngine";
 import {
   BRUSH_PRESETS,
   BRUSH_PRESET_IDS,
@@ -12,6 +12,7 @@ import {
   canFillCanvas,
   usesStampShape,
   type DabPreset,
+  type InkPreset,
 } from "./presets";
 import { pressureFactor } from "./pressure";
 import { createRandom } from "./random";
@@ -287,51 +288,56 @@ describe("pincel de formas", () => {
   });
 });
 
-describe("inkOutline (motor de tinta)", () => {
-  const width = (outline: number[][]) => {
-    const ys = outline.map(([, y]) => y);
-    return Math.max(...ys) - Math.min(...ys);
+describe("inkOutlines (motor de tinta)", () => {
+  const pen = BRUSH_PRESETS.pen as InkPreset;
+  const marker = BRUSH_PRESETS.marker as InkPreset;
+  /** Lo que ocupan los contornos, a lo ancho y a lo alto. */
+  const extent = (outlines: number[][][]) => {
+    const points = outlines.flat();
+    const span = (axis: 0 | 1) => {
+      const values = points.map((p) => p[axis]);
+      return Math.max(...values) - Math.min(...values);
+    };
+    return { width: span(0), height: span(1) };
   };
   const line = (pressure: number) =>
     Array.from({ length: 30 }, (_, i) => point(i * 5, 0, pressure));
 
   it("el Marcador tiene grosor constante (no depende de la presión)", () => {
-    const light = inkOutline(
-      stroke("marker", line(0.1), { hasPressure: true }),
-      BRUSH_PRESETS.marker as never,
-      true
-    );
-    const heavy = inkOutline(
-      stroke("marker", line(1), { hasPressure: true }),
-      BRUSH_PRESETS.marker as never,
-      true
-    );
-    expect(width(light)).toBeCloseTo(width(heavy), 0);
-    expect(width(heavy)).toBeCloseTo(20, 0);
+    const light = extent(inkOutlines(stroke("marker", line(0.1)), marker));
+    const heavy = extent(inkOutlines(stroke("marker", line(1)), marker));
+    expect(light.height).toBeCloseTo(heavy.height, 0);
+    expect(heavy.height).toBeCloseTo(20, 0);
   });
 
-  it("la Pluma con lápiz real engrosa con la presión", () => {
-    const light = inkOutline(
-      stroke("pen", line(0.2), { hasPressure: true }),
-      BRUSH_PRESETS.pen as never,
-      true
-    );
-    const heavy = inkOutline(
-      stroke("pen", line(1), { hasPressure: true }),
-      BRUSH_PRESETS.pen as never,
-      true
-    );
-    expect(width(heavy)).toBeGreaterThan(width(light) * 1.5);
+  it("la Pluma engrosa con la presión; con la mitad, mide su tamaño", () => {
+    const height = (pressure: number) =>
+      extent(inkOutlines(stroke("pen", line(pressure)), pen)).height;
+    expect(height(0.5)).toBeCloseTo(20, 0);
+    expect(height(1)).toBeGreaterThan(height(0.2) * 1.5);
   });
 
-  it("un toque dibuja un punto", () => {
-    expect(
-      inkOutline(
-        stroke("pen", [point(10, 10)]),
-        BRUSH_PRESETS.pen as never,
-        true
-      ).length
-    ).toBeGreaterThan(3);
+  it("un toque deja un punto del tamaño del pincel, también si la mano se mueve un poco", () => {
+    for (const wobble of [0, 1, 3]) {
+      const tap = [point(10, 10), ...(wobble ? [point(10 + wobble, 10)] : [])];
+      const { width, height } = extent(inkOutlines(stroke("pen", tap), pen));
+      expect(height).toBeGreaterThan(19);
+      expect(width).toBeGreaterThan(19);
+      expect(width).toBeLessThan(21 + wobble);
+    }
+  });
+
+  it("el grosor no depende de cuántos puntos lleguen", () => {
+    const sparse = [point(0, 0), point(75, 0), point(150, 0)];
+    const height = (points: StrokePoint[]) =>
+      extent(inkOutlines(stroke("pen", points), pen)).height;
+    expect(height(sparse)).toBeCloseTo(height(line(0.5)), 1);
+  });
+
+  it("en una esquina cerrada empieza otro trozo, con el extremo redondo", () => {
+    const corner = [point(0, 0), point(60, 0), point(0, 6)];
+    expect(inkOutlines(stroke("pen", line(0.5)), pen)).toHaveLength(1);
+    expect(inkOutlines(stroke("pen", corner), pen).length).toBeGreaterThan(1);
   });
 });
 

@@ -76,12 +76,7 @@ export interface InkPreset extends BasePreset {
   engine: "ink";
   /** Cuánto adelgaza con poca presión (0 = grosor constante). */
   thinning: number;
-  smoothing: number;
-  streamline: number;
-  /** Sin presión real, simular la presión con la velocidad. */
-  shouldSimulatePressure: boolean;
-  /** Longitud de la punta afilada al empezar / terminar, en tamaños de pincel. */
-  taperStart: number;
+  /** Longitud de la punta afilada al terminar, en tamaños de pincel. */
   taperEnd: number;
 }
 
@@ -169,7 +164,7 @@ export interface SmudgeLook {
  * depende del espaciado ni del tamaño.
  *
  * Sin lápiz, la presión se simula con la velocidad del puntero
- * (`simulatesPressure`).
+ * (`simulatedPressure.ts`).
  */
 export interface GrainPreset extends BasePreset, DabParams {
   engine: "grain";
@@ -312,10 +307,6 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     blend: "source-over",
     engine: "ink",
     thinning: 0.6,
-    smoothing: 0.5,
-    streamline: 0.3,
-    shouldSimulatePressure: true,
-    taperStart: 0,
     taperEnd: 4,
     defaults: { size: 16, opacity: 1, stabilizer: 0.3 },
   },
@@ -326,10 +317,6 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     blend: "source-over",
     engine: "ink",
     thinning: 0,
-    smoothing: 0.5,
-    streamline: 0.3,
-    shouldSimulatePressure: false,
-    taperStart: 0,
     taperEnd: 0,
     defaults: { size: 40, opacity: 1, stabilizer: 0.2 },
   },
@@ -659,11 +646,3 @@ export const usesStampShape = (id: BrushPresetId) => {
   const preset = BRUSH_PRESETS[id];
   return preset.engine === "dab" && preset.tip.shape === "stamp";
 };
-
-/**
- * Sin lápiz, el trazo lleva una presión simulada con la velocidad del
- * puntero (`simulatedPressure.ts`): los pinceles de grano dependen tanto de
- * la presión que con una fija perderían el carácter.
- */
-export const simulatesPressure = (id: BrushPresetId) =>
-  BRUSH_PRESETS[id].engine === "grain";

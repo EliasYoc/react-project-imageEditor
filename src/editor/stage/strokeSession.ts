@@ -8,7 +8,6 @@ import {
   strokeEffect,
   type LiveRenderer,
 } from "../engine/brushes/paint";
-import { simulatesPressure } from "../engine/brushes/presets";
 import {
   createPressureSimulator,
   type PressureSimulator,
@@ -155,10 +154,9 @@ export const createStrokeSession = ({
       const settings = brush.settings[brush.presetId];
       // Solo el lápiz mide la presión de verdad (el ratón y el dedo no).
       const isPen = sample.pointerType === "pen";
-      const simulatePressure =
-        !isPen && simulatesPressure(brush.presetId)
-          ? createPressureSimulator()
-          : null;
+      const simulatePressure = isPen
+        ? null
+        : createPressureSimulator(brush.presetId);
       const stroke = createStroke({
         brush: brush.presetId,
         settings,

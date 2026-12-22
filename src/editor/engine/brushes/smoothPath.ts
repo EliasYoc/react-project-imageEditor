@@ -1,7 +1,36 @@
 import type { StrokePoint } from "../../model/types";
 
-/** Longitud máxima de cada tramo recto al aproximar las curvas. */
+/** En cuántos tramos rectos se parte la curva a → b con control c. */
+type CurveSteps = (a: StrokePoint, c: StrokePoint, b: StrokePoint) => number;
+
+const controlLength = (a: StrokePoint, c: StrokePoint, b: StrokePoint) =>
+  Math.hypot(c.x - a.x, c.y - a.y) + Math.hypot(b.x - c.x, b.y - c.y);
+
+/** Longitud máxima de cada tramo recto en un recorrido denso. */
 const MAX_STEP = 2;
+
+/**
+ * Un recorrido denso, para repartir sellos por él. Con t en pasos iguales, la
+ * longitud de cada tramo varía hasta el doble (p. ej. si el control coincide
+ * con un extremo): por eso el doble de pasos.
+ */
+const denseSteps: CurveSteps = (a, c, b) =>
+  Math.ceil((2 * controlLength(a, c, b)) / MAX_STEP);
+
+/**
+ * Los tramos justos para no separarse de la curva más de `deviation` px, de
+ * como mucho `longest` px cada uno. Para lo que se calcula a partir del
+ * recorrido entero, y no punto a punto: el contorno de la tinta.
+ */
+export const fewestSteps =
+  (deviation: number, longest: number): CurveSteps =>
+  (a, c, b) => {
+    const bend = Math.hypot(a.x - 2 * c.x + b.x, a.y - 2 * c.y + b.y);
+    return Math.max(
+      Math.ceil(Math.sqrt(bend / (4 * deviation))),
+      Math.ceil(controlLength(a, c, b) / longest)
+    );
+  };
 
 export interface SmoothPathState {
   /** Último punto recibido (control de la siguiente curva). */
@@ -26,13 +55,10 @@ const flattenQuadratic = (
   a: StrokePoint,
   c: StrokePoint,
   b: StrokePoint,
+  curveSteps: CurveSteps,
   out: StrokePoint[]
 ) => {
-  const length =
-    Math.hypot(c.x - a.x, c.y - a.y) + Math.hypot(b.x - c.x, b.y - c.y);
-  // Con t en pasos iguales, la longitud de cada tramo varía hasta el doble
-  // (p. ej. si el control coincide con un extremo): por eso el doble de pasos.
-  const steps = Math.max(1, Math.ceil((2 * length) / MAX_STEP));
+  const steps = Math.max(1, curveSteps(a, c, b));
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const u = 1 - t;
@@ -45,9 +71,9 @@ const flattenQuadratic = (
 };
 
 /**
- * Convierte los puntos del trazo en un recorrido suave y denso: curvas
- * cuadráticas entre los puntos medios (el mismo criterio que la línea legacy),
- * aproximadas con tramos de como mucho MAX_STEP píxeles.
+ * Convierte los puntos del trazo en un recorrido suave: curvas cuadráticas
+ * entre los puntos medios (el mismo criterio que la línea legacy), aproximadas
+ * con tramos rectos (cuántos, lo dice `curveSteps`).
  *
  * Es incremental: cada curva se emite cuando llega el punto siguiente, así que
  * el trazo en curso va medio tramo por detrás. Con `isFinal` se emite el
@@ -57,7 +83,8 @@ const flattenQuadratic = (
 export const smoothPath = (
   state: SmoothPathState,
   points: readonly StrokePoint[],
-  isFinal: boolean
+  isFinal: boolean,
+  curveSteps: CurveSteps = denseSteps
 ): StrokePoint[] => {
   const out: StrokePoint[] = [];
   for (const point of points) {
@@ -68,7 +95,7 @@ export const smoothPath = (
       continue;
     }
     const middle = midpoint(state.previous, point);
-    flattenQuadratic(state.cursor, state.previous, middle, out);
+    flattenQuadratic(state.cursor, state.previous, middle, curveSteps, out);
     state.cursor = middle;
     state.previous = point;
   }

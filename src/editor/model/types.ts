@@ -110,8 +110,8 @@ export interface StrokeEntry {
   seed: number;
   /**
    * Los puntos llevan presión: la de un lápiz que la mide o, en los pinceles
-   * que la simulan (`simulatesPressure`), la calculada con la velocidad del
-   * dedo o del ratón.
+   * que la simulan (`simulatedPressure.ts`), la calculada con la velocidad
+   * del dedo o del ratón.
    */
   hasPressure: boolean;
   /** Figura estampada: solo en los trazos del pincel de formas. */

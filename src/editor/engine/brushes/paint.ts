@@ -68,7 +68,7 @@ export const renderStroke = (
   }
   const preset = getBrushPreset(stroke.brush);
   if (preset.engine === "ink") {
-    renderInk(ctx, stroke, preset, last);
+    renderInk(ctx, stroke, preset);
     return;
   }
   if (preset.engine === "grain") {
@@ -238,7 +238,7 @@ export const createLiveRenderer = (
     return {
       update(allPoints: StrokePoint[]) {
         clear();
-        renderInk(ctx, { ...stroke, points: allPoints }, preset, false);
+        renderInk(ctx, { ...stroke, points: allPoints }, preset);
       },
     };
   }

@@ -1,5 +1,9 @@
-import { getStroke } from "perfect-freehand";
+import {
+  getStrokeOutlinePoints,
+  type StrokePoint as OutlinePoint,
+} from "perfect-freehand";
 import type { BrushStroke } from "./brushStroke";
+import { distanceBetween, inkSpine, turnAt, type SpinePoint } from "./inkSpine";
 import type { InkPreset } from "./presets";
 
 type OutlineContext = Pick<
@@ -7,41 +11,88 @@ type OutlineContext = Pick<
   "beginPath" | "moveTo" | "quadraticCurveTo" | "closePath" | "fill"
 > & { fillStyle: CanvasRenderingContext2D["fillStyle"] };
 
+/** Giro (radianes) de un punto al siguiente que ya es una esquina. */
+const CORNER_TURN = 0.5;
+/** Una curva es cerrada si su radio no llega a esta proporción del de la punta. */
+const TIGHT_CURVE = 1.25;
 /**
- * Contorno del trazo (polígono) calculado por perfect-freehand.
- *
- * - Con presión real se usa la del lápiz; sin ella, si el preset lo pide,
- *   se simula con la velocidad (rápido = más fino), como una pluma real.
- * - `last`: el trazo terminó (cierra bien la punta final). El trazo en curso
- *   se calcula con `last: false`.
+ * Tamaño al que se calcula el contorno, que después se escala al del trazo.
+ * perfect-freehand descarta los puntos de los últimos 3 px: con un pincel
+ * fino, sin esto, se comería la punta.
  */
-export const inkOutline = (
-  stroke: BrushStroke,
-  preset: InkPreset,
-  last: boolean
-) =>
-  getStroke(
-    stroke.points.map(({ x, y, pressure }) => [x, y, pressure]),
-    {
-      size: stroke.size,
-      thinning: preset.thinning,
-      smoothing: preset.smoothing,
-      streamline: preset.streamline,
-      simulatePressure: !stroke.hasPressure && preset.shouldSimulatePressure,
-      start: { cap: true, taper: preset.taperStart * stroke.size },
-      end: { cap: true, taper: preset.taperEnd * stroke.size },
-      last,
+const OUTLINE_SIZE = 100;
+/** Separación mínima entre los puntos del contorno, en proporción al tamaño. */
+const OUTLINE_SPACING = 0.05;
+
+/**
+ * Parte el eje en las esquinas y en las curvas más cerradas que la punta. Ahí
+ * el contorno se cruzaría consigo mismo y saldrían muescas; en trozos con los
+ * extremos redondos, la esquina sale redonda.
+ */
+const splitAtCorners = (spine: readonly SpinePoint[]) => {
+  let piece = [spine[0]];
+  const pieces = [piece];
+  for (let i = 1; i < spine.length; i++) {
+    const point = spine[i];
+    piece.push(point);
+    if (i === spine.length - 1) break;
+    const turn = turnAt(spine[i - 1], point, spine[i + 1]);
+    const shortest = Math.min(
+      distanceBetween(spine[i - 1], point),
+      distanceBetween(point, spine[i + 1])
+    );
+    if (turn > CORNER_TURN || turn * point.radius * TIGHT_CURVE > shortest) {
+      piece = [point];
+      pieces.push(piece);
     }
+  }
+  return pieces;
+};
+
+/** Contorno (polígono) de un trozo del eje, calculado por perfect-freehand. */
+const pieceOutline = (piece: readonly SpinePoint[], size: number) => {
+  const scale = OUTLINE_SIZE / size;
+  let runningLength = 0;
+  const points = piece.map((point, i): OutlinePoint => {
+    // Hacia atrás, hasta el punto anterior (en el primero, desde el segundo).
+    const from = piece[Math.max(0, i - 1)];
+    const to = piece[Math.max(1, i)] ?? point;
+    const gap = distanceBetween(from, to);
+    const distance = i > 0 ? gap * scale : 0;
+    runningLength += distance;
+    return {
+      point: [point.x * scale, point.y * scale],
+      // Con thinning 1, el radio es el tamaño por la presión.
+      pressure: point.radius / size,
+      vector: gap > 0 ? [(from.x - to.x) / gap, (from.y - to.y) / gap] : [0, 0],
+      distance,
+      runningLength,
+    };
+  });
+  return getStrokeOutlinePoints(points, {
+    size: OUTLINE_SIZE,
+    thinning: 1,
+    smoothing: OUTLINE_SPACING,
+    simulatePressure: false,
+    last: true,
+  }).map(([x, y]) => [x / scale, y / scale]);
+};
+
+/**
+ * Los contornos del trazo, uno por trozo del eje (`splitAtCorners`): juntos
+ * lo cubren. El trazo en curso también sale con su punta final, como quedaría
+ * si se soltara ahí.
+ */
+export const inkOutlines = (stroke: BrushStroke, preset: InkPreset) =>
+  splitAtCorners(inkSpine(stroke, preset)).map((piece) =>
+    pieceOutline(piece, stroke.size)
   );
 
 /**
  * Rellena el contorno con curvas entre los puntos medios (el método que
  * recomienda perfect-freehand: bordes suaves sin muchos puntos).
  */
-export const fillOutline = (
-  ctx: OutlineContext,
-  outline: readonly number[][]
-) => {
+const fillOutline = (ctx: OutlineContext, outline: readonly number[][]) => {
   if (outline.length < 3) return;
   const [first, second] = outline;
   ctx.beginPath();
@@ -70,10 +121,9 @@ export const fillOutline = (
 export const renderInk = (
   ctx: OutlineContext,
   stroke: BrushStroke,
-  preset: InkPreset,
-  last: boolean
+  preset: InkPreset
 ) => {
   const { r, g, b } = stroke.color;
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  fillOutline(ctx, inkOutline(stroke, preset, last));
+  for (const outline of inkOutlines(stroke, preset)) fillOutline(ctx, outline);
 };
