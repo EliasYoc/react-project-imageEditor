@@ -1547,3 +1547,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `discardNewText` no se salta un cambio del audio hecho mientras
   se escribía el texto (lo quita con `removeElement`, como un cambio de la
   capa de color).
+- **e2e:** `readAudioInfo` de un archivo sin metadatos da título, artista y
+  carátula null, y de uno con carátula, la imagen con su tipo.
+- **e2e:** `readAudioPeaks` deja de leer y devuelve null al abortarla.
+- **e2e:** `renderAudioWindow` de un audio con 6 canales sale en estéreo.
