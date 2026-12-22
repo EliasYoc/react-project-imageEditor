@@ -1,7 +1,8 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { fadesFor } from "../../../editor/model/audioClip";
+import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
+import { editorStore } from "../../../editor/store/editorStore";
 
 /*
  * La escucha del trozo elegido, con Web Audio: un único contexto para toda
@@ -42,6 +43,10 @@ const audioOutput = () => {
     // la píldora). Al volver, se vuelve a pulsar ▶.
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) stopPreview();
+    });
+    // Ni mientras se exporta un video: el sonido va al archivo.
+    editorStore.subscribe((state) => {
+      if (state.status === "exportingVideo") stopPreview();
     });
   }
   return { context, output };
@@ -94,11 +99,9 @@ export const playClip = async (clip: AudioClip) => {
   try {
     const { renderAudioWindow } = await import("../../../lib/audio/audioFile");
     const buffer = await renderAudioWindow(clip.file, {
-      start: clip.start,
-      length: clip.length,
+      ...clipWindow(clip),
       // El volumen va en vivo en `output`.
       volume: 1,
-      ...fadesFor(clip),
     });
     if (id !== request) return;
     const audio = audioOutput();

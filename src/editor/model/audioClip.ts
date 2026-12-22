@@ -1,3 +1,4 @@
+import type { AudioWindow } from "../../lib/audio/audioFile";
 import type { AudioClip } from "./types";
 
 /**
@@ -79,4 +80,15 @@ export const fadesFor = ({ start, length, duration }: AudioClip) => ({
   // Medio milisegundo de margen: el inicio puede venir de un arrastre y no
   // dar justo el final por los decimales.
   fadeOut: start + length < duration - 0.0005 ? FADE_OUT_SECONDS : 0,
+});
+
+/**
+ * El tramo del archivo que suena, con el volumen del documento y los
+ * fundidos: lo que prepara `renderAudioWindow`.
+ */
+export const clipWindow = (clip: AudioClip): AudioWindow => ({
+  start: clip.start,
+  length: clip.length,
+  volume: clip.volume,
+  ...fadesFor(clip),
 });

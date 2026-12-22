@@ -1571,3 +1571,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   audio y la píldora.
 - **e2e:** la píldora debajo de «Actualizar» cuando hay una versión nueva.
 - **e2e:** ocultar la pestaña para el sonido (de la píldora y del panel).
+- **e2e:** un audio de menos de 15 s: el video dura lo que el audio.
+- **e2e:** un lienzo con un GIF y audio deja elegir los fps y el video dura
+  lo que el trozo.
+- **e2e:** el sonido del video es el del trozo elegido (fuerte al empezar si
+  el trozo empieza en la parte fuerte) y con el volumen a 0, en silencio.
+- **e2e:** con audio, «Imagen» exporta la imagen de siempre.
+- **e2e:** sin AAC ni Opus (simulando `AudioEncoder` sin soporte), el video
+  sale sin sonido con el aviso «El video se exportó sin sonido».
+- **e2e:** exportar para el sonido del panel abierto (en escritorio).

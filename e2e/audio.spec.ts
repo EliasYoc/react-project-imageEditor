@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openBlankCanvas } from "./helpers";
+import {
+  exportVideo,
+  fakeShareSheet,
+  openBlankCanvas,
+  openMenuItem,
+  readVideo,
+} from "./helpers";
 
 interface ToneWav {
   name: string;
@@ -113,5 +119,40 @@ test.describe("Audio", () => {
     await chip.click();
     await expect(panel).toBeVisible();
     await expect(chip).toBeHidden();
+  });
+
+  test("un lienzo con audio se exporta como un video que dura lo que el trozo, con su sonido", async ({
+    page,
+    isMobile,
+  }) => {
+    // Componer y codificar 450 fotogramas tarda más que un test normal.
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    await addToneWav(page, {
+      name: "Mi canción.wav",
+      seconds: 40,
+      loudFrom: 20,
+      loudTo: 35,
+    });
+    const panel = page.getByRole("dialog", { name: "Audio" });
+    await expect(
+      panel.getByRole("slider", { name: "Inicio del trozo" })
+    ).toHaveAttribute("aria-valuetext", "De 0:20 a 0:35");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+
+    // Nada se mueve: va a 30 fps, sin elegir.
+    await openMenuItem(page, "Exportar");
+    const dialog = page.getByRole("dialog", { name: "Exportar", exact: true });
+    await expect(dialog).toContainText(
+      "Se guarda en MP4 a 1080 × 1080 px y 30 fps, 15 segundos, con sonido."
+    );
+    await expect(dialog.getByRole("radio", { name: /fps$/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    const { bytes } = await exportVideo(page, isMobile);
+    const exported = await readVideo(page, bytes, { times: [], points: [] });
+    expect(exported.duration).toBeCloseTo(15, 0);
+    expect(exported.soundSeconds).toBeCloseTo(15, 0);
   });
 });

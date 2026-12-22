@@ -29,7 +29,6 @@ import {
   videoFrameRates,
   videoOutputFrameRate,
 } from "../../utils/videoFrameRates";
-import { ANIMATION_FRAME_RATES } from "../../constants/frameRates";
 import { useVideoExport } from "../../hooks/useVideoExport";
 import { useVideoFrameRate } from "../../hooks/useVideoFrameRate";
 import type { ExportDialogProps } from "../ExportDialog/ExportDialog";
@@ -137,16 +136,22 @@ const DocumentVideoExportBody = ({
 };
 
 interface AnimationExportBodyProps extends ExportBodyProps {
-  /** Los fps elegidos: 30 o 60 (`ANIMATION_FRAME_RATES`). */
+  /**
+   * Los fps que se pueden elegir: 30 o 60 (`ANIMATION_FRAME_RATES`), o solo
+   * 30 si nada se mueve (`STILL_FRAME_RATES`).
+   */
+  frameRates: readonly number[];
+  /** Los fps elegidos. */
   frameRate: number;
   onFrameRateChange: (frameRate: number) => void;
 }
 
 /**
- * Exportar un lienzo o una foto con GIFs como video (lo usa `ExportDialog`,
- * que lo carga bajo demanda desde este archivo).
+ * Exportar un lienzo o una foto con GIFs o con audio como video (lo usa
+ * `ExportDialog`, que lo carga bajo demanda desde este archivo).
  */
 export const AnimationExportBody = ({
+  frameRates,
   frameRate,
   ...props
 }: AnimationExportBodyProps) => {
@@ -155,7 +160,7 @@ export const AnimationExportBody = ({
   return (
     <VideoExportBody
       {...props}
-      frameRates={ANIMATION_FRAME_RATES}
+      frameRates={frameRates}
       frameRate={frameRate}
       runExport={(options) => exportAnimation({ ...options, frameRate })}
       suggestedName={defaultExportName({ hasPhoto, fileName })}

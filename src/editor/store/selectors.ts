@@ -176,6 +176,13 @@ export const selectHasVideo = (state: EditorStore) =>
 /** El audio del documento (null si no tiene). */
 export const selectAudio = (state: EditorStore) => state.audio;
 
+/**
+ * Un lienzo o una foto que también se puede exportar como video: algo se
+ * mueve (GIFs, stickers, manchas animadas) o tiene audio.
+ */
+export const selectExportsAsVideo = (state: EditorStore) =>
+  selectHasAnimation(state) || state.audio !== null;
+
 /** El documento tiene de fondo una foto o un video (no es un lienzo en blanco). */
 export const selectHasBackground = (state: EditorStore) =>
   selectHasPhoto(state) || selectHasVideo(state);

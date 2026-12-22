@@ -1,9 +1,11 @@
 import {
+  AudioBufferSource,
   BlobSource,
   BufferTarget,
   CanvasSource,
   Conversion,
   ConversionCanceledError,
+  getFirstEncodableAudioCodec,
   getFirstEncodableVideoCodec,
   Input,
   MATROSKA,
@@ -235,15 +237,81 @@ export interface EncodeFramesOptions {
   onProgress: (progress: number) => void;
   /** Al abortarla, la exportación se cancela. */
   signal: AbortSignal;
+  /**
+   * El sonido, ya preparado (`renderAudioWindow`): empieza con el video y
+   * dura lo mismo.
+   */
+  audio?: AudioBuffer;
 }
 
+/** Los códecs de sonido para el MP4, por orden: AAC, y si no, Opus. */
+const AUDIO_CODECS = ["aac", "opus"] as const;
+/** El sonido se añade en trozos de este largo, en segundos. */
+const AUDIO_CHUNK_SECONDS = 1;
+
+/** El trozo de `buffer` que empieza en el segundo `from` y dura `seconds`. */
+const sliceAudio = (buffer: AudioBuffer, from: number, seconds: number) => {
+  const start = Math.round(from * buffer.sampleRate);
+  const end = Math.min(
+    buffer.length,
+    Math.round((from + seconds) * buffer.sampleRate)
+  );
+  const slice = new AudioBuffer({
+    length: end - start,
+    numberOfChannels: buffer.numberOfChannels,
+    sampleRate: buffer.sampleRate,
+  });
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    slice.copyToChannel(
+      buffer.getChannelData(channel).subarray(start, end),
+      channel
+    );
+  }
+  return slice;
+};
+
 /**
- * Crea un MP4 sin sonido con los fotogramas que compone `renderFrame`: el
- * video de un lienzo o una foto con GIFs. Como `encodeVideo`, va tan rápido
+ * La pista de sonido del MP4, o null si el navegador no sabe codificar ni
+ * AAC ni Opus (Safari 18 o anterior): entonces el video sale sin sonido.
+ */
+const createAudioTrack = async (audio: AudioBuffer) => {
+  const supported = new Mp4OutputFormat().getSupportedAudioCodecs();
+  const codec = await getFirstEncodableAudioCodec(
+    AUDIO_CODECS.filter((candidate) => supported.includes(candidate)),
+    {
+      numberOfChannels: audio.numberOfChannels,
+      sampleRate: audio.sampleRate,
+      quality: QUALITY_HIGH,
+    }
+  );
+  if (!codec) return null;
+  const source = new AudioBufferSource({ codec, quality: QUALITY_HIGH });
+  let addedSeconds = 0;
+  return {
+    source,
+    /**
+     * Añade el sonido hasta el segundo `until`, en trozos: así el sonido y
+     * los fotogramas avanzan juntos y el MP4 no espera a una de las pistas.
+     */
+    addUntil: async (until: number) => {
+      const end = Math.min(until, audio.duration);
+      while (addedSeconds < end - 1e-6) {
+        const seconds = Math.min(AUDIO_CHUNK_SECONDS, end - addedSeconds);
+        await source.add(sliceAudio(audio, addedSeconds, seconds));
+        addedSeconds += seconds;
+      }
+    },
+  };
+};
+
+/**
+ * Crea un MP4 con los fotogramas que compone `renderFrame`: el video de un
+ * lienzo o una foto con GIFs o con audio. Como `encodeVideo`, va tan rápido
  * como el equipo pueda y el MP4 se arma en memoria.
  *
  * El códec es el primero que el navegador sepa codificar en un MP4 a ese
- * tamaño (normalmente H.264).
+ * tamaño (normalmente H.264). Con `audio`, lleva sonido en AAC u Opus; si
+ * el navegador no sabe codificar ninguno, sale sin sonido (`hasLostSound`).
  */
 export const encodeFrames = async ({
   size,
@@ -252,6 +320,7 @@ export const encodeFrames = async ({
   renderFrame,
   onProgress,
   signal,
+  audio,
 }: EncodeFramesOptions): Promise<EncodeVideoResult> => {
   const format = new Mp4OutputFormat();
   const codec = await getFirstEncodableVideoCodec(
@@ -259,6 +328,7 @@ export const encodeFrames = async ({
     { ...size, quality: QUALITY_HIGH }
   );
   if (!codec) return { status: "unsupported" };
+  const audioTrack = audio ? await createAudioTrack(audio) : null;
 
   // Son pocos segundos: caben en memoria.
   const { output, readFile } = createOutput(null);
@@ -276,11 +346,15 @@ export const encodeFrames = async ({
       if (!source) {
         source = new CanvasSource(canvas, { codec, quality: QUALITY_HIGH });
         output.addVideoTrack(source, { frameRate });
+        if (audioTrack) output.addAudioTrack(audioTrack.source);
         await output.start();
       }
+      // El sonido va hasta un trozo por delante del fotograma.
+      await audioTrack?.addUntil(seconds + AUDIO_CHUNK_SECONDS);
       await source.add(seconds, 1 / frameRate);
       onProgress((index + 1) / frameCount);
     }
+    await audioTrack?.addUntil(duration);
     await output.finalize();
   } catch (error) {
     // Se suelta el codificador; el error que importa es el primero.
@@ -288,5 +362,9 @@ export const encodeFrames = async ({
     throw error;
   }
 
-  return { status: "done", blob: await readFile(), hasLostSound: false };
+  return {
+    status: "done",
+    blob: await readFile(),
+    hasLostSound: audio !== undefined && audioTrack === null,
+  };
 };
