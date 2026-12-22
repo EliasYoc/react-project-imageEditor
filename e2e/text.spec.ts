@@ -1139,6 +1139,54 @@ test.describe("Texto", () => {
     expect(await countPixels(page, where, isBoxGray)).toBe(0);
   });
 
+  test("el asa lateral estrecha y ensancha el texto sin partir palabras ni moverlo", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola mundo bonito");
+    await tapAt(page, belowText(doc), isMobile);
+    await expect(editor).toBeHidden();
+    await deselect(page, belowText(doc), isMobile);
+    // Por encima de la barra del pie: en el escritorio queda dentro del
+    // documento, y su gris contaría como caja.
+    const area = { ...doc, height: doc.height * 0.8 };
+    const oneLine = await boxBounds(page, area);
+    const heightOf = (box: typeof oneLine) => box.bottom - box.top;
+
+    /**
+     * Selecciona el texto, lleva el asa derecha de su marco hasta `x` y quita
+     * la selección para medir la caja sin el marco. El asa está 4 px (el
+     * `padding` del marco) fuera de la caja, a media altura.
+     */
+    const dragRightHandle = async (from: typeof oneLine, x: number) => {
+      const middle = (from.top + from.bottom) / 2;
+      const center = { x: (from.left + from.right) / 2, y: middle };
+      await selectText(page, center, isMobile);
+      const handle = { x: from.right + 4, y: middle };
+      await drag(page, [handle, { x, y: middle }], isMobile);
+      await deselect(page, belowText(doc), isMobile);
+      return boxBounds(page, area);
+    };
+
+    // Hasta más allá del lado izquierdo: queda una palabra por línea, sin
+    // partir ninguna (tres líneas: la caja mide 0,6 + 3 × 1,3 tamaños de letra
+    // de alto, y con una línea 0,6 + 1,3), y el lado izquierdo no se mueve.
+    const narrow = await dragRightHandle(oneLine, oneLine.left - 60);
+    const lines = heightOf(narrow) / heightOf(oneLine);
+    expect(lines).toBeGreaterThan(2.1);
+    expect(lines).toBeLessThan(2.7);
+    expect(Math.abs(narrow.left - oneLine.left)).toBeLessThanOrEqual(2);
+
+    // Hasta el borde del lienzo: vuelve a una línea y se queda en el ancho de
+    // esa línea (más ancho, el texto se centraría en un marco mayor).
+    const wide = await dragRightHandle(narrow, doc.x + doc.width - 2);
+    expect(Math.abs(heightOf(wide) - heightOf(oneLine))).toBeLessThanOrEqual(2);
+    expect(Math.abs(wide.left - oneLine.left)).toBeLessThanOrEqual(2);
+    expect(Math.abs(wide.right - oneLine.right)).toBeLessThanOrEqual(2);
+  });
+
   test("un dedo que se suelta fuera del lienzo al cerrarse el editor no hace que el siguiente arrastre gire el texto", async ({
     page,
     isMobile,

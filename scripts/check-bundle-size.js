@@ -235,12 +235,17 @@
 //   pincel. Inicio mide 125,01 y ya estaba en 124,96: su chunk lleva el
 //   store, con la acción nueva, y la tabla de los pinceles (presets.ts). El
 //   editor mide 244,3 (+0,2). No hay imports nuevos.
+// - 126 / 246 / Video 119 / Stickers 121: límites del ancho de un texto con
+//   las asas laterales (textWidthLimits.ts, textSideHandles.ts). El editor
+//   mide 245,2 (antes 244,7, +0,5). No hay imports nuevos. Los límites van
+//   aparte de textWidth.ts, que está en el chunk del inicio (lo importa
+//   editTextStyle): ahí, Inicio crecía 0,2.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 126, Editor: 245, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 126, Editor: 246, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

@@ -1520,3 +1520,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   halo de la segunda pasada).
 - **e2e:** lo que se ve al arrastrar queda igual al soltar (con un margen de 3
   niveles por el redondeo a 8 bits).
+
+## Asas laterales de un texto (`textSideHandles.ts`, `textWidthLimits.ts`)
+
+- **e2e:** con el asa izquierda, el lado derecho no se mueve; también con el
+  texto girado 90°.
+- **e2e:** con «Contorno», al estrechar y ensanchar del todo, el lado contrario
+  vuelve al mismo sitio (sin desviarse).
+- **e2e:** un texto agrandado con las asas de las esquinas no pasa, con las
+  laterales, del 90 % del ancho del lienzo.
+- **e2e:** una palabra más ancha que el máximo no se parte: el asa no cambia
+  el texto.
+- **e2e:** una palabra con guion se parte después del guion al estrechar.
