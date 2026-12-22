@@ -1342,6 +1342,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   lento (no simulan la presión).
 - **e2e:** repasar con la Tiza va llenando los huecos del papel.
 
+## El círculo del tamaño del pincel (`brushCursor.ts`)
+
+- **e2e (escritorio):** con el ratón quieto sobre el lienzo, `]` y Ctrl + «+»
+  agrandan el círculo sin moverlo.
+- **e2e (móvil):** al apoyar el dedo en el lienzo justo después de soltar la
+  barra, el círculo del centro se quita y no sale en el trazo.
+- **unit:** en modo Texto, cambiar el tamaño del pincel no enseña el círculo.
+
 ## Aerógrafo sin aros (`paper: null` en `presets.ts`)
 
 - **e2e:** ocho trazos superpuestos al 8 % de opacidad dejan un degradado

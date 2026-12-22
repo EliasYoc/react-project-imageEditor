@@ -99,4 +99,6 @@ El botón **Rellenar** (bote de pintura, junto al borrador) aplica la herramient
 
 Al pulsar el botón del pincel activo se abre la **biblioteca**: los ajustes del pincel actual (tamaño, opacidad y estabilización; cada preset recuerda los suyos) y todos los presets con una **vista previa real**, pintada con el mismo motor que el lienzo, con el color y los ajustes actuales. Las vistas previas se pintan repartidas en varios fotogramas (`paintQueue.ts`), unos 6 ms en cada uno: todas de una vez congelaban la pantalla al abrir la biblioteca (unos 200 ms la primera vez, y 500 con la CPU 4 veces más lenta; ahora, unos 100).
 
+**Un círculo enseña lo que mide el pincel** en el lienzo (`brushCursor.ts`): sigue al ratón o al lápiz, y cambia ahí mismo si el tamaño, el pincel o el zoom cambian con el teclado. Con el dedo no hay nada a lo que seguir: sale en el centro de lo que se ve al arrastrar la barra del tamaño, hasta un momento después de soltarla.
+
 Los pinceles de dibujo van en dos **grupos**: «Básicos» y «Realistas», los que imitan un material de verdad, como el Grafito, las acuarelas y el agua que las mezcla (`features/drawing/constants/brushCollections.ts`). Los borradores salen en los dos. Al abrir la biblioteca se ve el grupo del último pincel de dibujo, también si ahora se está borrando.

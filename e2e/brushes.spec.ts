@@ -319,7 +319,11 @@ test("al abrir la biblioteca se descargan los papeles de Grafito y Acuarela", as
   for (const paper of await Promise.all(papers)) expect(paper.ok()).toBe(true);
 });
 
-/** Un pincel más grueso que el de serie: la línea saldría de 2 o 3 píxeles. */
+/**
+ * Un pincel más grueso que el de serie: la línea saldría de 2 o 3 píxeles.
+ * `documentRect` se mide antes: un momento después de cambiar el tamaño, el
+ * círculo del pincel sigue en el centro del lienzo.
+ */
 const enlargeBrush = async (page: Page, defaultSize: string) => {
   const slider = page.getByRole("slider", { name: "Tamaño del pincel" });
   for (let press = 0; press < 5; press++) await page.keyboard.press("]");
@@ -327,17 +331,14 @@ const enlargeBrush = async (page: Page, defaultSize: string) => {
 };
 
 test.describe("Grafito", () => {
-  test.beforeEach(async ({ page }) => {
-    await openBlankCanvas(page, "Pantalla");
-    await chooseBrush(page, "Grafito", "Realistas");
-    await enlargeBrush(page, "8 px");
-  });
-
   test("pinta con el grano del papel y se puede deshacer", async ({
     page,
     isMobile,
   }) => {
+    await openBlankCanvas(page, "Pantalla");
     const doc = await documentRect(page);
+    await chooseBrush(page, "Grafito", "Realistas");
+    await enlargeBrush(page, "8 px");
     const middle = pointIn(doc, 0.5, 0.5);
     const line = () => screenRow(page, middle, Math.floor(doc.width * 0.3));
     await stroke(
@@ -390,9 +391,9 @@ test.describe("Lápiz", () => {
     isMobile,
   }) => {
     await openBlankCanvas(page, "Pantalla");
+    const doc = await documentRect(page);
     await chooseBrush(page, "Lápiz");
     await enlargeBrush(page, "6 px");
-    const doc = await documentRect(page);
     const halfWidth = Math.floor(doc.width * 0.2);
     const once = pointIn(doc, 0.5, 0.35);
     const twice = pointIn(doc, 0.5, 0.65);

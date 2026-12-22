@@ -228,12 +228,15 @@
 //   roundTip.ts, pixelRect.ts). El editor mide 242,7 (antes 241,7, +1,0). No
 //   hay imports nuevos. Se sube a 244 por las demás mejoras de los pinceles
 //   básicos, que van en los commits siguientes.
+// - 125 / 245 / Video 119 / Stickers 121: el círculo del tamaño del pincel
+//   sale también al arrastrar la barra y con el teclado (brushCursor.ts). El
+//   editor mide 244,1 (antes 243,9, +0,2). No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 244, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 125, Editor: 245, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

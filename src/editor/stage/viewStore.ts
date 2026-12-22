@@ -61,7 +61,7 @@ export const selectZoomLimits = (state: ViewState) =>
   zoomLimits(state.stageSize, documentSize(), state.insets);
 
 /** Centro de la pantalla del área del lienzo que no tapan los `insets`. */
-const visibleCenter = ({ stageSize, insets }: ViewState): Point => {
+export const visibleCenter = ({ stageSize, insets }: ViewState): Point => {
   const area = visibleArea(stageSize, insets);
   return { x: area.x + area.width / 2, y: area.y + area.height / 2 };
 };
