@@ -187,6 +187,8 @@ export interface EditorActions {
   setBrushSize: (size: number) => void;
   setBrushOpacity: (opacity: number) => void;
   setBrushStabilizer: (stabilizer: number) => void;
+  /** Devuelve al preset actual sus ajustes de partida. */
+  resetBrushSettings: () => void;
   /** Color compartido por todos los pinceles. */
   setBrushColor: (color: Rgba) => void;
   /** Figura que estampa el pincel de formas. */
@@ -769,6 +771,11 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             updateBrush("setBrushOpacity", { opacity }),
           setBrushStabilizer: (stabilizer) =>
             updateBrush("setBrushStabilizer", { stabilizer }),
+          resetBrushSettings: () =>
+            updateBrush(
+              "resetBrushSettings",
+              getBrushPreset(get().brush.presetId).defaults
+            ),
           setBrushColor: (color) =>
             set(
               ({ brush }) => ({ brush: { ...brush, color } }),

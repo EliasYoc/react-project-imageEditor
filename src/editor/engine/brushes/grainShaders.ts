@@ -4,6 +4,22 @@ import { GRAIN_TILE_SIDE } from "./grainDabs";
 export const PLACEMENT_LOCATION = 0;
 export const INK_LOCATION = 1;
 
+/** Un número al azar (0–1) para cada valor de `p`: siempre el mismo. */
+const HASH = `
+float hash(vec3 p) {
+  return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}`;
+
+/**
+ * El centro del píxel que se pinta, en el destino. Hace falta `regionOrigin`:
+ * la región va en la esquina de arriba del framebuffer, y la fila 0 de
+ * gl_FragCoord es la de abajo.
+ */
+const DEVICE_PIXEL = `vec2(
+    regionOrigin.x + gl_FragCoord.x,
+    regionOrigin.y + ${GRAIN_TILE_SIDE}.0 - gl_FragCoord.y
+  )`;
+
 /**
  * Un cuadrado por sello (dibujo instanciado, 4 vértices en tira), girado y
  * escalado. La región que se pinta (`regionOrigin` y `regionSize`, en
@@ -51,11 +67,15 @@ void main() {
  * La presión (por lo que aprieta la punta en ese punto) decide la
  * profundidad: hasta qué altura del papel (ecualizado, así que es la parte
  * del papel) llega el grafito, con un paso suave. Más abajo no deja nada.
+ *
+ * Sin papel (`usesPaper`; el Aerógrafo), deja la pintura del sello en
+ * proporción a lo que marca la punta.
  */
 export const DAB_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 uniform sampler2D tip;
 uniform sampler2D paper;
+uniform bool usesPaper;
 uniform vec2 regionOrigin;
 uniform vec2 paperOffset;
 uniform vec2 paperScale;
@@ -69,17 +89,10 @@ in float depth;
 in float pigment;
 flat in float dabIndex;
 out vec4 deposit;
-
-float hash(vec3 p) {
-  return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-}
+${HASH}
 
 void main() {
-  // El centro del píxel en el destino (la fila 0 de gl_FragCoord es la de abajo).
-  vec2 device = vec2(
-    regionOrigin.x + gl_FragCoord.x,
-    regionOrigin.y + ${GRAIN_TILE_SIDE}.0 - gl_FragCoord.y
-  );
+  vec2 device = ${DEVICE_PIXEL};
   // Con el detalle de la escala del documento (paperLod), no del destino: un
   // papel más nítido tiene más huecos, y al exportar a más resolución el
   // trazo saldría más claro que en el lienzo.
@@ -95,7 +108,8 @@ void main() {
   // Lo que deja no baja con lo que aprieta la punta (eso ya lo hace el
   // grano): solo se apaga en el último tramo, para que no salga escalonado.
   // Fuera del círculo de la punta, su textura vale 0.
-  float value = amount * smoothstep(0.0, 0.2, contact) * reach;
+  float onPaper = smoothstep(0.0, 0.2, contact) * reach;
+  float value = amount * (usesPaper ? onPaper : contact);
   // Con la acumulación de 8 bits, un ruido de medio nivel reparte el redondeo
   // (sin él, lo que deja cada sello se perdería). Con la de 16, quantum = 0.
   vec2 dither = (vec2(
@@ -117,16 +131,31 @@ void main() {
  * densidad se satura con 1 − e^−suma. Cada pasada oscurece menos que la
  * anterior, sin un tope brusco. La acumulación ocupa el mismo sitio del
  * framebuffer que el viewport.
+ *
+ * `dither` es el ruido contra los escalones: el lienzo guarda 256 niveles, y
+ * un degradado muy suave sin grano que lo disimule (el del Aerógrafo) se vería
+ * en aros, sobre todo con varios trazos tenues uno encima de otro. Medio
+ * nivel de ruido, distinto en cada trazo (`ditherSeed`), los deshace. Nunca es
+ * mayor que la densidad: donde no hay pintura, no hay ruido.
  */
 export const COLOR_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 uniform sampler2D accumulation;
 uniform vec3 color;
 uniform float sumScale;
+uniform vec2 regionOrigin;
+uniform float dither;
+uniform float ditherSeed;
 out vec4 pixel;
+${HASH}
 
 void main() {
   float sum = texelFetch(accumulation, ivec2(gl_FragCoord.xy), 0).r / sumScale;
   float density = 1.0 - exp(-sum);
+  // El ruido se repite cada 256 px: con coordenadas de miles de píxeles, el
+  // seno pierde precisión en algunos móviles.
+  vec2 cell = mod(${DEVICE_PIXEL}, 256.0);
+  float noise = hash(vec3(cell, ditherSeed)) - 0.5;
+  density += noise * min(dither, 2.0 * density);
   pixel = vec4(color * density, density);
 }`;

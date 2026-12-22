@@ -1,7 +1,7 @@
-import type { StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
-import { createDabState, planDabs, type Dab } from "./dabEngine";
-import { createDabRenderState, drawDabs } from "./dabRenderer";
+import { createDabState, forkDabState, planDabs, type Dab } from "./dabEngine";
+import { createDabLiveRenderer } from "./dabLiveRenderer";
+import { drawDabs } from "./dabRenderer";
 import {
   createGrainGrid,
   toDeviceDab,
@@ -15,6 +15,7 @@ import {
   type GrainStyle,
   type WatercolorStyle,
 } from "./grainWebGl";
+import type { LiveRenderer } from "./liveRenderer";
 import { PAPER_SIZE } from "./paperGrain";
 import type { DabPreset, GrainPreset, WatercolorLook } from "./presets";
 import { createRandom } from "./random";
@@ -64,6 +65,10 @@ const createWatercolorStyle = (
  * grano por píxel del destino, con todo su detalle (con el grano del
  * documento se verían a manchas), y con el papel que haya
  * (`getPreviewPaper`).
+ *
+ * Sin papel (el Aerógrafo), dónde y cómo se lee no cuenta. Lleva a cambio un
+ * ruido de medio nivel de los 256 del lienzo (`dither`), ya con la opacidad
+ * del trazo: se le aplica al componerlo, y es entonces cuando se redondea.
  */
 const createGrainStyle = (
   stroke: BrushStroke,
@@ -72,20 +77,22 @@ const createGrainStyle = (
   isPreview = false
 ): GrainStyle => {
   const { a, d, e, f } = transform;
-  const grainSize = isPreview ? 1 / a : preset.paperScale;
+  const { paper } = preset;
+  const grainSize = isPreview || !paper ? 1 / a : paper.scale;
+  const getPaper = isPreview ? getPreviewPaper : getDocumentPaper;
   return {
     color: [stroke.color.r / 255, stroke.color.g / 255, stroke.color.b / 255],
-    paper: isPreview
-      ? getPreviewPaper(preset.paper)
-      : getDocumentPaper(preset.paper),
+    paper: paper && getPaper(paper.name),
     paperOffset: [e, f],
     paperScale: [
       1 / (a * grainSize * PAPER_SIZE),
       1 / (d * grainSize * PAPER_SIZE),
     ],
     paperLod: isPreview ? 0 : paperLodFor(grainSize),
-    softness: preset.grainSoftness,
+    softness: paper?.softness ?? 0,
     tip: preset.tip,
+    dither: paper ? 0 : 1 / (255 * stroke.opacity),
+    ditherSeed: createRandom(stroke.seed)() * 100,
     watercolor:
       preset.watercolor &&
       createWatercolorStyle(stroke, preset.watercolor, transform),
@@ -110,15 +117,38 @@ const toFallbackPreset = (preset: GrainPreset): DabPreset => ({
   flow: FALLBACK_FLOW,
 });
 
-/** Reparte los sellos (del documento) por los trozos del destino. */
-const addDabs = (
+/**
+ * Reparte por los trozos del destino los sellos de un trazo: los que se quedan
+ * (`dabs`) y los de su final provisional (`ending`). `travelled` es lo que
+ * mide el trazo con todos: el primero depende de eso (`toDeviceDab`), así que
+ * se corrige según avanza. Por tandas deja lo mismo que de una vez.
+ */
+const createDabPlacer = (
   grid: GrainGrid,
-  dabs: readonly Dab[],
   stroke: BrushStroke,
   preset: GrainPreset,
   transform: ScaleTranslate
 ) => {
-  for (const dab of dabs) grid.add(toDeviceDab(dab, stroke, preset, transform));
+  let first: Dab | null = null;
+  let firstAmount = 0;
+  return (dabs: readonly Dab[], ending: readonly Dab[], travelled: number) => {
+    const toDevice = (dab: Dab) =>
+      toDeviceDab(dab, stroke, preset, transform, travelled);
+    for (const dab of dabs) {
+      const placed = toDevice(dab);
+      grid.add(placed);
+      if (dab.isFirst) {
+        first = dab;
+        firstAmount = placed.amount;
+      }
+    }
+    grid.replaceEnding(ending.map(toDevice));
+    if (!first) return;
+    const placed = toDevice(first);
+    if (placed.amount === firstAmount) return;
+    grid.replaceFirst(placed);
+    firstAmount = placed.amount;
+  };
 };
 
 /** Pinta lo que cambió en los trozos de `grid` (ver `paintGrainTile`). */
@@ -150,15 +180,10 @@ export const renderGrainStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   preset: GrainPreset,
-  { last, isPreview }: { last: boolean; isPreview?: boolean }
+  isPreview?: boolean
 ) => {
-  const dabs = planDabs(
-    stroke,
-    preset,
-    createDabState(stroke),
-    stroke.points,
-    last
-  );
+  const state = createDabState(stroke);
+  const dabs = planDabs(stroke, preset, state, stroke.points, true);
   if (!dabs.length) return;
   if (!canPaint(preset)) {
     drawDabs(ctx, stroke, toFallbackPreset(preset), dabs);
@@ -166,7 +191,7 @@ export const renderGrainStroke = (
   }
   const transform = ctx.getTransform();
   const grid = createGrainGrid(ctx.canvas);
-  addDabs(grid, dabs, stroke, preset, transform);
+  createDabPlacer(grid, stroke, preset, transform)(dabs, [], state.distance);
   paintChanges(
     ctx,
     grid,
@@ -177,35 +202,35 @@ export const renderGrainStroke = (
 
 /**
  * Trazo de grano en curso: guarda sus sellos repartidos por trozos y, con
- * cada tanda, vuelve a pintar solo la parte de cada trozo que tocan los
- * nuevos (con todos los sellos del trozo). Queda idéntico a pintarlo de una
- * vez al soltar (`renderGrainStroke`): la tinta se suma en el mismo orden.
+ * cada tanda, vuelve a pintar solo la parte de cada trozo que cambia: la que
+ * tocan los nuevos y los del final provisional (con todos los sellos del
+ * trozo). Queda idéntico a pintarlo de una vez al soltar
+ * (`renderGrainStroke`): la tinta se suma en el mismo orden.
  */
 export const createGrainLiveRenderer = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   preset: GrainPreset
-) => {
-  const state = createDabState(stroke);
-  const planNew = (newPoints: readonly StrokePoint[]) =>
-    planDabs(stroke, preset, state, newPoints, false);
-
+): LiveRenderer => {
   if (!canPaint(preset)) {
     const fallback = toFallbackPreset(preset);
-    const renderState = createDabRenderState();
-    return {
-      update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
-        drawDabs(ctx, stroke, fallback, planNew(newPoints), renderState);
-      },
-    };
+    return createDabLiveRenderer(ctx, stroke, fallback, (dabs) =>
+      drawDabs(ctx, stroke, fallback, dabs, true)
+    );
   }
 
+  const state = createDabState(stroke);
   const transform = ctx.getTransform();
   const grid = createGrainGrid(ctx.canvas);
+  const placeDabs = createDabPlacer(grid, stroke, preset, transform);
   const style = createGrainStyle(stroke, preset, transform);
   return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
-      addDabs(grid, planNew(newPoints), stroke, preset, transform);
+    update(points, tail) {
+      const dabs = planDabs(stroke, preset, state, points, false);
+      // Con una copia del estado: después puede seguir el trazo.
+      const end = forkDabState(state);
+      const ending = planDabs(stroke, preset, end, tail, true);
+      placeDabs(dabs, ending, end.distance);
       paintChanges(ctx, grid, style, true);
     },
   };

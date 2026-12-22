@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { blurLayers } from "./blur";
 import type { BrushStroke } from "./brushStroke";
 import type { Dab } from "./dabEngine";
-import { createDabRenderState, drawDabs, glowTailLength } from "./dabRenderer";
+import { drawDabs } from "./dabRenderer";
 import {
   createLiveRenderer,
   paintBlurMask,
@@ -15,7 +15,7 @@ import { BRUSH_PRESETS, type DabPreset } from "./presets";
 // objeto cualquiera (solo se comprueba qué se dibuja y cómo se compone).
 vi.mock("./tips", () => ({
   getTip: (tip: unknown, color: unknown) => ({ tip, color }),
-  tipBucket: (size: number) => size,
+  tipSide: (_tip: unknown, size: number) => size,
   tipDrawScale: () => 1,
 }));
 
@@ -94,7 +94,10 @@ const createContext = (name: string, width = 100, height = 100) => {
     fillRect: (...args: unknown[]) =>
       ctx.record("fillRect", [ctx.fillStyle, ...args]),
     beginPath: () => {},
+    rect: () => {},
+    clip: () => {},
     moveTo: () => {},
+    lineTo: () => {},
     quadraticCurveTo: () => {},
     closePath: () => {},
     fill: () => ctx.record("fill", []),
@@ -166,7 +169,7 @@ describe("paintStroke", () => {
     const { buffer, scratch } = createScratch();
     paintStroke(asCtx(target), stroke("highlighter", 1), scratch);
 
-    expect(buffer.calls.some((c) => c.op === "drawImage")).toBe(true);
+    expect(buffer.calls.at(-1)?.op).toBe("fill");
     expect(target.calls.at(-1)).toMatchObject({
       op: "drawImage",
       blend: "multiply",
@@ -188,6 +191,10 @@ describe("paintStroke", () => {
 /** Lo que se dibujó en un contexto (sin los cambios de transformación). */
 const draws = (ctx: ReturnType<typeof createContext>) =>
   ctx.calls.filter((call) => call.op === "drawImage");
+
+/** Si lo dibujado es una punta (falsa), y no otro canvas. */
+const isStamp = ({ args }: { args: unknown[] }) =>
+  Object.hasOwn(args[0] as object, "tip");
 
 describe("desenfoque", () => {
   it("desenfoca la capa en el sitio: le quita la máscara y le suma la copia desenfocada", () => {
@@ -251,7 +258,7 @@ describe("desenfoque", () => {
   });
 
   it("los demás pinceles no desenfocan nada", () => {
-    for (const brush of ["pen", "airbrush", "eraserSoft"] as const) {
+    for (const brush of ["pen", "spray", "eraserSoft"] as const) {
       paintStroke(
         asCtx(createContext("target")),
         stroke(brush, 0.5),
@@ -331,8 +338,8 @@ describe("pincel de formas", () => {
 
 describe("neón", () => {
   const neon = BRUSH_PRESETS.neon as DabPreset;
-  const core = neon.tip.shape === "glow" ? neon.tip.core : 0;
-  const tail = glowTailLength(neon.spacing, core);
+  const { core, landing } =
+    neon.tip.shape === "glow" ? neon.tip : { core: 0, landing: 0 };
   const s = stroke("neon", 1);
   /** Sellos en línea, tan juntos como los pone el preset. */
   const dabs: Dab[] = Array.from({ length: 14 }, (_, i) => ({
@@ -349,63 +356,67 @@ describe("neón", () => {
 
   /** Cada cosa estampada: si es núcleo o halo y sobre qué sello (por su x). */
   const stamps = (ctx: ReturnType<typeof createContext>) =>
-    draws(ctx).map(({ alpha, args }) => {
-      const [image, x, , size] = args as [
-        { tip: { hardness: number }; color: { r: number } },
-        number,
-        number,
-        number,
-      ];
-      const isCore = image.tip.hardness > 0;
-      return {
-        isCore,
-        dab: dabs.findIndex((dab) => Math.abs(dab.x - (x + size / 2)) < 0.01),
-        white: image.color.r === 255,
-        alpha,
-        size,
-      };
-    });
+    draws(ctx)
+      .filter(isStamp)
+      .map(({ alpha, blend, args }) => {
+        const [image, x, , size] = args as [
+          { tip: { hardness: number }; color: { r: number } },
+          number,
+          number,
+          number,
+        ];
+        const isCore = image.tip.hardness > 0;
+        return {
+          isCore,
+          dab: dabs.findIndex((dab) => Math.abs(dab.x - (x + size / 2)) < 0.01),
+          white: image.color.r === 255,
+          alpha,
+          size,
+          isUnder: blend === "destination-over",
+        };
+      });
 
   it("el halo es del color del trazo y el núcleo, blanco, opaco y más fino", () => {
     const ctx = createContext("target");
-    drawDabs(asCtx(ctx), s, neon, dabs.slice(0, 1));
+    drawDabs(asCtx(ctx), s, neon, dabs.slice(1, 2));
     expect(stamps(ctx)).toEqual([
-      { isCore: false, dab: 0, white: false, alpha: neon.flow, size: 44 },
-      { isCore: true, dab: 0, white: true, alpha: 1, size: 44 * core },
+      {
+        isCore: false,
+        dab: 1,
+        white: false,
+        alpha: neon.flow,
+        size: 44,
+        isUnder: false,
+      },
+      {
+        isCore: true,
+        dab: 1,
+        white: true,
+        alpha: 1,
+        size: 44 * core,
+        isUnder: false,
+      },
     ]);
   });
 
-  it("después de cada halo repasa el núcleo de los últimos sellos", () => {
-    expect(tail).toBeGreaterThan(3);
+  it("el halo del primer sello brilla más: un toque también se ve", () => {
+    const ctx = createContext("target");
+    drawDabs(asCtx(ctx), s, neon, dabs.slice(0, 1));
+    expect(stamps(ctx)[0]).toMatchObject({ isCore: false, alpha: landing });
+    expect(landing).toBeGreaterThan(neon.flow);
+  });
+
+  it("de una vez, todos los núcleos van encima de todos los halos", () => {
     const ctx = createContext("target");
     drawDabs(asCtx(ctx), s, neon, dabs);
     const all = stamps(ctx);
-
-    let index = 0;
-    for (let i = 0; i < dabs.length; i++) {
-      expect(all[index++]).toMatchObject({ isCore: false, dab: i });
-      // Los anteriores al alcance del halo, y al final el suyo.
-      for (let previous = Math.max(0, i - tail); previous <= i; previous++) {
-        expect(all[index++]).toMatchObject({ isCore: true, dab: previous });
-      }
-    }
-    expect(index).toBe(all.length);
+    const inOrder = dabs.map((_, i) => i);
+    expect(all.slice(0, dabs.length).every(({ isCore }) => !isCore)).toBe(true);
+    expect(all.slice(dabs.length).every(({ isCore }) => isCore)).toBe(true);
+    expect(all.map(({ dab }) => dab)).toEqual([...inOrder, ...inOrder]);
   });
 
-  it("pintado por partes (en vivo) queda igual que de una vez", () => {
-    const whole = createContext("target");
-    drawDabs(asCtx(whole), s, neon, dabs);
-
-    const parts = createContext("target");
-    const state = createDabRenderState();
-    drawDabs(asCtx(parts), s, neon, dabs.slice(0, 3), state);
-    drawDabs(asCtx(parts), s, neon, dabs.slice(3, 4), state);
-    drawDabs(asCtx(parts), s, neon, dabs.slice(4), state);
-
-    expect(stamps(parts)).toEqual(stamps(whole));
-  });
-
-  it("el trazo en curso recuerda los últimos sellos entre una tanda y otra", () => {
+  it("en curso, el halo de los sellos nuevos va por debajo de lo que ya hay", () => {
     const live = createContext("live");
     const points = Array.from({ length: 30 }, (_, i) => ({
       x: 20 + i * 6,
@@ -413,43 +424,73 @@ describe("neón", () => {
       pressure: 0.5,
     }));
     const renderer = createLiveRenderer(asCtx(live), { ...s, points: [] });
-    renderer.update(points.slice(0, 15), points.slice(0, 15));
-    const cores = () => draws(live).filter((c) => c.alpha === 1).length;
-    const halos = () => draws(live).length - cores();
-    const firstHalos = halos();
-    const firstCores = cores();
-    renderer.update(points, points.slice(15));
-    // Una tanda que empezara de cero solo repasaría sus propios núcleos.
-    const newHalos = halos() - firstHalos;
-    expect(newHalos).toBeGreaterThan(tail);
-    expect(cores() - firstCores).toBe(newHalos * (tail + 1));
+    renderer.update(points.slice(0, 15), []);
+    renderer.update(points.slice(15), []);
+    const all = stamps(live);
+    const cores = all.filter(({ isCore }) => isCore);
+    expect(cores.length).toBeGreaterThan(20);
+    expect(all.length).toBe(cores.length * 2);
+    expect(all.every(({ isCore, isUnder }) => isUnder === !isCore)).toBe(true);
   });
 });
 
 describe("createLiveRenderer", () => {
-  it("tinta: repinta el trazo entero (limpia y vuelve a rellenar)", () => {
-    const live = createContext("live");
-    const renderer = createLiveRenderer(asCtx(live), stroke("pen", 1));
-    const points = stroke("pen", 1).points;
-    renderer.update(points.slice(0, 1), points.slice(0, 1));
-    renderer.update(points, points.slice(1));
-    expect(live.calls.map((c) => c.op)).toEqual([
-      "clearRect",
-      "fill",
-      "clearRect",
-      "fill",
-    ]);
+  it("tinta: borra y vuelve a pintar solo lo que cambia, cerca de la punta", () => {
+    const live = createContext("live", 4000, 200);
+    const renderer = createLiveRenderer(asCtx(live), stroke("marker", 1));
+    const line = Array.from({ length: 300 }, (_, i) => ({
+      x: i * 10,
+      y: 100,
+      pressure: 0.5,
+    }));
+    renderer.update(line.slice(0, 290), []);
+    const firstCalls = live.calls.length;
+    renderer.update(line.slice(290), []);
+    const [clear, ...fills] = live.calls.slice(firstCalls);
+    expect(clear.op).toBe("clearRect");
+    const [x, , width] = clear.args as number[];
+    expect(x).toBeGreaterThan(1500);
+    expect(x + width).toBeGreaterThan(2990);
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills.every((c) => c.op === "fill")).toBe(true);
   });
 
-  it("sellos: solo estampa los sellos nuevos, sin limpiar", () => {
-    const live = createContext("live");
-    const s = stroke("airbrush", 1);
+  it("sellos: estampa los nuevos una sola vez, y el final provisional se quita con la siguiente tanda", () => {
+    const live = createContext("live", 400, 200);
+    const s = stroke("eraserSoft", 1);
+    const [start, middle] = s.points;
+    const pointer = { x: 100, y: 40, pressure: 0.5 };
     const renderer = createLiveRenderer(asCtx(live), s);
-    renderer.update(s.points.slice(0, 1), s.points.slice(0, 1));
-    const afterFirst = live.calls.length;
-    renderer.update(s.points, s.points.slice(1));
-    expect(live.calls.some((c) => c.op === "clearRect")).toBe(false);
-    expect(live.calls.length).toBeGreaterThan(afterFirst);
+    /** Hasta dónde llega lo estampado en `calls`. */
+    const reach = (calls: typeof live.calls) =>
+      Math.max(...calls.filter(isStamp).map(({ args }) => args[1] as number));
+    const update = (...args: Parameters<typeof renderer.update>) => {
+      const before = live.calls.length;
+      renderer.update(...args);
+      return live.calls.slice(before);
+    };
+
+    const first = update([start, middle], [pointer]);
+    // Llega al puntero (el sello, de 10 px, va centrado en él), y antes de
+    // pintar el final se guarda lo que hay debajo.
+    expect(first.every(isStamp)).toBe(true);
+    expect(reach(first)).toBeGreaterThan(pointer.x - 6);
+    const under = fakes.canvases[0].ctx as ReturnType<typeof createContext>;
+    const [image, ...area] = draws(under)[0].args as [unknown, ...number[]];
+    expect(image).toBe(live.canvas);
+
+    // Al seguir, primero se deja como estaba; después, los sellos nuevos.
+    const [x, y, width, height] = area;
+    const [clear, restore, ...rest] = update([], []);
+    expect(clear).toMatchObject({ op: "clearRect", args: area.slice(0, 4) });
+    expect(restore.args[0]).toBe(under.canvas);
+    expect(restore.args.slice(1)).toEqual([
+      ...[0, 0, width, height],
+      ...[x, y, width, height],
+    ]);
+    // Sin nada más que añadir: acaba en el último punto, no en el puntero.
+    expect(rest.every(isStamp)).toBe(true);
+    expect(reach(rest)).toBeLessThan(middle.x + 1);
   });
 
   it("desenfoque: los sellos nuevos revelan la copia ya desenfocada, sin desenfocar nada", () => {
@@ -459,10 +500,11 @@ describe("createLiveRenderer", () => {
     const renderer = createLiveRenderer(asCtx(live), s, {
       blurred: fakes.blurred as unknown as HTMLCanvasElement,
     });
-    renderer.update(s.points, s.points);
+    renderer.update(s.points, []);
 
-    // En el lienzo solo se pega un recuadro: el de los sellos nuevos.
-    expect(live.calls.map((c) => c.op)).toEqual(["drawImage"]);
+    // En el lienzo solo se pegan recuadros: el de los sellos nuevos y, encima,
+    // el del final provisional del trazo.
+    expect(live.calls.map((c) => c.op)).toEqual(["drawImage", "drawImage"]);
     const [batch] = fakes.canvases;
     const [image, sx, sy, sw, sh, dx, dy, dw, dh] = live.calls[0].args as [
       unknown,
@@ -477,9 +519,9 @@ describe("createLiveRenderer", () => {
 
     // En el recuadro: primero los sellos (la máscara) y después la misma
     // zona de la copia, que solo se queda donde hay máscara.
-    const steps = (batch.ctx as ReturnType<typeof createContext>).calls.filter(
-      (c) => c.op === "drawImage"
-    );
+    const pasted = draws(batch.ctx as ReturnType<typeof createContext>);
+    const revealed = pasted.findIndex((c) => c.blend === "source-in");
+    const steps = pasted.slice(0, revealed + 1);
     expect(steps.length).toBeGreaterThan(1);
     expect(steps.slice(0, -1).every((c) => c.blend === "source-over")).toBe(
       true
@@ -504,7 +546,7 @@ describe("createLiveRenderer", () => {
     const live = createContext("live");
     const s = stroke("blur", 1);
     const renderer = createLiveRenderer(asCtx(live), s);
-    renderer.update(s.points, s.points);
+    renderer.update(s.points, []);
     expect(live.calls).toEqual([]);
     expect(fakes.canvases).toEqual([]);
   });

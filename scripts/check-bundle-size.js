@@ -223,12 +223,24 @@
 //   trazo en vivo), que va en el commit siguiente. Con el pincel, el editor
 //   mide 241,0 (+0,3) e Inicio 124,94 (+0,1: la tabla de los pinceles,
 //   presets.ts, ya iba en el chunk del inicio).
+// - 125 / 244 / Video 119 / Stickers 121: el motor de tinta pinta también las
+//   puntas planas (flatTip.ts) y el trazo en curso por partes (inkSpine.ts,
+//   roundTip.ts, pixelRect.ts). El editor mide 242,7 (antes 241,7, +1,0). No
+//   hay imports nuevos. Se sube a 244 por las demás mejoras de los pinceles
+//   básicos, que van en los commits siguientes.
+// - 125 / 245 / Video 119 / Stickers 121: el círculo del tamaño del pincel
+//   sale también al arrastrar la barra y con el teclado (brushCursor.ts). El
+//   editor mide 244,1 (antes 243,9, +0,2). No hay imports nuevos.
+// - 126 / 245 / Video 119 / Stickers 121: «Restablecer» en los ajustes del
+//   pincel. Inicio mide 125,01 y ya estaba en 124,96: su chunk lleva el
+//   store, con la acción nueva, y la tabla de los pinceles (presets.ts). El
+//   editor mide 244,3 (+0,2). No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 242, Video: 119, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 126, Editor: 245, Video: 119, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video. */
 const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
 /** Los trozos que solo se descargan con el primer sticker. */

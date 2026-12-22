@@ -1332,6 +1332,53 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   es un relleno plano), y el borde sale con grano, sin una banda clara
   alrededor.
 
+## Lápiz y Tiza en el motor de grano (`presets.ts`)
+
+- **e2e:** un toque sin arrastrar deja un punto del tamaño del pincel que se
+  ve, y queda igual al soltar.
+- **e2e:** un trazo de Tiza empieza igual de oscuro que sigue (sin un punto
+  oscuro en el inicio), también mientras se dibuja.
+- **e2e:** con el ratón, un trazo rápido sale igual de grueso y oscuro que uno
+  lento (no simulan la presión).
+- **e2e:** repasar con la Tiza va llenando los huecos del papel.
+
+## Las flechas en los sliders de tamaño (`stepSize`)
+
+- **e2e (escritorio):** en el slider lateral, ↑ y ↓ cambian de 1 en 1 px un
+  pincel de 5 px; RePág y AvPág lo cambian más.
+- **unit:** el slider del texto cambia con las flechas desde el mínimo (8 px).
+
+## «Restablecer» en los ajustes del pincel
+
+- **e2e (móvil):** «Cancelar» o Escape cierran solo la pregunta: la biblioteca
+  sigue abierta, con los ajustes como estaban.
+- **e2e:** tras restablecer, los trazos ya hechos se ven igual.
+
+## El círculo del tamaño del pincel (`brushCursor.ts`)
+
+- **e2e (escritorio):** con el ratón quieto sobre el lienzo, `]` y Ctrl + «+»
+  agrandan el círculo sin moverlo.
+- **e2e (móvil):** al apoyar el dedo en el lienzo justo después de soltar la
+  barra, el círculo del centro se quita y no sale en el trazo.
+- **unit:** en modo Texto, cambiar el tamaño del pincel no enseña el círculo.
+
+## Aerógrafo sin aros (`paper: null` en `presets.ts`)
+
+- **e2e:** ocho trazos superpuestos al 8 % de opacidad dejan un degradado
+  continuo: del centro al borde, el tono medio de cada columna no salta más de
+  un nivel.
+- **e2e:** fuera del trazo no queda ruido: los píxeles de alrededor siguen
+  transparentes, también en la imagen exportada.
+- **unit:** `getBrushPaper("airbrush")` no da ningún papel, y su vista previa
+  se pinta sin esperar a las descargas.
+
+## Vistas previas repartidas en fotogramas (`paintQueue.ts`)
+
+- **e2e:** al abrir la biblioteca, todas las vistas previas acaban pintadas, y
+  al cambiar el color se repintan todas.
+- **unit:** la vista previa de un pincel de grano espera a su papel; si tarda
+  más de 400 ms, se pinta con el generado y otra vez al llegar.
+
 ## Papel real de Grafito (`grainPapers`)
 
 - **e2e:** con el service worker, el papel se guarda en la caché «papeles» al
@@ -1339,8 +1386,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   build).
 - **e2e:** si la descarga falla (sin conexión la primera vez), Grafito pinta
   con el papel generado y la biblioteca funciona igual.
-- **e2e:** la miniatura de Grafito se vuelve a pintar cuando llega el papel (si
-  tarda, primero sale con el generado).
 - **e2e:** el papel no se descarga hasta abrir la biblioteca (ni al abrir la
   app ni al entrar en «Dibujar»).
 - **unit:** `readPaperHeights` rechaza una imagen que no mide 512 × 512.
@@ -1419,3 +1464,54 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   activo y a rellenar.
 - **e2e (móvil):** al tocar «Rellenar» con el mezclador no pasa nada (sin
   ratón, el tooltip no sale).
+
+## Pinceles de tinta (`inkEngine.ts`, `roundTip.ts` y `flatTip.ts`)
+
+- **e2e:** un toque con la Pluma deja en el lienzo un punto del tamaño del
+  pincel.
+- **e2e (móvil):** a la misma velocidad del dedo, la Pluma sale igual de
+  gruesa en la pantalla con el zoom lejos que cerca.
+- **e2e:** lo que se ve al arrastrar es idéntico a lo que queda al soltar
+  (Pluma, Resaltador, Caligrafía y Borrador duro, comparando píxeles).
+- **e2e:** al exportar al doble, los bordes del Resaltador y de la Caligrafía
+  salen lisos, sin escalones.
+- **unit:** `rectAround` da null si todo cae fuera del canvas, y se recorta a
+  él si cae a medias.
+- **unit:** `fewestSteps` no se separa de la curva más de lo pedido.
+
+## El trazo llega hasta el puntero (`liveRenderer.ts`, `dabLiveRenderer.ts`)
+
+- **e2e:** también con el Aerógrafo, el Neón, el Lápiz y el Desenfoque, y al
+  soltar no cambia (con un margen de 4 niveles en el Neón y de 2 en el Lápiz y
+  el Aerógrafo por el redondeo a 8 bits).
+- **e2e:** con la estabilización al máximo, girar el puntero alrededor del
+  final del trazo no deja restos de los finales anteriores.
+- **e2e:** con «Mezclar con agua», al soltar se mezcla también el tramo hasta el
+  puntero.
+- **unit:** `strokeSession`: si el puntero se mueve dentro de la cuerda, el
+  trazo no tiene puntos nuevos, pero su final lo sigue.
+
+## Soltar pintura quieto (`buildsUp`, `sprayWhileStill.ts`)
+
+- **e2e:** el Aerógrafo mantenido 2 s deja una mancha más oscura que con 0,3 s,
+  sin aros alrededor.
+- **e2e (móvil):** un pellizco no deja pintura: si el segundo dedo llega antes de
+  300 ms, el trazo se descarta con lo que haya soltado.
+- **e2e:** con la estabilización al máximo, al quedarse quieto el trazo llega
+  hasta el puntero y suelta la pintura ahí.
+- **unit:** `strokeSession`: al soltar o cancelar el trazo, el temporizador se
+  para.
+
+## Salpicaduras del Spray (`spatterTip.ts`)
+
+- **e2e:** al exportar al doble, las gotas caen en el mismo sitio que en el
+  lienzo.
+- **e2e:** deshacer y rehacer un trazo de Spray lo deja igual, píxel a píxel.
+- **unit:** `tipSide` no pasa de 512 px en una salpicadura.
+
+## Neón en dos capas (`dabRenderer.ts`)
+
+- **e2e:** donde el trazo se cruza, el núcleo sigue blanco (no se tiñe con el
+  halo de la segunda pasada).
+- **e2e:** lo que se ve al arrastrar queda igual al soltar (con un margen de 3
+  niveles por el redondeo a 8 bits).

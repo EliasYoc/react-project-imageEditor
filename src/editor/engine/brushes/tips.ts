@@ -8,18 +8,21 @@ import {
   tipSizeScale,
 } from "./grainTip";
 import type { StampFigure, TipShape } from "./presets";
-import { createRandom } from "./random";
+import { drawSpatter } from "./spatterTip";
 
 /**
- * Punta que se guarda como imagen. La del pincel de formas lleva además la
- * figura concreta (en el preset no está: la elige el usuario en cada trazo).
+ * Punta que se guarda como imagen. Las que no son iguales en todos los
+ * trazos llevan además lo que las distingue: la del pincel de formas, su
+ * figura; la del spray, cuál de sus salpicaduras es y para qué tamaño de
+ * pincel (sus gotas no crecen con él).
  */
 export type BitmapTip =
   | Exclude<
       TipShape,
-      { shape: "particles" } | { shape: "stamp" } | { shape: "glow" }
+      { shape: "stamp" } | { shape: "spatter" } | { shape: "glow" }
     >
-  | { shape: "stamp"; figure: StampFigure };
+  | { shape: "stamp"; figure: StampFigure }
+  | { shape: "spatter"; size: number; variant: number };
 
 /** Puntas guardadas como máximo (cada una es un canvas pequeño). */
 const MAX_CACHED_TIPS = 48;
@@ -32,6 +35,19 @@ const cache = new Map<string, HTMLCanvasElement>();
  */
 export const tipBucket = (pixelSize: number) =>
   Math.min(1024, 2 ** Math.ceil(Math.log2(Math.max(4, pixelSize))));
+
+/** Lado máximo de una salpicadura: hay tres por color y tamaño de pincel. */
+const MAX_SPATTER_SIDE = 512;
+
+/**
+ * Lado de la imagen de la punta para un sello de `pixelSize` píxeles. La
+ * salpicadura lleva el doble de resolución: sus gotas más finas miden un
+ * píxel, y al girarla se emborronarían.
+ */
+export const tipSide = (tip: TipShape, pixelSize: number) =>
+  tip.shape === "spatter"
+    ? Math.min(MAX_SPATTER_SIDE, tipBucket(pixelSize * 2))
+    : tipBucket(pixelSize);
 
 /**
  * Por cuánto se multiplica el tamaño del sello al dibujar su punta. La mancha
@@ -72,43 +88,6 @@ const drawRound = (
   }
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
-};
-
-/** Grano de papel: cada píxel conserva una parte aleatoria de su opacidad. */
-const applyGrain = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  density: number
-) => {
-  const image = ctx.getImageData(0, 0, size, size);
-  const { data } = image;
-  // Semilla fija: la misma punta siempre tiene el mismo grano.
-  const random = createRandom(9001 + size);
-  for (let i = 3; i < data.length; i += 4) {
-    if (!data[i]) continue;
-    const keep = random() < density ? 0.55 + 0.45 * random() : 0.12 * random();
-    data[i] = Math.round(data[i] * keep);
-  }
-  ctx.putImageData(image, 0, 0);
-};
-
-/** Rectángulo biselado (resaltador), centrado; el giro se aplica al estampar. */
-const drawFlat = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  ratio: number,
-  color: Rgba
-) => {
-  const height = Math.max(1, size * ratio);
-  ctx.fillStyle = rgb(color);
-  ctx.beginPath();
-  const y = (size - height) / 2;
-  if (typeof ctx.roundRect === "function") {
-    ctx.roundRect(0, y, size, height, height * 0.2);
-  } else {
-    ctx.rect(0, y, size, height);
-  }
-  ctx.fill();
 };
 
 /** Polígono regular o estrella: vértices alternos a `outer` e `inner` del centro. */
@@ -216,15 +195,14 @@ export const getTip = (tip: BitmapTip, color: Rgba, bucket: number) => {
 
   const canvas = createCanvas({ width: bucket, height: bucket });
   const ctx = get2dContext(canvas);
-  if (tip.shape === "flat") {
-    drawFlat(ctx, bucket, tip.ratio, color);
-  } else if (tip.shape === "stamp") {
+  if (tip.shape === "stamp") {
     drawFigure(ctx, bucket, tip.figure, color);
   } else if (tip.shape === "blot") {
     drawBlot(ctx, bucket, tip.blot, color);
+  } else if (tip.shape === "spatter") {
+    drawSpatter(ctx, bucket, tip, color);
   } else {
     drawRound(ctx, bucket, tip.hardness, color);
-    if (tip.shape === "grain") applyGrain(ctx, bucket, tip.density);
   }
 
   cache.set(key, canvas);

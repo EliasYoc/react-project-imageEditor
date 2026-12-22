@@ -3,7 +3,7 @@ import { getPaperGrain } from "./paperGrain";
 import { readPaperHeights } from "./paperImage";
 import graphitePaperUrl from "./papers/graphite-paper.webp?url";
 import watercolorPaperUrl from "./papers/watercolor-paper.webp?url";
-import { BRUSH_PRESETS, getBrushPreset } from "./presets";
+import { BRUSH_PRESET_IDS, getBrushPreset } from "./presets";
 
 /**
  * El papel de cada pincel de grano: el generado (`paperGrain.ts`) o el
@@ -62,16 +62,17 @@ export const preloadPaper = (name: PaperName): Promise<void> => {
   return pending;
 };
 
-/** El papel de un pincel; undefined si no es de grano. */
+/** El papel de un pincel; undefined si no pinta sobre papel. */
 export const getBrushPaper = (presetId: BrushPresetId) => {
   const preset = getBrushPreset(presetId);
-  return preset.engine === "grain" ? preset.paper : undefined;
+  return preset.engine === "grain" ? preset.paper?.name : undefined;
 };
 
-/** Empieza a descargar los papeles de todos los pinceles de grano. */
+/** Empieza a descargar los papeles de todos los pinceles. */
 export const preloadBrushPapers = () => {
-  for (const preset of Object.values(BRUSH_PRESETS)) {
-    if (preset.engine === "grain") void preloadPaper(preset.paper);
+  for (const id of BRUSH_PRESET_IDS) {
+    const paper = getBrushPaper(id);
+    if (paper) void preloadPaper(paper);
   }
 };
 

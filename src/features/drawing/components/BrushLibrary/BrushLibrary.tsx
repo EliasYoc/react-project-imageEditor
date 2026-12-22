@@ -66,8 +66,8 @@ const BrushLibrary = () => {
   const [collection, setCollection] = useState(() =>
     brushCollectionOf(lastDrawId)
   );
-  // Al abrir la biblioteca, antes de elegir un pincel «Realistas»: así su
-  // papel suele haber llegado cuando se dibuja con él.
+  // Al abrir la biblioteca, antes de elegir un pincel que pinta sobre papel:
+  // así suele haber llegado cuando se dibuja con él.
   useEffect(preloadBrushPapers, []);
 
   return (

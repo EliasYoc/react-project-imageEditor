@@ -31,12 +31,8 @@ export const MAX_RELEASE_NOTES = 10;
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    date: "2026-12-17",
+    date: "2026-12-21",
     changes: [
-      {
-        kind: "new",
-        text: "Novedades: aquí puedes ver qué cambia en cada actualización. Se abre desde el final del inicio y desde el menú ⋮ del editor.",
-      },
       {
         kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
@@ -52,6 +48,31 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         kind: "new",
         text: "Mezclar con agua, un pincel que no pinta: arrastra y funde los colores que ya has pintado, como un pincel mojado sobre la acuarela. En Dibujar, toca el pincel y elige Realistas → Mezclar con agua.",
+      },
+      {
+        kind: "improvement",
+        text: "Los pinceles básicos pintan mejor: bordes lisos, un Spray que parece un aerosol, y Lápiz y Tiza con el grano del papel. En Dibujar, toca el pincel y elige Básicos.",
+      },
+      {
+        kind: "improvement",
+        text: "Con el Spray y el Aerógrafo, mantén pulsado y seguirá saliendo pintura.",
+      },
+      {
+        kind: "improvement",
+        text: "Al mover la barra del tamaño, un círculo en el lienzo enseña lo que mide el pincel. En sus ajustes, «Restablecer» lo deja como al principio.",
+      },
+      {
+        kind: "fix",
+        text: "La Pluma ya no sale siempre fina en el móvil, y un toque deja un punto.",
+      },
+    ],
+  },
+  {
+    date: "2026-12-17",
+    changes: [
+      {
+        kind: "new",
+        text: "Novedades: aquí puedes ver qué cambia en cada actualización. Se abre desde el final del inicio y desde el menú ⋮ del editor.",
       },
     ],
   },

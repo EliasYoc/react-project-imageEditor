@@ -1,5 +1,4 @@
 import type { Group as KonvaGroup } from "konva/lib/Group";
-import type { Circle as KonvaCircle } from "konva/lib/shapes/Circle";
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
 import { useEffect, type RefObject } from "react";
 import { isTypingTarget } from "../../lib/isTypingTarget";
@@ -7,6 +6,7 @@ import { getLocalPoint, getPointerSamples } from "../engine/pointer";
 import { pinchView, type View } from "../engine/viewport";
 import type { Point } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { createBrushCursor } from "./brushCursor";
 import { isDeselectingEvent } from "./deselectingEvents";
 import type { ElementPinch, Touch } from "./elementPinch";
 import { createStrokeSession, type LiveBlur } from "./strokeSession";
@@ -145,6 +145,7 @@ export function useStageInput({
       requestDraw,
       liveBlur,
     });
+    const brushCursor = canDraw ? createBrushCursor(cursorRef) : null;
     /** Dedos apoyados, en coordenadas del área del lienzo. */
     const touches = new Map<number, Point>();
     let gesture: Gesture = { kind: "idle" };
@@ -160,32 +161,6 @@ export function useStageInput({
     const setPanCursor = (state: "ready" | "active" | null) => {
       if (state) container.dataset.pan = state;
       else delete container.dataset.pan;
-    };
-
-    // ------------------------------------------------ cursor del pincel
-
-    const showBrushCursor = (point: Point) => {
-      const cursor = cursorRef.current;
-      if (!cursor || !canDraw) return;
-      const { brush } = editorStore.getState();
-      const { view } = viewStore.getState();
-      const radius = Math.max(
-        1,
-        (brush.settings[brush.presetId].size / 2) * view.scale
-      );
-      cursor.position(point);
-      for (const circle of cursor.getChildren()) {
-        (circle as KonvaCircle).radius(radius);
-      }
-      cursor.visible(true);
-      cursor.getLayer()?.batchDraw();
-    };
-
-    const hideBrushCursor = () => {
-      const cursor = cursorRef.current;
-      if (!cursor?.visible()) return;
-      cursor.visible(false);
-      cursor.getLayer()?.batchDraw();
     };
 
     // ------------------------------------------------ gestos
@@ -283,7 +258,7 @@ export function useStageInput({
 
       if (event.pointerType === "touch") {
         touches.set(event.pointerId, point);
-        hideBrushCursor();
+        brushCursor?.hide();
         // Con el lápiz apoyado, los toques son la palma de la mano.
         if (isPenDown) return;
         if (touches.size === 2) {
@@ -312,7 +287,7 @@ export function useStageInput({
         capture(event.pointerId);
         gesture = { kind: "panning", pointerId: event.pointerId, last: point };
         setPanCursor("active");
-        hideBrushCursor();
+        brushCursor?.hide();
         return;
       }
 
@@ -348,7 +323,7 @@ export function useStageInput({
             gesture.hasMoved = true;
           }
           strokes.extend(getPointerSamples(event), rect);
-          if (isHoverDevice) showBrushCursor(point);
+          if (isHoverDevice) brushCursor?.follow(point);
           return;
         case "panning":
           if (gesture.pointerId !== event.pointerId) return;
@@ -368,7 +343,7 @@ export function useStageInput({
         }
         case "idle":
           // Ratón o lápiz en el aire: el círculo muestra el tamaño del pincel.
-          if (isHoverDevice && !isSpaceDown) showBrushCursor(point);
+          if (isHoverDevice && !isSpaceDown) brushCursor?.follow(point);
       }
     };
 
@@ -417,7 +392,7 @@ export function useStageInput({
     const onPointerCancel = (event: PointerEvent) => release(event, false);
     const onPointerLeave = () => {
       isPointerOver = false;
-      hideBrushCursor();
+      brushCursor?.hide();
     };
 
     // ------------------------------------------------ rueda y teclado
@@ -436,7 +411,7 @@ export function useStageInput({
       if (event.ctrlKey || event.metaKey) {
         // El pellizco del trackpad también llega como Ctrl + rueda.
         view.zoomAt(point, Math.exp(-dy * WHEEL_ZOOM_SPEED));
-        showBrushCursor(point);
+        brushCursor?.follow(point);
       } else if (event.shiftKey && !dx) {
         view.panBy(-dy, 0);
       } else {
@@ -456,7 +431,7 @@ export function useStageInput({
       if (isSpaceDown) return;
       isSpaceDown = true;
       if (gesture.kind === "idle") setPanCursor("ready");
-      hideBrushCursor();
+      brushCursor?.hide();
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
@@ -505,7 +480,7 @@ export function useStageInput({
         target.removeEventListener(type, listener, options);
       }
       strokes.cancel();
-      hideBrushCursor();
+      brushCursor?.stop();
       setPanCursor(null);
     };
   }, [

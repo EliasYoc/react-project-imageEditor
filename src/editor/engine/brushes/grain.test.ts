@@ -22,6 +22,7 @@ import { BRUSH_PRESETS, type GrainPreset } from "./presets";
 
 const graphite = BRUSH_PRESETS.graphite as GrainPreset;
 const watercolor = BRUSH_PRESETS.watercolor as GrainPreset;
+const chalk = BRUSH_PRESETS.chalk as GrainPreset;
 const IDENTITY = { a: 1, d: 1, e: 0, f: 0 };
 
 const makeStroke = (points: StrokePoint[], size = 24): BrushStroke => ({
@@ -228,7 +229,7 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     expect(device.y).toBe(100);
     expect(device.radius).toBe(10);
     expect(device.angle).toBeCloseTo(0.1 + Math.PI / 2);
-    expect(device.depth).toBeCloseTo(graphite.depthPressure.max);
+    expect(device.depth).toBe(graphite.paper?.depthPressure.max);
   });
 
   it("un sello de menos de un píxel se pinta más grande y con menos tinta: deja lo mismo", () => {
@@ -318,6 +319,20 @@ describe("toDeviceDab (sellos para la GPU)", () => {
     );
     expect(amount(graphite, landing)).toBe(amount(graphite, following));
   });
+
+  it("un toque con la tiza deja una pasada entera; al avanzar el trazo, solo su parte", () => {
+    const points = [{ x: 50, y: 50, pressure: 0.5 }];
+    const tap = makeStroke(points, 40);
+    const [first] = planDabs(tap, chalk, createDabState(tap), points, true);
+    const amountAfter = (travelled: number) =>
+      toDeviceDab(first, tap, chalk, IDENTITY, travelled).amount;
+
+    expect(amountAfter(0)).toBeCloseTo(first.alpha);
+    expect(amountAfter(first.size / 2)).toBeCloseTo(first.alpha / 2);
+    // Un trazo más largo que la punta empieza igual de oscuro que sigue.
+    expect(amountAfter(first.size)).toBeCloseTo(first.alpha * chalk.spacing);
+    expect(amountAfter(500)).toBe(amountAfter(first.size));
+  });
 });
 
 describe("createGrainGrid (trozos del trazo)", () => {
@@ -376,6 +391,58 @@ describe("createGrainGrid (trozos del trazo)", () => {
     }
     // Ya pintados: no queda nada por pintar.
     expect(grid.takeChanges()).toEqual([]);
+  });
+
+  it("cambiar el primer sello repinta su sitio, sin añadir otro", () => {
+    const grid = createGrainGrid(bounds);
+    const first = {
+      x: 100,
+      y: 100,
+      radius: 9,
+      angle: 0,
+      amount: 1,
+      depth: 1,
+      pigment: 1,
+    };
+    grid.add(first);
+    grid.add({ ...first, x: 150, amount: 0.25 });
+    grid.takeChanges();
+
+    grid.replaceFirst({ ...first, amount: 0.5 });
+    const [{ tile, rect }] = grid.takeChanges();
+    expect(rect).toEqual({ x: 90, y: 90, width: 20, height: 20 });
+    expect(tile.count).toBe(2);
+    const amounts = [0, 1].map((dab) => tile.dabs[dab * DAB_FLOATS + 4]);
+    expect(amounts).toEqual([0.5, 0.25]);
+  });
+
+  it("el final provisional se quita al seguir el trazo, y su sitio se repinta", () => {
+    const grid = createGrainGrid(bounds);
+    const dab = {
+      x: 100,
+      y: 100,
+      radius: 9,
+      angle: 0,
+      amount: 1,
+      depth: 1,
+      pigment: 1,
+    };
+    // El segundo final cae en otro trozo: el primero se queda sin él.
+    grid.add(dab);
+    grid.replaceEnding([
+      { ...dab, x: 150 },
+      { ...dab, x: 200 },
+    ]);
+    grid.takeChanges();
+    grid.replaceEnding([{ ...dab, x: side + 100 }]);
+    const tiles = grid.takeChanges();
+    expect(tiles.map(({ tile }) => tile.count)).toEqual([1, 1]);
+    expect(tiles[0].rect).toEqual({ x: 140, y: 90, width: 70, height: 20 });
+
+    grid.add({ ...dab, x: 110 });
+    grid.replaceEnding([]);
+    const [left, right] = grid.takeChanges().map(({ tile }) => tile);
+    expect([left.count, right.count].sort()).toEqual([0, 2]);
   });
 
   it("en vivo (por partes) tiene los mismos sellos y pinta lo mismo que de una vez", () => {

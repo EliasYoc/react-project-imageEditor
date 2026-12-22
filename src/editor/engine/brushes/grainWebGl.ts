@@ -36,8 +36,11 @@ const RGBA8_SUM_SCALE = 1 / 6;
 export interface GrainStyle {
   /** Color del trazo (0–1). */
   color: readonly [number, number, number];
-  /** Las alturas del papel (`PAPER_SIZE` × `PAPER_SIZE`, ver `grainPapers.ts`). */
-  paper: Uint8Array;
+  /**
+   * Las alturas del papel (`PAPER_SIZE` × `PAPER_SIZE`, ver `grainPapers.ts`).
+   * null: el pincel no toca el papel.
+   */
+  paper: Uint8Array | null;
   /** Coordenada del papel = (píxel del destino − `paperOffset`) × `paperScale`. */
   paperOffset: readonly [number, number];
   paperScale: readonly [number, number];
@@ -49,6 +52,10 @@ export interface GrainStyle {
   /** Ancho del paso entre el papel que toca el grafito y el que no. */
   softness: number;
   tip: GrainTipShape;
+  /** Ruido contra los escalones al pasar a color, en densidad (0 = ninguno). */
+  dither: number;
+  /** El ruido cambia de un trazo a otro. */
+  ditherSeed: number;
   /** Solo en la acuarela: cómo pasa a color (`WATERCOLOR_FRAGMENT_SHADER`). */
   watercolor?: WatercolorStyle;
 }
@@ -68,6 +75,7 @@ export interface WatercolorStyle {
 }
 
 type DabUniform =
+  | "usesPaper"
   | "regionOrigin"
   | "regionSize"
   | "paperOffset"
@@ -77,7 +85,7 @@ type DabUniform =
   | "sumScale"
   | "quantum";
 
-type ColorUniform = "color";
+type ColorUniform = "color" | "regionOrigin" | "dither" | "ditherSeed";
 
 type WatercolorUniform =
   | "color"
@@ -190,10 +198,14 @@ const createTexture = (
 /**
  * El papel, con mipmaps: casi siempre se pinta más pequeño que su textura
  * (un grano mide menos de un píxel), y sin ellos saldría con ruido de más.
- * Sus alturas se suben con el primer trazo (`preparePaper`).
+ * Sus alturas se suben con el primer trazo que lo toca (`preparePaper`); hasta
+ * entonces tiene un solo texel, porque WebGL avisa si se pinta con una textura
+ * vacía.
  */
-const createPaperTexture = (gl: WebGL2RenderingContext) =>
+const createPaperTexture = (gl: WebGL2RenderingContext) => {
   createTexture(gl, PAPER_UNIT, gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR);
+  uploadR8(gl, 1, new Uint8Array(1));
+};
 
 /**
  * La punta, sin mipmaps: en un sello pequeño, su versión reducida saldría
@@ -277,6 +289,7 @@ const setUpDabProgram = (
   return {
     program,
     uniforms: {
+      usesPaper: location("usesPaper"),
       regionOrigin: location("regionOrigin"),
       regionSize: location("regionSize"),
       paperOffset: location("paperOffset"),
@@ -298,7 +311,15 @@ const setUpColorProgram = (
   gl.useProgram(program);
   gl.uniform1i(location("accumulation"), ACCUMULATION_UNIT);
   gl.uniform1f(location("sumScale"), accumulation.sumScale);
-  return { program, uniforms: { color: location("color") } };
+  return {
+    program,
+    uniforms: {
+      color: location("color"),
+      regionOrigin: location("regionOrigin"),
+      dither: location("dither"),
+      ditherSeed: location("ditherSeed"),
+    },
+  };
 };
 
 const setUpWatercolorProgram = (
@@ -519,7 +540,7 @@ const accumulate = (
   style: GrainStyle
 ) => {
   const { gl, dabs } = painter;
-  preparePaper(painter, style.paper);
+  if (style.paper) preparePaper(painter, style.paper);
   prepareTip(painter, style.tip);
   gl.bindFramebuffer(gl.FRAMEBUFFER, accumulation.framebuffer);
   viewRegion(gl, rect);
@@ -528,6 +549,7 @@ const accumulate = (
   gl.useProgram(dabs.program);
   gl.uniform1f(dabs.uniforms.sumScale, accumulation.sumScale);
   gl.uniform1f(dabs.uniforms.quantum, accumulation.quantum);
+  gl.uniform1i(dabs.uniforms.usesPaper, style.paper ? 1 : 0);
   gl.uniform2f(dabs.uniforms.regionOrigin, rect.x, rect.y);
   gl.uniform2f(dabs.uniforms.regionSize, rect.width, rect.height);
   gl.uniform2f(dabs.uniforms.paperOffset, ...style.paperOffset);
@@ -557,6 +579,9 @@ const colorize = (
   viewRegion(gl, rect);
   gl.useProgram(colors.program);
   gl.uniform3f(colors.uniforms.color, ...style.color);
+  gl.uniform2f(colors.uniforms.regionOrigin, rect.x, rect.y);
+  gl.uniform1f(colors.uniforms.dither, style.dither);
+  gl.uniform1f(colors.uniforms.ditherSeed, style.ditherSeed);
   gl.bindVertexArray(painter.emptyVertexArray);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };

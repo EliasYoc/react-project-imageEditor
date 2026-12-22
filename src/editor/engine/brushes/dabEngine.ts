@@ -24,7 +24,8 @@ export interface Dab {
   pressure: number;
   /**
    * Hacia dónde va el recorrido en ese punto, en radianes (0 en el primer
-   * sello). El motor de grano gira la punta con el trazo.
+   * sello y con el pincel quieto). El motor de grano gira la punta con el
+   * trazo.
    */
   heading: number;
   /** Si es el primero del trazo, donde se posa el pincel. */
@@ -63,6 +64,13 @@ export const createDabState = (
   random: createRandom(stroke.seed),
 });
 
+/** Copia del estado: seguir por ella no cambia el original. */
+export const forkDabState = (state: DabState): DabState => ({
+  ...state,
+  path: { ...state.path },
+  random: state.random.fork(),
+});
+
 const baseSize = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   stroke.size *
   pressureFactor(pressure, preset.sizePressure, stroke.hasPressure);
@@ -73,7 +81,7 @@ const spacingAt = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
 /** Dónde va un sello en el recorrido. */
 interface DabSpot {
   point: StrokePoint;
-  /** Hacia dónde va el recorrido ahí (0 en el primer sello). */
+  /** Hacia dónde va el recorrido ahí (0 en el primer sello o quieto). */
   heading: number;
   /** Distancia recorrida desde el principio del trazo. */
   distance: number;
@@ -145,6 +153,8 @@ const makeDab = (
  * incremental: con el mismo estado, procesar los puntos por partes da
  * exactamente los mismos sellos que de una vez (incluida la variación
  * aleatoria, porque el generador avanza sello a sello).
+ *
+ * Con `buildsUp`, un punto repetido es el pincel quieto: un sello más ahí.
  */
 export const planDabs = (
   stroke: BrushStroke,
@@ -156,8 +166,16 @@ export const planDabs = (
   const dabs: Dab[] = [];
   for (const point of smoothPath(state.path, points, isFinal)) {
     const last = state.last;
-    if (!last) {
-      const spot = { point, heading: 0, distance: 0, isFirst: true };
+    const dx = last ? point.x - last.x : 0;
+    const dy = last ? point.y - last.y : 0;
+    const distance = Math.hypot(dx, dy);
+    if (!last || (distance === 0 && preset.buildsUp)) {
+      const spot = {
+        point,
+        heading: 0,
+        distance: state.distance,
+        isFirst: !last,
+      };
       dabs.push(makeDab(stroke, preset, spot, state.random));
       state.last = point;
       state.next = spacingAt(stroke, preset, point.pressure);
@@ -165,9 +183,6 @@ export const planDabs = (
       continue;
     }
 
-    const dx = point.x - last.x;
-    const dy = point.y - last.y;
-    const distance = Math.hypot(dx, dy);
     const heading = Math.atan2(dy, dx);
     let position = 0;
     let need = state.next - state.travelled;

@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getBrushPreset } from "../../editor/engine/brushes/presets";
 import { NO_INSETS } from "../../editor/engine/viewport";
 import { BRUSH_SIZE_RANGE } from "../../editor/model/factories";
 import TextEditorOverlay from "../../editor/stage/textEditor/TextEditorOverlay";
@@ -18,7 +19,12 @@ import {
   previewStroke,
   previewStrokeSize,
 } from "./utils/previewStroke";
-import { SLIDER_STEPS, sizeToSlider, sliderToSize } from "./utils/sizeScale";
+import {
+  SLIDER_STEPS,
+  sizeToSlider,
+  sliderToSize,
+  stepSize,
+} from "./utils/sizeScale";
 
 // Konva no puede crear un lienzo en jsdom: el editor de texto se prueba sin el
 // dibujo del texto (lo que dibuja se comprueba en el e2e).
@@ -42,6 +48,16 @@ describe("escala del slider de tamaño", () => {
         sliderToSize(sizeToSlider(size, BRUSH_SIZE_RANGE), BRUSH_SIZE_RANGE)
       ).toBe(size);
     }
+  });
+
+  it("con el teclado, cada paso cambia el tamaño, también en los pequeños", () => {
+    const { min, max } = BRUSH_SIZE_RANGE;
+    for (let size: number = min; size < max; size++) {
+      expect(stepSize(size, 1, BRUSH_SIZE_RANGE)).toBeGreaterThan(size);
+      expect(stepSize(size + 1, -1, BRUSH_SIZE_RANGE)).toBeLessThan(size + 1);
+    }
+    expect(stepSize(max, 1, BRUSH_SIZE_RANGE)).toBe(max);
+    expect(stepSize(min, -1, BRUSH_SIZE_RANGE)).toBe(min);
   });
 });
 
@@ -139,7 +155,7 @@ describe("BrushLibrary", () => {
     expect(previews).toHaveLength(13);
   });
 
-  it("el Desenfoque está entre los pinceles de dibujo, con los mismos ajustes", async () => {
+  it("el Desenfoque está entre los pinceles de dibujo; en vez de «Opacidad» tiene «Intensidad»", async () => {
     render(<BrushLibrary />);
     const drawing = screen.getByRole("region", { name: "Dibujo" });
     await userEvent.click(
@@ -147,10 +163,10 @@ describe("BrushLibrary", () => {
     );
     expect(editorStore.getState().brush.presetId).toBe("blur");
     expect(
-      within(
-        screen.getByRole("region", { name: "Ajustes de Desenfoque" })
-      ).getAllByRole("slider")
-    ).toHaveLength(3);
+      within(screen.getByRole("region", { name: "Ajustes de Desenfoque" }))
+        .getAllByRole("slider")
+        .map((slider) => slider.getAttribute("aria-label"))
+    ).toEqual(["Tamaño", "Intensidad", "Estabilización"]);
   });
 
   it("solo el pincel de formas tiene botón de más opciones", () => {
@@ -201,6 +217,18 @@ describe("BrushLibrary", () => {
     );
   });
 
+  it("las flechas cambian el tamaño de un pincel fino", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().setBrushSize(5);
+    render(<BrushLibrary />);
+    const slider = screen.getByRole("slider", { name: "Tamaño" });
+    slider.focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(slider).toHaveAttribute("aria-valuetext", "7 px");
+    await user.keyboard("{ArrowLeft}");
+    expect(slider).toHaveAttribute("aria-valuetext", "6 px");
+  });
+
   it("los sliders cambian los ajustes solo del pincel actual", async () => {
     const user = userEvent.setup();
     render(<BrushLibrary />);
@@ -215,6 +243,40 @@ describe("BrushLibrary", () => {
       "aria-valuetext",
       "1 %"
     );
+  });
+});
+
+describe("«Restablecer» en los ajustes del pincel", () => {
+  beforeEach(() => {
+    editorStore.setState({ ...createInitialState(), mode: "draw" });
+  });
+
+  it("tras confirmarlo, el pincel actual vuelve a sus ajustes de partida; los demás siguen igual", async () => {
+    const user = userEvent.setup();
+    const { setBrushPreset, setBrushSize } = editorStore.getState();
+    setBrushPreset("marker");
+    setBrushSize(90);
+    setBrushPreset("chalk");
+    render(<BrushLibrary />);
+    const reset = screen.getByRole("button", { name: "Restablecer" });
+    expect(reset).toBeDisabled();
+
+    screen.getByRole("slider", { name: "Tamaño" }).focus();
+    await user.keyboard("{End}");
+    expect(editorStore.getState().brush.settings.chalk.size).toBe(200);
+    await user.click(reset);
+    await user.click(
+      within(
+        screen.getByRole("alertdialog", {
+          name: "¿Restablecer los ajustes de Tiza?",
+        })
+      ).getByRole("button", { name: "Restablecer" })
+    );
+
+    const { settings } = editorStore.getState().brush;
+    expect(settings.chalk).toEqual(getBrushPreset("chalk").defaults);
+    expect(settings.marker.size).toBe(90);
+    expect(reset).toBeDisabled();
   });
 });
 

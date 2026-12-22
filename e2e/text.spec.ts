@@ -156,6 +156,19 @@ const openNewText = async (page: Page) => {
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
 
 /**
+ * Quita la selección con un toque en el fondo, que pasa a Dibujar. Espera
+ * también a la barra: mientras el navegador la cambia, otro toque se pierde, y
+ * una captura de pantalla puede dejar la página parada 4 s.
+ */
+const deselect = async (page: Page, background: Point, touch: boolean) => {
+  await tapAt(page, background, touch);
+  await expect(
+    page.getByRole("toolbar", { name: "Acciones del elemento" })
+  ).toBeHidden();
+  await waitForFooterToolbar(page, "Herramientas de dibujo");
+};
+
+/**
  * Añade un texto con lo escrito y lo deja sin seleccionar, en Dibujar.
  * Devuelve dónde quedó: el sitio donde estaba el editor mientras se escribía
  * (un texto nuevo se queda donde se escribe, no donde se crea).
@@ -167,12 +180,7 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
   await tapAt(page, belowText(doc), touch);
   await expect(editor).toBeHidden();
-  // Otro toque en el fondo quita la selección y pasa a Dibujar.
-  await tapAt(page, belowText(doc), touch);
-  await expect(
-    page.getByRole("toolbar", { name: "Acciones del elemento" })
-  ).toBeHidden();
-  await waitForFooterToolbar(page, "Herramientas de dibujo");
+  await deselect(page, belowText(doc), touch);
   return where;
 };
 
@@ -385,7 +393,7 @@ test.describe("Texto", () => {
       );
     const sizeBefore = await fontSize();
     const fontBefore = await editorFontOnScreen();
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await slider.press("PageUp");
     await expect.poll(fontSize).toBeGreaterThan(sizeBefore * 1.1);
     const growth = (await fontSize()) / sizeBefore;
     await expect
@@ -487,7 +495,7 @@ test.describe("Texto", () => {
     // sin el marco ni su barra.
     await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
     await expect(editor).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await deselect(page, pointIn(doc, 0.1, 0.97), isMobile);
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
     // caben el texto más grande y el de otra fuente.
@@ -568,10 +576,10 @@ test.describe("Texto", () => {
     const withShortcut = await letters();
     await expectCenterKept(start.center, start.width, 0.015);
 
-    // Tamaño: cada RePág sube un paso del slider (86 → 110 px con dos). Con
-    // más, el texto pasaría del 90 % del lienzo y se repartiría en líneas.
+    // Tamaño: un RePág lo sube de 86 a 110 px. Con dos, el texto pasaría del
+    // 90 % del lienzo y se repartiría en líneas.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await slider.press("PageUp");
     await expect
       .poll(async () => (await letters()).width)
       .toBeGreaterThan(withShortcut.width * 1.15);
@@ -765,7 +773,7 @@ test.describe("Texto", () => {
     // toque cae sobre ella (aquí desmarcaría el degradado).
     await expect(panel).toBeHidden();
     // Sin selección: el marco azul no cuenta como color del texto.
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isColorful))
@@ -829,7 +837,7 @@ test.describe("Texto", () => {
     await picker.getByLabel("Hex").fill("ffe066");
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
     // blancas, no quedarían píxeles oscuros.
@@ -858,7 +866,7 @@ test.describe("Texto", () => {
     await expect(picker).toBeHidden();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isSwatchBlue))
@@ -1091,8 +1099,8 @@ test.describe("Texto", () => {
     const original = await textBoxWidth(page, band);
     await tapAt(page, center, isMobile); // lo selecciona
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    // Cada RePág sube un paso del slider (86 → 110 px con dos).
-    for (let press = 0; press < 4; press++) await slider.press("PageUp");
+    // De 86 a 110 px, y de ahí a 135.
+    for (let press = 0; press < 2; press++) await slider.press("PageUp");
     await expect
       .poll(() => textBoxWidth(page, band))
       .toBeGreaterThan(original * 1.5);
@@ -1145,7 +1153,8 @@ test.describe("Texto", () => {
     // cierra el editor al apoyar el dedo, no al soltarlo.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
     const thumb = centerOf((await slider.boundingBox()) as Rect);
-    await page.touchscreen.tap(thumb.x, thumb.y);
+    // Algo más abajo que su valor: el slider solo recibe el foco si cambia.
+    await page.touchscreen.tap(thumb.x, thumb.y + 10);
     await expect(slider).toBeFocused();
     await expect(editor).toBeVisible();
 
@@ -1540,7 +1549,7 @@ test.describe("Texto con dos dedos", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
-    await tapAt(page, center, true); // lo selecciona
+    await selectText(page, center, true);
     const before = await textBoxWidth(page, centerBand(doc, where));
 
     await pinch(page, center, 40, 120);
@@ -1558,7 +1567,7 @@ test.describe("Texto con dos dedos", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
-    await tapAt(page, center, true); // lo selecciona
+    await selectText(page, center, true);
     // Un texto nuevo sale centrado en horizontal (en vertical, no).
     const before = await boxBounds(page, centerBand(doc, where));
 

@@ -28,8 +28,13 @@ import {
  * el tamaño del pincel se queda donde acabó el trazo y saldría en los píxeles
  * que se leen después.
  */
-async function stroke(page: Page, points: Point[], isMobile: boolean) {
-  await drag(page, points, isMobile);
+async function stroke(
+  page: Page,
+  points: Point[],
+  isMobile: boolean,
+  options?: Parameters<typeof drag>[3]
+) {
+  await drag(page, points, isMobile, options);
   if (!isMobile) await page.mouse.move(0, 0);
 }
 
@@ -314,22 +319,26 @@ test("al abrir la biblioteca se descargan los papeles de Grafito y Acuarela", as
   for (const paper of await Promise.all(papers)) expect(paper.ok()).toBe(true);
 });
 
-test.describe("Grafito", () => {
-  test.beforeEach(async ({ page }) => {
-    await openBlankCanvas(page, "Pantalla");
-    await chooseBrush(page, "Grafito", "Realistas");
-    // Más grueso que el de serie: el ratón de la prueba va rápido (presión
-    // simulada baja) y la línea saldría de 2 o 3 píxeles.
-    const slider = page.getByRole("slider", { name: "Tamaño del pincel" });
-    for (let press = 0; press < 5; press++) await page.keyboard.press("]");
-    await expect(slider).not.toHaveAttribute("aria-valuetext", "8 px");
-  });
+/**
+ * Un pincel más grueso que el de serie: la línea saldría de 2 o 3 píxeles.
+ * `documentRect` se mide antes: un momento después de cambiar el tamaño, el
+ * círculo del pincel sigue en el centro del lienzo.
+ */
+const enlargeBrush = async (page: Page, defaultSize: string) => {
+  const slider = page.getByRole("slider", { name: "Tamaño del pincel" });
+  for (let press = 0; press < 5; press++) await page.keyboard.press("]");
+  await expect(slider).not.toHaveAttribute("aria-valuetext", defaultSize);
+};
 
+test.describe("Grafito", () => {
   test("pinta con el grano del papel y se puede deshacer", async ({
     page,
     isMobile,
   }) => {
+    await openBlankCanvas(page, "Pantalla");
     const doc = await documentRect(page);
+    await chooseBrush(page, "Grafito", "Realistas");
+    await enlargeBrush(page, "8 px");
     const middle = pointIn(doc, 0.5, 0.5);
     const line = () => screenRow(page, middle, Math.floor(doc.width * 0.3));
     await stroke(
@@ -343,12 +352,48 @@ test.describe("Grafito", () => {
     await page.getByRole("button", { name: "Deshacer" }).click();
     await expect.poll(async () => paintedTones(await line()).length).toBe(0);
   });
+});
 
+test.describe("Spray", () => {
+  test("sigue soltando pintura mientras se mantiene pulsado", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Pantalla");
+    await chooseBrush(page, "Spray");
+    const doc = await documentRect(page);
+    const quick = pointIn(doc, 0.3, 0.5);
+    const held = pointIn(doc, 0.7, 0.5);
+    /** Todo el centro de la mancha: las gotas caen al azar. */
+    const paintAt = (point: Point) => meanDarknessAround(page, point, 15);
+    await stroke(page, [quick], isMobile);
+    await stroke(page, [held], isMobile, { holdMs: 1000 });
+
+    await expect.poll(() => paintAt(held)).toBeGreaterThan(100);
+    const painted = await paintAt(held);
+    // Unas 25 salpicaduras contra las 1 o 2 de un toque; con el equipo muy
+    // ocupado, un toque puede durar bastante más.
+    expect(painted).toBeGreaterThan(1.3 * (await paintAt(quick)));
+
+    // Es parte del trazo: se deshace y se rehace con él.
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(() => paintAt(held)).toBe(0);
+    await page.getByRole("button", { name: "Rehacer" }).click();
+    await expect.poll(() => paintAt(held)).toBe(painted);
+  });
+});
+
+test.describe("Lápiz", () => {
+  // Con el Lápiz y no con Grafito: el tono de este depende de la velocidad del
+  // ratón, y la de la prueba, de lo ocupado que esté el equipo.
   test("repasar dentro del mismo trazo oscurece", async ({
     page,
     isMobile,
   }) => {
+    await openBlankCanvas(page, "Pantalla");
     const doc = await documentRect(page);
+    await chooseBrush(page, "Lápiz");
+    await enlargeBrush(page, "6 px");
     const halfWidth = Math.floor(doc.width * 0.2);
     const once = pointIn(doc, 0.5, 0.35);
     const twice = pointIn(doc, 0.5, 0.65);
@@ -372,19 +417,25 @@ test.describe("Grafito", () => {
       .toBeGreaterThan(10);
     const darknessOnce = meanDarkness(await screenRow(page, once, halfWidth));
     const darknessTwice = meanDarkness(await screenRow(page, twice, halfWidth));
-    // Una pasada ya llega a algo más de la mitad del papel, así que repasar
-    // oscurece menos de lo que parece (en escritorio, un ~17 % más).
-    expect(darknessTwice).toBeGreaterThan(darknessOnce * 1.1);
+    // La segunda pasada llena más el papel: sale un 33 % más oscura.
+    expect(darknessTwice).toBeGreaterThan(darknessOnce * 1.2);
   });
 });
 
-/** Lo oscura que se ve, de media, una zona de 9 × 9 píxeles (0 = blanca). */
-const meanDarknessAround = async (page: Page, { x, y }: Point) => {
+/**
+ * Lo oscura que se ve, de media, una zona cuadrada (0 = blanca): hasta `reach`
+ * píxeles a cada lado del centro.
+ */
+const meanDarknessAround = async (
+  page: Page,
+  { x, y }: Point,
+  reach: number = 4
+) => {
   const area = await screenPixels(page, {
-    x: Math.round(x) - 4,
-    y: Math.round(y) - 4,
-    width: 9,
-    height: 9,
+    x: Math.round(x) - reach,
+    y: Math.round(y) - reach,
+    width: 2 * reach + 1,
+    height: 2 * reach + 1,
   });
   let total = 0;
   for (let row = 0; row < area.height; row++) {
@@ -447,21 +498,22 @@ test.describe("Acuarela", () => {
 });
 
 /**
- * Cuánto mide de ancho lo pintado de una fila que cruza una línea: del
- * primer píxel con algo de pintura al último (el papel en blanco no pasa de
- * 2 de oscuro).
+ * Cuánto mide de ancho lo pintado en cada fila de una zona que cruza una
+ * línea vertical: del primer píxel con algo de pintura al último (el papel en
+ * blanco no pasa de 2 de oscuro).
  */
-const paintedWidth = (row: Pixels) => {
-  const painted: number[] = [];
-  for (let x = 0; x < row.width; x++) {
-    const { r, g, b } = row.at(x, 0);
-    if (255 - (r + g + b) / 3 > 2) painted.push(x);
-  }
-  return painted[painted.length - 1] - painted[0] + 1;
-};
+const paintedWidths = (area: Pixels) =>
+  Array.from({ length: area.height }, (_, y) => {
+    const painted: number[] = [];
+    for (let x = 0; x < area.width; x++) {
+      const { r, g, b } = area.at(x, y);
+      if (255 - (r + g + b) / 3 > 2) painted.push(x);
+    }
+    return painted[painted.length - 1] - painted[0] + 1;
+  });
 
 test.describe("Acuarela húmeda", () => {
-  test("su borde es liso: la línea mide lo mismo a lo largo, y la de la Acuarela no", async ({
+  test("su borde es liso: el ancho de la línea no salta de una fila a otra, y el de la Acuarela sí", async ({
     page,
     isMobile,
   }) => {
@@ -471,8 +523,12 @@ test.describe("Acuarela húmeda", () => {
     );
     await openBlankCanvas(page, "Pantalla");
     const doc = await documentRect(page);
-    /** Lo que cambia el ancho de una línea vertical en x, en proporción a su ancho medio. */
-    const widthChangeOfLineAt = async (x: number) => {
+    /**
+     * El mayor salto de ancho entre dos filas a 10 px de una línea vertical en
+     * x. No sirve comparar toda la línea: su ancho también cambia, poco a
+     * poco, con la velocidad del ratón.
+     */
+    const widthJumpOfLineAt = async (x: number) => {
       await stroke(
         page,
         [pointIn(doc, x, 0.15), pointIn(doc, x, 0.85)],
@@ -482,22 +538,25 @@ test.describe("Acuarela húmeda", () => {
       await expect
         .poll(() => meanDarknessAround(page, center))
         .toBeGreaterThan(20);
-      const widths: number[] = [];
-      for (let offset = -100; offset <= 100; offset += 10) {
-        const at = { x: center.x, y: center.y + offset };
-        widths.push(paintedWidth(await screenRow(page, at, 80)));
-      }
-      const mean =
-        widths.reduce((sum, width) => sum + width, 0) / widths.length;
-      return (Math.max(...widths) - Math.min(...widths)) / mean;
+      const widths = paintedWidths(
+        await screenPixels(page, {
+          x: Math.round(center.x) - 40,
+          y: Math.round(center.y) - 100,
+          width: 80,
+          height: 200,
+        })
+      );
+      return Math.max(
+        ...widths.slice(10).map((width, i) => Math.abs(width - widths[i]))
+      );
     };
     await chooseBrush(page, "Acuarela", "Realistas");
-    const watercolor = await widthChangeOfLineAt(0.3);
+    expect(await widthJumpOfLineAt(0.3)).toBeGreaterThanOrEqual(4);
     await chooseBrush(page, "Acuarela húmeda", "Realistas");
     // Del tamaño de la Acuarela (16 × 1,25⁴ ≈ 40 px).
     for (let press = 0; press < 4; press++) await page.keyboard.press("]");
-    const wet = await widthChangeOfLineAt(0.7);
-    expect(wet).toBeLessThan(watercolor / 2);
+    // Uno por lado: el redondeo a píxeles de la pantalla.
+    expect(await widthJumpOfLineAt(0.7)).toBeLessThanOrEqual(2);
   });
 });
 

@@ -2,6 +2,7 @@ import type { PixelRect } from "../webgl/tiles";
 import type { BrushStroke } from "./brushStroke";
 import { MIN_SPACING, type Dab } from "./dabEngine";
 import { tipSizeScale } from "./grainTip";
+import { unionRect } from "./pixelRect";
 import type { GrainPreset } from "./presets";
 import { pressureFactor } from "./pressure";
 
@@ -37,49 +38,67 @@ export interface DeviceDab {
   angle: number;
   /** Tinta que deja donde la punta está llena. */
   amount: number;
-  /** Parte del papel a la que llega (0–1). */
+  /** Parte del papel a la que llega (0–1); no cuenta si no lo toca. */
   depth: number;
   /** Pigmento que lleva (0–1): solo cuenta en la acuarela. */
   pigment: number;
 }
 
 /**
- * Pasa un sello del documento al destino (con la transformación de este,
- * sin giro).
+ * Parte de una pasada que deja un sello: la que le toca por el espaciado (que
+ * tiene un mínimo en píxeles, `MIN_SPACING`). El primero, donde se posa la
+ * punta, puede dejar más, para que un toque sin arrastrar se vea:
  *
- * - La tinta se reparte por el espaciado: una pasada deja `flow`, sea cual
- *   sea el espaciado (que tiene un mínimo en píxeles, `MIN_SPACING`).
+ * - El de la acuarela moja siempre `landingWater`: es su mancha del inicio.
+ * - Con `hasSolidTap` pone lo que falta para una pasada, que es menos según
+ *   avanza el trazo (`travelled`, en píxeles del documento): un trazo largo
+ *   empieza igual de oscuro que sigue.
+ */
+const shareOfPass = (dab: Dab, preset: GrainPreset, travelled: number) => {
+  const spacing = Math.max(preset.spacing, MIN_SPACING / dab.size);
+  if (!dab.isFirst) return spacing;
+  if (preset.watercolor) return preset.watercolor.landingWater;
+  return preset.hasSolidTap
+    ? Math.max(spacing, 1 - travelled / dab.size)
+    : spacing;
+};
+
+/**
+ * Pasa un sello del documento al destino (con la transformación de este,
+ * sin giro). `travelled` es lo que mide el trazo hasta ahora: solo cuenta en
+ * el primero.
+ *
+ * - La tinta se reparte entre los sellos (`shareOfPass`): una pasada deja
+ *   `flow`, sea cual sea el espaciado.
  * - Un sello de menos de `MIN_RADIUS` se pinta de ese radio con menos tinta:
  *   deja lo mismo.
  * - Con una punta irregular, el sello se pinta algo más grande
  *   (`tipSizeScale`): su forma mide, de media, lo que el disco.
  * - El pigmento de la acuarela sale de la presión; el grafito no lo usa.
- * - El primer sello de la acuarela moja `landingWater` de una pasada, no su
- *   parte por el espaciado: si no, un toque sin arrastrar no dejaría nada.
  */
 export const toDeviceDab = (
   dab: Dab,
   stroke: Pick<BrushStroke, "hasPressure">,
   preset: GrainPreset,
-  { a, d, e, f }: ScaleTranslate
+  { a, d, e, f }: ScaleTranslate,
+  travelled = 0
 ): DeviceDab => {
   const radius = (dab.size / 2) * a * tipSizeScale(preset.tip);
   const drawnRadius = Math.max(radius, MIN_RADIUS);
   const shrink = radius / drawnRadius;
-  const spacing = Math.max(preset.spacing, MIN_SPACING / dab.size);
-  const shareOfPass =
-    dab.isFirst && preset.watercolor ? preset.watercolor.landingWater : spacing;
   return {
     x: a * dab.x + e,
     y: d * dab.y + f,
     radius: drawnRadius,
     angle: dab.angle + (preset.followsStroke ? dab.heading : 0),
-    amount: dab.alpha * shareOfPass * shrink * shrink,
-    depth: pressureFactor(
-      dab.pressure,
-      preset.depthPressure,
-      stroke.hasPressure
-    ),
+    amount: dab.alpha * shareOfPass(dab, preset, travelled) * shrink * shrink,
+    depth: preset.paper
+      ? pressureFactor(
+          dab.pressure,
+          preset.paper.depthPressure,
+          stroke.hasPressure
+        )
+      : 1,
     pigment: preset.watercolor
       ? pressureFactor(
           dab.pressure,
@@ -107,20 +126,9 @@ export interface GrainChange {
   rect: PixelRect;
 }
 
-const unionRect = (a: PixelRect | null, b: PixelRect): PixelRect => {
-  if (!a) return b;
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return {
-    x,
-    y,
-    width: Math.max(a.x + a.width, b.x + b.width) - x,
-    height: Math.max(a.y + a.height, b.y + b.height) - y,
-  };
-};
-
-const appendDab = (tile: GrainTile, dab: DeviceDab) => {
-  const start = tile.count * DAB_FLOATS;
+/** Escribe un sello en el sitio `index` de un trozo. */
+const writeDab = (tile: GrainTile, dab: DeviceDab, index: number) => {
+  const start = index * DAB_FLOATS;
   if (start + DAB_FLOATS > tile.dabs.length) {
     const grown = new Float32Array(tile.dabs.length * 2);
     grown.set(tile.dabs);
@@ -130,7 +138,6 @@ const appendDab = (tile: GrainTile, dab: DeviceDab) => {
     [dab.x, dab.y, dab.radius, dab.angle, dab.amount, dab.depth, dab.pigment],
     start
   );
-  tile.count++;
 };
 
 /** Sellos que caben al principio en un trozo (crece al doble si hacen falta más). */
@@ -146,6 +153,8 @@ const INITIAL_TILE_DABS = 64;
 export const createGrainGrid = (bounds: { width: number; height: number }) => {
   const tiles = new Map<number, GrainTile>();
   const changedTiles = new Set<GrainTile>();
+  /** El final provisional del trazo: los últimos sellos de cada trozo. */
+  let ending: readonly DeviceDab[] = [];
 
   const tileAt = (column: number, row: number) => {
     const key = row * 65536 + column;
@@ -163,35 +172,68 @@ export const createGrainGrid = (bounds: { width: number; height: number }) => {
     return tile;
   };
 
-  return {
-    add(dab: DeviceDab) {
-      // Un píxel de margen por el suavizado de la punta.
-      const reach = dab.radius + 1;
-      const left = Math.max(0, Math.floor(dab.x - reach));
-      const top = Math.max(0, Math.floor(dab.y - reach));
-      const right = Math.min(bounds.width, Math.ceil(dab.x + reach));
-      const bottom = Math.min(bounds.height, Math.ceil(dab.y + reach));
-      if (left >= right || top >= bottom) return;
-      const side = GRAIN_TILE_SIDE;
-      for (let row = Math.floor(top / side); row * side < bottom; row++) {
-        for (
-          let column = Math.floor(left / side);
-          column * side < right;
-          column++
-        ) {
-          const tile = tileAt(column, row);
-          appendDab(tile, dab);
-          const x = Math.max(left, column * side);
-          const y = Math.max(top, row * side);
-          tile.changed = unionRect(tile.changed, {
-            x,
-            y,
-            width: Math.min(right, (column + 1) * side) - x,
-            height: Math.min(bottom, (row + 1) * side) - y,
-          });
-          changedTiles.add(tile);
-        }
+  /** Recorre los trozos que toca un sello y apunta en ellos que cambian ahí. */
+  const changeTiles = (dab: DeviceDab, change: (tile: GrainTile) => void) => {
+    // Un píxel de margen por el suavizado de la punta.
+    const reach = dab.radius + 1;
+    const left = Math.max(0, Math.floor(dab.x - reach));
+    const top = Math.max(0, Math.floor(dab.y - reach));
+    const right = Math.min(bounds.width, Math.ceil(dab.x + reach));
+    const bottom = Math.min(bounds.height, Math.ceil(dab.y + reach));
+    if (left >= right || top >= bottom) return;
+    const side = GRAIN_TILE_SIDE;
+    for (let row = Math.floor(top / side); row * side < bottom; row++) {
+      for (
+        let column = Math.floor(left / side);
+        column * side < right;
+        column++
+      ) {
+        const tile = tileAt(column, row);
+        change(tile);
+        const x = Math.max(left, column * side);
+        const y = Math.max(top, row * side);
+        tile.changed = unionRect(tile.changed, {
+          x,
+          y,
+          width: Math.min(right, (column + 1) * side) - x,
+          height: Math.min(bottom, (row + 1) * side) - y,
+        });
+        changedTiles.add(tile);
       }
+    }
+  };
+
+  const append = (dab: DeviceDab) =>
+    changeTiles(dab, (tile) => {
+      writeDab(tile, dab, tile.count);
+      tile.count++;
+    });
+
+  const removeEnding = () => {
+    for (const dab of ending) changeTiles(dab, (tile) => tile.count--);
+    ending = [];
+  };
+
+  return {
+    /** Añade un sello al trazo, en el sitio de su final provisional. */
+    add(dab: DeviceDab) {
+      removeEnding();
+      append(dab);
+    },
+
+    /** Cambia el final provisional del trazo por el que forman `dabs`. */
+    replaceEnding(dabs: readonly DeviceDab[]) {
+      removeEnding();
+      dabs.forEach(append);
+      ending = dabs;
+    },
+
+    /**
+     * Cambia el primer sello que se añadió: es también el primero de cada
+     * trozo que toca. Tiene que seguir en el mismo sitio y medir lo mismo.
+     */
+    replaceFirst(dab: DeviceDab) {
+      changeTiles(dab, (tile) => writeDab(tile, dab, 0));
     },
 
     /** Los trozos que cambiaron, con lo que cambió en cada uno; quedan como pintados. */
