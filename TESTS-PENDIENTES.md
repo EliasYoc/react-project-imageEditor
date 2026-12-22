@@ -1419,3 +1419,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   activo y a rellenar.
 - **e2e (móvil):** al tocar «Rellenar» con el mezclador no pasa nada (sin
   ratón, el tooltip no sale).
+
+## Pinceles de tinta (`inkEngine.ts`, `roundTip.ts` y `flatTip.ts`)
+
+- **e2e:** un toque con la Pluma deja en el lienzo un punto del tamaño del
+  pincel.
+- **e2e (móvil):** a la misma velocidad del dedo, la Pluma sale igual de
+  gruesa en la pantalla con el zoom lejos que cerca.
+- **e2e:** lo que se ve al arrastrar es idéntico a lo que queda al soltar
+  (Pluma, Resaltador, Caligrafía y Borrador duro, comparando píxeles).
+- **e2e:** al exportar al doble, los bordes del Resaltador y de la Caligrafía
+  salen lisos, sin escalones.
+- **unit:** `rectAround` da null si todo cae fuera del canvas, y se recorta a
+  él si cae a medias.
+- **unit:** `fewestSteps` no se separa de la curva más de lo pedido.

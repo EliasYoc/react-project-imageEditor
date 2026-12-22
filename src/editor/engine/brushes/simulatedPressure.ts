@@ -51,7 +51,7 @@ const MIN_INTERVAL_MS = 4;
 const profileOf = (id: BrushPresetId) => {
   const preset = getBrushPreset(id);
   if (preset.engine === "grain") return GRAIN_PROFILE;
-  if (preset.engine === "ink" && preset.thinning > 0) return INK_PROFILE;
+  if (preset.engine === "ink" && preset.simulatesPressure) return INK_PROFILE;
   return null;
 };
 

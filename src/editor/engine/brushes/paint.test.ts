@@ -94,7 +94,10 @@ const createContext = (name: string, width = 100, height = 100) => {
     fillRect: (...args: unknown[]) =>
       ctx.record("fillRect", [ctx.fillStyle, ...args]),
     beginPath: () => {},
+    rect: () => {},
+    clip: () => {},
     moveTo: () => {},
+    lineTo: () => {},
     quadraticCurveTo: () => {},
     closePath: () => {},
     fill: () => ctx.record("fill", []),
@@ -166,7 +169,7 @@ describe("paintStroke", () => {
     const { buffer, scratch } = createScratch();
     paintStroke(asCtx(target), stroke("highlighter", 1), scratch);
 
-    expect(buffer.calls.some((c) => c.op === "drawImage")).toBe(true);
+    expect(buffer.calls.at(-1)?.op).toBe("fill");
     expect(target.calls.at(-1)).toMatchObject({
       op: "drawImage",
       blend: "multiply",
@@ -413,12 +416,12 @@ describe("neón", () => {
       pressure: 0.5,
     }));
     const renderer = createLiveRenderer(asCtx(live), { ...s, points: [] });
-    renderer.update(points.slice(0, 15), points.slice(0, 15));
+    renderer.update(points.slice(0, 15));
     const cores = () => draws(live).filter((c) => c.alpha === 1).length;
     const halos = () => draws(live).length - cores();
     const firstHalos = halos();
     const firstCores = cores();
-    renderer.update(points, points.slice(15));
+    renderer.update(points.slice(15));
     // Una tanda que empezara de cero solo repasaría sus propios núcleos.
     const newHalos = halos() - firstHalos;
     expect(newHalos).toBeGreaterThan(tail);
@@ -427,27 +430,33 @@ describe("neón", () => {
 });
 
 describe("createLiveRenderer", () => {
-  it("tinta: repinta el trazo entero (limpia y vuelve a rellenar)", () => {
-    const live = createContext("live");
-    const renderer = createLiveRenderer(asCtx(live), stroke("pen", 1));
-    const points = stroke("pen", 1).points;
-    renderer.update(points.slice(0, 1), points.slice(0, 1));
-    renderer.update(points, points.slice(1));
-    expect(live.calls.map((c) => c.op)).toEqual([
-      "clearRect",
-      "fill",
-      "clearRect",
-      "fill",
-    ]);
+  it("tinta: borra y vuelve a pintar solo lo que cambia, cerca de la punta", () => {
+    const live = createContext("live", 4000, 200);
+    const renderer = createLiveRenderer(asCtx(live), stroke("marker", 1));
+    const line = Array.from({ length: 300 }, (_, i) => ({
+      x: i * 10,
+      y: 100,
+      pressure: 0.5,
+    }));
+    renderer.update(line.slice(0, 290));
+    const firstCalls = live.calls.length;
+    renderer.update(line.slice(290));
+    const [clear, ...fills] = live.calls.slice(firstCalls);
+    expect(clear.op).toBe("clearRect");
+    const [x, , width] = clear.args as number[];
+    expect(x).toBeGreaterThan(1500);
+    expect(x + width).toBeGreaterThan(2990);
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills.every((c) => c.op === "fill")).toBe(true);
   });
 
   it("sellos: solo estampa los sellos nuevos, sin limpiar", () => {
     const live = createContext("live");
     const s = stroke("airbrush", 1);
     const renderer = createLiveRenderer(asCtx(live), s);
-    renderer.update(s.points.slice(0, 1), s.points.slice(0, 1));
+    renderer.update(s.points.slice(0, 1));
     const afterFirst = live.calls.length;
-    renderer.update(s.points, s.points.slice(1));
+    renderer.update(s.points.slice(1));
     expect(live.calls.some((c) => c.op === "clearRect")).toBe(false);
     expect(live.calls.length).toBeGreaterThan(afterFirst);
   });
@@ -459,7 +468,7 @@ describe("createLiveRenderer", () => {
     const renderer = createLiveRenderer(asCtx(live), s, {
       blurred: fakes.blurred as unknown as HTMLCanvasElement,
     });
-    renderer.update(s.points, s.points);
+    renderer.update(s.points);
 
     // En el lienzo solo se pega un recuadro: el de los sellos nuevos.
     expect(live.calls.map((c) => c.op)).toEqual(["drawImage"]);
@@ -504,7 +513,7 @@ describe("createLiveRenderer", () => {
     const live = createContext("live");
     const s = stroke("blur", 1);
     const renderer = createLiveRenderer(asCtx(live), s);
-    renderer.update(s.points, s.points);
+    renderer.update(s.points);
     expect(live.calls).toEqual([]);
     expect(fakes.canvases).toEqual([]);
   });

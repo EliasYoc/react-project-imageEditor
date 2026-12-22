@@ -2,10 +2,11 @@ import { createCanvas, get2dContext } from "../../../lib/canvas";
 import type { StrokePoint } from "../../model/types";
 import { blurLayers, revealBlurred } from "./blur";
 import type { BrushStroke } from "./brushStroke";
-import { createDabState, planDabs, type Dab } from "./dabEngine";
+import { createDabState, planDabs } from "./dabEngine";
 import { createDabRenderState, drawDabs } from "./dabRenderer";
 import { createGrainLiveRenderer, renderGrainStroke } from "./grainRenderer";
-import { renderInk } from "./inkEngine";
+import { createInkLiveRenderer, renderInk } from "./inkEngine";
+import { rectAround } from "./pixelRect";
 import {
   brushEffect,
   getBrushPreset,
@@ -38,8 +39,6 @@ const renderFill = (ctx: CanvasRenderingContext2D, stroke: BrushStroke) => {
 };
 
 export interface RenderOptions {
-  /** El trazo terminó (cierra la punta final). */
-  last?: boolean;
   /**
    * Es la vista previa de la biblioteca: su trazo es una miniatura del real.
    * Los pinceles de grano pintan entonces un grano del papel por píxel del
@@ -60,7 +59,7 @@ export interface RenderOptions {
 export const renderStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  { last = true, isPreview }: RenderOptions = {}
+  { isPreview }: RenderOptions = {}
 ) => {
   if (stroke.isFill) {
     renderFill(ctx, stroke);
@@ -72,7 +71,7 @@ export const renderStroke = (
     return;
   }
   if (preset.engine === "grain") {
-    renderGrainStroke(ctx, stroke, preset, { last, isPreview });
+    renderGrainStroke(ctx, stroke, preset, isPreview);
     return;
   }
   const dabs = planDabs(
@@ -80,7 +79,7 @@ export const renderStroke = (
     preset,
     createDabState(stroke),
     stroke.points,
-    last
+    true
   );
   drawDabs(ctx, stroke, preset, dabs);
 };
@@ -92,33 +91,6 @@ export interface LiveOptions {
    */
   blurred?: HTMLCanvasElement | null;
 }
-
-/** Recuadro (en píxeles enteros, dentro de `limit`) que ocupan unos sellos. */
-const dabBounds = (
-  dabs: readonly Dab[],
-  limit: { width: number; height: number }
-) => {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  for (const dab of dabs) {
-    // Un píxel de margen por el suavizado de los bordes.
-    const reach = dab.size / 2 + 1;
-    left = Math.min(left, dab.x - reach);
-    top = Math.min(top, dab.y - reach);
-    right = Math.max(right, dab.x + reach);
-    bottom = Math.max(bottom, dab.y + reach);
-  }
-  const x = Math.max(0, Math.floor(left));
-  const y = Math.max(0, Math.floor(top));
-  return {
-    x,
-    y,
-    width: Math.min(limit.width, Math.ceil(right)) - x,
-    height: Math.min(limit.height, Math.ceil(bottom)) - y,
-  };
-};
 
 /**
  * Trazo de desenfoque en curso. No desenfoca nada mientras se arrastra (sería
@@ -138,12 +110,12 @@ const createBlurRevealer = (
   const state = createDabState(stroke);
   const batch = createCanvas({ width: 1, height: 1 });
   return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+    update(newPoints: readonly StrokePoint[]) {
       const dabs = planDabs(stroke, preset, state, newPoints, false);
       if (!dabs.length) return;
       const live = ctx.canvas;
-      const box = dabBounds(dabs, live);
-      if (box.width <= 0 || box.height <= 0) return;
+      const box = rectAround(dabs, live, (dab) => dab.size / 2);
+      if (!box) return;
       // Solo crece: cambiar el tamaño de un canvas lo vacía y cuesta.
       if (batch.width < box.width) batch.width = box.width;
       if (batch.height < box.height) batch.height = box.height;
@@ -210,7 +182,7 @@ const createSmudgeLiveRenderer = (
   const state = createDabState(stroke);
   const smudger = smudgerOf(stroke, preset);
   return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+    update(newPoints: readonly StrokePoint[]) {
       smudger.apply(ctx, planDabs(stroke, preset, state, newPoints, false));
     },
   };
@@ -219,7 +191,7 @@ const createSmudgeLiveRenderer = (
 /**
  * Pinta el trazo en curso en su canvas, a medida que llegan puntos.
  *
- * - Tinta: el contorno depende de todo el trazo, así que se repinta entero.
+ * - Tinta: los contornos nuevos, y los de cerca de la punta otra vez.
  * - Sellos: solo se estampan los sellos nuevos (el estado se conserva).
  * - Grano: los sellos nuevos y solo la parte del papel que cambia.
  * - Desenfoque: los sellos nuevos revelan la copia desenfocada (`blurred`).
@@ -232,15 +204,9 @@ export const createLiveRenderer = (
   { blurred }: LiveOptions = {}
 ) => {
   const preset = getBrushPreset(stroke.brush);
-  const clear = () => ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
   if (preset.engine === "ink") {
-    return {
-      update(allPoints: StrokePoint[]) {
-        clear();
-        renderInk(ctx, { ...stroke, points: allPoints }, preset);
-      },
-    };
+    return createInkLiveRenderer(ctx, stroke, preset);
   }
 
   if (preset.engine === "grain") {
@@ -261,7 +227,7 @@ export const createLiveRenderer = (
   const state = createDabState(stroke);
   const renderState = createDabRenderState();
   return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+    update(newPoints: readonly StrokePoint[]) {
       drawDabs(
         ctx,
         stroke,

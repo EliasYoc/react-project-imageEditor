@@ -1,129 +1,160 @@
-import {
-  getStrokeOutlinePoints,
-  type StrokePoint as OutlinePoint,
-} from "perfect-freehand";
+import type { Point, StrokePoint } from "../../model/types";
+import type { PixelRect } from "../webgl/tiles";
 import type { BrushStroke } from "./brushStroke";
-import { distanceBetween, inkSpine, turnAt, type SpinePoint } from "./inkSpine";
+import { createFlatTip } from "./flatTip";
+import {
+  createSpineState,
+  extendSpine,
+  forkSpineState,
+  type SpinePoint,
+} from "./inkSpine";
+import type { InkContext, InkTip } from "./inkTip";
+import { overlaps, rectAround, unionRect } from "./pixelRect";
 import type { InkPreset } from "./presets";
+import { createRoundTip } from "./roundTip";
 
-type OutlineContext = Pick<
-  CanvasRenderingContext2D,
-  "beginPath" | "moveTo" | "quadraticCurveTo" | "closePath" | "fill"
-> & { fillStyle: CanvasRenderingContext2D["fillStyle"] };
-
-/** Giro (radianes) de un punto al siguiente que ya es una esquina. */
-const CORNER_TURN = 0.5;
-/** Una curva es cerrada si su radio no llega a esta proporción del de la punta. */
-const TIGHT_CURVE = 1.25;
-/**
- * Tamaño al que se calcula el contorno, que después se escala al del trazo.
- * perfect-freehand descarta los puntos de los últimos 3 px: con un pincel
- * fino, sin esto, se comería la punta.
- */
-const OUTLINE_SIZE = 100;
-/** Separación mínima entre los puntos del contorno, en proporción al tamaño. */
-const OUTLINE_SPACING = 0.05;
+const createInkTip = (size: number, { tip }: InkPreset): InkTip =>
+  tip.shape === "flat" ? createFlatTip(tip) : createRoundTip(size);
 
 /**
- * Parte el eje en las esquinas y en las curvas más cerradas que la punta. Ahí
- * el contorno se cruzaría consigo mismo y saldrían muescas; en trozos con los
- * extremos redondos, la esquina sale redonda.
+ * Los puntos del eje que tiene como mucho un trozo. Así, en un trazo largo y
+ * sin esquinas, el trazo en curso también repinta solo el final.
  */
-const splitAtCorners = (spine: readonly SpinePoint[]) => {
-  let piece = [spine[0]];
-  const pieces = [piece];
-  for (let i = 1; i < spine.length; i++) {
-    const point = spine[i];
-    piece.push(point);
-    if (i === spine.length - 1) break;
-    const turn = turnAt(spine[i - 1], point, spine[i + 1]);
-    const shortest = Math.min(
-      distanceBetween(spine[i - 1], point),
-      distanceBetween(point, spine[i + 1])
-    );
-    if (turn > CORNER_TURN || turn * point.radius * TIGHT_CURVE > shortest) {
-      piece = [point];
-      pieces.push(piece);
+const MAX_PIECE_POINTS = 64;
+
+/**
+ * Los contornos de un trazo de tinta, según llegan sus puntos.
+ *
+ * - `add`: los contornos que ya no van a cambiar.
+ * - `finish`: los que faltan, como si el trazo acabara ahí (con su punta
+ *   final). No cambia lo que lleva: después puede seguir el trazo.
+ *
+ * Por partes o de una vez salen los mismos contornos.
+ */
+export const createInkOutliner = (stroke: BrushStroke, preset: InkPreset) => {
+  const tip = createInkTip(stroke.size, preset);
+  const spine = createSpineState();
+  /** El último trozo del eje, que aún no ha acabado. */
+  let piece: SpinePoint[] = [];
+
+  /** Sigue el trozo `current` por `points`: los que acaban y el que queda. */
+  const splitPieces = (
+    current: readonly SpinePoint[],
+    points: readonly SpinePoint[]
+  ) => {
+    const ended: SpinePoint[][] = [];
+    let open = [...current];
+    for (const next of points) {
+      const end = open[open.length - 1];
+      const before = open[open.length - 2];
+      if (
+        before &&
+        (open.length === MAX_PIECE_POINTS || tip.endsPiece(before, end, next))
+      ) {
+        ended.push(open);
+        open = [end];
+      }
+      open.push(next);
     }
-  }
-  return pieces;
+    return { ended, open };
+  };
+
+  return {
+    tip,
+    add(points: readonly StrokePoint[]) {
+      const added = extendSpine(stroke, preset, spine, points, false);
+      const { ended, open } = splitPieces(piece, added);
+      piece = open;
+      return ended.map(tip.outline);
+    },
+    finish(points: readonly StrokePoint[]) {
+      const fork = forkSpineState(spine);
+      const rest = extendSpine(stroke, preset, fork, points, true);
+      const { ended, open } = splitPieces(piece, rest);
+      return (open.length ? [...ended, open] : ended).map(tip.outline);
+    },
+  };
 };
 
-/** Contorno (polígono) de un trozo del eje, calculado por perfect-freehand. */
-const pieceOutline = (piece: readonly SpinePoint[], size: number) => {
-  const scale = OUTLINE_SIZE / size;
-  let runningLength = 0;
-  const points = piece.map((point, i): OutlinePoint => {
-    // Hacia atrás, hasta el punto anterior (en el primero, desde el segundo).
-    const from = piece[Math.max(0, i - 1)];
-    const to = piece[Math.max(1, i)] ?? point;
-    const gap = distanceBetween(from, to);
-    const distance = i > 0 ? gap * scale : 0;
-    runningLength += distance;
-    return {
-      point: [point.x * scale, point.y * scale],
-      // Con thinning 1, el radio es el tamaño por la presión.
-      pressure: point.radius / size,
-      vector: gap > 0 ? [(from.x - to.x) / gap, (from.y - to.y) / gap] : [0, 0],
-      distance,
-      runningLength,
-    };
-  });
-  return getStrokeOutlinePoints(points, {
-    size: OUTLINE_SIZE,
-    thinning: 1,
-    smoothing: OUTLINE_SPACING,
-    simulatePressure: false,
-    last: true,
-  }).map(([x, y]) => [x / scale, y / scale]);
-};
-
-/**
- * Los contornos del trazo, uno por trozo del eje (`splitAtCorners`): juntos
- * lo cubren. El trazo en curso también sale con su punta final, como quedaría
- * si se soltara ahí.
- */
-export const inkOutlines = (stroke: BrushStroke, preset: InkPreset) =>
-  splitAtCorners(inkSpine(stroke, preset)).map((piece) =>
-    pieceOutline(piece, stroke.size)
-  );
-
-/**
- * Rellena el contorno con curvas entre los puntos medios (el método que
- * recomienda perfect-freehand: bordes suaves sin muchos puntos).
- */
-const fillOutline = (ctx: OutlineContext, outline: readonly number[][]) => {
-  if (outline.length < 3) return;
-  const [first, second] = outline;
-  ctx.beginPath();
-  ctx.moveTo(first[0], first[1]);
-  ctx.quadraticCurveTo(
-    second[0],
-    second[1],
-    (first[0] + second[0]) / 2,
-    (first[1] + second[1]) / 2
-  );
-  for (let i = 1; i < outline.length; i++) {
-    const current = outline[i];
-    const next = outline[(i + 1) % outline.length];
-    ctx.quadraticCurveTo(
-      current[0],
-      current[1],
-      (current[0] + next[0]) / 2,
-      (current[1] + next[1]) / 2
-    );
-  }
-  ctx.closePath();
-  ctx.fill();
-};
-
-/** Pinta el trazo de tinta, opaco: la opacidad se aplica al componerlo. */
-export const renderInk = (
-  ctx: OutlineContext,
+/** Rellena los contornos, opacos: la opacidad se aplica al componer el trazo. */
+const fillOutlines = (
+  ctx: InkContext,
   stroke: BrushStroke,
-  preset: InkPreset
+  tip: InkTip,
+  outlines: readonly (readonly Point[])[]
 ) => {
   const { r, g, b } = stroke.color;
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  for (const outline of inkOutlines(stroke, preset)) fillOutline(ctx, outline);
+  tip.fill(ctx, outlines);
+};
+
+/** Pinta un trazo de tinta entero. */
+export const renderInk = (
+  ctx: InkContext,
+  stroke: BrushStroke,
+  preset: InkPreset
+) => {
+  const outliner = createInkOutliner(stroke, preset);
+  fillOutlines(ctx, stroke, outliner.tip, outliner.finish(stroke.points));
+};
+
+/** Un contorno y lo que ocupa en el canvas. */
+interface PlacedOutline {
+  outline: Point[];
+  rect: PixelRect;
+}
+
+/**
+ * Trazo de tinta en curso. Siempre se ve con su punta final, como quedaría al
+ * soltar, así que con cada tanda cambia lo que hay cerca de la punta: se borra
+ * ese recuadro y se vuelven a pintar en él los contornos que lo tocan. Queda
+ * idéntico a pintar el trazo de una vez (`renderInk`), y cuesta lo mismo al
+ * principio que cuando ya es largo.
+ */
+export const createInkLiveRenderer = (
+  ctx: CanvasRenderingContext2D,
+  stroke: BrushStroke,
+  preset: InkPreset
+) => {
+  const outliner = createInkOutliner(stroke, preset);
+  /** Los contornos que ya no cambian y los que llegan hasta la punta. */
+  const settled: PlacedOutline[] = [];
+  let ending: PlacedOutline[] = [];
+
+  const place = (outlines: Point[][]) =>
+    outlines.flatMap((outline): PlacedOutline[] => {
+      const rect = rectAround(outline, ctx.canvas);
+      return rect ? [{ outline, rect }] : [];
+    });
+
+  return {
+    update(points: readonly StrokePoint[]) {
+      const added = place(outliner.add(points));
+      const newEnding = place(outliner.finish([]));
+      const changed = [...ending, ...added, ...newEnding].reduce(
+        (total: PixelRect | null, { rect }) => unionRect(total, rect),
+        null
+      );
+      settled.push(...added);
+      ending = newEnding;
+      if (!changed) return;
+
+      const { x, y, width, height } = changed;
+      const touching = [...settled, ...ending].filter(({ rect }) =>
+        overlaps(rect, changed)
+      );
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, width, height);
+      ctx.clip();
+      ctx.clearRect(x, y, width, height);
+      fillOutlines(
+        ctx,
+        stroke,
+        outliner.tip,
+        touching.map(({ outline }) => outline)
+      );
+      ctx.restore();
+    },
+  };
 };

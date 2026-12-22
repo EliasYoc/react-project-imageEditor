@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { StrokePoint } from "../../model/types";
+import type { Point, StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
 import { createDabState, planDabs, type Dab } from "./dabEngine";
 import { stampFigure } from "./dabRenderer";
-import { inkOutlines } from "./inkEngine";
+import { createFlatTip } from "./flatTip";
+import { createInkOutliner } from "./inkEngine";
 import {
   BRUSH_PRESETS,
   BRUSH_PRESET_IDS,
@@ -288,39 +289,46 @@ describe("pincel de formas", () => {
   });
 });
 
-describe("inkOutlines (motor de tinta)", () => {
-  const pen = BRUSH_PRESETS.pen as InkPreset;
-  const marker = BRUSH_PRESETS.marker as InkPreset;
+describe("motor de tinta", () => {
+  const outlinerOf = (s: BrushStroke) =>
+    createInkOutliner(s, BRUSH_PRESETS[s.brush] as InkPreset);
+  const outlinesOf = (s: BrushStroke) => outlinerOf(s).finish(s.points);
   /** Lo que ocupan los contornos, a lo ancho y a lo alto. */
-  const extent = (outlines: number[][][]) => {
-    const points = outlines.flat();
-    const span = (axis: 0 | 1) => {
-      const values = points.map((p) => p[axis]);
+  const extent = (outlines: Point[][]) => {
+    const span = (axis: "x" | "y") => {
+      const values = outlines.flat().map((p) => p[axis]);
       return Math.max(...values) - Math.min(...values);
     };
-    return { width: span(0), height: span(1) };
+    return { width: span("x"), height: span("y") };
   };
   const line = (pressure: number) =>
     Array.from({ length: 30 }, (_, i) => point(i * 5, 0, pressure));
+  const pressed = { hasPressure: true };
+  const heightOf = (s: BrushStroke) => extent(outlinesOf(s)).height;
 
   it("el Marcador tiene grosor constante (no depende de la presión)", () => {
-    const light = extent(inkOutlines(stroke("marker", line(0.1)), marker));
-    const heavy = extent(inkOutlines(stroke("marker", line(1)), marker));
-    expect(light.height).toBeCloseTo(heavy.height, 0);
-    expect(heavy.height).toBeCloseTo(20, 0);
+    const light = heightOf(stroke("marker", line(0.1), pressed));
+    const heavy = heightOf(stroke("marker", line(1), pressed));
+    expect(light).toBeCloseTo(heavy, 0);
+    expect(heavy).toBeCloseTo(20, 0);
   });
 
   it("la Pluma engrosa con la presión; con la mitad, mide su tamaño", () => {
     const height = (pressure: number) =>
-      extent(inkOutlines(stroke("pen", line(pressure)), pen)).height;
+      heightOf(stroke("pen", line(pressure), pressed));
     expect(height(0.5)).toBeCloseTo(20, 0);
     expect(height(1)).toBeGreaterThan(height(0.2) * 1.5);
+  });
+
+  it("el Borrador duro mide su tamaño con el ratón y adelgaza con un lápiz", () => {
+    expect(heightOf(stroke("eraserHard", line(0.5)))).toBeCloseTo(20, 0);
+    expect(heightOf(stroke("eraserHard", line(0), pressed))).toBeCloseTo(10, 0);
   });
 
   it("un toque deja un punto del tamaño del pincel, también si la mano se mueve un poco", () => {
     for (const wobble of [0, 1, 3]) {
       const tap = [point(10, 10), ...(wobble ? [point(10 + wobble, 10)] : [])];
-      const { width, height } = extent(inkOutlines(stroke("pen", tap), pen));
+      const { width, height } = extent(outlinesOf(stroke("pen", tap, pressed)));
       expect(height).toBeGreaterThan(19);
       expect(width).toBeGreaterThan(19);
       expect(width).toBeLessThan(21 + wobble);
@@ -329,15 +337,84 @@ describe("inkOutlines (motor de tinta)", () => {
 
   it("el grosor no depende de cuántos puntos lleguen", () => {
     const sparse = [point(0, 0), point(75, 0), point(150, 0)];
-    const height = (points: StrokePoint[]) =>
-      extent(inkOutlines(stroke("pen", points), pen)).height;
-    expect(height(sparse)).toBeCloseTo(height(line(0.5)), 1);
+    expect(heightOf(stroke("pen", sparse, pressed))).toBeCloseTo(
+      heightOf(stroke("pen", line(0.5), pressed)),
+      1
+    );
   });
 
   it("en una esquina cerrada empieza otro trozo, con el extremo redondo", () => {
     const corner = [point(0, 0), point(60, 0), point(0, 6)];
-    expect(inkOutlines(stroke("pen", line(0.5)), pen)).toHaveLength(1);
-    expect(inkOutlines(stroke("pen", corner), pen).length).toBeGreaterThan(1);
+    expect(outlinesOf(stroke("pen", line(0.5), pressed))).toHaveLength(1);
+    expect(outlinesOf(stroke("pen", corner, pressed)).length).toBeGreaterThan(
+      1
+    );
+  });
+
+  it("por partes (en vivo) salen los mismos contornos que de una vez", () => {
+    const random = createRandom(7);
+    const scribble = Array.from({ length: 400 }, (_, i) =>
+      point(
+        300 + 250 * Math.sin(i / 9) + 3 * random(),
+        200 + 150 * Math.cos(i / 23) + 3 * random(),
+        random()
+      )
+    );
+    for (const brush of ["pen", "marker", "calligraphy"] as const) {
+      const whole = stroke(brush, scribble, pressed);
+      const outliner = outlinerOf(whole);
+      const settled: Point[][] = [];
+      for (let from = 0; from < scribble.length;) {
+        const to = from + 1 + Math.floor(random() * 12);
+        settled.push(...outliner.add(scribble.slice(from, to)));
+        // Ver cómo queda la punta no cambia lo que sigue.
+        outliner.finish([]);
+        from = to;
+      }
+      expect(settled.length).toBeGreaterThan(3);
+      expect([...settled, ...outliner.finish([])]).toEqual(outlinesOf(whole));
+    }
+  });
+
+  describe("punta plana", () => {
+    const tip = createFlatTip({ shape: "flat", ratio: 0.2, angle: 0 });
+    const at = (x: number, y: number) => ({ x, y, radius: 10 });
+    /** Área con signo: el signo es el sentido en que gira el contorno. */
+    const area = (polygon: Point[]) =>
+      polygon.reduce((sum, p, i) => {
+        const next = polygon[(i + 1) % polygon.length];
+        return sum + (p.x * next.y - next.x * p.y) / 2;
+      }, 0);
+
+    it("un toque deja la punta entera", () => {
+      const { width, height } = extent([tip.outline([at(0, 0)])]);
+      expect(width).toBeCloseTo(20);
+      expect(height).toBeCloseTo(4);
+    });
+
+    it("el trazo sale ancho o fino según la dirección", () => {
+      const across = tip.outline([at(0, 0), at(100, 0)]);
+      const down = tip.outline([at(0, 0), at(0, 100)]);
+      expect(extent([across]).width).toBeCloseTo(120);
+      expect(extent([across]).height).toBeCloseTo(4);
+      expect(extent([down]).width).toBeCloseTo(20);
+      expect(extent([down]).height).toBeCloseTo(104);
+      // La zona barrida: el recorrido por el ancho, más la punta.
+      const tipArea = Math.abs(area(tip.outline([at(0, 0)])));
+      expect(Math.abs(area(down))).toBeCloseTo(100 * 20 + tipArea, 5);
+    });
+
+    it("al dar la vuelta, los contornos giran en el mismo sentido (juntos no dejan huecos)", () => {
+      const loop = Array.from({ length: 80 }, (_, i) =>
+        point(100 + 40 * Math.cos(i / 10), 100 + 40 * Math.sin(i / 10))
+      );
+      const outlines = outlinesOf(stroke("calligraphy", loop));
+      expect(outlines.length).toBeGreaterThan(4);
+      const [first, ...rest] = outlines.map((outline) =>
+        Math.sign(area(outline))
+      );
+      expect(rest.every((sign) => sign === first)).toBe(true);
+    });
   });
 });
 
@@ -361,14 +438,12 @@ describe("presets", () => {
   });
 
   it("la Caligrafía es una punta plana, fina e inclinada, que pinta opaca", () => {
-    const calligraphy = BRUSH_PRESETS.calligraphy as DabPreset;
-    expect(calligraphy.tip).toMatchObject({ shape: "flat" });
-    expect(
-      calligraphy.tip.shape === "flat" && calligraphy.tip.ratio
-    ).toBeLessThan(0.3);
-    expect(calligraphy.angle).not.toBe(0);
-    expect(calligraphy).toMatchObject({ blend: "source-over", flow: 1 });
-    expect(calligraphy.defaults.opacity).toBe(1);
+    const { tip, blend, defaults } = BRUSH_PRESETS.calligraphy as InkPreset;
+    expect(tip).toMatchObject({ shape: "flat" });
+    expect(tip.shape === "flat" && tip.ratio).toBeLessThan(0.3);
+    expect(tip.shape === "flat" && tip.angle).not.toBe(0);
+    expect(blend).toBe("source-over");
+    expect(defaults.opacity).toBe(1);
   });
 
   it("solo el Desenfoque y Mezclar con agua actúan sobre lo pintado en vez de pintar con color", () => {

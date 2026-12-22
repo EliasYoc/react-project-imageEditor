@@ -2,6 +2,7 @@ import type { PixelRect } from "../webgl/tiles";
 import type { BrushStroke } from "./brushStroke";
 import { MIN_SPACING, type Dab } from "./dabEngine";
 import { tipSizeScale } from "./grainTip";
+import { unionRect } from "./pixelRect";
 import type { GrainPreset } from "./presets";
 import { pressureFactor } from "./pressure";
 
@@ -106,18 +107,6 @@ export interface GrainChange {
   tile: GrainTile;
   rect: PixelRect;
 }
-
-const unionRect = (a: PixelRect | null, b: PixelRect): PixelRect => {
-  if (!a) return b;
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return {
-    x,
-    y,
-    width: Math.max(a.x + a.width, b.x + b.width) - x,
-    height: Math.max(a.y + a.height, b.y + b.height) - y,
-  };
-};
 
 const appendDab = (tile: GrainTile, dab: DeviceDab) => {
   const start = tile.count * DAB_FLOATS;

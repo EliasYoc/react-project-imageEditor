@@ -92,25 +92,6 @@ const applyGrain = (
   ctx.putImageData(image, 0, 0);
 };
 
-/** Rectángulo biselado (resaltador), centrado; el giro se aplica al estampar. */
-const drawFlat = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  ratio: number,
-  color: Rgba
-) => {
-  const height = Math.max(1, size * ratio);
-  ctx.fillStyle = rgb(color);
-  ctx.beginPath();
-  const y = (size - height) / 2;
-  if (typeof ctx.roundRect === "function") {
-    ctx.roundRect(0, y, size, height, height * 0.2);
-  } else {
-    ctx.rect(0, y, size, height);
-  }
-  ctx.fill();
-};
-
 /** Polígono regular o estrella: vértices alternos a `outer` e `inner` del centro. */
 const tracePolygon = (
   ctx: CanvasRenderingContext2D,
@@ -216,9 +197,7 @@ export const getTip = (tip: BitmapTip, color: Rgba, bucket: number) => {
 
   const canvas = createCanvas({ width: bucket, height: bucket });
   const ctx = get2dContext(canvas);
-  if (tip.shape === "flat") {
-    drawFlat(ctx, bucket, tip.ratio, color);
-  } else if (tip.shape === "stamp") {
+  if (tip.shape === "stamp") {
     drawFigure(ctx, bucket, tip.figure, color);
   } else if (tip.shape === "blot") {
     drawBlot(ctx, bucket, tip.blot, color);

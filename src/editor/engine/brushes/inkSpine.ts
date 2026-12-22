@@ -1,7 +1,13 @@
 import type { Point, StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
 import type { InkPreset } from "./presets";
-import { createSmoothPathState, fewestSteps, smoothPath } from "./smoothPath";
+import { pressureFactor } from "./pressure";
+import {
+  createSmoothPathState,
+  fewestSteps,
+  smoothPath,
+  type SmoothPathState,
+} from "./smoothPath";
 
 /** Un punto del eje del trazo: el centro de la punta y su radio. */
 export interface SpinePoint extends Point {
@@ -21,6 +27,11 @@ const MAX_PATH_SMOOTHING = 4;
  * poco, sin bultos.
  */
 const PRESSURE_SMOOTHING = 0.5;
+/**
+ * Lo que llega después ya no mueve un punto que queda a esta distancia de la
+ * punta, en veces lo que se suaviza: lo que falta es una parte de cada 20 000.
+ */
+const SETTLED_REACH = 10;
 /** Lo más que se separa de la curva su versión con menos puntos (px). */
 const MAX_DEVIATION = 0.05;
 
@@ -36,35 +47,94 @@ export const turnAt = (before: Point, corner: Point, after: Point) => {
   return Math.abs(Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY));
 };
 
-/**
- * Suaviza el recorrido y la presión. Pasa dos veces, de ida y de vuelta: así
- * lo suavizado no se retrasa. Los extremos no se mueven: el trazo empieza y
- * acaba donde el puntero.
- */
-const relaxPath = (path: readonly StrokePoint[], size: number) => {
-  const pathReach = Math.min(size * PATH_SMOOTHING, MAX_PATH_SMOOTHING);
-  const pressureReach = size * PRESSURE_SMOOTHING;
-  const relaxed = path.map((point) => ({ ...point }));
-  /** Acerca un punto a su vecino, ya suavizado: más, cuanto más juntos. */
-  const follow = (index: number, neighbor: number) => {
-    const gap = distanceBetween(path[index], path[neighbor]);
-    const pull = Math.exp(-gap / pathReach);
-    const point = relaxed[index];
-    const target = relaxed[neighbor];
-    point.x += (target.x - point.x) * pull;
-    point.y += (target.y - point.y) * pull;
-    point.pressure +=
-      (target.pressure - point.pressure) * Math.exp(-gap / pressureReach);
+/** Un punto del recorrido que aún puede cambiar con los que lleguen. */
+interface OpenPoint {
+  /** Por donde pasó el puntero. */
+  raw: StrokePoint;
+  /** Suavizado de ida, desde el principio del trazo. */
+  forward: StrokePoint;
+  /** Distancia al punto anterior. */
+  gap: number;
+}
+
+/** Hasta dónde se nota un punto en los demás al suavizar, en píxeles. */
+interface Reach {
+  path: number;
+  pressure: number;
+}
+
+/** `point` acercado a su vecino, ya suavizado: más, cuanto más juntos. */
+const pulled = (
+  point: StrokePoint,
+  neighbor: StrokePoint,
+  gap: number,
+  reach: Reach
+): StrokePoint => {
+  const pull = Math.exp(-gap / reach.path);
+  const pressurePull = Math.exp(-gap / reach.pressure);
+  return {
+    x: point.x + (neighbor.x - point.x) * pull,
+    y: point.y + (neighbor.y - point.y) * pull,
+    pressure:
+      point.pressure + (neighbor.pressure - point.pressure) * pressurePull,
   };
-  const last = path.length - 1;
-  for (let i = 1; i <= last; i++) follow(i, i - 1);
-  relaxed[last].x = path[last].x;
-  relaxed[last].y = path[last].y;
-  for (let i = last - 1; i >= 0; i--) follow(i, i + 1);
-  relaxed[0].x = path[0].x;
-  relaxed[0].y = path[0].y;
-  return relaxed;
 };
+
+/** La pasada de ida: el siguiente punto del recorrido, suavizado. */
+const openPoint = (
+  raw: StrokePoint,
+  previous: OpenPoint | undefined,
+  reach: Reach
+): OpenPoint => {
+  if (!previous) return { raw, forward: raw, gap: 0 };
+  const gap = distanceBetween(previous.raw, raw);
+  return { raw, forward: pulled(raw, previous.forward, gap, reach), gap };
+};
+
+/**
+ * La pasada de vuelta, desde la punta: con las dos, lo suavizado no se
+ * retrasa. Los extremos del trazo no se mueven: empieza y acaba donde el
+ * puntero.
+ */
+const relaxBackward = (
+  open: readonly OpenPoint[],
+  hasStart: boolean,
+  reach: Reach
+) => {
+  const last = open.length - 1;
+  const path = new Array<StrokePoint>(open.length);
+  for (let i = last; i >= 0; i--) {
+    const { raw, forward } = open[i];
+    const relaxed =
+      i === last
+        ? forward
+        : pulled(forward, path[i + 1], open[i + 1].gap, reach);
+    const isEnd = i === last || (i === 0 && hasStart);
+    path[i] = isEnd ? { ...relaxed, x: raw.x, y: raw.y } : relaxed;
+  }
+  return path;
+};
+
+/** Lo que falta hasta el final del recorrido, desde cada punto. */
+const distancesToEnd = (path: readonly Point[]) => {
+  const left = new Array<number>(path.length).fill(0);
+  for (let i = path.length - 2; i >= 0; i--) {
+    left[i] = left[i + 1] + distanceBetween(path[i], path[i + 1]);
+  }
+  return left;
+};
+
+/** Por dónde va `simplifyPath`. */
+interface SimplifyState {
+  /** El último punto que se quedó. */
+  kept: StrokePoint | null;
+  /** Los dos últimos que llegaron: si el segundo sobra, lo dirá el siguiente. */
+  before: StrokePoint | null;
+  candidate: StrokePoint | null;
+  /** Lo que mide y lo que gira el recorrido desde `kept` hasta `before`. */
+  length: number;
+  turn: number;
+}
 
 /**
  * Quita los puntos que no cambian la forma: en una recta deja uno cada
@@ -72,56 +142,137 @@ const relaxPath = (path: readonly StrokePoint[], size: number) => {
  * Entre dos puntos, la recta se separa de la curva una octava parte de su
  * largo por lo que gira.
  */
-const simplifyPath = (path: readonly StrokePoint[], longest: number) => {
-  let kept = path[0];
-  const points = [kept];
-  let length = 0;
-  let turn = 0;
-  for (let i = 2; i < path.length; i++) {
-    const point = path[i - 1];
-    length += distanceBetween(path[i - 2], point);
-    turn += turnAt(path[i - 2], point, path[i]);
-    const next = length + distanceBetween(point, path[i]);
-    if (next * turn > 8 * MAX_DEVIATION || next > longest) {
-      kept = point;
-      points.push(kept);
-      length = 0;
-      turn = 0;
+const simplifyPath = (
+  state: SimplifyState,
+  path: readonly StrokePoint[],
+  longest: number,
+  isFinal: boolean
+) => {
+  const points: StrokePoint[] = [];
+  const keep = (point: StrokePoint) => {
+    points.push(point);
+    state.kept = point;
+    state.length = 0;
+    state.turn = 0;
+  };
+  for (const next of path) {
+    const { before, candidate } = state;
+    if (!candidate) keep(next);
+    if (before && candidate) {
+      state.length += distanceBetween(before, candidate);
+      state.turn += turnAt(before, candidate, next);
+      const reached = state.length + distanceBetween(candidate, next);
+      if (reached * state.turn > 8 * MAX_DEVIATION || reached > longest) {
+        keep(candidate);
+      }
     }
+    state.before = candidate;
+    state.candidate = next;
   }
-  const end = path[path.length - 1];
-  if (distanceBetween(kept, end) > 0) points.push(end);
+  const { kept, candidate } = state;
+  if (isFinal && kept && candidate && distanceBetween(kept, candidate) > 0) {
+    keep(candidate);
+  }
   return points;
 };
+
+/** Por dónde va `extendSpine`. */
+export interface SpineState {
+  path: SmoothPathState;
+  /** El recorrido que aún puede cambiar, hasta la punta. */
+  open: OpenPoint[];
+  /** Lo que creció el recorrido desde la última vez que se fijó una parte. */
+  growth: number;
+  /** Si ya hay una parte fijada (`open` no empieza donde el trazo). */
+  hasSettled: boolean;
+  simplify: SimplifyState;
+}
+
+export const createSpineState = (): SpineState => ({
+  path: createSmoothPathState(),
+  open: [],
+  growth: 0,
+  hasSettled: false,
+  simplify: { kept: null, before: null, candidate: null, length: 0, turn: 0 },
+});
+
+export const forkSpineState = (state: SpineState): SpineState => ({
+  ...state,
+  path: { ...state.path },
+  open: [...state.open],
+  simplify: { ...state.simplify },
+});
 
 /**
  * El eje del trazo: por dónde pasa la punta y con qué radio, que depende de
  * la presión y baja a 0 en la punta afilada del final. En un trazo corto, esa
  * punta es más corta: un toque deja un punto entero, del tamaño del pincel.
+ *
+ * Es incremental, como `smoothPath`: devuelve la parte del eje que ya no va a
+ * cambiar y, con `isFinal`, también el resto. Se fija por tramos que solo
+ * dependen del recorrido: por partes o de una vez sale el mismo eje.
  */
-export const inkSpine = (
+export const extendSpine = (
   stroke: BrushStroke,
-  preset: InkPreset
+  preset: InkPreset,
+  state: SpineState,
+  points: readonly StrokePoint[],
+  isFinal: boolean
 ): SpinePoint[] => {
   const { size } = stroke;
-  const longest = Math.max(4, size / 2);
-  const smooth = smoothPath(
-    createSmoothPathState(),
-    stroke.points,
-    true,
-    fewestSteps(MAX_DEVIATION, longest)
+  const reach: Reach = {
+    path: Math.min(size * PATH_SMOOTHING, MAX_PATH_SMOOTHING),
+    pressure: size * PRESSURE_SMOOTHING,
+  };
+  const longestTaper = size * preset.taperEnd;
+  const settledDistance = Math.max(
+    SETTLED_REACH * reach.path,
+    SETTLED_REACH * reach.pressure,
+    longestTaper + size
   );
-  const path = simplifyPath(relaxPath(smooth, size), longest);
-  let length = 0;
-  const travelled = path.map((point, i) => {
-    if (i > 0) length += distanceBetween(path[i - 1], point);
-    return length;
+  const longest = Math.max(4, size / 2);
+  const steps = fewestSteps(MAX_DEVIATION, longest);
+
+  const toSpinePoint = ({ x, y, pressure }: StrokePoint): SpinePoint => {
+    const width =
+      size * pressureFactor(pressure, preset.sizePressure, stroke.hasPressure);
+    return { x, y, radius: width / 2 };
+  };
+
+  const spine: SpinePoint[] = [];
+
+  for (const raw of smoothPath(state.path, points, isFinal, steps)) {
+    const { open } = state;
+    const point = openPoint(raw, open[open.length - 1], reach);
+    open.push(point);
+    state.growth += point.gap;
+    if (state.growth < settledDistance) continue;
+    state.growth = 0;
+    const path = relaxBackward(open, !state.hasSettled, reach);
+    const settled = distancesToEnd(path).findIndex(
+      (left) => left < settledDistance
+    );
+    if (settled === 0) continue;
+    const fixed = path.slice(0, settled);
+    spine.push(
+      ...simplifyPath(state.simplify, fixed, longest, false).map(toSpinePoint)
+    );
+    state.open = open.slice(settled);
+    state.hasSettled = true;
+  }
+  if (!isFinal || !state.open.length) return spine;
+
+  const rest = relaxBackward(state.open, !state.hasSettled, reach);
+  const ending = simplifyPath(state.simplify, rest, longest, true);
+  const left = distancesToEnd(ending);
+  // Con una parte ya fijada, el trazo es más largo que la punta más larga.
+  const taper = state.hasSettled
+    ? longestTaper
+    : Math.min(Math.max(0, left[0] - size), longestTaper);
+  ending.forEach((point, i) => {
+    const { x, y, radius } = toSpinePoint(point);
+    const sharpness = left[i] < taper ? 1 - (1 - left[i] / taper) ** 3 : 1;
+    spine.push({ x, y, radius: radius * sharpness });
   });
-  const taper = Math.min(Math.max(0, length - size), preset.taperEnd * size);
-  return path.map(({ x, y, pressure }, i) => {
-    const left = length - travelled[i];
-    const sharpness = left < taper ? 1 - (1 - left / taper) ** 3 : 1;
-    const width = size * (1 - preset.thinning * (1 - 2 * pressure));
-    return { x, y, radius: (width / 2) * sharpness };
-  });
+  return spine;
 };

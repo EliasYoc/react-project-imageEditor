@@ -31,8 +31,6 @@ export type TipShape =
   | { shape: "round"; hardness: number }
   /** Círculo con grano: `density` es la proporción de "papel" que se pinta. */
   | { shape: "grain"; hardness: number; density: number }
-  /** Rectángulo biselado (resaltador): `ratio` = alto / ancho. */
-  | { shape: "flat"; ratio: number }
   /** Puntos sueltos dentro del radio (spray). */
   | { shape: "particles"; density: number; dotSize: number }
   /** Figura rellena (pincel de formas): la figura la guarda cada trazo. */
@@ -69,13 +67,28 @@ interface BasePreset {
 }
 
 /**
- * Motor de tinta (perfect-freehand): el trazo es un polígono relleno cuyo
- * grosor varía con la presión.
+ * Punta plana: un rectángulo del ancho del pincel. `ratio` = alto / ancho;
+ * `angle`, su giro en grados. El trazo sale grueso o fino según la dirección.
+ */
+export interface FlatTip {
+  shape: "flat";
+  ratio: number;
+  angle: number;
+}
+
+/**
+ * Motor de tinta: el trazo es la zona que recorre la punta, rellena de una
+ * vez, con el borde nítido.
  */
 export interface InkPreset extends BasePreset {
   engine: "ink";
-  /** Cuánto adelgaza con poca presión (0 = grosor constante). */
-  thinning: number;
+  tip: { shape: "round" } | FlatTip;
+  sizePressure: PressureRange;
+  /**
+   * Con dedo o ratón, la presión se simula con la velocidad del puntero
+   * (`simulatedPressure.ts`). Si no, el trazo sale con su presión máxima.
+   */
+  simulatesPressure: boolean;
   /** Longitud de la punta afilada al terminar, en tamaños de pincel. */
   taperEnd: number;
 }
@@ -306,7 +319,10 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     kind: "draw",
     blend: "source-over",
     engine: "ink",
-    thinning: 0.6,
+    tip: { shape: "round" },
+    // Con la mitad de la presión, el tamaño elegido.
+    sizePressure: { min: 0.4, max: 1.6 },
+    simulatesPressure: true,
     taperEnd: 4,
     defaults: { size: 16, opacity: 1, stabilizer: 0.3 },
   },
@@ -316,7 +332,9 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     kind: "draw",
     blend: "source-over",
     engine: "ink",
-    thinning: 0,
+    tip: { shape: "round" },
+    sizePressure: FULL,
+    simulatesPressure: false,
     taperEnd: 0,
     defaults: { size: 40, opacity: 1, stabilizer: 0.2 },
   },
@@ -386,14 +404,11 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     kind: "draw",
     blend: "multiply",
     layer: "highlight",
-    engine: "dab",
-    tip: { shape: "flat", ratio: 0.3 },
-    spacing: 0.05,
-    flow: 1,
+    engine: "ink",
+    tip: { shape: "flat", ratio: 0.3, angle: -45 },
     sizePressure: FULL,
-    opacityPressure: FULL,
-    angle: -45,
-    jitter: NO_JITTER,
+    simulatesPressure: false,
+    taperEnd: 0,
     defaults: { size: 50, opacity: 0.5, stabilizer: 0.3 },
   },
   calligraphy: {
@@ -401,16 +416,12 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     name: "Caligrafía",
     kind: "draw",
     blend: "source-over",
-    engine: "dab",
-    // La punta plana del resaltador, más fina y opaca: el trazo sale grueso
-    // o fino según la dirección, como con una pluma de caligrafía.
-    tip: { shape: "flat", ratio: 0.16 },
-    spacing: 0.03,
-    flow: 1,
+    engine: "ink",
+    // La punta plana del resaltador, más fina y opaca.
+    tip: { shape: "flat", ratio: 0.16, angle: -40 },
     sizePressure: { min: 0.6, max: 1 },
-    opacityPressure: FULL,
-    angle: -40,
-    jitter: NO_JITTER,
+    simulatesPressure: false,
+    taperEnd: 0,
     defaults: { size: 30, opacity: 1, stabilizer: 0.35 },
   },
   neon: {
@@ -596,14 +607,11 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     name: "Borrador duro",
     kind: "eraser",
     blend: "destination-out",
-    engine: "dab",
-    tip: { shape: "round", hardness: 1 },
-    spacing: 0.1,
-    flow: 1,
+    engine: "ink",
+    tip: { shape: "round" },
     sizePressure: { min: 0.5, max: 1 },
-    opacityPressure: FULL,
-    angle: 0,
-    jitter: NO_JITTER,
+    simulatesPressure: false,
+    taperEnd: 0,
     defaults: { size: 50, opacity: 1, stabilizer: 0 },
   },
   eraserSoft: {

@@ -150,14 +150,14 @@ export const renderGrainStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   preset: GrainPreset,
-  { last, isPreview }: { last: boolean; isPreview?: boolean }
+  isPreview?: boolean
 ) => {
   const dabs = planDabs(
     stroke,
     preset,
     createDabState(stroke),
     stroke.points,
-    last
+    true
   );
   if (!dabs.length) return;
   if (!canPaint(preset)) {
@@ -194,7 +194,7 @@ export const createGrainLiveRenderer = (
     const fallback = toFallbackPreset(preset);
     const renderState = createDabRenderState();
     return {
-      update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+      update(newPoints: readonly StrokePoint[]) {
         drawDabs(ctx, stroke, fallback, planNew(newPoints), renderState);
       },
     };
@@ -204,7 +204,7 @@ export const createGrainLiveRenderer = (
   const grid = createGrainGrid(ctx.canvas);
   const style = createGrainStyle(stroke, preset, transform);
   return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
+    update(newPoints: readonly StrokePoint[]) {
       addDabs(grid, planNew(newPoints), stroke, preset, transform);
       paintChanges(ctx, grid, style, true);
     },

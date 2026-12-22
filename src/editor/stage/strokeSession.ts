@@ -124,7 +124,7 @@ export const createStrokeSession = ({
     active.anchor = anchor;
     if (!points.length) return;
     active.points.push(...points);
-    active.renderer.update(active.points, points);
+    active.renderer.update(points);
     requestDraw();
   };
 
