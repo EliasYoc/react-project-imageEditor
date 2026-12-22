@@ -9,6 +9,7 @@ import {
   type SpinePoint,
 } from "./inkSpine";
 import type { InkContext, InkTip } from "./inkTip";
+import type { LiveRenderer } from "./liveRenderer";
 import { overlaps, rectAround, unionRect } from "./pixelRect";
 import type { InkPreset } from "./presets";
 import { createRoundTip } from "./roundTip";
@@ -105,9 +106,8 @@ interface PlacedOutline {
 }
 
 /**
- * Trazo de tinta en curso. Siempre se ve con su punta final, como quedaría al
- * soltar, así que con cada tanda cambia lo que hay cerca de la punta: se borra
- * ese recuadro y se vuelven a pintar en él los contornos que lo tocan. Queda
+ * Trazo de tinta en curso. Siempre se ve entero, con su punta final, así que
+ * con cada tanda cambia lo que hay cerca de la punta: se borra ese recuadro y se vuelven a pintar en él los contornos que lo tocan. Queda
  * idéntico a pintar el trazo de una vez (`renderInk`), y cuesta lo mismo al
  * principio que cuando ya es largo.
  */
@@ -115,7 +115,7 @@ export const createInkLiveRenderer = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   preset: InkPreset
-) => {
+): LiveRenderer => {
   const outliner = createInkOutliner(stroke, preset);
   /** Los contornos que ya no cambian y los que llegan hasta la punta. */
   const settled: PlacedOutline[] = [];
@@ -128,9 +128,9 @@ export const createInkLiveRenderer = (
     });
 
   return {
-    update(points: readonly StrokePoint[]) {
+    update(points, tail) {
       const added = place(outliner.add(points));
-      const newEnding = place(outliner.finish([]));
+      const newEnding = place(outliner.finish(tail));
       const changed = [...ending, ...added, ...newEnding].reduce(
         (total: PixelRect | null, { rect }) => unionRect(total, rect),
         null

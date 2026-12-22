@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Point, StrokePoint } from "../../model/types";
 import type { BrushStroke } from "./brushStroke";
-import { createDabState, planDabs, type Dab } from "./dabEngine";
+import { createDabState, forkDabState, planDabs, type Dab } from "./dabEngine";
 import { stampFigure } from "./dabRenderer";
 import { createFlatTip } from "./flatTip";
 import { createInkOutliner } from "./inkEngine";
@@ -77,6 +77,14 @@ describe("createRandom", () => {
       expect(value).toBeGreaterThanOrEqual(0);
       expect(value).toBeLessThan(1);
     }
+  });
+
+  it("una copia sigue con los mismos números, sin mover el original", () => {
+    const original = createRandom(42);
+    original();
+    const copy = original.fork();
+    const ahead = [copy(), copy(), copy()];
+    expect([original(), original(), original()]).toEqual(ahead);
   });
 });
 
@@ -197,6 +205,23 @@ describe("planDabs (los sellos de un trazo)", () => {
     const whole = planDabs(s, pencil, createDabState(s), s.points, true);
     const chunked = planInChunks(s, pencil, [1, 4, 9, 2]);
     expect(chunked).toEqual(whole);
+  });
+
+  it("acabar el trazo en cada tanda, con una copia del estado, no cambia cómo sigue", () => {
+    const s = stroke("pencil", zigzag(), { hasPressure: true });
+    const state = createDabState(s);
+    const dabs: Dab[] = [];
+    for (let count = 4; count <= s.points.length; count += 4) {
+      const chunk = s.points.slice(count - 4, count);
+      dabs.push(...planDabs(s, pencil, state, chunk, false));
+      // Como si se soltara ahí, con un punto más hasta el puntero.
+      const tail = [point(300, count)];
+      const ending = planDabs(s, pencil, forkDabState(state), tail, true);
+      const released = [...s.points.slice(0, count), ...tail];
+      expect([...dabs, ...ending]).toEqual(
+        planDabs(s, pencil, createDabState(s), released, true)
+      );
+    }
   });
 
   it("con giro graduado, por partes da los mismos sellos, y dos seguidos giran poco", () => {

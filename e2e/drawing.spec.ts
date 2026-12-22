@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  chooseBrush,
+  colorDistance,
   documentRect,
   drag,
   expectColorAt,
@@ -17,6 +19,7 @@ import {
   screenPixels,
   stageRect,
   tapAt,
+  type Pixels,
   type Point,
 } from "./helpers";
 
@@ -33,6 +36,17 @@ const strokeThickness = async (page: Page, point: Point) => {
     if (!isWhite(column.at(0, y))) thickness++;
   }
   return thickness;
+};
+
+/** Cuántos píxeles de dos capturas de la misma zona se ven distintos. */
+const differentPixels = (a: Pixels, b: Pixels) => {
+  let count = 0;
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      if (colorDistance(a.at(x, y), b.at(x, y)) > 8) count++;
+    }
+  }
+  return count;
 };
 
 test.describe("Dibujo", () => {
@@ -55,6 +69,38 @@ test.describe("Dibujo", () => {
     await expectColorAt(page, middle, isWhite);
     await page.getByRole("button", { name: "Rehacer" }).click();
     await expectColorAt(page, middle, isDark);
+  });
+
+  test("mientras se dibuja, el trazo llega hasta el puntero, y al soltar no cambia", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page, "Pantalla");
+    // El estabilizador la lleva unos 10 px por detrás del puntero, y su punta
+    // es más fina que eso: bajo el puntero solo hay tinta si llega hasta él.
+    await chooseBrush(page, "Caligrafía");
+    const doc = await documentRect(page);
+    const end = pointIn(doc, 0.7, 0.5);
+    /** El final del trazo, con sitio de sobra alrededor. */
+    const ending = () =>
+      screenPixels(page, {
+        x: Math.round(end.x) - 40,
+        y: Math.round(end.y) - 20,
+        width: 80,
+        height: 40,
+      });
+
+    let whileDrawing = await ending();
+    await drag(page, [pointIn(doc, 0.3, 0.5), end], isMobile, {
+      beforeRelease: async () => {
+        await expectColorAt(page, end, isDark);
+        whileDrawing = await ending();
+      },
+    });
+    await expect(page.getByRole("button", { name: "Deshacer" })).toBeEnabled();
+    await expect
+      .poll(async () => differentPixels(await ending(), whileDrawing))
+      .toBe(0);
   });
 
   test("«Rellenar» pinta todo el lienzo, también en la imagen exportada", async ({

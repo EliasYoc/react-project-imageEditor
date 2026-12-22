@@ -151,6 +151,8 @@ const INITIAL_TILE_DABS = 64;
 export const createGrainGrid = (bounds: { width: number; height: number }) => {
   const tiles = new Map<number, GrainTile>();
   const changedTiles = new Set<GrainTile>();
+  /** El final provisional del trazo: los últimos sellos de cada trozo. */
+  let ending: readonly DeviceDab[] = [];
 
   const tileAt = (column: number, row: number) => {
     const key = row * 65536 + column;
@@ -199,12 +201,29 @@ export const createGrainGrid = (bounds: { width: number; height: number }) => {
     }
   };
 
+  const append = (dab: DeviceDab) =>
+    changeTiles(dab, (tile) => {
+      writeDab(tile, dab, tile.count);
+      tile.count++;
+    });
+
+  const removeEnding = () => {
+    for (const dab of ending) changeTiles(dab, (tile) => tile.count--);
+    ending = [];
+  };
+
   return {
+    /** Añade un sello al trazo, en el sitio de su final provisional. */
     add(dab: DeviceDab) {
-      changeTiles(dab, (tile) => {
-        writeDab(tile, dab, tile.count);
-        tile.count++;
-      });
+      removeEnding();
+      append(dab);
+    },
+
+    /** Cambia el final provisional del trazo por el que forman `dabs`. */
+    replaceEnding(dabs: readonly DeviceDab[]) {
+      removeEnding();
+      dabs.forEach(append);
+      ending = dabs;
     },
 
     /**

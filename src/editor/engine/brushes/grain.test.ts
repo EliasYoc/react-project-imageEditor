@@ -416,6 +416,35 @@ describe("createGrainGrid (trozos del trazo)", () => {
     expect(amounts).toEqual([0.5, 0.25]);
   });
 
+  it("el final provisional se quita al seguir el trazo, y su sitio se repinta", () => {
+    const grid = createGrainGrid(bounds);
+    const dab = {
+      x: 100,
+      y: 100,
+      radius: 9,
+      angle: 0,
+      amount: 1,
+      depth: 1,
+      pigment: 1,
+    };
+    // El segundo final cae en otro trozo: el primero se queda sin él.
+    grid.add(dab);
+    grid.replaceEnding([
+      { ...dab, x: 150 },
+      { ...dab, x: 200 },
+    ]);
+    grid.takeChanges();
+    grid.replaceEnding([{ ...dab, x: side + 100 }]);
+    const tiles = grid.takeChanges();
+    expect(tiles.map(({ tile }) => tile.count)).toEqual([1, 1]);
+    expect(tiles[0].rect).toEqual({ x: 140, y: 90, width: 70, height: 20 });
+
+    grid.add({ ...dab, x: 110 });
+    grid.replaceEnding([]);
+    const [left, right] = grid.takeChanges().map(({ tile }) => tile);
+    expect([left.count, right.count].sort()).toEqual([0, 2]);
+  });
+
   it("en vivo (por partes) tiene los mismos sellos y pinta lo mismo que de una vez", () => {
     const points: StrokePoint[] = Array.from({ length: 40 }, (_, i) => ({
       x: 30 + i * 22,

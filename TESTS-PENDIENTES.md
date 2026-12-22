@@ -1449,6 +1449,18 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   él si cae a medias.
 - **unit:** `fewestSteps` no se separa de la curva más de lo pedido.
 
+## El trazo llega hasta el puntero (`liveRenderer.ts`, `dabLiveRenderer.ts`)
+
+- **e2e:** también con el Aerógrafo, el Neón, el Lápiz y el Desenfoque, y al
+  soltar no cambia (con un margen de 4 niveles en el Neón y de 2 en el Lápiz
+  por el redondeo a 8 bits).
+- **e2e:** con la estabilización al máximo, girar el puntero alrededor del
+  final del trazo no deja restos de los finales anteriores.
+- **e2e:** con «Mezclar con agua», al soltar se mezcla también el tramo hasta el
+  puntero.
+- **unit:** `strokeSession`: si el puntero se mueve dentro de la cuerda, el
+  trazo no tiene puntos nuevos, pero su final lo sigue.
+
 ## Salpicaduras del Spray (`spatterTip.ts`)
 
 - **e2e:** al exportar al doble, las gotas caen en el mismo sitio que en el

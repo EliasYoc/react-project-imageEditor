@@ -63,6 +63,13 @@ export const createDabState = (
   random: createRandom(stroke.seed),
 });
 
+/** Copia del estado: seguir por ella no cambia el original. */
+export const forkDabState = (state: DabState): DabState => ({
+  ...state,
+  path: { ...state.path },
+  random: state.random.fork(),
+});
+
 const baseSize = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   stroke.size *
   pressureFactor(pressure, preset.sizePressure, stroke.hasPressure);

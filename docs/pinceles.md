@@ -49,6 +49,14 @@ Hay tres motores en `editor/engine/brushes/`:
 
 Cada trazo se pinta primero en un **búfer** y luego se compone con su **opacidad** y su **modo de fusión**: un marcador semitransparente no se oscurece donde se cruza consigo mismo, pero sí sobre otro trazo. La variación aleatoria usa una **semilla** guardada en el trazo, así que se repinta siempre igual (al deshacer o al exportar). El **giro** de cada sello suma el fijo del preset (`angle`), el graduado (`angleDrift`, en `angleDrift.ts`: un ruido suave de la distancia recorrida, que cambia de rumbo cada `length` tamaños del pincel; cada valor sale de la semilla y de su número, así que en vivo sale igual que de una vez) y el aleatorio de cada sello (`jitter.angle`). El **estabilizador** (una "cuerda" medida en píxeles de pantalla) se aplica al capturar los puntos.
 
+**Lo que se ve al arrastrar es lo que queda al soltar.** El estabilizador lleva el trazo por detrás del puntero, pero al soltar termina en él. Por eso el trazo en curso se pinta siempre con un **final provisional** hasta el puntero, como si se soltara ahí, que se quita con la siguiente tanda de puntos (`LiveRenderer`, en `liveRenderer.ts`). Antes el trazo se quedaba corto al dibujar y daba un salto al soltar.
+
+- **Tinta:** repinta el recuadro de cerca de la punta, que ya cambiaba en cada tanda.
+- **Sellos:** guarda lo que hay debajo del final y lo devuelve antes de seguir (`dabLiveRenderer.ts`). Los sellos del final salen de una copia del estado del trazo (`forkDabState`), con su generador de números aleatorios: son los mismos que quedarán.
+- **Grano:** el final son los últimos sellos de cada trozo; se quitan y se repinta su sitio (`replaceEnding` en `grainDabs.ts`).
+- **Mezclar con agua** es el único que no lo adelanta: habría que deshacer también lo que lleva cargado el pincel.
+- **Medido** en Edge, con lienzos de 1080 × 1920 y de 12 MP: hasta 0,1 ms más por movimiento del puntero (0,2–0,4 ms en total).
+
 Los presets están en `presets.ts`: cambiar uno cambia cómo se ven los trazos ya hechos.
 
 El **resaltador** tiene su propia capa (`layers.ts`), entre el fondo y la pintura, que se **multiplica** con la foto (en el lienzo con `mix-blend-mode: multiply`; al exportar, con el mismo modo). Así tiñe la foto como un rotulador real en vez de verse como un color translúcido. Los borradores borran en todas las capas, y el resaltador queda siempre **debajo de la tinta**, aunque se pinte después (como al subrayar un texto impreso). Cada capa es un `<canvas>` del tamaño de la pantalla, que ocupa memoria aunque esté vacío (unos 7 MB en un portátil, más en un móvil): la del resaltador solo se crea al elegirlo y sigue hasta el siguiente documento (`HighlightLayer.tsx`).

@@ -2,11 +2,11 @@ import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
 import type { RefObject } from "react";
 import { get2dContext } from "../../lib/canvas";
 import { isOnlyInHighlightLayer, strokeLayers } from "../engine/brushes/layers";
+import type { LiveRenderer } from "../engine/brushes/liveRenderer";
 import {
   createLiveRenderer,
   strokeBlend,
   strokeEffect,
-  type LiveRenderer,
 } from "../engine/brushes/paint";
 import {
   createPressureSimulator,
@@ -34,6 +34,16 @@ interface ActiveStroke {
   simulatePressure: PressureSimulator | null;
   startedAt: number;
 }
+
+/**
+ * Lo que le falta al trazo para llegar al puntero: el estabilizador lo lleva
+ * por detrás, pero termina donde se suelta, no donde se quedó la cuerda.
+ */
+const tailOf = ({ anchor, lastRaw }: ActiveStroke): StrokePoint[] => {
+  const isBehind =
+    lastRaw && anchor && (lastRaw.x !== anchor.x || lastRaw.y !== anchor.y);
+  return isBehind ? [lastRaw] : [];
+};
 
 /**
  * Nodos de Konva que muestran `liveCanvas`, uno en cada capa de trazos. Van
@@ -122,9 +132,8 @@ export const createStrokeSession = ({
     active.lastRaw = raw[raw.length - 1];
     const { points, anchor } = stabilizePoints(active.anchor, raw, active.rope);
     active.anchor = anchor;
-    if (!points.length) return;
     active.points.push(...points);
-    active.renderer.update(points);
+    active.renderer.update(points, tailOf(active));
     requestDraw();
   };
 
@@ -214,18 +223,13 @@ export const createStrokeSession = ({
 
     finish() {
       if (!active) return;
-      const { stroke, points, anchor, lastRaw } = active;
+      const { stroke } = active;
+      const points = [...active.points, ...tailOf(active)];
       active = null;
       // Antes de guardar el trazo: al guardarlo, la máscara ya lo incluye.
       liveBlur?.setLiveEraser(null);
-      // El estabilizador va por detrás del puntero: el trazo termina donde se
-      // soltó, no donde se quedó la cuerda.
-      const isBehind =
-        lastRaw && anchor && (lastRaw.x !== anchor.x || lastRaw.y !== anchor.y);
-      const finalPoints = isBehind ? [...points, lastRaw] : points;
-      if (finalPoints.length) {
-        editorStore.getState().addStroke({ ...stroke, points: finalPoints });
-      }
+      if (points.length)
+        editorStore.getState().addStroke({ ...stroke, points });
       // La capa ya se puso al día al guardar el trazo (`PaintRaster.sync`).
       clearLive();
       showPaint();
