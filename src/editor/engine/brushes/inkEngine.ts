@@ -107,9 +107,10 @@ interface PlacedOutline {
 
 /**
  * Trazo de tinta en curso. Siempre se ve entero, con su punta final, así que
- * con cada tanda cambia lo que hay cerca de la punta: se borra ese recuadro y se vuelven a pintar en él los contornos que lo tocan. Queda
- * idéntico a pintar el trazo de una vez (`renderInk`), y cuesta lo mismo al
- * principio que cuando ya es largo.
+ * con cada tanda cambia lo que hay cerca de la punta: se borra ese recuadro y
+ * se vuelven a pintar en él los contornos que lo tocan. Queda idéntico a
+ * pintar el trazo de una vez (`renderInk`), y cuesta lo mismo al principio que
+ * cuando ya es largo.
  */
 export const createInkLiveRenderer = (
   ctx: CanvasRenderingContext2D,
