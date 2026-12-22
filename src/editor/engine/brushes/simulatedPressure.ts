@@ -50,9 +50,8 @@ const MIN_INTERVAL_MS = 4;
 /** Los pinceles que cambian mucho con la presión; los demás no la simulan. */
 const profileOf = (id: BrushPresetId) => {
   const preset = getBrushPreset(id);
-  if (preset.engine === "grain") return GRAIN_PROFILE;
-  if (preset.engine === "ink" && preset.simulatesPressure) return INK_PROFILE;
-  return null;
+  if (preset.engine === "dab" || !preset.simulatesPressure) return null;
+  return preset.engine === "ink" ? INK_PROFILE : GRAIN_PROFILE;
 };
 
 /**

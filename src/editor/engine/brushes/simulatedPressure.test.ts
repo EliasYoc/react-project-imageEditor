@@ -61,8 +61,9 @@ describe("createPressureSimulator (presión del dedo y del ratón)", () => {
     expect(after - before).toBeLessThan(0.2);
   });
 
-  it("solo la simulan los pinceles que cambian con ella", () => {
-    expect(createPressureSimulator("marker")).toBeNull();
-    expect(createPressureSimulator("airbrush")).toBeNull();
+  it("los demás no la simulan: su trazo sale igual a cualquier velocidad", () => {
+    for (const brush of ["marker", "airbrush", "pencil", "chalk"] as const) {
+      expect(createPressureSimulator(brush)).toBeNull();
+    }
   });
 });

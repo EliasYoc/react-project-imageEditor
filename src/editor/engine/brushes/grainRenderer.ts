@@ -110,15 +110,34 @@ const toFallbackPreset = (preset: GrainPreset): DabPreset => ({
   flow: FALLBACK_FLOW,
 });
 
-/** Reparte los sellos (del documento) por los trozos del destino. */
-const addDabs = (
+/**
+ * Reparte los sellos de un trazo por los trozos del destino. `travelled` es lo
+ * que mide el trazo con ellos: el primero depende de eso (`toDeviceDab`), así
+ * que se corrige según avanza. Por tandas deja lo mismo que de una vez.
+ */
+const createDabPlacer = (
   grid: GrainGrid,
-  dabs: readonly Dab[],
   stroke: BrushStroke,
   preset: GrainPreset,
   transform: ScaleTranslate
 ) => {
-  for (const dab of dabs) grid.add(toDeviceDab(dab, stroke, preset, transform));
+  let first: Dab | null = null;
+  let firstAmount = 0;
+  return (dabs: readonly Dab[], travelled: number) => {
+    for (const dab of dabs) {
+      const placed = toDeviceDab(dab, stroke, preset, transform, travelled);
+      grid.add(placed);
+      if (dab.isFirst) {
+        first = dab;
+        firstAmount = placed.amount;
+      }
+    }
+    if (!first) return;
+    const placed = toDeviceDab(first, stroke, preset, transform, travelled);
+    if (placed.amount === firstAmount) return;
+    grid.replaceFirst(placed);
+    firstAmount = placed.amount;
+  };
 };
 
 /** Pinta lo que cambió en los trozos de `grid` (ver `paintGrainTile`). */
@@ -152,13 +171,8 @@ export const renderGrainStroke = (
   preset: GrainPreset,
   isPreview?: boolean
 ) => {
-  const dabs = planDabs(
-    stroke,
-    preset,
-    createDabState(stroke),
-    stroke.points,
-    true
-  );
+  const state = createDabState(stroke);
+  const dabs = planDabs(stroke, preset, state, stroke.points, true);
   if (!dabs.length) return;
   if (!canPaint(preset)) {
     drawDabs(ctx, stroke, toFallbackPreset(preset), dabs);
@@ -166,7 +180,7 @@ export const renderGrainStroke = (
   }
   const transform = ctx.getTransform();
   const grid = createGrainGrid(ctx.canvas);
-  addDabs(grid, dabs, stroke, preset, transform);
+  createDabPlacer(grid, stroke, preset, transform)(dabs, state.distance);
   paintChanges(
     ctx,
     grid,
@@ -201,10 +215,12 @@ export const createGrainLiveRenderer = (
 
   const transform = ctx.getTransform();
   const grid = createGrainGrid(ctx.canvas);
+  const placeDabs = createDabPlacer(grid, stroke, preset, transform);
   const style = createGrainStyle(stroke, preset, transform);
   return {
     update(newPoints: readonly StrokePoint[]) {
-      addDabs(grid, planNew(newPoints), stroke, preset, transform);
+      const dabs = planNew(newPoints);
+      placeDabs(dabs, state.distance);
       paintChanges(ctx, grid, style, true);
     },
   };

@@ -29,8 +29,6 @@ export interface BrushDefaults {
 export type TipShape =
   /** Círculo: dureza 1 = borde nítido, 0 = muy difuminado. */
   | { shape: "round"; hardness: number }
-  /** Círculo con grano: `density` es la proporción de "papel" que se pinta. */
-  | { shape: "grain"; hardness: number; density: number }
   /** Puntos sueltos dentro del radio (spray). */
   | { shape: "particles"; density: number; dotSize: number }
   /** Figura rellena (pincel de formas): la figura la guarda cada trazo. */
@@ -170,20 +168,25 @@ export interface SmudgeLook {
 }
 
 /**
- * Motor de grano (lápices realistas): cada sello deja grafito según su punta
- * (`tip`) y el relieve del papel, y lo que dejan se suma. Al pasar a color,
- * la suma se satura con una curva (1 − e^−suma): repasar oscurece, pero cada
- * vez menos, como el grafito de verdad. Ver `grainRenderer.ts`.
+ * Motor de grano (lápices, tiza y acuarelas): cada sello deja material según
+ * su punta (`tip`) y el relieve del papel, y lo que dejan se suma. Al pasar a
+ * color, la suma se satura con una curva (1 − e^−suma): repasar oscurece, pero
+ * cada vez menos, como el grafito de verdad. Ver `grainRenderer.ts`.
  *
  * `flow` es lo que deja una pasada con toda la presión, antes de la curva: no
  * depende del espaciado ni del tamaño.
- *
- * Sin lápiz, la presión se simula con la velocidad del puntero
- * (`simulatedPressure.ts`).
  */
 export interface GrainPreset extends BasePreset, DabParams {
   engine: "grain";
   tip: GrainTipShape;
+  /** Igual que en la tinta (`InkPreset`). */
+  simulatesPressure: boolean;
+  /**
+   * Un toque, o un trazo más corto que la punta, deja una pasada entera. Si
+   * no, deja solo su parte: con un sello, casi no se ve. Las acuarelas tienen
+   * su propia marca (`landingWater`).
+   */
+  hasSolidTap?: boolean;
   /** La punta gira con el trazo (además de su ángulo y su variación). */
   followsStroke: boolean;
   /**
@@ -345,14 +348,23 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     name: "Lápiz",
     kind: "draw",
     blend: "source-over",
-    engine: "dab",
-    tip: { shape: "grain", hardness: 0.8, density: 0.55 },
-    spacing: 0.15,
-    flow: 0.4,
+    engine: "grain",
+    spacing: 0.06,
+    // Más claro que Grafito, y con el mismo grosor a cualquier velocidad.
+    flow: 1.5,
+    simulatesPressure: false,
+    hasSolidTap: true,
     sizePressure: { min: 0.6, max: 1 },
-    opacityPressure: { min: 0.25, max: 1 },
+    opacityPressure: { min: 0.3, max: 1 },
     angle: 0,
-    jitter: { size: 0.05, angle: 1, scatter: 0, opacity: 0.1 },
+    jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
+    tip: { hardness: 0.8, roughness: 0.25, irregularity: 0 },
+    followsStroke: true,
+    // Llega a casi todo el papel: la línea es continua, con alguna mota.
+    depthPressure: { min: 0.62, max: 0.85 },
+    grainSoftness: 0.25,
+    paper: "graphite",
+    paperScale: 0.4,
     defaults: { size: 6, opacity: 0.9, stabilizer: 0.15 },
   },
   chalk: {
@@ -360,14 +372,24 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     name: "Tiza",
     kind: "draw",
     blend: "source-over",
-    engine: "dab",
-    tip: { shape: "grain", hardness: 0.6, density: 0.4 },
-    spacing: 0.12,
-    flow: 0.5,
+    engine: "grain",
+    spacing: 0.05,
+    flow: 3,
+    simulatesPressure: false,
+    hasSolidTap: true,
     sizePressure: { min: 0.7, max: 1 },
-    opacityPressure: { min: 0.5, max: 1 },
+    opacityPressure: { min: 0.6, max: 1 },
     angle: 0,
-    jitter: { size: 0.15, angle: 1, scatter: 0.08, opacity: 0.2 },
+    jitter: { size: 0.04, angle: 0.05, scatter: 0.03, opacity: 0.08 },
+    // Una barra áspera: aprieta de forma desigual y deja vetas a lo largo.
+    tip: { hardness: 0.65, roughness: 0.6, irregularity: 0 },
+    followsStroke: true,
+    // Seca: no baja a los huecos hondos, y al repasar se van llenando.
+    depthPressure: { min: 0.65, max: 0.92 },
+    grainSoftness: 0.22,
+    paper: "graphite",
+    // Motas más grandes que las de los lápices.
+    paperScale: 0.8,
     defaults: { size: 40, opacity: 1, stabilizer: 0 },
   },
   airbrush: {
@@ -487,6 +509,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     spacing: 0.045,
     // Una pasada con toda la presión llega al ~90 % en el centro del trazo.
     flow: 4,
+    simulatesPressure: true,
     // Con poca presión, una línea fina y clara que solo toca los relieves del
     // papel; con mucha, gruesa y casi sólida.
     sizePressure: { min: 0.25, max: 1 },
@@ -521,6 +544,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     // Lo que deja una pasada moja el papel (ver `edgeWater`): la presión no
     // cambia cuánto moja, sino cuánto pigmento lleva.
     flow: 1,
+    simulatesPressure: true,
     sizePressure: { min: 0.7, max: 1 },
     opacityPressure: FULL,
     angle: 0,
@@ -546,6 +570,7 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     engine: "grain",
     spacing: 0.05,
     flow: 1,
+    simulatesPressure: true,
     // Para líneas: con la presión va de fina a gruesa.
     sizePressure: { min: 0.35, max: 1 },
     opacityPressure: FULL,

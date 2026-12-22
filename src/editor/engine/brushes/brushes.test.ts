@@ -12,7 +12,9 @@ import {
   brushEffect,
   canFillCanvas,
   usesStampShape,
+  type DabParams,
   type DabPreset,
+  type GrainPreset,
   type InkPreset,
 } from "./presets";
 import { pressureFactor } from "./pressure";
@@ -49,7 +51,7 @@ const zigzag = (count = 40) =>
   );
 
 /** Procesa los puntos en trozos de distinto tamaño, como llegan en vivo. */
-const planInChunks = (s: BrushStroke, preset: DabPreset, sizes: number[]) => {
+const planInChunks = (s: BrushStroke, preset: DabParams, sizes: number[]) => {
   const state = createDabState(s);
   const dabs: Dab[] = [];
   let index = 0;
@@ -171,8 +173,8 @@ describe("smoothPath", () => {
   });
 });
 
-describe("planDabs (motor de sellos)", () => {
-  const pencil = BRUSH_PRESETS.pencil as DabPreset;
+describe("planDabs (los sellos de un trazo)", () => {
+  const pencil = BRUSH_PRESETS.pencil as GrainPreset;
   const airbrush = BRUSH_PRESETS.airbrush as DabPreset;
 
   it("un toque deja un sello", () => {
@@ -198,7 +200,7 @@ describe("planDabs (motor de sellos)", () => {
   });
 
   it("con giro graduado, por partes da los mismos sellos, y dos seguidos giran poco", () => {
-    const drifting: DabPreset = {
+    const drifting: DabParams = {
       ...pencil,
       jitter: { ...pencil.jitter, angle: 0 },
       angleDrift: { amount: 0.5, length: 4 },
@@ -209,9 +211,10 @@ describe("planDabs (motor de sellos)", () => {
     const turns = whole
       .slice(1)
       .map((dab, index) => Math.abs(dab.angle - whole[index].angle));
-    // Un sello cada ~3 px y un cambio de rumbo cada 80 px (4 pinceles): entre
-    // dos sellos gira como mucho 1,5 × media vuelta × 3 / 80 (≈ 0,18 rad).
-    expect(Math.max(...turns)).toBeLessThan(Math.PI / 8);
+    // Un sello cada ~1,2 px y un cambio de rumbo cada 80 px (4 pinceles):
+    // entre dos sellos gira como mucho 1,5 × media vuelta × 1,2 / 80
+    // (≈ 0,07 rad).
+    expect(Math.max(...turns)).toBeLessThan(Math.PI / 20);
     expect(Math.max(...turns)).toBeGreaterThan(0);
   });
 

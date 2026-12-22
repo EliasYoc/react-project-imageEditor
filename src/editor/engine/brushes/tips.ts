@@ -8,7 +8,6 @@ import {
   tipSizeScale,
 } from "./grainTip";
 import type { StampFigure, TipShape } from "./presets";
-import { createRandom } from "./random";
 
 /**
  * Punta que se guarda como imagen. La del pincel de formas lleva además la
@@ -72,24 +71,6 @@ const drawRound = (
   }
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
-};
-
-/** Grano de papel: cada píxel conserva una parte aleatoria de su opacidad. */
-const applyGrain = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  density: number
-) => {
-  const image = ctx.getImageData(0, 0, size, size);
-  const { data } = image;
-  // Semilla fija: la misma punta siempre tiene el mismo grano.
-  const random = createRandom(9001 + size);
-  for (let i = 3; i < data.length; i += 4) {
-    if (!data[i]) continue;
-    const keep = random() < density ? 0.55 + 0.45 * random() : 0.12 * random();
-    data[i] = Math.round(data[i] * keep);
-  }
-  ctx.putImageData(image, 0, 0);
 };
 
 /** Polígono regular o estrella: vértices alternos a `outer` e `inner` del centro. */
@@ -203,7 +184,6 @@ export const getTip = (tip: BitmapTip, color: Rgba, bucket: number) => {
     drawBlot(ctx, bucket, tip.blot, color);
   } else {
     drawRound(ctx, bucket, tip.hardness, color);
-    if (tip.shape === "grain") applyGrain(ctx, bucket, tip.density);
   }
 
   cache.set(key, canvas);

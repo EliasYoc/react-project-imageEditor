@@ -1332,6 +1332,23 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   es un relleno plano), y el borde sale con grano, sin una banda clara
   alrededor.
 
+## Lápiz y Tiza en el motor de grano (`presets.ts`)
+
+- **e2e:** un toque sin arrastrar deja un punto del tamaño del pincel que se
+  ve, y queda igual al soltar.
+- **e2e:** un trazo de Tiza empieza igual de oscuro que sigue (sin un punto
+  oscuro en el inicio), también mientras se dibuja.
+- **e2e:** con el ratón, un trazo rápido sale igual de grueso y oscuro que uno
+  lento (no simulan la presión).
+- **e2e:** repasar con la Tiza va llenando los huecos del papel.
+
+## Vistas previas repartidas en fotogramas (`paintQueue.ts`)
+
+- **e2e:** al abrir la biblioteca, todas las vistas previas acaban pintadas, y
+  al cambiar el color se repintan todas.
+- **unit:** la vista previa de un pincel de grano espera a su papel; si tarda
+  más de 400 ms, se pinta con el generado y otra vez al llegar.
+
 ## Papel real de Grafito (`grainPapers`)
 
 - **e2e:** con el service worker, el papel se guarda en la caché «papeles» al
@@ -1339,8 +1356,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   build).
 - **e2e:** si la descarga falla (sin conexión la primera vez), Grafito pinta
   con el papel generado y la biblioteca funciona igual.
-- **e2e:** la miniatura de Grafito se vuelve a pintar cuando llega el papel (si
-  tarda, primero sale con el generado).
 - **e2e:** el papel no se descarga hasta abrir la biblioteca (ni al abrir la
   app ni al entrar en «Dibujar»).
 - **unit:** `readPaperHeights` rechaza una imagen que no mide 512 × 512.
