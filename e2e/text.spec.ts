@@ -1145,7 +1145,8 @@ test.describe("Texto", () => {
     // cierra el editor al apoyar el dedo, no al soltarlo.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
     const thumb = centerOf((await slider.boundingBox()) as Rect);
-    await page.touchscreen.tap(thumb.x, thumb.y);
+    // Algo más abajo que su valor: el slider solo recibe el foco si cambia.
+    await page.touchscreen.tap(thumb.x, thumb.y + 10);
     await expect(slider).toBeFocused();
     await expect(editor).toBeVisible();
 
