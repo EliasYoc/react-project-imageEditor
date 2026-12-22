@@ -1058,6 +1058,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   más oscuro.
 - **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
   no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
+- **e2e:** dos líneas de ancho parecido (un escalón de menos de dos radios a
+  cada lado) llevan la misma caja, sin curvas pequeñas, en el lienzo y en la
+  imagen exportada.
+- **e2e:** con «Esquinas» al 100 %, un escalón de una línea de alto se queda
+  (las curvas, de media línea) y uno menor se iguala.
 
 ## Fondo líquido (cajas de texto que se funden)
 

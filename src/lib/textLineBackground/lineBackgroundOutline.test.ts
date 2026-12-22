@@ -92,16 +92,41 @@ describe("lineBackgroundOutline", () => {
     ]);
   });
 
-  it("un escalón corto lleva curvas más pequeñas: no se pisan", () => {
-    // Escalón de 15 px a cada lado: sus dos curvas miden 7,5 como mucho.
-    // Las de fuera, la mitad del alto de su línea (40 / 2).
+  it("un escalón sin sitio para sus dos curvas enteras se iguala: no quedan curvas pequeñas", () => {
+    // 10 px a cada lado: más que `minStep` (8), pero las dos curvas de 8
+    // necesitan 16. Antes se quedaba, con curvas de 5.
+    expect(lineBackgroundOutline(layout([200, 180]), style())).toEqual([
+      { x: 220, y: 0, radius: 8 },
+      { x: 220, y: 80, radius: 8 },
+      { x: 0, y: 80, radius: 8 },
+      { x: 0, y: 0, radius: 8 },
+    ]);
+  });
+
+  it("un escalón con sitio justo para sus dos curvas se queda, con el radio entero", () => {
+    const corners = lineBackgroundOutline(layout([200, 168]), style());
+    expect(corners).toHaveLength(8);
+    expect(corners.every(({ radius }) => radius === 8)).toBe(true);
+  });
+
+  it("con esquinas más redondas que media línea, las curvas entre líneas miden media línea", () => {
+    // Radio 30 y líneas de 30: entre líneas caben curvas de 15, y un escalón
+    // de 30 a cada lado tiene sitio para dos. Las de arriba y abajo, la
+    // mitad de su lado (la línea con el margen: 40 / 2).
     const corners = lineBackgroundOutline(
-      layout([130, 100]),
+      layout([200, 140, 200]),
       style({ cornerRadius: 30 })
     );
     expect(corners.map(({ radius }) => radius)).toEqual([
-      20, 7.5, 7.5, 20, 20, 7.5, 7.5, 20,
+      20, 15, 15, 15, 15, 20, 20, 15, 15, 15, 15, 20,
     ]);
+    // Con 25 a cada lado ya no caben: se iguala.
+    expect(
+      lineBackgroundOutline(
+        layout([200, 150, 200]),
+        style({ cornerRadius: 30 })
+      )
+    ).toHaveLength(4);
   });
 
   it("una línea vacía conserva un ancho mínimo y la figura no se corta", () => {
