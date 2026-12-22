@@ -314,15 +314,18 @@ test("al abrir la biblioteca se descargan los papeles de Grafito y Acuarela", as
   for (const paper of await Promise.all(papers)) expect(paper.ok()).toBe(true);
 });
 
+/** Un pincel más grueso que el de serie: la línea saldría de 2 o 3 píxeles. */
+const enlargeBrush = async (page: Page, defaultSize: string) => {
+  const slider = page.getByRole("slider", { name: "Tamaño del pincel" });
+  for (let press = 0; press < 5; press++) await page.keyboard.press("]");
+  await expect(slider).not.toHaveAttribute("aria-valuetext", defaultSize);
+};
+
 test.describe("Grafito", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page, "Pantalla");
     await chooseBrush(page, "Grafito", "Realistas");
-    // Más grueso que el de serie: el ratón de la prueba va rápido (presión
-    // simulada baja) y la línea saldría de 2 o 3 píxeles.
-    const slider = page.getByRole("slider", { name: "Tamaño del pincel" });
-    for (let press = 0; press < 5; press++) await page.keyboard.press("]");
-    await expect(slider).not.toHaveAttribute("aria-valuetext", "8 px");
+    await enlargeBrush(page, "8 px");
   });
 
   test("pinta con el grano del papel y se puede deshacer", async ({
@@ -343,11 +346,18 @@ test.describe("Grafito", () => {
     await page.getByRole("button", { name: "Deshacer" }).click();
     await expect.poll(async () => paintedTones(await line()).length).toBe(0);
   });
+});
 
+test.describe("Lápiz", () => {
+  // Con el Lápiz y no con Grafito: el tono de este depende de la velocidad del
+  // ratón, y la de la prueba, de lo ocupado que esté el equipo.
   test("repasar dentro del mismo trazo oscurece", async ({
     page,
     isMobile,
   }) => {
+    await openBlankCanvas(page, "Pantalla");
+    await chooseBrush(page, "Lápiz");
+    await enlargeBrush(page, "6 px");
     const doc = await documentRect(page);
     const halfWidth = Math.floor(doc.width * 0.2);
     const once = pointIn(doc, 0.5, 0.35);
@@ -372,9 +382,8 @@ test.describe("Grafito", () => {
       .toBeGreaterThan(10);
     const darknessOnce = meanDarkness(await screenRow(page, once, halfWidth));
     const darknessTwice = meanDarkness(await screenRow(page, twice, halfWidth));
-    // Una pasada ya llega a algo más de la mitad del papel, así que repasar
-    // oscurece menos de lo que parece (en escritorio, un ~17 % más).
-    expect(darknessTwice).toBeGreaterThan(darknessOnce * 1.1);
+    // La segunda pasada llena más el papel: sale un 33 % más oscura.
+    expect(darknessTwice).toBeGreaterThan(darknessOnce * 1.2);
   });
 });
 
