@@ -163,6 +163,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, color automático                                |
 | [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                |
 | [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                       |
+| [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha y el video con sonido        |
 | [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                        |
 | [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                        |
 | [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                             |

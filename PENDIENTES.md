@@ -89,6 +89,15 @@ Recomendadas al hacer la primera versión (abrir, reproducir y exportar, 17/11/2
 7. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
 8. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
 
+### Ideas para el audio
+
+Fuera de la primera versión (un audio en la foto y el lienzo, 22/12/2026; ver [docs/audio.md](docs/audio.md)):
+
+- **Varios audios en el modo video**, mezclados con el sonido del video. Era el siguiente paso previsto: el panel y el motor de escucha ya existen; faltan la mezcla (un `OfflineAudioContext` con varias fuentes) y elegir dónde empieza cada audio en el video.
+- **Arrastrar o pegar un audio en el editor**, como las imágenes.
+- **Un sticker de la canción** (carátula y título) que sí salga al exportar. La píldora de ahora es de la interfaz y no sale.
+- **Igualar el volumen** de canciones muy bajas o muy altas (normalizar con la energía que ya se mide para la onda).
+
 ### Ideas para explicar (13/12/2026)
 
 Recomendadas por Claude al preguntarle qué funciones faltan. El dueño pidió apuntarlas para que se las explique con calma, con ejemplos o un boceto, **antes de decidir** si alguna se hace. Ninguna necesita instalar nada salvo donde se dice. Por lo que se vio en el README y el código, el editor aún no tiene ninguna; si alguna ya existe, se quita.

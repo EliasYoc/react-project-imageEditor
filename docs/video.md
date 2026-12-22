@@ -2,7 +2,7 @@
 
 [← Volver al README](../README.md)
 
-Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se escribe y se ponen fondos encima, y esos cambios se ven durante todo el video.
+Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se escribe y se ponen fondos encima, y esos cambios se ven durante todo el video. Lo que no se le puede poner, de momento, es un audio: «Añadir audio» es solo para la foto y el lienzo (ver [Audio](audio.md)).
 
 - **Abrirlo** (`features/home/utils/openVideoFile.ts`): el archivo se lee con un `<video>` que no está en la página, desde una URL de objeto. Así no se carga entero en memoria. Queda en pausa en su primer fotograma.
 - **Límites**, comprobados al abrir (con un aviso que dice el motivo):
