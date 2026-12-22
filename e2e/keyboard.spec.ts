@@ -50,7 +50,12 @@ test.describe("Teclado", () => {
     await expect(
       page.getByRole("menuitem", { name: "Buscar actualizaciones" })
     ).toBeFocused();
+    // Radix mueve el foco un instante después de cada flecha: sin esperarlo,
+    // dos seguidas bajarían una sola opción.
     await page.keyboard.press("ArrowDown");
+    await expect(
+      page.getByRole("menuitem", { name: "Novedades" })
+    ).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(
       page.getByRole("menuitem", { name: "Exportar" })
