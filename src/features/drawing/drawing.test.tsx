@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getBrushPreset } from "../../editor/engine/brushes/presets";
 import { NO_INSETS } from "../../editor/engine/viewport";
-import { BRUSH_SIZE_RANGE } from "../../editor/model/factories";
+import {
+  BRUSH_SIZE_RANGE,
+  defaultFontSize,
+  textSizeRange,
+} from "../../editor/model/factories";
 import TextEditorOverlay from "../../editor/stage/textEditor/TextEditorOverlay";
 import { viewStore } from "../../editor/stage/viewStore";
 import {
@@ -58,6 +62,34 @@ describe("escala del slider de tamaño", () => {
     }
     expect(stepSize(max, 1, BRUSH_SIZE_RANGE)).toBe(max);
     expect(stepSize(min, -1, BRUSH_SIZE_RANGE)).toBe(min);
+  });
+
+  it("un tamaño pasado del límite no se mueve al lado contrario de la flecha", () => {
+    // Un texto de 600 px de antes, con el máximo nuevo en 270.
+    const range = { min: 22, max: 270 };
+    expect(stepSize(600, 1, range)).toBe(600);
+    expect(stepSize(600, -1, range)).toBeLessThan(600);
+    expect(stepSize(10, -1, range)).toBe(10);
+  });
+});
+
+describe("límites del tamaño de letra", () => {
+  it("van del 2 % al 25 % del lado menor del documento", () => {
+    expect(textSizeRange({ width: 1080, height: 1920 })).toEqual({
+      min: 22,
+      max: 270,
+    });
+    expect(textSizeRange({ width: 4000, height: 3000 })).toEqual({
+      min: 60,
+      max: 750,
+    });
+  });
+
+  it("un texto nuevo con mucho zoom se queda en el mínimo del documento entero", () => {
+    const canvas = { width: 1080, height: 1920 };
+    expect(defaultFontSize(canvas, canvas)).toBe(86);
+    // Con zoom solo se ve un trozo de 100 × 100: el 8 % serían 8 px.
+    expect(defaultFontSize({ width: 100, height: 100 }, canvas)).toBe(22);
   });
 });
 

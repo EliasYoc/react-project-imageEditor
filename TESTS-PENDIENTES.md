@@ -1532,3 +1532,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** una palabra más ancha que el máximo no se parte: el asa no cambia
   el texto.
 - **e2e:** una palabra con guion se parte después del guion al estrechar.
+
+## Límites del slider de tamaño de texto (`textSizeRange`)
+
+- **e2e:** en una foto grande (p. ej. 4000 × 3000) el máximo del slider es
+  750 px, y en una «Historia» (1080 × 1920), 270 px.
+- **e2e:** un texto de antes más grande que el máximo no encoge con la flecha
+  hacia arriba, y con la de abajo entra en el rango.
+- **e2e:** un texto nuevo con el zoom al máximo empieza en el mínimo del
+  slider (el 2 % del documento entero).

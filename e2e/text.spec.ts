@@ -576,13 +576,13 @@ test.describe("Texto", () => {
     const withShortcut = await letters();
     await expectCenterKept(start.center, start.width, 0.015);
 
-    // Tamaño: un RePág lo sube de 86 a 110 px. Con dos, el texto pasaría del
-    // 90 % del lienzo y se repartiría en líneas.
+    // Tamaño: un RePág lo sube de 86 a 99 px (el slider va de 22 a 270). Con
+    // más, el texto podría pasar del 90 % del lienzo y repartirse en líneas.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
     await slider.press("PageUp");
     await expect
       .poll(async () => (await letters()).width)
-      .toBeGreaterThan(withShortcut.width * 1.15);
+      .toBeGreaterThan(withShortcut.width * 1.1);
     await expectCenterKept(start.center, start.width);
 
     // Caja de fondo: ensanchar su margen o quitarla cambia la caja, no las
@@ -1067,10 +1067,11 @@ test.describe("Texto", () => {
 
     const editor = await openNewText(page);
     await page.keyboard.type("Hola");
-    // Se ve poco documento y el texto mide un 8 % de eso: de 8 a 19 px, según
-    // la pantalla. Con el documento ajustado serían 86.
+    // Se ve poco documento y el 8 % de eso (de 8 a 19 px, según la pantalla)
+    // es menos que el mínimo del slider: el 2 % del documento entero, 22 px.
+    // Con el documento ajustado serían 86.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    await expect(slider).toHaveAttribute("aria-valuetext", /^([89]|1\d)\b/);
+    await expect(slider).toHaveAttribute("aria-valuetext", "22 px");
     // La letra en pantalla, la del editor por su escala: antes salía casi del
     // alto de la pantalla.
     const editorFontOnScreen = await editor.evaluate(
@@ -1099,8 +1100,8 @@ test.describe("Texto", () => {
     const original = await textBoxWidth(page, band);
     await tapAt(page, center, isMobile); // lo selecciona
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    // De 86 a 110 px, y de ahí a 135.
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    // De 86 a 99, 113, 129 y 146 px (el slider va de 22 a 270).
+    for (let press = 0; press < 4; press++) await slider.press("PageUp");
     await expect
       .poll(() => textBoxWidth(page, band))
       .toBeGreaterThan(original * 1.5);
@@ -1185,6 +1186,32 @@ test.describe("Texto", () => {
     expect(Math.abs(heightOf(wide) - heightOf(oneLine))).toBeLessThanOrEqual(2);
     expect(Math.abs(wide.left - oneLine.left)).toBeLessThanOrEqual(2);
     expect(Math.abs(wide.right - oneLine.right)).toBeLessThanOrEqual(2);
+  });
+
+  test("con el margen de la caja al máximo, la letra al máximo del slider no hace desaparecer el texto", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await selectText(page, centerOf(where), isMobile);
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await panel.getByRole("slider", { name: "Margen" }).press("End");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // El máximo es el 25 % del lado menor del documento (1080 × 1080). Con
+    // el de antes (600 px), los dos márgenes (450 px cada uno) no dejaban
+    // sitio para ninguna letra en el 90 % del ancho: Konva no pintaba ninguna
+    // línea y, sin líneas, tampoco la caja.
+    const size = page.getByRole("slider", { name: "Tamaño del texto" });
+    await size.press("End");
+    await expect(size).toHaveAttribute("aria-valuetext", "270 px");
+    const area = { ...doc, height: doc.height * 0.8 };
+    await expect
+      .poll(() => countPixels(page, area, isBoxGray))
+      .toBeGreaterThan(1000);
   });
 
   test("un dedo que se suelta fuera del lienzo al cerrarse el editor no hace que el siguiente arrastre gire el texto", async ({
