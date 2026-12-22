@@ -15,7 +15,7 @@ import { BRUSH_PRESETS, type DabPreset } from "./presets";
 // objeto cualquiera (solo se comprueba qué se dibuja y cómo se compone).
 vi.mock("./tips", () => ({
   getTip: (tip: unknown, color: unknown) => ({ tip, color }),
-  tipBucket: (size: number) => size,
+  tipSide: (_tip: unknown, size: number) => size,
   tipDrawScale: () => 1,
 }));
 

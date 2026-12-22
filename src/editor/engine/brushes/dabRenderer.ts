@@ -6,8 +6,8 @@ import {
   type StampFigure,
   type TipShape,
 } from "./presets";
-import { createRandom } from "./random";
-import { getTip, tipBucket, tipDrawScale } from "./tips";
+import { SPATTER_VARIANTS } from "./spatterTip";
+import { getTip, tipDrawScale, tipSide, type BitmapTip } from "./tips";
 
 /** Escala actual del contexto (1 en pantalla, mayor al exportar). */
 const contextScale = (ctx: CanvasRenderingContext2D) => {
@@ -29,34 +29,48 @@ export const stampFigure = (
     : shape;
 };
 
+/** Las puntas que se estampan tal cual (el neón estampa dos en cada sello). */
+type StampedTip = Exclude<TipShape, { shape: "glow" }>;
+
+/**
+ * La imagen de la punta para un sello. Si varía de uno a otro, sale de la
+ * semilla del sello: el trazo se repinta siempre igual.
+ */
+const bitmapTipOf = (
+  tip: StampedTip,
+  stroke: BrushStroke,
+  dab: Dab
+): BitmapTip => {
+  if (tip.shape === "stamp") {
+    return { shape: "stamp", figure: stampFigure(stroke, dab) };
+  }
+  if (tip.shape === "spatter") {
+    const variant = dab.seed % SPATTER_VARIANTS;
+    return { shape: "spatter", size: stroke.size, variant };
+  }
+  return tip;
+};
+
 const drawBitmapDabs = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  tipShape: Exclude<TipShape, { shape: "particles" } | { shape: "glow" }>,
+  tipShape: StampedTip,
   dabs: readonly Dab[],
   baseAlpha: number
 ) => {
   const scale = contextScale(ctx);
   const drawScale = tipDrawScale(tipShape);
-  let bucket = 0;
-  let figure: StampFigure | null = null;
-  let tip: HTMLCanvasElement | null = null;
+  let tip: BitmapTip | null = null;
+  let side = 0;
+  let image: HTMLCanvasElement | null = null;
   for (const dab of dabs) {
     const size = dab.size * drawScale;
-    const needed = tipBucket(size * scale);
-    // Formas: la punta depende además de la figura de este sello.
-    const needsFigure =
-      tipShape.shape === "stamp" ? stampFigure(stroke, dab) : null;
-    if (needed !== bucket || needsFigure !== figure || !tip) {
-      bucket = needed;
-      figure = needsFigure;
-      tip = getTip(
-        tipShape.shape === "stamp"
-          ? { shape: "stamp", figure: stampFigure(stroke, dab) }
-          : tipShape,
-        stroke.color,
-        bucket
-      );
+    const neededTip = bitmapTipOf(tipShape, stroke, dab);
+    const neededSide = tipSide(tipShape, size * scale);
+    if (!image || neededTip !== tip || neededSide !== side) {
+      tip = neededTip;
+      side = neededSide;
+      image = getTip(tip, stroke.color, side);
     }
     const half = size / 2;
     ctx.globalAlpha = baseAlpha * dab.alpha;
@@ -64,40 +78,11 @@ const drawBitmapDabs = (
       ctx.save();
       ctx.translate(dab.x, dab.y);
       ctx.rotate(dab.angle);
-      ctx.drawImage(tip, -half, -half, size, size);
+      ctx.drawImage(image, -half, -half, size, size);
       ctx.restore();
     } else {
-      ctx.drawImage(tip, dab.x - half, dab.y - half, size, size);
+      ctx.drawImage(image, dab.x - half, dab.y - half, size, size);
     }
-  }
-};
-
-/** Spray: cada sello son puntos repartidos al azar dentro de su radio. */
-const drawParticleDabs = (
-  ctx: CanvasRenderingContext2D,
-  stroke: BrushStroke,
-  tip: { density: number; dotSize: number },
-  dabs: readonly Dab[],
-  baseAlpha: number
-) => {
-  const { r, g, b } = stroke.color;
-  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  for (const dab of dabs) {
-    const random = createRandom(dab.seed);
-    const count = Math.max(3, Math.round(tip.density * dab.size * 0.5));
-    const dot = Math.max(0.4, tip.dotSize * dab.size);
-    ctx.globalAlpha = baseAlpha * dab.alpha;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      // sqrt: reparto uniforme en el círculo (si no, se amontonan en el centro).
-      const distance = (Math.sqrt(random()) * dab.size) / 2;
-      const angle = random() * Math.PI * 2;
-      const x = dab.x + Math.cos(angle) * distance;
-      const y = dab.y + Math.sin(angle) * distance;
-      ctx.moveTo(x + dot, y);
-      ctx.arc(x, y, dot, 0, Math.PI * 2);
-    }
-    ctx.fill();
   }
 };
 
@@ -154,9 +139,7 @@ export const drawDabs = (
   const baseAlpha = ctx.globalAlpha;
   const { tip } = preset;
   ctx.save();
-  if (tip.shape === "particles") {
-    drawParticleDabs(ctx, stroke, tip, dabs, baseAlpha);
-  } else if (tip.shape === "glow") {
+  if (tip.shape === "glow") {
     drawGlowDabs(ctx, stroke, tip, dabs, baseAlpha, isLive);
   } else {
     drawBitmapDabs(ctx, stroke, tip, dabs, baseAlpha);

@@ -8,17 +8,21 @@ import {
   tipSizeScale,
 } from "./grainTip";
 import type { StampFigure, TipShape } from "./presets";
+import { drawSpatter } from "./spatterTip";
 
 /**
- * Punta que se guarda como imagen. La del pincel de formas lleva además la
- * figura concreta (en el preset no está: la elige el usuario en cada trazo).
+ * Punta que se guarda como imagen. Las que no son iguales en todos los
+ * trazos llevan además lo que las distingue: la del pincel de formas, su
+ * figura; la del spray, cuál de sus salpicaduras es y para qué tamaño de
+ * pincel (sus gotas no crecen con él).
  */
 export type BitmapTip =
   | Exclude<
       TipShape,
-      { shape: "particles" } | { shape: "stamp" } | { shape: "glow" }
+      { shape: "stamp" } | { shape: "spatter" } | { shape: "glow" }
     >
-  | { shape: "stamp"; figure: StampFigure };
+  | { shape: "stamp"; figure: StampFigure }
+  | { shape: "spatter"; size: number; variant: number };
 
 /** Puntas guardadas como máximo (cada una es un canvas pequeño). */
 const MAX_CACHED_TIPS = 48;
@@ -31,6 +35,19 @@ const cache = new Map<string, HTMLCanvasElement>();
  */
 export const tipBucket = (pixelSize: number) =>
   Math.min(1024, 2 ** Math.ceil(Math.log2(Math.max(4, pixelSize))));
+
+/** Lado máximo de una salpicadura: hay tres por color y tamaño de pincel. */
+const MAX_SPATTER_SIDE = 512;
+
+/**
+ * Lado de la imagen de la punta para un sello de `pixelSize` píxeles. La
+ * salpicadura lleva el doble de resolución: sus gotas más finas miden un
+ * píxel, y al girarla se emborronarían.
+ */
+export const tipSide = (tip: TipShape, pixelSize: number) =>
+  tip.shape === "spatter"
+    ? Math.min(MAX_SPATTER_SIDE, tipBucket(pixelSize * 2))
+    : tipBucket(pixelSize);
 
 /**
  * Por cuánto se multiplica el tamaño del sello al dibujar su punta. La mancha
@@ -182,6 +199,8 @@ export const getTip = (tip: BitmapTip, color: Rgba, bucket: number) => {
     drawFigure(ctx, bucket, tip.figure, color);
   } else if (tip.shape === "blot") {
     drawBlot(ctx, bucket, tip.blot, color);
+  } else if (tip.shape === "spatter") {
+    drawSpatter(ctx, bucket, tip, color);
   } else {
     drawRound(ctx, bucket, tip.hardness, color);
   }

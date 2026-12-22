@@ -29,8 +29,8 @@ export interface BrushDefaults {
 export type TipShape =
   /** Círculo: dureza 1 = borde nítido, 0 = muy difuminado. */
   | { shape: "round"; hardness: number }
-  /** Puntos sueltos dentro del radio (spray). */
-  | { shape: "particles"; density: number; dotSize: number }
+  /** Salpicadura de gotas de varios tamaños (spray, `spatterTip.ts`). */
+  | { shape: "spatter" }
   /** Figura rellena (pincel de formas): la figura la guarda cada trazo. */
   | { shape: "stamp" }
   /**
@@ -413,13 +413,13 @@ export const BRUSH_PRESETS: Record<BrushPresetId, BrushPreset> = {
     kind: "draw",
     blend: "source-over",
     engine: "dab",
-    tip: { shape: "particles", density: 0.6, dotSize: 0.03 },
-    spacing: 0.25,
+    tip: { shape: "spatter" },
+    spacing: 0.14,
     flow: 1,
     sizePressure: { min: 0.7, max: 1 },
     opacityPressure: { min: 0.4, max: 1 },
     angle: 0,
-    jitter: NO_JITTER,
+    jitter: { ...NO_JITTER, angle: 1 },
     defaults: { size: 80, opacity: 1, stabilizer: 0 },
   },
   highlighter: {

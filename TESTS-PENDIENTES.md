@@ -1449,6 +1449,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   él si cae a medias.
 - **unit:** `fewestSteps` no se separa de la curva más de lo pedido.
 
+## Salpicaduras del Spray (`spatterTip.ts`)
+
+- **e2e:** al exportar al doble, las gotas caen en el mismo sitio que en el
+  lienzo.
+- **e2e:** deshacer y rehacer un trazo de Spray lo deja igual, píxel a píxel.
+- **unit:** `tipSide` no pasa de 512 px en una salpicadura.
+
 ## Neón en dos capas (`dabRenderer.ts`)
 
 - **e2e:** donde el trazo se cruza, el núcleo sigue blanco (no se tiñe con el
