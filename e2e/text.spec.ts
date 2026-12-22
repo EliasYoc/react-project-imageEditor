@@ -156,6 +156,19 @@ const openNewText = async (page: Page) => {
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
 
 /**
+ * Quita la selección con un toque en el fondo, que pasa a Dibujar. Espera
+ * también a la barra: una captura de pantalla justo cuando el navegador la
+ * cambia puede dejar la página parada 4 s, y el test se queda sin tiempo.
+ */
+const deselect = async (page: Page, doc: Rect, touch: boolean) => {
+  await tapAt(page, belowText(doc), touch);
+  await expect(
+    page.getByRole("toolbar", { name: "Acciones del elemento" })
+  ).toBeHidden();
+  await waitForFooterToolbar(page, "Herramientas de dibujo");
+};
+
+/**
  * Añade un texto con lo escrito y lo deja sin seleccionar, en Dibujar.
  * Devuelve dónde quedó: el sitio donde estaba el editor mientras se escribía
  * (un texto nuevo se queda donde se escribe, no donde se crea).
@@ -167,12 +180,7 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
   await tapAt(page, belowText(doc), touch);
   await expect(editor).toBeHidden();
-  // Otro toque en el fondo quita la selección y pasa a Dibujar.
-  await tapAt(page, belowText(doc), touch);
-  await expect(
-    page.getByRole("toolbar", { name: "Acciones del elemento" })
-  ).toBeHidden();
-  await waitForFooterToolbar(page, "Herramientas de dibujo");
+  await deselect(page, doc, touch);
   return where;
 };
 
@@ -765,7 +773,7 @@ test.describe("Texto", () => {
     // toque cae sobre ella (aquí desmarcaría el degradado).
     await expect(panel).toBeHidden();
     // Sin selección: el marco azul no cuenta como color del texto.
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, doc, isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isColorful))
@@ -829,7 +837,7 @@ test.describe("Texto", () => {
     await picker.getByLabel("Hex").fill("ffe066");
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, doc, isMobile);
 
     // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
     // blancas, no quedarían píxeles oscuros.
@@ -858,7 +866,7 @@ test.describe("Texto", () => {
     await expect(picker).toBeHidden();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, doc, isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isSwatchBlue))
