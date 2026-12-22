@@ -87,15 +87,6 @@ const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {
 
   useEffect(() => setPreviewVolume(audio.volume), [audio.volume]);
 
-  useEffect(() => {
-    const stopWhenHidden = () => {
-      if (document.hidden) stopPreview();
-    };
-    document.addEventListener("visibilitychange", stopWhenHidden);
-    return () =>
-      document.removeEventListener("visibilitychange", stopWhenHidden);
-  }, []);
-
   const togglePlay = () => {
     if (isPlaying) {
       stopPreview();

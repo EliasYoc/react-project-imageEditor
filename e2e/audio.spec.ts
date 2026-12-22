@@ -84,4 +84,34 @@ test.describe("Audio", () => {
     await expect(length).toHaveAttribute("aria-valuetext", "16 segundos");
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 0:57");
   });
+
+  test("al cerrar el panel sale la píldora: su ▶ suena sin abrirlo y su título lo vuelve a abrir", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await addToneWav(page, {
+      name: "Nota de voz.wav",
+      seconds: 30,
+      loudFrom: 0,
+      loudTo: 30,
+    });
+    const panel = page.getByRole("dialog", { name: "Audio" });
+    await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    const chip = page.getByRole("button", {
+      name: "Abrir el audio: Nota de voz",
+    });
+    await expect(chip).toBeVisible();
+    // Al cerrar el panel, se para.
+    const play = page.getByRole("button", { name: "Reproducir" });
+    await expect(play).toBeVisible();
+    await play.click();
+    await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+    await chip.click();
+    await expect(panel).toBeVisible();
+    await expect(chip).toBeHidden();
+  });
 });

@@ -1567,5 +1567,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   un solo paso del historial.
 - **e2e (móvil):** arrastrar la onda con el dedo y soltarla rápido la
   desliza un poco más, todo en un solo paso del historial.
-- **e2e:** al cerrar el panel, el ▶ de la carátula deja de decir «Pausar»
-  (se para el sonido).
+- **e2e:** abrir una foto nueva o «Borrar todo definitivamente» quita el
+  audio y la píldora.
+- **e2e:** la píldora debajo de «Actualizar» cuando hay una versión nueva.
+- **e2e:** ocultar la pestaña para el sonido (de la píldora y del panel).

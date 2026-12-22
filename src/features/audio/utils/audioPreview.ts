@@ -38,6 +38,11 @@ const audioOutput = () => {
     context = new AudioContext();
     output = context.createGain();
     output.connect(context.destination);
+    // Con la pestaña oculta no sigue sonando (suene desde el panel o desde
+    // la píldora). Al volver, se vuelve a pulsar ▶.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopPreview();
+    });
   }
   return { context, output };
 };
