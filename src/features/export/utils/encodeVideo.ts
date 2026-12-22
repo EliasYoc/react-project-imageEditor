@@ -20,10 +20,11 @@ import type { ScratchFile } from "../../../lib/scratchFiles";
 import type { DrawBackground } from "./documentCompositor";
 
 /*
- * El ÚNICO archivo que importa mediabunny. Se carga bajo demanda (ver
- * `exportVideo.ts`): así la biblioteca va en su propio trozo de JavaScript,
- * que solo se descarga al exportar un video. No lo reexportes desde un
- * `index.ts` ni lo importes de forma estática.
+ * Uno de los dos archivos que importan mediabunny, con `lib/audio/audioFile.ts`.
+ * Los dos se cargan bajo demanda (ver `exportVideo.ts`): así la biblioteca
+ * va en su propio trozo de JavaScript (`mediabunny-*.js`, ver
+ * vite.config.js), que solo se descarga al usar audio o exportar un video.
+ * No lo reexportes desde un `index.ts` ni lo importes de forma estática.
  */
 
 /** Solo los formatos de los videos habituales: MP4, MOV, WebM y MKV. */

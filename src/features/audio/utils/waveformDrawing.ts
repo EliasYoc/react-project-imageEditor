@@ -1,0 +1,247 @@
+import { PEAK_SECONDS } from "../../../lib/audio/peaks";
+
+/** Cada barra de la onda: 2 px de ancho y 2 px de hueco. */
+const BAR_WIDTH = 2;
+const BAR_PITCH = 4;
+
+/**
+ * Píxeles por segundo del recortador: una barra por cada tramo de la onda
+ * (`PEAK_SECONDS`). 30 s miden 240 px y caben en la hoja de un móvil.
+ */
+export const TRIMMER_PX_PER_SECOND = BAR_PITCH / PEAK_SECONDS;
+
+/** Los colores de la onda, de las variables CSS del canvas. */
+export interface WaveColors {
+  wave: string;
+  selectedWave: string;
+  window: string;
+  playhead: string;
+  playheadFill: string;
+}
+
+export const readWaveColors = (canvas: HTMLCanvasElement): WaveColors => {
+  const style = getComputedStyle(canvas);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    wave: read("--wave-color"),
+    selectedWave: read("--selected-wave-color"),
+    window: read("--window-color"),
+    playhead: read("--playhead-color"),
+    playheadFill: read("--playhead-fill"),
+  };
+};
+
+/** Prepara el canvas para dibujar en píxeles CSS, nítido en pantallas densas. */
+export const prepareCanvas = (
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number
+) => {
+  const ratio = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * ratio);
+  const pixelHeight = Math.round(height * ratio);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  return context;
+};
+
+/** El volumen de la onda en el segundo `time`, entre dos tramos (de 0 a 1). */
+const levelAt = (peaks: Float32Array | null, time: number) => {
+  if (!peaks || peaks.length === 0) return 0;
+  const position = Math.max(0, time / PEAK_SECONDS - 0.5);
+  const index = Math.min(peaks.length - 1, Math.floor(position));
+  const next = Math.min(peaks.length - 1, index + 1);
+  const fraction = Math.min(1, position - index);
+  return peaks[index] + (peaks[next] - peaks[index]) * fraction;
+};
+
+interface Bars {
+  peaks: Float32Array | null;
+  /** Píxeles por segundo. */
+  scale: number;
+  /** Dónde (en px) cae el segundo 0 del audio. */
+  origin: number;
+  /** Lo que dura el audio: no se dibujan barras después. */
+  duration: number;
+  /** Centro y altura máxima de las barras. */
+  middle: number;
+  maxHeight: number;
+  minHeight: number;
+  from: number;
+  to: number;
+}
+
+/** Las barras que caen entre `from` y `to` (en px). */
+const drawBars = (context: CanvasRenderingContext2D, bars: Bars) => {
+  const endX = Math.min(bars.to, bars.origin + bars.duration * bars.scale);
+  const first = Math.ceil((bars.from - bars.origin) / BAR_PITCH);
+  context.beginPath();
+  for (let x = bars.origin + first * BAR_PITCH; x < endX; x += BAR_PITCH) {
+    const time = (x - bars.origin + BAR_WIDTH / 2) / bars.scale;
+    const height =
+      bars.minHeight +
+      levelAt(bars.peaks, time) * (bars.maxHeight - bars.minHeight);
+    context.roundRect(
+      x,
+      bars.middle - height / 2,
+      BAR_WIDTH,
+      height,
+      BAR_WIDTH / 2
+    );
+  }
+  context.fill();
+};
+
+export interface TrimmerLayout {
+  width: number;
+  height: number;
+  /** Dónde empieza la ventana del trozo (px). */
+  windowLeft: number;
+  /** Píxeles por segundo. */
+  scale: number;
+}
+
+export interface TrimmerFrame {
+  peaks: Float32Array | null;
+  duration: number;
+  start: number;
+  length: number;
+  /** Segundos desde el inicio del trozo de lo que suena (null sin sonar). */
+  playhead: number | null;
+}
+
+const WINDOW_RADIUS = 10;
+const WINDOW_BORDER = 2;
+const PLAYHEAD_WIDTH = 2;
+const PLAYHEAD_INSET = 4;
+/** Arriba y abajo de las barras dentro de la ventana. */
+const BARS_MARGIN = 8;
+
+/**
+ * El recortador: la onda que se arrastra, la ventana fija con el trozo
+ * elegido (en blanco) y, mientras suena, por dónde va.
+ */
+export const drawTrimmer = (
+  canvas: HTMLCanvasElement,
+  colors: WaveColors,
+  layout: TrimmerLayout,
+  frame: TrimmerFrame
+) => {
+  const { width, height, windowLeft, scale } = layout;
+  const context = prepareCanvas(canvas, width, height);
+  if (!context) return;
+  const windowWidth = frame.length * scale;
+  const bars: Bars = {
+    peaks: frame.peaks,
+    scale,
+    origin: windowLeft - frame.start * scale,
+    duration: frame.duration,
+    middle: height / 2,
+    maxHeight: height - 2 * BARS_MARGIN - 4,
+    minHeight: 4,
+    from: 0,
+    to: width,
+  };
+
+  context.fillStyle = colors.wave;
+  drawBars(context, bars);
+
+  context.save();
+  context.beginPath();
+  context.roundRect(windowLeft, 0, windowWidth, height, WINDOW_RADIUS);
+  context.clip();
+  context.fillStyle = colors.window;
+  context.fillRect(windowLeft, 0, windowWidth, height);
+  context.fillStyle = colors.selectedWave;
+  drawBars(context, {
+    ...bars,
+    from: windowLeft,
+    to: windowLeft + windowWidth,
+  });
+  if (frame.playhead !== null) {
+    const x = Math.min(
+      windowLeft + windowWidth - PLAYHEAD_WIDTH,
+      windowLeft + frame.playhead * scale
+    );
+    context.fillStyle = colors.playheadFill;
+    context.fillRect(windowLeft, 0, x - windowLeft, height);
+    context.fillStyle = colors.playhead;
+    context.beginPath();
+    context.roundRect(
+      x,
+      PLAYHEAD_INSET,
+      PLAYHEAD_WIDTH,
+      height - 2 * PLAYHEAD_INSET,
+      PLAYHEAD_WIDTH / 2
+    );
+    context.fill();
+  }
+  context.restore();
+
+  context.strokeStyle = colors.selectedWave;
+  context.lineWidth = WINDOW_BORDER;
+  context.beginPath();
+  context.roundRect(
+    windowLeft + WINDOW_BORDER / 2,
+    WINDOW_BORDER / 2,
+    windowWidth - WINDOW_BORDER,
+    height - WINDOW_BORDER,
+    WINDOW_RADIUS - WINDOW_BORDER / 2
+  );
+  context.stroke();
+};
+
+export interface OverviewFrame {
+  peaks: Float32Array | null;
+  duration: number;
+  start: number;
+  length: number;
+}
+
+const OVERVIEW_RADIUS = 4;
+const OVERVIEW_BORDER = 1.5;
+
+/** La canción entera en pequeño, con el trozo elegido marcado. */
+export const drawOverview = (
+  canvas: HTMLCanvasElement,
+  colors: WaveColors,
+  width: number,
+  height: number,
+  frame: OverviewFrame
+) => {
+  const context = prepareCanvas(canvas, width, height);
+  if (!context) return;
+  const scale = width / frame.duration;
+  context.fillStyle = colors.wave;
+  drawBars(context, {
+    peaks: frame.peaks,
+    scale,
+    origin: 0,
+    duration: frame.duration,
+    middle: height / 2,
+    maxHeight: height - 2,
+    minHeight: 3,
+    from: 0,
+    to: width,
+  });
+
+  const left = frame.start * scale;
+  const windowWidth = Math.max(OVERVIEW_RADIUS * 2, frame.length * scale);
+  context.fillStyle = colors.window;
+  context.strokeStyle = colors.selectedWave;
+  context.lineWidth = OVERVIEW_BORDER;
+  context.beginPath();
+  context.roundRect(
+    left + OVERVIEW_BORDER / 2,
+    OVERVIEW_BORDER / 2,
+    windowWidth - OVERVIEW_BORDER,
+    height - OVERVIEW_BORDER,
+    OVERVIEW_RADIUS
+  );
+  context.fill();
+  context.stroke();
+};

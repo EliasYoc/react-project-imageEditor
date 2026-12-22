@@ -106,6 +106,15 @@ export default defineConfig({
         // InfoTooltip solo lo usa el editor, pero Tooltip está en el inicio.
         moduleSideEffects: (id) => !REEXPORT_INDEX.test(id),
       },
+      output: {
+        codeSplitting: {
+          // mediabunny lo cargan bajo demanda el audio (lib/audio) y la
+          // exportación de video: lo que comparten iría a un trozo con un
+          // nombre cualquiera. Con nombre fijo, check-bundle-size.js lo cuenta
+          // en Video y no en Editor.
+          groups: [{ name: "mediabunny", test: /node_modules[\\/]mediabunny/ }],
+        },
+      },
     },
   },
   test: {

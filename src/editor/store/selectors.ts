@@ -173,6 +173,9 @@ export const selectHasPhoto = (state: EditorStore) =>
 export const selectHasVideo = (state: EditorStore) =>
   state.photo.video !== null;
 
+/** El audio del documento (null si no tiene). */
+export const selectAudio = (state: EditorStore) => state.audio;
+
 /** El documento tiene de fondo una foto o un video (no es un lienzo en blanco). */
 export const selectHasBackground = (state: EditorStore) =>
   selectHasPhoto(state) || selectHasVideo(state);

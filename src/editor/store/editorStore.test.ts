@@ -238,6 +238,26 @@ describe("audio", () => {
     expect(state().audio?.start).toBe(0);
   });
 
+  it("completeAudio cambia el audio en su paso, sin crear otro, y respeta lo que el usuario ya movió", () => {
+    state().setAudio(song);
+    const loudest = moveClip(song, 42);
+    state().completeAudio(song, loudest);
+    expect(state().audio).toBe(loudest);
+    state().undo();
+    expect(state().audio).toBeNull();
+    state().redo();
+    expect(state().audio).toBe(loudest);
+
+    // Si ya lo movió, lo suyo se queda; el paso de antes sí se completa.
+    state().setAudio(song);
+    const moved = moveClip(song, 10);
+    state().setAudio(moved);
+    state().completeAudio(song, loudest);
+    expect(state().audio).toBe(moved);
+    state().undo();
+    expect(state().audio).toBe(loudest);
+  });
+
   it("una foto nueva, un lienzo nuevo y «Borrar todo» quitan el audio; «Borrar el dibujo», no", () => {
     state().setAudio(song);
     state().addStroke(stroke());

@@ -116,6 +116,13 @@ export interface EditorActions {
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
   /**
+   * Cambia `previous` por `next` en el documento y en todo el historial, sin
+   * crear un paso: completa un audio recién elegido cuando se termina de leer
+   * (empieza en la parte más fuerte). Si el usuario ya lo cambió, lo suyo se
+   * queda.
+   */
+  completeAudio: (previous: AudioClip, next: AudioClip) => void;
+  /**
    * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
    * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
    * (ver `endMergeOnRelease`).
@@ -500,6 +507,23 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                     },
               false,
               "setAudio"
+            ),
+
+          completeAudio: (previous, next) =>
+            set(
+              (state) => {
+                const swap = (snapshot: DocumentSnapshot) =>
+                  snapshot.audio === previous
+                    ? { ...snapshot, audio: next }
+                    : snapshot;
+                return {
+                  audio: state.audio === previous ? next : state.audio,
+                  past: state.past.map(swap),
+                  future: state.future.map(swap),
+                };
+              },
+              false,
+              "completeAudio"
             ),
 
           endMerge: () => {

@@ -5,7 +5,7 @@ import { SliderBar } from "../../../components/ui/SliderBar";
 import type { VideoSource } from "../../../editor/model/types";
 import { SHORTCUT_LABELS } from "../../shortcuts";
 import { useVideoPlayback } from "../hooks/useVideoPlayback";
-import { formatTime } from "../utils/formatTime";
+import { formatTime } from "../../../lib/formatTime";
 import { createSeeker, toggleMuted, togglePlayback } from "../utils/playback";
 import styles from "./PlaybackBar.module.css";
 

@@ -1,0 +1,87 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openBlankCanvas } from "./helpers";
+
+interface ToneWav {
+  name: string;
+  /** Lo que dura, en segundos. */
+  seconds: number;
+  /** El tramo fuerte (como el estribillo de una canción), en segundos. */
+  loudFrom: number;
+  loudTo: number;
+}
+
+/**
+ * Elige un audio con «Añadir audio», del menú «Insertar»: un WAV mono de 16
+ * bits con un tono flojo, fuerte de `loudFrom` a `loudTo`. Se genera en la
+ * página y se pone en el selector con un DataTransfer (los e2e no tienen los
+ * tipos de Node para pasarle un Buffer).
+ */
+async function addToneWav(page: Page, wav: ToneWav) {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Insertar", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Añadir audio" }).click();
+  const input = (await chooser).element();
+  await input.evaluate((element, { name, seconds, loudFrom, loudTo }) => {
+    const rate = 8000;
+    const count = rate * seconds;
+    const view = new DataView(new ArrayBuffer(44 + count * 2));
+    const writeText = (offset: number, text: string) => {
+      for (let index = 0; index < text.length; index++) {
+        view.setUint8(offset + index, text.charCodeAt(index));
+      }
+    };
+    writeText(0, "RIFF");
+    view.setUint32(4, 36 + count * 2, true);
+    writeText(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeText(36, "data");
+    view.setUint32(40, count * 2, true);
+    for (let index = 0; index < count; index++) {
+      const time = index / rate;
+      const level = time >= loudFrom && time < loudTo ? 0.8 : 0.1;
+      const sample = level * Math.sin(2 * Math.PI * 440 * time);
+      view.setInt16(44 + index * 2, Math.round(sample * 32767), true);
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([view.buffer], name, { type: "audio/wav" }));
+    (element as HTMLInputElement).files = transfer.files;
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }, wav);
+}
+
+test.describe("Audio", () => {
+  test("«Añadir audio» abre el panel con el trozo en la parte más fuerte, y las flechas lo mueven y lo alargan", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await addToneWav(page, {
+      name: "Mi canción.wav",
+      seconds: 120,
+      loudFrom: 40,
+      loudTo: 55,
+    });
+
+    const panel = page.getByRole("dialog", { name: "Audio" });
+    await expect(panel.getByText("Mi canción", { exact: true })).toBeVisible();
+    const start = panel.getByRole("slider", { name: "Inicio del trozo" });
+    // Al terminar de leer la onda, el trozo pasa al tramo fuerte y suena.
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 0:55");
+    await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+    await start.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 0:56");
+
+    const length = panel.getByRole("slider", { name: "Duración del trozo" });
+    await length.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(length).toHaveAttribute("aria-valuetext", "16 segundos");
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 0:57");
+  });
+});

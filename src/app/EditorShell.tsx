@@ -9,6 +9,7 @@ import { viewStore } from "../editor/stage/viewStore";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { endMergeOnRelease } from "../editor/store/endMergeOnRelease";
 import { selectVideo } from "../editor/store/selectors";
+import { AudioPanel, useAddAudio } from "../features/audio";
 import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
@@ -64,6 +65,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
+  const addAudio = useAddAudio();
   useInsertFileDrop(stageRef, isOpen);
 
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
@@ -126,7 +128,8 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                 isIconOnly={!isDesktop}
                 trailing={<BackdropButton isIconOnly={!isDesktop} />}
               />
-              <InsertMenu />
+              {/* El audio, de momento, solo en la foto y el lienzo. */}
+              <InsertMenu extraItems={video ? [] : [addAudio.menuItem]} />
             </div>
           }
         />
@@ -160,7 +163,13 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         </footer>
       )}
 
-      {isOpen && <ShortcutsDialog />}
+      {isOpen && (
+        <>
+          <ShortcutsDialog />
+          <AudioPanel onChangeAudio={addAudio.pickAudio} />
+        </>
+      )}
+      {addAudio.fileInput}
     </>
   );
 };

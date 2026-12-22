@@ -1551,3 +1551,21 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   carátula null, y de uno con carátula, la imagen con su tipo.
 - **e2e:** `readAudioPeaks` deja de leer y devuelve null al abortarla.
 - **e2e:** `renderAudioWindow` de un audio con 6 canales sale en estéreo.
+- **e2e:** «Quitar audio» cierra el panel, y «Deshacer» devuelve el audio
+  con su trozo y su volumen.
+- **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
+  historial.
+- **e2e:** el asa no pasa de 30 s ni del final de la canción; Inicio y Fin
+  la llevan a 15 y a 30 s.
+- **e2e:** el teclado de la onda: Inicio, Fin y Mayús + flecha (10 s).
+- **e2e:** un audio de menos de 15 s sale entero, sin asa ni mapa pequeño,
+  con «Los audios de menos de 15 s se usan enteros.».
+- **e2e:** un archivo sin sonido, uno que no se puede leer y uno de más de
+  20 min dan su aviso y no cambian el documento.
+- **e2e:** con un video abierto, el menú Insertar no tiene «Añadir audio».
+- **e2e:** el volumen: el icono cambia con el nivel y arrastrar el slider es
+  un solo paso del historial.
+- **e2e (móvil):** arrastrar la onda con el dedo y soltarla rápido la
+  desliza un poco más, todo en un solo paso del historial.
+- **e2e:** al cerrar el panel, el ▶ de la carátula deja de decir «Pausar»
+  (se para el sonido).
