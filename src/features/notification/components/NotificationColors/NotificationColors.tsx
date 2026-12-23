@@ -21,7 +21,7 @@ interface NotificationColorsProps {
 /**
  * «Colores»: fondo claro u oscuro, y el tono del icono y del título, uno de
  * los de su tipo (verdes en Éxito, rojos en Error…). Todos se leen sobre los
- * dos fondos.
+ * dos fondos. «Ninguno» no tiene color: su título va del color del texto.
  */
 const NotificationColors = ({ notification }: NotificationColorsProps) => {
   const { id, theme, kind, tone } = notification;
@@ -38,20 +38,22 @@ const NotificationColors = ({ notification }: NotificationColorsProps) => {
         className={styles.themes}
         onChange={(next: ToastTheme) => edit({ theme: next })}
       />
-      <div role="radiogroup" aria-label="Color" className={styles.swatches}>
-        {TOAST_KIND_TONES[kind].map((colors, index) => (
-          <button
-            key={index}
-            type="button"
-            role="radio"
-            aria-checked={tone === index}
-            aria-label={TONE_LABELS[kind][index]}
-            className={styles.swatch}
-            style={{ background: rgbToCss(colors[theme]) }}
-            onClick={() => edit({ tone: index as ToastTone })}
-          />
-        ))}
-      </div>
+      {kind !== "none" && (
+        <div role="radiogroup" aria-label="Color" className={styles.swatches}>
+          {TOAST_KIND_TONES[kind].map((colors, index) => (
+            <button
+              key={index}
+              type="button"
+              role="radio"
+              aria-checked={tone === index}
+              aria-label={TONE_LABELS[kind][index]}
+              className={styles.swatch}
+              style={{ background: rgbToCss(colors[theme]) }}
+              onClick={() => edit({ tone: index as ToastTone })}
+            />
+          ))}
+        </div>
+      )}
     </Section>
   );
 };

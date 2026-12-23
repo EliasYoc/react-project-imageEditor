@@ -47,7 +47,7 @@ const measureNotificationText: MeasureText = (text, role) => {
 export const notificationLayout = (
   element: Pick<
     NotificationElement,
-    "anchor" | "title" | "description" | "isLoading" | "loadingText"
+    "kind" | "anchor" | "title" | "description" | "isLoading" | "loadingText"
   >
 ) => layoutToast(element, measureNotificationText);
 

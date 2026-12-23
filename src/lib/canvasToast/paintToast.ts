@@ -77,7 +77,7 @@ const shapeAt = ({ layout, frame }: PaintToastInput): ToastShape => {
 
 const drawKindIcon = (
   ctx: CanvasRenderingContext2D,
-  kind: ToastKind,
+  kind: Exclude<ToastKind, "none">,
   x: number,
   y: number
 ) => {
@@ -144,19 +144,22 @@ const drawMessage = (
   opacity: number
 ) => {
   const { colors, kind, layout } = input;
-  const iconX = shape.pillLeft + PILL_PADDING_START + ICON_SIZE / 2;
-  ctx.globalAlpha = opacity * ICON_BACKDROP_OPACITY;
-  ctx.fillStyle = rgbToCss(colors.accent);
-  ctx.beginPath();
-  ctx.arc(iconX, centerY, ICON_BACKDROP_RADIUS, 0, Math.PI * 2);
-  ctx.fill();
   ctx.globalAlpha = opacity;
-  // El trazo del icono, con el color legible del título: un color propio
-  // muy claro (un amarillo) apenas se vería sobre el fondo claro.
-  ctx.strokeStyle = colors.title;
-  drawKindIcon(ctx, kind, iconX, centerY);
+  if (kind !== "none") {
+    const iconX = shape.pillLeft + PILL_PADDING_START + ICON_SIZE / 2;
+    ctx.globalAlpha = opacity * ICON_BACKDROP_OPACITY;
+    ctx.fillStyle = rgbToCss(colors.accent);
+    ctx.beginPath();
+    ctx.arc(iconX, centerY, ICON_BACKDROP_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = opacity;
+    // El trazo del icono, con el color legible del título: un color propio
+    // muy claro (un amarillo) apenas se vería sobre el fondo claro.
+    ctx.strokeStyle = colors.title;
+    drawKindIcon(ctx, kind, iconX, centerY);
+  }
   ctx.fillStyle = colors.title;
-  ctx.fillText(layout.title, shape.pillLeft + PILL_TEXT_START, centerY);
+  ctx.fillText(layout.title, shape.pillLeft + layout.titleStart, centerY);
 };
 
 const drawDescription = (

@@ -1,4 +1,10 @@
-import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  Info,
+  TriangleAlert,
+} from "lucide-react";
 import type { IconComponent } from "../../../components/ui/Button";
 import type {
   ToastAnchor,
@@ -16,6 +22,7 @@ export const NOTIFICATION_KINDS: readonly {
   { value: "error", label: "Error", icon: CircleX },
   { value: "warning", label: "Aviso", icon: TriangleAlert },
   { value: "info", label: "Info", icon: Info },
+  { value: "none", label: "Ninguno", icon: CircleDashed },
 ];
 
 /** Las posiciones, en el orden de la rejilla (3 arriba y 3 abajo). */
@@ -45,6 +52,7 @@ export const TONE_LABELS: Record<
   error: ["Rojo", "Carmesí", "Granate", "Coral"],
   warning: ["Ámbar", "Naranja", "Mostaza", "Ocre"],
   info: ["Azul", "Celeste", "Índigo", "Cian"],
+  none: ["Gris", "Violeta", "Rosa", "Turquesa"],
 };
 
 /** Dónde van las notificaciones: cambia los textos del panel. */

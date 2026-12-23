@@ -15,6 +15,7 @@ const measure: MeasureText = (text, role) =>
 const layoutOf = (overrides: Partial<Parameters<typeof layoutToast>[0]>) =>
   layoutToast(
     {
+      kind: "success",
       anchor: "top-center",
       title: "Cambios guardados",
       description: "",
@@ -30,6 +31,18 @@ describe("layoutToast", () => {
     const layout = layoutOf({});
     expect(layout.titlePillWidth).toBe(
       PILL_TEXT_START + 17 * 6 + PILL_PADDING_END
+    );
+  });
+
+  it("sin icono («none»), la cápsula se estrecha y el título empieza antes", () => {
+    const layout = layoutOf({ kind: "none", isLoading: true });
+    expect(layout.titleStart).toBe(PILL_PADDING_END);
+    expect(layout.titlePillWidth).toBe(
+      PILL_PADDING_END + 17 * 6 + PILL_PADDING_END
+    );
+    // Mientras carga sigue el círculo que gira, en el sitio del icono.
+    expect(layout.loadingPillWidth).toBe(
+      PILL_TEXT_START + "Guardando…".length * 6 + PILL_PADDING_END
     );
   });
 

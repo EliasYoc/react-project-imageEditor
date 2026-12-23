@@ -24,6 +24,10 @@ export const NOTIFICATION_TEXTS: Record<
     title: "Nueva versión",
     description: "Hay una actualización lista para instalar.",
   },
+  none: {
+    title: "Nuevo mensaje",
+    description: "Tienes una notificación nueva.",
+  },
 };
 
 export const DEFAULT_LOADING_TEXT = "Guardando…";

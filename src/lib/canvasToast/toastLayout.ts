@@ -9,7 +9,7 @@ import {
   PILL_TEXT_START,
   TOAST_WIDTH,
 } from "./toastSizes";
-import type { ToastAnchor, ToastConfig } from "./toastTypes";
+import type { ToastAnchor, ToastConfig, ToastKind } from "./toastTypes";
 
 /*
  * Lo que mide una notificación con sus textos: el ancho de la cápsula, las
@@ -45,6 +45,8 @@ export interface ToastLayout {
   /** El título, cortado con «…» si no cabe. */
   title: string;
   loadingText: string;
+  /** Dónde empieza el título en la cápsula: sin icono, más a la izquierda. */
+  titleStart: number;
   /** El ancho de la cápsula con el título y con el texto de «cargando». */
   titlePillWidth: number;
   loadingPillWidth: number;
@@ -115,20 +117,30 @@ export const wrapLines = (
   return kept;
 };
 
-const pillWidth = (text: string, measure: MeasureText) =>
+const pillWidth = (text: string, textStart: number, measure: MeasureText) =>
   text
-    ? PILL_TEXT_START + measure(text, "title") + PILL_PADDING_END
+    ? textStart + measure(text, "title") + PILL_PADDING_END
     : PILL_PADDING_START + ICON_SIZE + PILL_PADDING_START;
+
+/** Sin icono, el título empieza con el mismo margen con que termina. */
+export const titleStartOf = (kind: ToastKind) =>
+  kind === "none" ? PILL_PADDING_END : PILL_TEXT_START;
 
 export const layoutToast = (
   config: Pick<
     ToastConfig,
-    "anchor" | "title" | "description" | "isLoading" | "loadingText"
+    "kind" | "anchor" | "title" | "description" | "isLoading" | "loadingText"
   >,
   measure: MeasureText
 ): ToastLayout => {
+  const titleStart = titleStartOf(config.kind);
   const maxTextWidth = MAX_PILL_WIDTH - PILL_TEXT_START - PILL_PADDING_END;
-  const title = fitText(config.title.trim(), maxTextWidth, "title", measure);
+  const title = fitText(
+    config.title.trim(),
+    MAX_PILL_WIDTH - titleStart - PILL_PADDING_END,
+    "title",
+    measure
+  );
   const loadingText = config.isLoading
     ? fitText(config.loadingText.trim(), maxTextWidth, "title", measure)
     : "";
@@ -150,8 +162,9 @@ export const layoutToast = (
     height: PILL_HEIGHT + bodyHeight,
     title,
     loadingText,
-    titlePillWidth: pillWidth(title, measure),
-    loadingPillWidth: pillWidth(loadingText, measure),
+    titleStart,
+    titlePillWidth: pillWidth(title, titleStart, measure),
+    loadingPillWidth: pillWidth(loadingText, PILL_TEXT_START, measure),
     lines,
     bodyHeight,
   };

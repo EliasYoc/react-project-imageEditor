@@ -10,6 +10,7 @@ const layoutOfHeight = (height: number): ToastLayout => ({
   height,
   title: "Hola",
   loadingText: "",
+  titleStart: 37,
   titlePillWidth: 80,
   loadingPillWidth: 40,
   lines: [],

@@ -28,6 +28,8 @@ export type ToastTone = 0 | 1 | 2 | 3;
 /**
  * Los tonos de cada tipo, todos del mismo color: verdes en Éxito, rojos en
  * Error, anaranjados en Aviso y azules en Info. El primero es el del tipo.
+ * «none» (Ninguno) pinta el título del color del texto; sus tonos son para
+ * quien quiera darle color de otra forma.
  * Todos se leen sobre el fondo claro y el oscuro (4,5:1) salvo el rojo del
  * tipo, que sobre el claro se queda en 4,4: al pintarlo se oscurece lo justo
  * (`readableColor`).
@@ -60,11 +62,20 @@ export const TOAST_KIND_TONES: Record<
     tone("#4f46e5", "#818cf8"),
     tone("#0e7490", "#22d3ee"),
   ],
+  // Sin tipo: colores que no usa ninguno de los demás.
+  none: [
+    tone("#52525b", "#d4d4d8"),
+    tone("#7c3aed", "#a78bfa"),
+    tone("#be185d", "#f472b6"),
+    tone("#0f766e", "#2dd4bf"),
+  ],
 };
 
 /** Los colores de la notificación que no dependen del tipo. */
 interface Surface {
   background: ToastRgb;
+  /** El título sin color de tipo («none»). */
+  text: ToastRgb;
   description: ToastRgb;
   /** El círculo y el texto de «cargando». */
   neutral: ToastRgb;
@@ -76,6 +87,7 @@ interface Surface {
 const SURFACES: Record<ToastTheme, Surface> = {
   light: {
     background: hex("#f4f4f5"),
+    text: hex("#18181b"),
     description: hex("#52525b"),
     neutral: hex("#3f3f46"),
     border: null,
@@ -83,6 +95,7 @@ const SURFACES: Record<ToastTheme, Surface> = {
   },
   dark: {
     background: hex("#1f1f22"),
+    text: hex("#fafafa"),
     description: hex("#a1a1aa"),
     neutral: hex("#d4d4d8"),
     border: "rgba(255, 255, 255, 0.1)",
@@ -156,7 +169,9 @@ export const toastColors = ({
   const color = accent ?? TOAST_KIND_TONES[kind][0][theme];
   return {
     accent: color,
-    title: rgbToCss(readableColor(color, surface.background)),
+    title: rgbToCss(
+      kind === "none" ? surface.text : readableColor(color, surface.background)
+    ),
     background: rgbToCss(surface.background),
     description: rgbToCss(surface.description),
     neutral: rgbToCss(surface.neutral),

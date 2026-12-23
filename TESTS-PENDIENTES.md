@@ -1634,6 +1634,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   barra y da null después de irse.
 - **unit:** `formatClock` y `formatSeconds` (décimas con coma, «0:09»,
   «1:10,5»).
+- **e2e:** «Ninguno» pinta el título sin icono, del color del texto, y
+  esconde los tonos; empezar cargando y acabar en Ninguno quita el círculo.
 
 ## La notificación en la exportación
 

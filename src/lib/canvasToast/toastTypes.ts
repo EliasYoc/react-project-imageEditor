@@ -4,8 +4,11 @@
  * proyecto sin nada más).
  */
 
-/** Qué dice la notificación: cambia el icono y el color. */
-export type ToastKind = "success" | "error" | "warning" | "info";
+/**
+ * Qué dice la notificación: cambia el icono y el color. «none» no lleva
+ * icono, y su título va del color del texto.
+ */
+export type ToastKind = "success" | "error" | "warning" | "info" | "none";
 
 /** Fondo claro u oscuro. */
 export type ToastTheme = "light" | "dark";
