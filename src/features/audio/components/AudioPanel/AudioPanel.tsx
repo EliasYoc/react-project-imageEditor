@@ -38,6 +38,7 @@ import { coverUrlFor } from "../../utils/coverUrl";
 import { loadWaveform, useWaveform } from "../../utils/waveform";
 import AudioOverview from "../AudioOverview/AudioOverview";
 import AudioTrimmer from "../AudioTrimmer/AudioTrimmer";
+import MusicCardPicker from "../MusicCardPicker/MusicCardPicker";
 import styles from "./AudioPanel.module.css";
 
 /**
@@ -157,6 +158,7 @@ const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {
         peaks={peaks}
         onAdjustingChange={setIsAdjusting}
       />
+      <MusicCardPicker />
     </div>
   );
 };

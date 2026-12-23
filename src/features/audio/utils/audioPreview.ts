@@ -2,6 +2,7 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
+import { followAudioPlayback } from "../../../editor/stage/musicCardClock";
 import { editorStore } from "../../../editor/store/editorStore";
 
 /*
@@ -48,6 +49,8 @@ const audioOutput = () => {
     editorStore.subscribe((state) => {
       if (state.status === "exportingVideo") stopPreview();
     });
+    // La tarjeta de la canción va al compás de lo que suena.
+    followAudioPlayback(previewPosition);
   }
   return { context, output };
 };

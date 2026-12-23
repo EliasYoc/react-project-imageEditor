@@ -9,7 +9,12 @@ import { viewStore } from "../editor/stage/viewStore";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { endMergeOnRelease } from "../editor/store/endMergeOnRelease";
 import { selectVideo } from "../editor/store/selectors";
-import { AudioChip, AudioPanel, useAddAudio } from "../features/audio";
+import {
+  AudioChip,
+  AudioPanel,
+  MusicCardStyleButton,
+  useAddAudio,
+} from "../features/audio";
 import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
@@ -141,7 +146,9 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         <div className={styles.canvas} hidden={!isOpen}>
           <EditorStage
             // Va con el elemento, no con las barras: si se ocultan, sigue.
-            selectionBar={isOpen && <ElementActions />}
+            selectionBar={
+              isOpen && <ElementActions leading={<MusicCardStyleButton />} />
+            }
           />
         </div>
         {isOpen && (

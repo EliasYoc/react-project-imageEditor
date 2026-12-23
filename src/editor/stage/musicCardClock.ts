@@ -1,20 +1,17 @@
 import type { AudioClip } from "../model/types";
 import { currentAnimationTime } from "./animationClock";
 
-/** Dónde suena el audio ahora, en segundos del archivo (null si no suena). */
+/** Por dónde va el sonido, en segundos desde el inicio del trozo (null si no suena). */
 type PlaybackPosition = () => number | null;
 
 let playbackPosition: PlaybackPosition | null = null;
 
 /**
  * Mientras suena el audio (en su panel o con la píldora), la tarjeta de la
- * canción va al compás de lo que se oye. Devuelve cómo dejar de seguirlo.
+ * canción va al compás de lo que se oye: `position` dice por dónde va.
  */
 export const followAudioPlayback = (position: PlaybackPosition) => {
   playbackPosition = position;
-  return () => {
-    if (playbackPosition === position) playbackPosition = null;
-  };
 };
 
 /**
@@ -22,10 +19,8 @@ export const followAudioPlayback = (position: PlaybackPosition) => {
  * lienzo: el que suena o, si no suena, el reloj de las animaciones, que
  * recorre el trozo una y otra vez.
  */
-export const musicCardSeconds = (clip: Pick<AudioClip, "start" | "length">) => {
+export const musicCardSeconds = (clip: Pick<AudioClip, "length">) => {
   const playing = playbackPosition?.() ?? null;
-  if (playing !== null) {
-    return Math.min(clip.length, Math.max(0, playing - clip.start));
-  }
+  if (playing !== null) return Math.min(clip.length, playing);
   return currentAnimationTime(null) % clip.length;
 };

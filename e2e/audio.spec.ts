@@ -1,10 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  documentRect,
   exportVideo,
   fakeShareSheet,
+  isDark,
   openBlankCanvas,
   openMenuItem,
   readVideo,
+  screenPixels,
+  tapAt,
+  type Rect,
 } from "./helpers";
 
 interface ToneWav {
@@ -59,6 +64,26 @@ async function addToneWav(page: Page, wav: ToneWav) {
     (element as HTMLInputElement).files = transfer.files;
     element.dispatchEvent(new Event("change", { bubbles: true }));
   }, wav);
+}
+
+/**
+ * El centro de lo oscuro dentro de `rect` (null si no hay nada oscuro): en un
+ * lienzo en blanco, el disco del Vinilo o el Casete.
+ */
+async function darkCenter(page: Page, rect: Rect) {
+  const pixels = await screenPixels(page, rect);
+  let [sumX, sumY, count] = [0, 0, 0];
+  for (let y = 0; y < pixels.height; y += 2) {
+    for (let x = 0; x < pixels.width; x += 2) {
+      if (!isDark(pixels.at(x, y))) continue;
+      sumX += x;
+      sumY += y;
+      count++;
+    }
+  }
+  return count < 200
+    ? null
+    : { x: rect.x + sumX / count, y: rect.y + sumY / count };
 }
 
 test.describe("Audio", () => {
@@ -154,5 +179,58 @@ test.describe("Audio", () => {
     const exported = await readVideo(page, bytes, { times: [], points: [] });
     expect(exported.duration).toBeCloseTo(15, 0);
     expect(exported.soundSeconds).toBeCloseTo(15, 0);
+  });
+
+  test("«Tarjeta en el lienzo» pone la tarjeta; tocarla cambia de estilo y su barra abre el panel", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    await addToneWav(page, {
+      name: "Marea alta.wav",
+      seconds: 30,
+      loudFrom: 0,
+      loudTo: 30,
+    });
+    const panel = page.getByRole("dialog", { name: "Audio" });
+    const cardStyles = panel.getByRole("radiogroup", {
+      name: "Tarjeta en el lienzo",
+    });
+    await expect(
+      cardStyles.getByRole("radio", { name: "Sin tarjeta" })
+    ).toBeChecked();
+
+    await cardStyles.getByRole("radio", { name: "Vinilo" }).click();
+    await expect(
+      cardStyles.getByRole("radio", { name: "Vinilo" })
+    ).toBeChecked();
+    await expect(panel.getByRole("radio", { name: "Carátula" })).toBeChecked();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // Sale en el documento, seleccionada: su barra no voltea ni duplica.
+    await expect.poll(() => darkCenter(page, doc)).not.toBeNull();
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    await expect(
+      actions.getByRole("button", { name: "Estilo de la tarjeta" })
+    ).toBeVisible();
+    await expect(actions.getByRole("button", { name: "Voltear" })).toHaveCount(
+      0
+    );
+    await expect(actions.getByRole("button", { name: "Duplicar" })).toHaveCount(
+      0
+    );
+
+    // Tocarla ya seleccionada la pasa al siguiente estilo.
+    const card = await darkCenter(page, doc);
+    await tapAt(page, card!, isMobile);
+    await actions.getByRole("button", { name: "Estilo de la tarjeta" }).click();
+    await expect(panel).toBeVisible();
+    await expect(
+      cardStyles.getByRole("radio", { name: "Casete" })
+    ).toBeChecked();
   });
 });

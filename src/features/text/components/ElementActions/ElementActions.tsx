@@ -5,7 +5,7 @@ import {
   Trash2,
   TrianglesCenterlineDashedVertical,
 } from "lucide-react";
-import { useRef, type MouseEvent, type RefObject } from "react";
+import { useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { IconButton } from "../../../../components/ui/Button";
 import { Toolbar, ToolbarButton } from "../../../../components/ui/Toolbar";
@@ -16,10 +16,12 @@ import {
   removeSelectedElement,
   sendSelectedElementToBack,
 } from "../../../../editor/stage/selectedElementActions";
+import { isMusicCardElement } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
+  selectSelectedElement,
 } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import GooeyToggle from "../GooeyToggle/GooeyToggle";
@@ -42,31 +44,47 @@ const restack = (
   if (isFromKeyboard) counterpart.current?.focus();
 };
 
+export interface ElementActionsProps {
+  /**
+   * Botones de otras partes de la app que van al principio de la barra, como
+   * «Estilo de la tarjeta» (cada uno decide si sale).
+   */
+  leading?: ReactNode;
+}
+
 /**
- * Acciones del elemento seleccionado (texto, imagen, GIF o sticker): voltear
- * en horizontal, «Fondo líquido» (solo en un texto), traerlo al frente o
- * enviarlo atrás (cada botón solo sale si hace algo), duplicar y eliminar. Es la barra que flota debajo de su marco
- * de selección (la coloca `EditorStage`), con el mismo aspecto que la barra
- * inferior.
+ * Acciones del elemento seleccionado (texto, imagen, GIF, sticker o la
+ * tarjeta de la canción): voltear en horizontal, «Fondo líquido» (solo en un
+ * texto), traerlo al frente o enviarlo atrás (cada botón solo sale si hace
+ * algo), duplicar y eliminar. La tarjeta no se voltea (su texto saldría al
+ * revés) ni se duplica (solo hay una). Es la barra que flota debajo de su
+ * marco de selección (la coloca `EditorStage`), con el mismo aspecto que la
+ * barra inferior.
  */
-const ElementActions = () => {
+const ElementActions = ({ leading }: ElementActionsProps) => {
   const isAtFront = useEditorStore(selectIsSelectedAtFront);
   const isAtBack = useEditorStore(selectIsSelectedAtBack);
+  const isMusicCard = useEditorStore((state) =>
+    isMusicCardElement(selectSelectedElement(state))
+  );
   const bringToFrontRef = useRef<HTMLButtonElement>(null);
   const sendToBackRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Toolbar label="Acciones del elemento" className={styles.toolbar}>
-      <ToolbarButton>
-        <IconButton
-          // Un triángulo a cada lado de un eje vertical: el espejo de izquierda
-          // a derecha (el alias `FlipHorizontal2` de lucide es el de arriba
-          // abajo).
-          icon={TrianglesCenterlineDashedVertical}
-          aria-label="Voltear"
-          onClick={flipSelectedElement}
-        />
-      </ToolbarButton>
+      {leading}
+      {!isMusicCard && (
+        <ToolbarButton>
+          <IconButton
+            // Un triángulo a cada lado de un eje vertical: el espejo de
+            // izquierda a derecha (el alias `FlipHorizontal2` de lucide es el
+            // de arriba abajo).
+            icon={TrianglesCenterlineDashedVertical}
+            aria-label="Voltear"
+            onClick={flipSelectedElement}
+          />
+        </ToolbarButton>
+      )}
       <GooeyToggle />
       {!isAtFront && (
         <ToolbarButton>
@@ -92,14 +110,16 @@ const ElementActions = () => {
           />
         </ToolbarButton>
       )}
-      <ToolbarButton>
-        <IconButton
-          icon={CopyPlus}
-          aria-label="Duplicar"
-          shortcut={SHORTCUT_LABELS.duplicateElement}
-          onClick={duplicateSelectedElement}
-        />
-      </ToolbarButton>
+      {!isMusicCard && (
+        <ToolbarButton>
+          <IconButton
+            icon={CopyPlus}
+            aria-label="Duplicar"
+            shortcut={SHORTCUT_LABELS.duplicateElement}
+            onClick={duplicateSelectedElement}
+          />
+        </ToolbarButton>
+      )}
       <ToolbarButton>
         <IconButton
           icon={Trash2}

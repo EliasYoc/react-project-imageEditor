@@ -255,12 +255,17 @@
 //   imports nuevos. Inicio mide 125,8 (antes 125,3): el store lleva sus
 //   acciones y las medidas de cada estilo, para recentrarla al cambiarlo.
 //   Cargarla bajo demanda no ayudaría: seguiría contando en Editor.
+// - 126 / 259 / Video 139 / Stickers 121: elegir la tarjeta en el panel
+//   Audio. El editor mide 258,1 (antes 256,4, +1,7): la fila de estilos y el
+//   color (MusicCardPicker), seis iconos de lucide y dos propios, el botón
+//   «Estilo de la tarjeta» y dónde sale una tarjeta nueva. No hay imports
+//   nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 126, Editor: 257, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 126, Editor: 259, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
