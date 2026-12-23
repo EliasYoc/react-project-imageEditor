@@ -1580,3 +1580,21 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** sin AAC ni Opus (simulando `AudioEncoder` sin soporte), el video
   sale sin sonido con el aviso «El video se exportó sin sonido».
 - **e2e:** exportar para el sonido del panel abierto (en escritorio).
+
+## La tarjeta de la canción
+
+- **e2e:** cada estilo en cada color se pinta como en los bocetos (una
+  captura de cada uno), también sin carátula.
+- **e2e:** un título largo se desliza en el lienzo y en el video exportado.
+- **e2e:** con una Polaroid quieta (título corto), el video va a 30 fps sin
+  preguntar; con un título largo, deja elegir los fps.
+- **e2e:** «Quitar audio» quita la tarjeta y «Deshacer» devuelve las dos.
+- **e2e:** «Sin tarjeta» la quita; «Color» cambia su color en un paso del
+  historial.
+- **e2e:** mientras suena el audio, la barra del Reproductor marca el
+  segundo que se oye.
+- **e2e:** cambiar de estilo una tarjeta girada no mueve su centro.
+- **e2e:** la imagen exportada muestra la tarjeta como se ve.
+- **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
+  dentro del documento.
+- **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.

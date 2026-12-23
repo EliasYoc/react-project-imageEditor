@@ -95,7 +95,6 @@ Fuera de la primera versión (un audio en la foto y el lienzo, 22/12/2026; ver [
 
 - **Varios audios en el modo video**, mezclados con el sonido del video. Era el siguiente paso previsto: el panel y el motor de escucha ya existen; faltan la mezcla (un `OfflineAudioContext` con varias fuentes) y elegir dónde empieza cada audio en el video.
 - **Arrastrar o pegar un audio en el editor**, como las imágenes.
-- **Un sticker de la canción** (carátula y título) que sí salga al exportar. La píldora de ahora es de la interfaz y no sale.
 - **Igualar el volumen** de canciones muy bajas o muy altas (normalizar con la energía que ya se mide para la onda).
 
 ### Ideas para explicar (13/12/2026)
