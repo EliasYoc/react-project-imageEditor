@@ -4,12 +4,23 @@ import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
 import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
+import {
+  GAP_SECONDS,
+  MAX_NOTIFICATIONS,
+  editNotificationInSequence,
+  notificationSlot,
+  notificationTimeLimit,
+  sortByStart,
+} from "../elements/notification/notificationSequence";
+import { startAfterLast } from "../../lib/canvasToast/toastSequence";
+import { STAY_SECONDS } from "../../lib/canvasToast/toastTiming";
 import { canFillCanvas, getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
   createImageElement,
   createInitialBrushState,
   createMusicCardElement,
+  createNotificationElement,
   createInitialBackdrop,
   createStroke,
   createTextElement,
@@ -19,6 +30,7 @@ import {
   isGooeyLimitReached,
   isGooeyText,
   isMusicCardElement,
+  isNotificationElement,
   isStroke,
   isTextElement,
   type AudioClip,
@@ -34,6 +46,7 @@ import {
   type MusicCardStyle,
   type NewImage,
   type NewMusicCard,
+  type NotificationElement,
   type Photo,
   type Point,
   type Rgba,
@@ -82,6 +95,14 @@ export interface EditorState {
   selectedElementId: string | null;
   /** Texto que se está editando con el textarea (null = ninguno). */
   editingTextId: string | null;
+  /** Notificación que se está editando en su panel (null = ninguna). */
+  editingNotificationId: string | null;
+  /**
+   * La última notificación elegida: en una foto o un lienzo, es la que se ve
+   * en el lienzo, quieta y abierta, y la que sale en la imagen exportada (ver
+   * `selectShownNotificationId`). No está en el historial.
+   */
+  shownNotificationId: string | null;
   /**
    * Clave del último cambio de un elemento. Un cambio con la misma clave
    * (p. ej. arrastrar el slider de tamaño) se junta con el anterior en un
@@ -95,7 +116,13 @@ export interface EditorState {
 export type ElementPatch =
   | Partial<Omit<TextElement, "id" | "whatTask">>
   | Partial<Omit<ImageElement, "id" | "whatTask">>
-  | Partial<Omit<MusicCardElement, "id" | "whatTask">>;
+  | Partial<Omit<MusicCardElement, "id" | "whatTask">>
+  | Partial<Omit<NotificationElement, "id" | "whatTask">>;
+
+/** Lo que se cambia de una notificación desde su panel. */
+export type NotificationPatch = Partial<
+  Omit<NotificationElement, "id" | "whatTask" | "zIndex" | "isFlipped">
+>;
 
 export interface EditorActions {
   setMode: (mode: Mode) => void;
@@ -190,11 +217,33 @@ export interface EditorActions {
    * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
    * documento), por encima de los demás, y la selecciona. Es un paso del
    * historial. Devuelve el id de la copia (null si el elemento no existe o
-   * es la tarjeta de la canción, que es única).
+   * es la tarjeta de la canción, que es única, o una notificación, que va
+   * en su propio momento).
    */
   duplicateElement: (id: string, offset: Point) => string | null;
-  /** Quita un elemento (se puede deshacer). */
+  /** Quita un elemento (se puede deshacer). Las notificaciones de después no se mueven. */
   removeElement: (id: string) => void;
+  /**
+   * Pone una notificación detrás de la última (`GAP_SECONDS` después, si
+   * cabe), por encima de todo, y la selecciona: un paso del historial. Si no
+   * cabe con lo que se queda, se queda lo mínimo. Devuelve su id, o null si
+   * ya hay `MAX_NOTIFICATIONS` o no cabe en el video o el audio.
+   */
+  addNotification: () => string | null;
+  /**
+   * Cambia una notificación sin que se cruce con las demás (ver
+   * `editNotificationInSequence`): empuja a las de después y no pasa de lo
+   * que dura el video o el audio. Un paso del historial; con `mergeKey`, los
+   * cambios seguidos (arrastrar un slider) se juntan en uno.
+   */
+  editNotification: (
+    id: string,
+    patch: NotificationPatch,
+    mergeKey?: string
+  ) => void;
+  /** Abre el panel de la notificación `id` y la elige (`shownNotificationId`). */
+  startNotificationEditing: (id: string) => void;
+  stopNotificationEditing: () => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
    * el historial (como si no se hubiera creado), aunque se le cambiara el
@@ -318,7 +367,11 @@ const keepElementUi = (
     mode,
     selectedElementId,
     editingTextId,
-  }: Pick<EditorState, "mode" | "selectedElementId" | "editingTextId">
+    editingNotificationId,
+  }: Pick<
+    EditorState,
+    "mode" | "selectedElementId" | "editingTextId" | "editingNotificationId"
+  >
 ) => {
   const keptSelectionId = hasElement(log, selectedElementId)
     ? selectedElementId
@@ -327,7 +380,30 @@ const keepElementUi = (
     mode: modeForSelection(mode, keptSelectionId),
     selectedElementId: keptSelectionId,
     editingTextId: hasElement(log, editingTextId) ? editingTextId : null,
+    editingNotificationId: hasElement(log, editingNotificationId)
+      ? editingNotificationId
+      : null,
   };
+};
+
+/** Las notificaciones del documento, en el orden en que salen. */
+const findNotifications = (log: LogEntry[]) =>
+  sortByStart(log.filter(isNotificationElement));
+
+/**
+ * `log` con las notificaciones de `edited` en lugar de las suyas (las que
+ * son el mismo objeto no se tocan).
+ */
+const withNotifications = (
+  log: LogEntry[],
+  edited: readonly NotificationElement[]
+) => {
+  const byId = new Map(
+    edited.map((notification) => [notification.id, notification])
+  );
+  return log.map((entry) =>
+    isNotificationElement(entry) ? (byId.get(entry.id) ?? entry) : entry
+  );
 };
 
 const findElement = (log: LogEntry[], id: string) =>
@@ -412,6 +488,8 @@ const createDocumentReset = () => ({
   future: [],
   selectedElementId: null,
   editingTextId: null,
+  editingNotificationId: null,
+  shownNotificationId: null,
   lastMergeKey: null,
 });
 
@@ -427,6 +505,8 @@ export const createInitialState = (): EditorState => ({
   future: [],
   selectedElementId: null,
   editingTextId: null,
+  editingNotificationId: null,
+  shownNotificationId: null,
   lastMergeKey: null,
   brush: createInitialBrushState(),
 });
@@ -812,9 +892,97 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "setMusicCardStyle"
             ),
 
+          addNotification: () => {
+            const { log, canvasSize } = get();
+            const notifications = findNotifications(log);
+            if (notifications.length >= MAX_NOTIFICATIONS) return null;
+            const limit = notificationTimeLimit(get());
+            const slots = notifications.map(notificationSlot);
+            const draft = createNotificationElement({
+              id: createId(),
+              zIndex: getMaxZIndex(log) + 1,
+              previous: notifications.at(-1) ?? null,
+              canvasSize,
+            });
+            // Si no cabe con lo que se queda, se prueba con lo mínimo.
+            const fitting = [draft, { ...draft, staySeconds: STAY_SECONDS.min }]
+              .map((candidate) => ({
+                candidate,
+                start: startAfterLast(
+                  slots,
+                  notificationSlot(candidate).duration,
+                  limit,
+                  GAP_SECONDS
+                ),
+              }))
+              .find(({ start }) => start !== null);
+            if (!fitting || fitting.start === null) return null;
+            const notification = {
+              ...fitting.candidate,
+              startSeconds: fitting.start,
+            };
+            set(
+              (state) => ({
+                ...commit(state, [...state.log, notification]),
+                selectedElementId: notification.id,
+                shownNotificationId: notification.id,
+              }),
+              false,
+              "addNotification"
+            );
+            return notification.id;
+          },
+
+          editNotification: (id, patch, mergeKey) =>
+            set(
+              (state) => {
+                if (!hasElement(state.log, id)) return {};
+                const edited = editNotificationInSequence(
+                  findNotifications(state.log),
+                  id,
+                  patch,
+                  notificationTimeLimit(state)
+                );
+                const log = withNotifications(state.log, edited);
+                // Mismo gesto que el anterior: se actualiza el último paso.
+                if (mergeKey && mergeKey === state.lastMergeKey) {
+                  return { log };
+                }
+                return {
+                  ...commit(state, log),
+                  lastMergeKey: mergeKey ?? null,
+                };
+              },
+              false,
+              "editNotification"
+            ),
+
+          startNotificationEditing: (id) =>
+            set(
+              (state) =>
+                isNotificationElement(findElement(state.log, id))
+                  ? { editingNotificationId: id, shownNotificationId: id }
+                  : {},
+              false,
+              "startNotificationEditing"
+            ),
+
+          stopNotificationEditing: () =>
+            set(
+              { editingNotificationId: null },
+              false,
+              "stopNotificationEditing"
+            ),
+
           duplicateElement: (id, offset) => {
             const original = findElement(get().log, id);
-            if (!original || isMusicCardElement(original)) return null;
+            if (
+              !original ||
+              isMusicCardElement(original) ||
+              isNotificationElement(original)
+            ) {
+              return null;
+            }
             const copyId = createId();
             set(
               (state) => ({
@@ -897,9 +1065,14 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           selectElement: (id) =>
             set(
-              ({ mode }) => ({
+              ({ mode, log, shownNotificationId }) => ({
                 mode: modeForSelection(mode, id),
                 selectedElementId: id,
+                // Elegir una notificación la deja a la vista en el lienzo.
+                shownNotificationId:
+                  id !== null && isNotificationElement(findElement(log, id))
+                    ? id
+                    : shownNotificationId,
               }),
               false,
               "selectElement"

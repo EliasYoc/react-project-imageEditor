@@ -2,10 +2,12 @@ import {
   isEditorElement,
   isGooeyLimitReached,
   isMusicCardElement,
+  isNotificationElement,
   isStroke,
   isTextElement,
   type EditorElement,
   type LogEntry,
+  type NotificationElement,
   type StrokeEntry,
 } from "../model/types";
 import {
@@ -13,6 +15,10 @@ import {
   splitStrokeLayers,
 } from "../engine/brushes/layers";
 import { isMovingMusicCardStyle } from "../elements/musicCard/musicCardSizes";
+import {
+  notificationTimeLimit,
+  sortByStart,
+} from "../elements/notification/notificationSequence";
 import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import { isAtStackEdge, type StackEdge } from "../model/stacking";
 import type { EditorStore } from "./editorStore";
@@ -160,16 +166,47 @@ export const selectHasAnimatedElements = (state: EditorStore) =>
   selectElements(state).some((element) =>
     element.whatTask === "image"
       ? element.animation !== "none"
-      : isMusicCardElement(element) && isMovingMusicCardStyle(element.style)
+      : element.whatTask === "notification" ||
+        (isMusicCardElement(element) && isMovingMusicCardStyle(element.style))
   );
 
 /** La tarjeta de la canción, o null si no hay. */
 export const selectMusicCard = (state: EditorStore) =>
   selectElements(state).find(isMusicCardElement) ?? null;
 
+/** Las notificaciones, en el orden en que salen. */
+export const selectNotifications = memoizeByLog<NotificationElement[]>(
+  (log) => sortByStart(log.filter(isNotificationElement)),
+  hasSameItems
+);
+
 /**
- * Algo del documento se mueve (un GIF, un sticker o unas manchas animadas):
- * un lienzo o una foto se pueden exportar como video.
+ * Hasta qué segundo pueden durar las notificaciones: lo que dura el video o
+ * el trozo de audio (null si no hay ninguno de los dos).
+ */
+export const selectNotificationTimeLimit = (state: EditorStore) =>
+  notificationTimeLimit(state);
+
+/**
+ * La notificación que se ve en una foto o un lienzo con el panel cerrado, y
+ * la que sale en la imagen exportada: la que se está editando, la última
+ * elegida o, si se quitó, la primera. null sin notificaciones.
+ */
+export const selectShownNotificationId = (state: EditorStore) => {
+  const notifications = selectNotifications(state);
+  const preferred = [state.editingNotificationId, state.shownNotificationId];
+  return (
+    preferred.find((id) =>
+      notifications.some((notification) => notification.id === id)
+    ) ??
+    notifications[0]?.id ??
+    null
+  );
+};
+
+/**
+ * Algo del documento se mueve (un GIF, un sticker, una notificación o unas
+ * manchas animadas): un lienzo o una foto se pueden exportar como video.
  */
 export const selectHasAnimation = (state: EditorStore) =>
   selectHasAnimatedElements(state) || isFillAnimated(state.backdrop.fill);

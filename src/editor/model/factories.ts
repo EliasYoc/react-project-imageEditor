@@ -3,6 +3,17 @@ import { readableTextColor } from "../elements/boxTextColor";
 import { DEFAULT_FONT_ID } from "../elements/fonts";
 import { musicCardCorner } from "../elements/musicCard/musicCardLayout";
 import {
+  DEFAULT_LOADING_SECONDS,
+  DEFAULT_LOADING_TEXT,
+  FIRST_NOTIFICATION,
+  NEXT_NOTIFICATION,
+  NOTIFICATION_TEXTS,
+} from "../elements/notification/notificationDefaults";
+import {
+  firstNotificationScale,
+  notificationPlacement,
+} from "../elements/notification/notificationPlacement";
+import {
   BRUSH_PRESETS,
   BRUSH_PRESET_IDS,
   usesStampShape,
@@ -17,6 +28,7 @@ import type {
   MusicCardElement,
   NewImage,
   NewMusicCard,
+  NotificationElement,
   Point,
   Rgba,
   Size,
@@ -221,3 +233,47 @@ export const createMusicCardElement = ({
   scale,
   isFlipped: false,
 });
+
+/**
+ * Una notificación nueva, en el segundo 0 (la coloca el store). La primera es
+ * de Éxito, arriba en el centro (`firstNotificationScale`). Las siguientes son
+ * de Info y copian de `previous` el sitio, el tamaño y el fondo.
+ */
+export const createNotificationElement = ({
+  id,
+  zIndex,
+  previous,
+  canvasSize,
+}: {
+  id: string;
+  zIndex: number;
+  previous: NotificationElement | null;
+  canvasSize: Size;
+}): NotificationElement => {
+  const { kind, staySeconds } = previous
+    ? NEXT_NOTIFICATION
+    : FIRST_NOTIFICATION;
+  const anchor = previous?.anchor ?? "top-center";
+  const scale = previous?.scale ?? firstNotificationScale(canvasSize);
+  const placement = previous
+    ? { x: previous.x, y: previous.y, rotation: previous.rotation }
+    : notificationPlacement(anchor, canvasSize, scale);
+  return {
+    whatTask: "notification",
+    id,
+    zIndex,
+    ...placement,
+    scale,
+    isFlipped: false,
+    kind,
+    ...NOTIFICATION_TEXTS[kind],
+    isLoading: false,
+    loadingText: DEFAULT_LOADING_TEXT,
+    loadingSeconds: DEFAULT_LOADING_SECONDS,
+    staySeconds,
+    theme: previous?.theme ?? "light",
+    anchor,
+    accent: { source: "kind" },
+    startSeconds: 0,
+  };
+};

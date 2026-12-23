@@ -1,13 +1,27 @@
 import type { Context } from "konva/lib/Context";
 import type { Shape } from "konva/lib/Shape";
+import type { ToastLayout } from "../../lib/canvasToast/toastLayout";
+import { paintToast } from "../../lib/canvasToast/paintToast";
+import { toastFrameAt } from "../../lib/canvasToast/toastFrames";
+import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
-import type { AudioClip, MusicCardElement, TextStyle } from "../model/types";
+import type {
+  AudioClip,
+  MusicCardElement,
+  NotificationElement,
+  TextStyle,
+} from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
 import { drawMusicCard } from "./musicCard/drawMusicCard";
 import { MUSIC_CARD_SIZES } from "./musicCard/musicCardSizes";
+import {
+  NOTIFICATION_FONT_FAMILY,
+  notificationColors,
+} from "./notification/notificationPaint";
+import { opensUpward } from "./notification/notificationPlacement";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
 const TEXT_PADDING_RATIO = 0.15;
@@ -199,6 +213,57 @@ export const musicCardNodeConfig = (
         paint.seconds()
       );
       paint.onDrawn?.(isAnimated);
+    },
+    hitFunc: (context: Context, shape: Shape) => {
+      context.beginPath();
+      context.rect(0, 0, width, height);
+      context.closePath();
+      context.fillStrokeShape(shape);
+    },
+  };
+};
+
+/** El atributo del nodo de una notificación con el segundo que pinta. */
+const NOTIFICATION_SECONDS = "notificationSeconds";
+
+/** Cambia el segundo de su animación que pinta una notificación (no la repinta). */
+export const setNotificationSeconds = (node: Shape, seconds: number) => {
+  node.setAttr(NOTIFICATION_SECONDS, seconds);
+};
+
+const notificationSecondsOf = (node: Shape) => {
+  const seconds: unknown = node.getAttr(NOTIFICATION_SECONDS);
+  return typeof seconds === "number" ? seconds : 0;
+};
+
+/**
+ * Configuración de Konva para una notificación: una forma que la pinta en el
+ * segundo de su animación que le toca (`setNotificationSeconds`), nítida a
+ * cualquier zoom. Mide su marco abierto, sin la sombra: el marco de
+ * selección, el imán y los toques usan solo ese. Su origen es la esquina del
+ * lado de la cápsula (ver `NotificationElement`): abajo si se abre hacia
+ * arriba.
+ */
+export const notificationNodeConfig = (
+  element: NotificationElement,
+  layout: ToastLayout
+) => {
+  const timing = toastTiming(element);
+  const colors = notificationColors(element);
+  const { width, height } = layout;
+  return {
+    ...transformConfig(element),
+    width,
+    height,
+    offsetY: opensUpward(element.anchor) ? height : 0,
+    sceneFunc: (context: Context, shape: Shape) => {
+      paintToast(context._context, {
+        layout,
+        frame: toastFrameAt(notificationSecondsOf(shape), timing),
+        colors,
+        kind: element.kind,
+        fontFamily: NOTIFICATION_FONT_FAMILY,
+      });
     },
     hitFunc: (context: Context, shape: Shape) => {
       context.beginPath();

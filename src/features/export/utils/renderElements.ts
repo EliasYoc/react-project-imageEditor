@@ -219,7 +219,7 @@ export const createElementsRenderer = async (
           )
         );
       }
-    } else {
+    } else if (element.whatTask === "image") {
       const image = sources.get(element.id);
       if (image)
         layer.add(new KonvaImage({ ...imageNodeConfig(element), image }));

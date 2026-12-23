@@ -14,8 +14,10 @@ usarla en otro proyecto basta con copiar esta carpeta (un test lo comprueba:
 | Archivo            | Qué hace                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------- |
 | `toastTypes.ts`    | Los tipos: `ToastConfig`, `ToastKind`, `ToastTheme`, `ToastAnchor`, `ToastRgb`.        |
-| `toastTiming.ts`   | Cuánto dura cada parte (`toastTiming`) y cómo se ve en cada segundo (`toastFrameAt`).  |
-| `toastLayout.ts`   | Las medidas: la cápsula, las líneas de la descripción y el alto (`layoutToast`).       |
+| `toastTiming.ts`   | Cuánto dura cada parte (`toastTiming`).                                                |
+| `toastFrames.ts`   | Cómo se ve en cada segundo de su animación (`toastFrameAt`).                           |
+| `toastSizes.ts`    | Las medidas fijas: el ancho de la caja, el alto de la cápsula, los márgenes…           |
+| `toastLayout.ts`   | Lo que mide con sus textos: la cápsula, las líneas de la descripción y el alto.        |
 | `toastColors.ts`   | Los colores de cada tipo, la paleta y el título siempre legible (`toastColors`).       |
 | `toastPath.ts`     | La silueta: la cápsula unida a la caja con curvas suaves.                              |
 | `paintToast.ts`    | Lo pinta todo en un `CanvasRenderingContext2D`.                                        |
@@ -64,3 +66,6 @@ ctx.restore();
   quieta y abierta, no.
 - Carga la fuente antes de medir y pintar (`document.fonts.load`), o el texto
   saldrá con otra letra.
+- Los tiempos (`toastTiming`, `toastSequence`) y las medidas fijas
+  (`toastSizes`) van aparte del dibujo: quien solo ordena varias seguidas no
+  carga lo que pinta.

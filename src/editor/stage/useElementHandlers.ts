@@ -8,9 +8,10 @@ import { hideGuides, snapNodeToDocument } from "./guidesStore";
 
 /**
  * Eventos de los elementos (solo en modo Texto): seleccionar, editar el texto
- * (tocar uno ya seleccionado o doble clic), cambiar el estilo de la tarjeta
- * de la canción (tocarla ya seleccionada), arrastrar con imán a los bordes y
- * al centro del documento, y guardar en el historial al soltar.
+ * o abrir el panel de la notificación (tocar uno ya seleccionado o doble
+ * clic), cambiar el estilo de la tarjeta de la canción (tocarla ya
+ * seleccionada), arrastrar con imán a los bordes y al centro del documento,
+ * y guardar en el historial al soltar.
  *
  * Devuelve siempre el mismo objeto (la escala de la vista se lee al arrastrar,
  * no al renderizar): así los nodos no se vuelven a renderizar en cada render
@@ -18,7 +19,7 @@ import { hideGuides, snapNodeToDocument } from "./guidesStore";
  */
 export const useElementHandlers = () => {
   // ¿El elemento ya estaba seleccionado al apoyar el dedo? (tocar otra vez =
-  // editar el texto o cambiar el estilo de la tarjeta)
+  // editarlo o cambiar el estilo de la tarjeta)
   const wasSelectedRef = useRef(false);
 
   return useMemo(
@@ -28,6 +29,8 @@ export const useElementHandlers = () => {
         const edit = () => {
           if (element.whatTask === "text") {
             editorStore.getState().startTextEditing(id);
+          } else if (element.whatTask === "notification") {
+            editorStore.getState().startNotificationEditing(id);
           }
         };
         const tapSelected = () => {

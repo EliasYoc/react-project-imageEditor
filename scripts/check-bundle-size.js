@@ -260,12 +260,22 @@
 //   color (MusicCardPicker), seis iconos de lucide y dos propios, el botón
 //   «Estilo de la tarjeta» y dónde sale una tarjeta nueva. No hay imports
 //   nuevos.
+// - 128 / 263 / Video 139 / Stickers 121: la notificación en el documento y
+//   en el lienzo. El editor mide 262,0 (antes 258,3, +3,7): el dibujo de
+//   lib/canvasToast (silueta, medidas, colores y animación), su nodo y el
+//   reloj que decide cuál se ve. Inicio mide 127,4 (antes 125,8, +1,6): el
+//   store lleva sus acciones (ponerla detrás de la última, empujar a las de
+//   después sin pasar del audio o del video), los textos con que empieza
+//   cada tipo y los tiempos (toastTiming, toastSequence). El dibujo no entra
+//   en el inicio: va en archivos aparte (toastFrames, toastLayout), porque
+//   un archivo que importa el store entra entero en el chunk del inicio.
+//   No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 126, Editor: 259, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 128, Editor: 263, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

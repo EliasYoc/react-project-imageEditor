@@ -1,4 +1,4 @@
-import { PILL_HEIGHT } from "./toastLayout";
+import { PILL_HEIGHT } from "./toastSizes";
 
 /** Radio de la curva que une la cápsula con la caja. */
 const JOIN_RADIUS = 10;

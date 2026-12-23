@@ -1,9 +1,5 @@
-import {
-  isToastMoving,
-  restingToastFrame,
-  toastFrameAt,
-  toastTiming,
-} from "./toastTiming";
+import { isToastMoving, restingToastFrame, toastFrameAt } from "./toastFrames";
+import { toastTiming } from "./toastTiming";
 
 const timingOf = (overrides: Partial<Parameters<typeof toastTiming>[0]> = {}) =>
   toastTiming({

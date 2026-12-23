@@ -1,4 +1,5 @@
 import { rgbToCss, type ToastColors } from "./toastColors";
+import { toastFont, type ToastLayout } from "./toastLayout";
 import {
   BODY_PADDING,
   ICON_SIZE,
@@ -6,11 +7,9 @@ import {
   PILL_HEIGHT,
   PILL_PADDING_START,
   PILL_TEXT_START,
-  toastFont,
-  type ToastLayout,
-} from "./toastLayout";
+} from "./toastSizes";
 import { traceToastPath, type ToastShape } from "./toastPath";
-import { spring, type ToastFrame } from "./toastTiming";
+import { spring, type ToastFrame } from "./toastFrames";
 import type { ToastKind } from "./toastTypes";
 
 /** Cuánto se aparta hacia su borde al entrar y al salir. */

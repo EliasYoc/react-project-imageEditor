@@ -1,3 +1,4 @@
+import { layoutToast, wrapLines, type MeasureText } from "./toastLayout";
 import {
   BODY_PADDING,
   LINE_HEIGHT,
@@ -5,10 +6,7 @@ import {
   PILL_PADDING_END,
   PILL_TEXT_START,
   TOAST_WIDTH,
-  layoutToast,
-  wrapLines,
-  type MeasureText,
-} from "./toastLayout";
+} from "./toastSizes";
 
 /** Cada letra mide 6 en el título y 5 en la descripción. */
 const measure: MeasureText = (text, role) =>
