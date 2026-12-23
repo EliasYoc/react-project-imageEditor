@@ -1598,3 +1598,67 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
   dentro del documento.
 - **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.
+
+## El panel de la notificación
+
+- **e2e:** con el panel abierto, la notificación se repite en el lienzo (la
+  cápsula se ve, se va y vuelve) y «Ver de nuevo» la empieza otra vez.
+- **e2e:** «Empieza cargando» muestra el círculo y «Guardando…» antes del
+  mensaje; «Cuánto carga» alarga la barra de «Tiempo».
+- **e2e:** borrar el título avisa «El título es obligatorio.» y, al cerrar
+  el panel (o al elegir otra en la barra), vuelve el de antes.
+- **e2e:** cambiar de tipo cambia los textos que no se tocaron y deja los
+  escritos.
+- **e2e:** cada posición la lleva a su esquina; las de abajo se abren hacia
+  arriba.
+- **e2e:** «Oscuro» y otro tono cambian el color en el lienzo; al cambiar
+  de tipo, el tono se queda en la misma posición (el segundo verde pasa a
+  ser el segundo rojo).
+- **e2e:** «Quitar la 2» quita la del medio sin mover las demás, y el panel
+  pasa a la anterior.
+- **e2e:** con 10 notificaciones, «Añadir notificación» y «Añadir otra
+  después» se desactivan y lo dice el aviso.
+- **e2e:** con un audio de 30 s, «Tiempo que se queda» no pasa de lo que
+  cabe y lo dice («Puede quedarse hasta…»); si no queda sitio para otra,
+  «Añadir otra después» se desactiva.
+- **e2e:** en un video, abrir el panel pausa el video, y al cerrarlo el video
+  salta al momento en que la notificación ya está abierta.
+- **e2e:** el ▶ de su barra (en un lienzo sin audio) las muestra una detrás
+  de otra y se para al final, y al darle otra vez vuelve a empezar; con audio
+  o en un video no sale.
+- **e2e (móvil):** con la hoja abierta, el documento se ajusta encima de
+  ella; al cerrarla vuelve a ocupar la pantalla.
+- **e2e:** tocar la notificación seleccionada abre su panel.
+- **unit:** `placeAfterLast` prueba con lo que se queda y luego con lo
+  mínimo, y da null con 10 o sin sitio.
+- **unit:** `timingBarPercent` va de 0 a 100 por las cuatro partes de la
+  barra y da null después de irse.
+- **unit:** `formatClock` y `formatSeconds` (décimas con coma, «0:09»,
+  «1:10,5»).
+- **e2e:** «Ninguno» pinta el título sin icono, del color del texto, y
+  esconde los tonos; empezar cargando y acabar en Ninguno quita el círculo.
+- **e2e:** «Color de fondo» pinta el fondo del tono (vivo con Claro, intenso
+  con Oscuro) y el texto en negro o blanco; con Ninguno, enseña sus tonos.
+- **unit:** `SwitchRow`: tocar la etiqueta cambia el interruptor.
+- **e2e:** «Mover antes» con el teclado en la 2 la pasa a la 1 y el foco va a
+  «Mover después»; en el móvil, la fila de botones se desliza de lado.
+- **e2e:** al tocar el bloque de otra notificación con el panel abierto, sigue
+  en la misma pestaña (el de exportar lo comprobaba con «Añadir otra
+  después», que ahora vuelve a «Mensaje»).
+- **unit:** `swapWithNeighbor` con audio: mover la última no se sale del
+  trozo, y devuelve null en los extremos.
+
+## La notificación en la exportación
+
+- **e2e:** la imagen exportada de una foto o un lienzo muestra la
+  notificación elegida, abierta (y no las otras).
+- **e2e:** en un video con notificaciones, el MP4 exportado muestra cada una
+  en su segundo del video, y la imagen exportada, la de ese momento.
+- **e2e:** con audio, el video dura lo que el trozo, y una notificación que
+  no cabe entera se corta al final.
+- **e2e:** una notificación que empieza cargando sale con el círculo en el
+  video exportado antes del mensaje.
+- **unit:** `notificationAt` (justo al empezar, justo al terminar y en el
+  hueco entre dos) y `lastNotificationEnd`.
+- **unit:** `animationVideoSeconds` con audio, sin audio con notificaciones
+  y sin nada.

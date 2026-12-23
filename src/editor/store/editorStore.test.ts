@@ -22,14 +22,18 @@ import {
   selectCurrentBrush,
   selectHasDocumentContent,
   selectElements,
+  selectHasAnimation,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
   selectMusicCard,
+  selectNotifications,
   selectSelectedElement,
   selectSelectedText,
+  selectShownNotificationId,
   selectStrokeLayers,
   selectStrokes,
 } from "./selectors";
+import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { TOUCH_QUERY } from "../../lib/isTouchDevice";
 import { mockMediaQueries } from "../../test/media";
 
@@ -1080,5 +1084,152 @@ describe("Redux DevTools", () => {
     expect(options.features.jump).toBeFalsy();
     // El store sigue teniendo los puntos: el resumen es solo para DevTools.
     expect(selectStrokes(state())[0].points).toHaveLength(1);
+  });
+});
+
+describe("notificaciones", () => {
+  const song = createAudioClip({
+    file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
+    title: "cancion",
+    artist: null,
+    cover: null,
+    duration: 222,
+  });
+  /** Lo que ocupa cada una: [inicio, fin], en el orden en que salen. */
+  const spans = () =>
+    selectNotifications(state()).map((notification) => [
+      notification.startSeconds,
+      notification.startSeconds + toastTiming(notification).total,
+    ]);
+  const notification = (id: string) =>
+    selectNotifications(state()).find((candidate) => candidate.id === id)!;
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("la primera va arriba en el centro; las siguientes, detrás de la última y en su sitio", () => {
+    const first = state().addNotification()!;
+    expect(state().selectedElementId).toBe(first);
+    expect(selectShownNotificationId(state())).toBe(first);
+    // El 70 % del ancho (el lado más corto), centrada, a un 4 % del borde.
+    expect(notification(first)).toMatchObject({
+      kind: "success",
+      anchor: "top-center",
+      scale: 2.8,
+      x: 150,
+      y: 40,
+      startSeconds: 0,
+    });
+    expect(selectHasAnimation(state())).toBe(true);
+
+    state().editElement(first, { x: 10, y: 20, rotation: 15 });
+    state().editNotification(first, { theme: "dark" });
+    const second = state().addNotification()!;
+    expect(notification(second)).toMatchObject({
+      kind: "info",
+      theme: "dark",
+      x: 10,
+      y: 20,
+      rotation: 15,
+      staySeconds: 5,
+    });
+    // Un segundo después de que termine la primera (8,6 s).
+    expect(spans()).toEqual([
+      [0, expect.closeTo(8.6)],
+      [expect.closeTo(9.6), expect.closeTo(16.2)],
+    ]);
+    state().undo();
+    expect(selectNotifications(state())).toHaveLength(1);
+  });
+
+  it("si una dura más, empuja a las de después sin pasarse del audio", () => {
+    state().setAudio({ ...song, length: 15 });
+    const first = state().addNotification()!;
+    state().editNotification(first, { staySeconds: 5 });
+    const second = state().addNotification()!;
+    // No empieza antes de que termine la anterior.
+    state().editNotification(second, { startSeconds: 0 });
+    expect(notification(second).startSeconds).toBeCloseTo(6.6);
+
+    state().editNotification(first, { staySeconds: 6 });
+    expect(spans()[1][0]).toBeCloseTo(7.6);
+
+    // No caben las dos: la primera se queda menos.
+    state().editNotification(first, { staySeconds: 8 });
+    expect(notification(first).staySeconds).toBeCloseTo(6.8);
+    expect(spans()[1]).toEqual([expect.closeTo(8.4), expect.closeTo(15)]);
+
+    // Ni se sale del audio.
+    state().editNotification(first, { staySeconds: 5 });
+    state().editNotification(second, { startSeconds: 100 });
+    expect(notification(second).startSeconds).toBeCloseTo(8.4);
+  });
+
+  it("mover una la cambia con la de al lado en el mismo tramo, y se puede deshacer", () => {
+    const [first, second, third] = [1, 2, 3].map(() =>
+      state().addNotification()!
+    );
+    // La 1 dura más que la 2: al cambiarlas, cambian sus momentos.
+    state().editNotification(first, { staySeconds: 8 });
+    const before = spans();
+    state().moveNotification(second, -1);
+    const after = spans();
+    expect(selectNotifications(state()).map(({ id }) => id)).toEqual([
+      second,
+      first,
+      third,
+    ]);
+    // La que sube empieza donde la 1; la que baja termina donde la 2.
+    expect(after[0][0]).toBeCloseTo(before[0][0]);
+    expect(after[1][1]).toBeCloseTo(before[1][1]);
+    // El hueco entre las dos se conserva, y la 3 no se mueve.
+    expect(after[1][0] - after[0][1]).toBeCloseTo(before[1][0] - before[0][1]);
+    expect(after[2]).toEqual(before[2]);
+    // Ya es la primera: moverla antes no hace nada ni añade un paso.
+    state().moveNotification(second, -1);
+    expect(spans()).toEqual(after);
+    state().undo();
+    expect(spans()).toEqual(before);
+  });
+
+  it("quitar una no mueve las demás, y se puede deshacer", () => {
+    const [first, second, third] = [1, 2, 3].map(() =>
+      state().addNotification()!
+    );
+    const before = spans();
+    state().startNotificationEditing(second);
+    expect(state().editingNotificationId).toBe(second);
+    state().removeElement(second);
+    expect(state().editingNotificationId).toBeNull();
+    expect(spans()).toEqual([before[0], before[2]]);
+    // La que se veía ya no está: se ve la primera.
+    expect(selectShownNotificationId(state())).toBe(first);
+    state().undo();
+    expect(spans()).toEqual(before);
+    expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
+  });
+
+  it("lo que se queda va de 3 a 7 s, lo que carga de 1,5 a 3, hay 10 como mucho y no se duplican", () => {
+    const first = state().addNotification()!;
+    state().editNotification(first, { staySeconds: 40 });
+    expect(notification(first).staySeconds).toBe(7);
+    state().editNotification(first, { staySeconds: 1 });
+    expect(notification(first).staySeconds).toBe(3);
+    state().editNotification(first, { isLoading: true, loadingSeconds: 10 });
+    expect(notification(first).loadingSeconds).toBe(3);
+    state().editNotification(first, { loadingSeconds: 0.5 });
+    expect(notification(first).loadingSeconds).toBe(1.5);
+    for (let count = 1; count < 10; count++) state().addNotification();
+    expect(state().addNotification()).toBeNull();
+    expect(selectNotifications(state())).toHaveLength(10);
+    expect(state().duplicateElement(first, { x: 10, y: 10 })).toBeNull();
+  });
+
+  it("con un audio corto se queda lo mínimo y, si ni así cabe, no se pone", () => {
+    state().setAudio(createAudioClip({ ...song, duration: 8 }));
+    const first = state().addNotification()!;
+    expect(notification(first).staySeconds).toBe(3);
+    expect(state().addNotification()).toBeNull();
   });
 });

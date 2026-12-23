@@ -58,6 +58,7 @@ import {
 } from "./elementHooks";
 import { useGuidesStore } from "./guidesStore";
 import { MusicCardNode } from "./MusicCardNode";
+import { NotificationNode } from "./NotificationNode";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -387,6 +388,16 @@ const ElementsLayer = ({
           if (element.whatTask === "musicCard") {
             return (
               <MusicCardNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "notification") {
+            return (
+              <NotificationNode
                 key={element.id}
                 element={element}
                 isInteractive={isInteractive}

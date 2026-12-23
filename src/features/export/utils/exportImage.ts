@@ -1,5 +1,6 @@
 import { currentAnimationTime } from "../../../editor/stage/animationClock";
 import { musicCardSeconds } from "../../../editor/stage/musicCardClock";
+import { notificationViewNow } from "../../../editor/stage/notificationClock";
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideo } from "../../../editor/store/selectors";
 import type { Photo, Size } from "../../../editor/model/types";
@@ -23,8 +24,9 @@ const sourceSize = (source: NonNullable<Photo["source"]>): Size =>
  * que las capas del lienzo (ver `createDocumentCompositor`).
  *
  * Con un video de fondo, la imagen es su fotograma actual, al tamaño del
- * documento. Los GIFs y la tarjeta de la canción salen como se ven en el
- * lienzo en ese momento.
+ * documento. Los GIFs, la tarjeta de la canción y la notificación salen
+ * como se ven en el lienzo en ese momento (en una foto o un lienzo, la
+ * notificación elegida, quieta y abierta).
  */
 export const renderDocument = async () => {
   const state = editorStore.getState();
@@ -33,11 +35,13 @@ export const renderDocument = async () => {
   const background = photo.source ?? photo.video?.element ?? null;
   const seconds = currentAnimationTime(selectVideo(state));
   const cardSeconds = audio ? musicCardSeconds(audio) : 0;
+  const notification = notificationViewNow(state);
 
   const compositor = await createDocumentCompositor(
     state,
     output,
-    () => cardSeconds
+    () => cardSeconds,
+    () => notification
   );
   try {
     return await compositor.render(drawStillBackground(background), seconds);

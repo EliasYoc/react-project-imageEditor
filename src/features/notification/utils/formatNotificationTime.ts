@@ -1,0 +1,19 @@
+/** Redondeado a décimas, que es lo que se ve en el panel. */
+const roundToTenths = (seconds: number) => Math.round(seconds * 10) / 10;
+
+/** Décimas con coma, sin «,0»: 9,6 → "9,6"; 5 → "5". */
+const formatTenths = (value: number) =>
+  Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
+
+/** Una duración: 9,6 → "9,6 s". */
+export const formatSeconds = (seconds: number) =>
+  `${formatTenths(roundToTenths(seconds))} s`;
+
+/** Un momento del video o del audio: 70,5 → "1:10,5"; 9 → "0:09". */
+export const formatClock = (seconds: number) => {
+  const rounded = roundToTenths(Math.max(0, seconds));
+  const minutes = Math.floor(rounded / 60);
+  const rest = roundToTenths(rounded - minutes * 60);
+  const text = formatTenths(rest);
+  return `${minutes}:${text.padStart(Number.isInteger(rest) ? 2 : 4, "0")}`;
+};

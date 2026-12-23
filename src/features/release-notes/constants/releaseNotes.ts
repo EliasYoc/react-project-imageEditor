@@ -43,6 +43,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
+        text: "Añade notificaciones animadas a tu foto, lienzo o video: aparecen, se quedan el tiempo que elijas y se van, y pueden empezar cargando. Están en + → Añadir notificación.",
+      },
+      {
+        kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
       },
       {

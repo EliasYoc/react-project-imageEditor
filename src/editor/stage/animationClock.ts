@@ -32,13 +32,22 @@ let areFramesHeld = false;
 /** Las animaciones en marcha: al dejar de retenerlas, se ponen al día. */
 const runningTicks = new Set<() => void>();
 
-/** Llama a `callback` en cada frame de la pantalla. Devuelve cómo parar. */
+/**
+ * Llama a `callback` en cada frame de la pantalla. Devuelve cómo parar, que
+ * también vale desde dentro de `callback` (p. ej. el ▶ de las notificaciones
+ * se para solo al terminar): ahí `handle` es el frame que ya corre, y sin
+ * `isStopped` el bucle pediría otro y seguiría para siempre.
+ */
 const onEveryScreenFrame = (callback: () => void) => {
+  let isStopped = false;
   let handle = requestAnimationFrame(function loop() {
     callback();
-    handle = requestAnimationFrame(loop);
+    if (!isStopped) handle = requestAnimationFrame(loop);
   });
-  return () => cancelAnimationFrame(handle);
+  return () => {
+    isStopped = true;
+    cancelAnimationFrame(handle);
+  };
 };
 
 /**

@@ -1,6 +1,11 @@
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import {
+  useRef,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { useIsAdjusting } from "../adjusting";
 import { IconButton, type IconComponent } from "../Button";
@@ -23,6 +28,17 @@ export interface PanelProps {
   description?: string;
   /** En la cabecera, entre el título y ✕ (p. ej. un icono de ayuda). */
   headerAction?: ReactNode;
+  /**
+   * En el móvil, la hoja se queda más baja y lo demás se desliza dentro: el
+   * lienzo se ve encima mientras se edita (p. ej. una notificación).
+   */
+  isCompactSheet?: boolean;
+  /**
+   * Un brillo de este color (de CSS, con la transparencia que lleve) en la
+   * parte de arriba, que se apaga hacia abajo: dice de qué es el panel (p. ej.
+   * el color de la notificación que se edita).
+   */
+  glowColor?: string;
   children: ReactNode;
 }
 
@@ -52,6 +68,8 @@ export function Panel({
   icon: Icon,
   description,
   headerAction,
+  isCompactSheet = false,
+  glowColor,
   children,
 }: PanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -105,6 +123,13 @@ export function Panel({
           ref={contentRef}
           className={isDesktop ? styles.side : styles.sheet}
           data-adjusting={isAdjusting || undefined}
+          data-compact={(!isDesktop && isCompactSheet) || undefined}
+          data-glow={glowColor ? "" : undefined}
+          style={
+            glowColor
+              ? ({ "--panel-glow": glowColor } as CSSProperties)
+              : undefined
+          }
           // Sin descripción no se enlaza ninguna (Radix avisaría).
           {...(!description && { "aria-describedby": undefined })}
           {...returnFocus}

@@ -6,6 +6,8 @@
  * exportación no cambian el dibujo.
  */
 
+import type { ToastTone } from "../../lib/canvasToast/toastColors";
+import type { ToastConfig } from "../../lib/canvasToast/toastTypes";
 import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
@@ -285,9 +287,35 @@ export interface NewImage {
   animation: ImageAnimation;
 }
 
-export type EditorElement = TextElement | ImageElement | MusicCardElement;
+/**
+ * Una notificación animada (ver `src/lib/canvasToast`): aparece en
+ * `startSeconds`, se queda `staySeconds` y se va. Varias van una detrás de
+ * otra, sin cruzarse. Mide `TOAST_WIDTH` unidades de ancho y el alto de su
+ * cápsula y su caja, por `scale`. No se voltea: el texto saldría al revés.
+ *
+ * `x` e `y` son la esquina izquierda del lado de la cápsula: arriba si se
+ * abre hacia abajo y abajo si se abre hacia arriba. Así, si la caja crece con
+ * más texto, la cápsula no se mueve.
+ */
+export interface NotificationElement
+  extends BaseElement, Omit<ToastConfig, "accent"> {
+  whatTask: "notification";
+  /**
+   * Cuál de los tonos de su tipo lleva (`TOAST_KIND_TONES`). Se guarda la
+   * posición: al cambiar de tipo, el segundo verde pasa a ser el segundo rojo.
+   */
+  tone: ToastTone;
+  /** Cuándo aparece, en segundos desde el inicio del video que se exporta. */
+  startSeconds: number;
+}
 
-/** Contenido del documento, en orden: trazos y elementos (texto, imágenes, la tarjeta). */
+export type EditorElement =
+  TextElement | ImageElement | MusicCardElement | NotificationElement;
+
+/**
+ * Contenido del documento, en orden: trazos y elementos (texto, imágenes, la
+ * tarjeta, las notificaciones).
+ */
 export type LogEntry = StrokeEntry | EditorElement;
 
 export const isStroke = (entry: LogEntry): entry is StrokeEntry =>
@@ -296,11 +324,16 @@ export const isStroke = (entry: LogEntry): entry is StrokeEntry =>
 export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
   entry.whatTask === "text" ||
   entry.whatTask === "image" ||
-  entry.whatTask === "musicCard";
+  entry.whatTask === "musicCard" ||
+  entry.whatTask === "notification";
 
 export const isMusicCardElement = (
   entry: LogEntry | null | undefined
 ): entry is MusicCardElement => entry?.whatTask === "musicCard";
+
+export const isNotificationElement = (
+  entry: LogEntry | null | undefined
+): entry is NotificationElement => entry?.whatTask === "notification";
 
 export const isTextElement = (
   entry: LogEntry | null | undefined

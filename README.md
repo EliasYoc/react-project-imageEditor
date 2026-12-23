@@ -110,7 +110,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 
 - **Una feature puede usar** el núcleo (`editor/`), `components/`, `hooks/` y `lib/`. Pero nada de eso puede usar una feature: a las features solo las importa `app/`, y siempre por su `index.ts`.
 - **Por qué:** si el núcleo importara una feature, cada uno dependería del otro. Ya no se podría entender, probar ni cambiar el núcleo por separado, y cambiar una pantalla podría romper el lienzo. Con las dependencias en una sola dirección, borrar o rehacer una feature no toca el núcleo.
-- **Dónde va algo que usa el núcleo:** si el núcleo necesita una función, esa función no puede estar en `features/`. Va en `editor/` si es del editor, o en `lib/` (o `hooks/`, si es un hook) si es genérica. Por ejemplo, la caja de fondo por líneas (`lib/textLineBackground`) la dibuja `editor/elements/nodeConfig.ts`, así que está en `lib/`. Además, como solo depende de Konva, se puede llevar a otro proyecto.
+- **Dónde va algo que usa el núcleo:** si el núcleo necesita una función, esa función no puede estar en `features/`. Va en `editor/` si es del editor, o en `lib/` (o `hooks/`, si es un hook) si es genérica. Por ejemplo, la caja de fondo por líneas (`lib/textLineBackground`) la dibuja `editor/elements/nodeConfig.ts`, así que está en `lib/`. Además, como solo depende de Konva, se puede llevar a otro proyecto. Lo mismo el dibujo y los tiempos de las notificaciones (`lib/canvasToast`), que no importan nada de la app.
 - **`lib/` y `hooks/`** no importan nada de la app. La única excepción son algunos tipos del modelo (`editor/model/types`) en `lib/`.
 - **El núcleo y `components/ui`** se usan entre sí en algún punto concreto (los colores del modelo, el aviso de que un panel está abierto). Ninguno de los dos importa features.
 
@@ -164,6 +164,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
 | [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                                          |
 | [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |
+| [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado         |
 | [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                                           |
 | [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                                           |
 | [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                                                |

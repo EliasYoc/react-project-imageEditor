@@ -24,6 +24,13 @@ import {
   useInsertFileDrop,
   watchUnusedFiles,
 } from "../features/images";
+import {
+  NotificationEditButton,
+  NotificationPanel,
+  NotificationPlayButton,
+  NotificationStepButton,
+  useAddNotification,
+} from "../features/notification";
 import { ElementActions } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
@@ -72,6 +79,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const addAudio = useAddAudio();
+  const addNotification = useAddNotification();
   useInsertFileDrop(stageRef, isOpen);
 
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
@@ -135,7 +143,13 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                 trailing={<BackdropButton isIconOnly={!isDesktop} />}
               />
               {/* El audio, de momento, solo en la foto y el lienzo. */}
-              <InsertMenu extraItems={video ? [] : [addAudio.menuItem]} />
+              <InsertMenu
+                extraItems={
+                  video
+                    ? [addNotification]
+                    : [addAudio.menuItem, addNotification]
+                }
+              />
             </div>
           }
           below={<AudioChip />}
@@ -147,7 +161,19 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           <EditorStage
             // Va con el elemento, no con las barras: si se ocultan, sigue.
             selectionBar={
-              isOpen && <ElementActions leading={<MusicCardStyleButton />} />
+              isOpen && (
+                <ElementActions
+                  leading={
+                    <>
+                      <MusicCardStyleButton />
+                      <NotificationStepButton direction="previous" />
+                      <NotificationPlayButton />
+                      <NotificationStepButton direction="next" />
+                      <NotificationEditButton />
+                    </>
+                  }
+                />
+              )
             }
           />
         </div>
@@ -176,6 +202,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         <>
           <ShortcutsDialog />
           <AudioPanel onChangeAudio={addAudio.pickAudio} />
+          <NotificationPanel />
         </>
       )}
       {addAudio.fileInput}

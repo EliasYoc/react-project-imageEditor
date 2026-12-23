@@ -18,6 +18,7 @@ import {
   selectHasAnimation,
   selectHasPhoto,
   selectHasVideo,
+  selectNotifications,
 } from "../../../../editor/store/selectors";
 import { fitVideoSize } from "../../../../lib/videoSize";
 import {
@@ -121,7 +122,8 @@ const describeSeconds = (seconds: number) => {
 };
 
 /**
- * Exportar un lienzo o una foto con GIFs, stickers, manchas animadas o audio:
+ * Exportar un lienzo o una foto con GIFs, stickers, manchas animadas,
+ * notificaciones o audio:
  * como imagen (el fotograma que se ve, sin sonido) o como video con todo
  * moviéndose y el sonido del audio (ver `animationVideoSeconds`). Mientras
  * se exporta el video no se puede cerrar el diálogo, y desde que empieza ya
@@ -141,12 +143,13 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const hasAnimation = useEditorStore(selectHasAnimation);
   const audio = useEditorStore(selectAudio);
+  const notifications = useEditorStore(selectNotifications);
   const videoSize = fitVideoSize(canvasSize);
   const frameRates = hasAnimation ? ANIMATION_FRAME_RATES : STILL_FRAME_RATES;
   const videoFrameRate = hasAnimation ? frameRate : STILL_FRAME_RATES[0];
   const videoDescription = [
     describeVideoFile(videoSize, videoFrameRate),
-    describeSeconds(animationVideoSeconds(audio)),
+    describeSeconds(animationVideoSeconds(audio, notifications)),
     audio ? "con sonido." : "sin sonido.",
   ].join(", ");
 

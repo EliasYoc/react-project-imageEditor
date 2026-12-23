@@ -260,12 +260,34 @@
 //   color (MusicCardPicker), seis iconos de lucide y dos propios, el botón
 //   «Estilo de la tarjeta» y dónde sale una tarjeta nueva. No hay imports
 //   nuevos.
+// - 128 / 263 / Video 139 / Stickers 121: la notificación en el documento y
+//   en el lienzo. El editor mide 262,0 (antes 258,3, +3,7): el dibujo de
+//   lib/canvasToast (silueta, medidas, colores y animación), su nodo y el
+//   reloj que decide cuál se ve. Inicio mide 127,4 (antes 125,8, +1,6): el
+//   store lleva sus acciones (ponerla detrás de la última, empujar a las de
+//   después sin pasar del audio o del video), los textos con que empieza
+//   cada tipo y los tiempos (toastTiming, toastSequence). El dibujo no entra
+//   en el inicio: va en archivos aparte (toastFrames, toastLayout), porque
+//   un archivo que importa el store entra entero en el chunk del inicio.
+//   No hay imports nuevos.
+// - 128 / 269 / Video 139 / Stickers 121: el panel de la notificación. El
+//   editor mide 268,0 (antes 262,0, +6,0): sus seis secciones (las
+//   notificaciones en el tiempo, el tipo, los textos, la posición, los
+//   colores y el tiempo), el botón ▶ y «Editar» de su barra, y el
+//   interruptor de Radix (Switch, que la app no usaba). Inicio mide 127,6
+//   (antes 127,4): saber si cabe otra, para «Añadir notificación».
+// - 128 / 270 / Video 139 / Stickers 121: las correcciones del panel de la
+//   notificación. El editor mide 269,1 (antes 268,0, +1,1): los 4 tonos de
+//   cada tipo, el tipo «Ninguno», el color de fondo, el interruptor común
+//   (SwitchRow), los dos sliders del tiempo en sus componentes y las tres
+//   pestañas (Mensaje, Tiempo y Estilo), con cinco iconos de lucide más.
+//   No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 126, Editor: 259, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 128, Editor: 270, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
