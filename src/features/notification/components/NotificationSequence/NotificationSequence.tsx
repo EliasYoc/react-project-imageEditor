@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "../../../../components/ui/Button";
-import { notificationColors } from "../../../../editor/elements/notification/notificationPaint";
+import { notificationToneColor } from "../../../../editor/elements/notification/notificationPaint";
 import {
   MAX_NOTIFICATIONS,
   notificationSlot,
@@ -73,7 +73,13 @@ const blockPlace = (slot: ToastSlot, length: number) => {
 
 /** El color de un bloque: el de la notificación sobre el fondo oscuro de la barra. */
 const blockColor = (notification: NotificationElement) =>
-  rgbToCss(notificationColors({ ...notification, theme: "dark" }).accent);
+  rgbToCss(
+    notificationToneColor({
+      ...notification,
+      theme: "dark",
+      hasColorBackground: false,
+    })
+  );
 
 interface NotificationSequenceProps {
   index: number;

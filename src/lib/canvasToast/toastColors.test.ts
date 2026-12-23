@@ -1,6 +1,7 @@
 import {
   MIN_TITLE_CONTRAST,
   TOAST_KIND_TONES,
+  toneVariant,
   contrastRatio,
   readableColor,
   toastColors,
@@ -52,6 +53,7 @@ describe("toastColors", () => {
         kind: kind as ToastKind,
         theme: theme as ToastTheme,
         accent: null,
+        hasColorBackground: false,
       });
       expect(
         contrastRatio(parseCss(colors.title), parseCss(colors.background))
@@ -69,7 +71,12 @@ describe("toastColors", () => {
     "el tono %s %i sobre el fondo %s se lee tal cual",
     (kind, tone, theme) => {
       const color = TOAST_KIND_TONES[kind][tone][theme];
-      const colors = toastColors({ kind, theme, accent: color });
+      const colors = toastColors({
+        kind,
+        theme,
+        accent: color,
+        hasColorBackground: false,
+      });
       // Solo el rojo del tipo en el fondo claro se oscurece un poco al pintar.
       const minimum =
         kind === "error" && tone === 0 && theme === "light"
@@ -84,12 +91,35 @@ describe("toastColors", () => {
     }
   );
 
+  it.each(tones)(
+    "con el tono %s %i de fondo y el tema %s, el texto se lee",
+    (kind, tone, theme) => {
+      const variant = toneVariant(theme, true);
+      const color = TOAST_KIND_TONES[kind][tone][variant];
+      const colors = toastColors({
+        kind,
+        theme,
+        accent: color,
+        hasColorBackground: true,
+      });
+      expect(parseCss(colors.background)).toEqual(color);
+      expect(
+        contrastRatio(parseCss(colors.title), color)
+      ).toBeGreaterThanOrEqual(MIN_TITLE_CONTRAST);
+      // El claro lleva el tono vivo y texto negro; el oscuro, el intenso y blanco.
+      expect(colors.title).toBe(
+        theme === "light" ? "rgb(17, 17, 17)" : "rgb(255, 255, 255)"
+      );
+    }
+  );
+
   it("un color propio se usa tal cual en el icono", () => {
     const orange = { r: 255, g: 122, b: 0 };
     const colors = toastColors({
       kind: "info",
       theme: "light",
       accent: orange,
+      hasColorBackground: false,
     });
     expect(colors.accent).toEqual(orange);
   });

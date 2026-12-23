@@ -1,6 +1,7 @@
 import {
   TOAST_KIND_TONES,
   toastColors,
+  toneVariant,
 } from "../../../lib/canvasToast/toastColors";
 import {
   layoutToast,
@@ -51,19 +52,27 @@ export const notificationLayout = (
   >
 ) => layoutToast(element, measureNotificationText);
 
-/** El color del icono y del título: su tono, en el fondo que lleva. */
+type ToneFields = Pick<
+  NotificationElement,
+  "kind" | "tone" | "theme" | "hasColorBackground"
+>;
+
+/**
+ * El color de su tono que se ve: el del icono y el título o, con color de
+ * fondo, el del fondo (ver `toneVariant`).
+ */
 export const notificationToneColor = ({
   kind,
   tone,
   theme,
-}: Pick<NotificationElement, "kind" | "tone" | "theme">) =>
-  TOAST_KIND_TONES[kind][tone][theme];
+  hasColorBackground,
+}: ToneFields) =>
+  TOAST_KIND_TONES[kind][tone][toneVariant(theme, hasColorBackground)];
 
-export const notificationColors = (
-  element: Pick<NotificationElement, "kind" | "tone" | "theme">
-) =>
+export const notificationColors = (element: ToneFields) =>
   toastColors({
     kind: element.kind,
     theme: element.theme,
+    hasColorBackground: element.hasColorBackground,
     accent: notificationToneColor(element),
   });

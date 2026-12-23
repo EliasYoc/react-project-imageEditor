@@ -29,7 +29,7 @@ export type ToastTone = 0 | 1 | 2 | 3;
  * Los tonos de cada tipo, todos del mismo color: verdes en Éxito, rojos en
  * Error, anaranjados en Aviso y azules en Info. El primero es el del tipo.
  * «none» (Ninguno) pinta el título del color del texto; sus tonos son para
- * quien quiera darle color de otra forma.
+ * el color de fondo.
  * Todos se leen sobre el fondo claro y el oscuro (4,5:1) salvo el rojo del
  * tipo, que sobre el claro se queda en 4,4: al pintarlo se oscurece lo justo
  * (`readableColor`).
@@ -126,6 +126,8 @@ const mix = (from: ToastRgb, to: ToastRgb, amount: number): ToastRgb => ({
 
 const BLACK: ToastRgb = { r: 0, g: 0, b: 0 };
 const WHITE: ToastRgb = { r: 255, g: 255, b: 255 };
+/** El texto oscuro sobre un fondo de color vivo: casi negro, como el claro. */
+const NEAR_BLACK: ToastRgb = { r: 17, g: 17, b: 17 };
 
 /**
  * `color` oscurecido (sobre un fondo claro) o aclarado (sobre uno oscuro)
@@ -160,13 +162,50 @@ export interface ToastColors {
   shadow: string;
 }
 
+/**
+ * Qué versión del tono se usa. Con el color en el fondo va al revés que el
+ * tema: el vivo (el de los títulos oscuros) con el claro, y el intenso con
+ * el oscuro. Así el claro lleva texto negro y el oscuro, blanco.
+ */
+export const toneVariant = (
+  theme: ToastTheme,
+  hasColorBackground: boolean
+): ToastTheme =>
+  hasColorBackground ? (theme === "light" ? "dark" : "light") : theme;
+
+/** Con el color en el fondo, todo lo de dentro va en blanco o negro. */
+const colorBackgroundColors = (
+  color: ToastRgb,
+  theme: ToastTheme
+): ToastColors => {
+  const text =
+    contrastRatio(WHITE, color) >= contrastRatio(NEAR_BLACK, color)
+      ? WHITE
+      : NEAR_BLACK;
+  return {
+    accent: text,
+    title: rgbToCss(text),
+    background: rgbToCss(color),
+    description: rgbToCss(text, 0.85),
+    neutral: rgbToCss(text),
+    border: null,
+    shadow: SURFACES[theme].shadow,
+  };
+};
+
 export const toastColors = ({
   kind,
   theme,
   accent,
-}: Pick<ToastConfig, "kind" | "theme" | "accent">): ToastColors => {
+  hasColorBackground,
+}: Pick<
+  ToastConfig,
+  "kind" | "theme" | "accent" | "hasColorBackground"
+>): ToastColors => {
+  const color =
+    accent ?? TOAST_KIND_TONES[kind][0][toneVariant(theme, hasColorBackground)];
+  if (hasColorBackground) return colorBackgroundColors(color, theme);
   const surface = SURFACES[theme];
-  const color = accent ?? TOAST_KIND_TONES[kind][0][theme];
   return {
     accent: color,
     title: rgbToCss(

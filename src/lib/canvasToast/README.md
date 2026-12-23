@@ -35,6 +35,7 @@ const config: ToastConfig = {
   loadingSeconds: 2,
   staySeconds: 8,
   theme: "light",
+  hasColorBackground: false,
   anchor: "top-center",
   accent: null,
 };

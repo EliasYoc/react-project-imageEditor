@@ -1,10 +1,12 @@
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
+import { SwitchRow } from "../../../../components/ui/SwitchRow";
 import type { NotificationElement } from "../../../../editor/model/types";
 import { editorStore } from "../../../../editor/store/editorStore";
 import {
   TOAST_KIND_TONES,
   rgbToCss,
+  toneVariant,
   type ToastTone,
 } from "../../../../lib/canvasToast/toastColors";
 import type { ToastTheme } from "../../../../lib/canvasToast/toastTypes";
@@ -19,12 +21,16 @@ interface NotificationColorsProps {
 }
 
 /**
- * «Colores»: fondo claro u oscuro, y el tono del icono y del título, uno de
- * los de su tipo (verdes en Éxito, rojos en Error…). Todos se leen sobre los
- * dos fondos. «Ninguno» no tiene color: su título va del color del texto.
+ * «Colores»: fondo claro u oscuro, «Color de fondo» y el tono, uno de los de
+ * su tipo (verdes en Éxito, rojos en Error…). El tono va en el icono y el
+ * título o, con «Color de fondo», en el fondo, con el texto en blanco o negro.
+ * Todos se leen. «Ninguno» solo tiene tonos con «Color de fondo».
  */
 const NotificationColors = ({ notification }: NotificationColorsProps) => {
-  const { id, theme, kind, tone } = notification;
+  const { id, theme, kind, tone, hasColorBackground } = notification;
+  const variant = toneVariant(theme, hasColorBackground);
+  // «Ninguno» solo tiene color si va en el fondo.
+  const hasTones = kind !== "none" || hasColorBackground;
   const edit = (patch: Partial<NotificationElement>) =>
     editorStore.getState().editNotification(id, patch);
 
@@ -38,7 +44,13 @@ const NotificationColors = ({ notification }: NotificationColorsProps) => {
         className={styles.themes}
         onChange={(next: ToastTheme) => edit({ theme: next })}
       />
-      {kind !== "none" && (
+      <SwitchRow
+        label="Color de fondo"
+        hint="El texto sale en blanco o negro, el que mejor se lea."
+        checked={hasColorBackground}
+        onCheckedChange={(checked) => edit({ hasColorBackground: checked })}
+      />
+      {hasTones && (
         <div role="radiogroup" aria-label="Color" className={styles.swatches}>
           {TOAST_KIND_TONES[kind].map((colors, index) => (
             <button
@@ -48,7 +60,7 @@ const NotificationColors = ({ notification }: NotificationColorsProps) => {
               aria-checked={tone === index}
               aria-label={TONE_LABELS[kind][index]}
               className={styles.swatch}
-              style={{ background: rgbToCss(colors[theme]) }}
+              style={{ background: rgbToCss(colors[variant]) }}
               onClick={() => edit({ tone: index as ToastTone })}
             />
           ))}

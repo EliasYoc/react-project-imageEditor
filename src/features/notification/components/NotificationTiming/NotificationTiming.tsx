@@ -2,7 +2,7 @@ import { RotateCcw } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "../../../../components/ui/Button";
 import { Slider } from "../../../../components/ui/Slider";
-import { notificationColors } from "../../../../editor/elements/notification/notificationPaint";
+import { notificationToneColor } from "../../../../editor/elements/notification/notificationPaint";
 import type { NotificationElement } from "../../../../editor/model/types";
 import { restartNotificationLoop } from "../../../../editor/stage/notificationClock";
 import { editorStore } from "../../../../editor/store/editorStore";
@@ -53,7 +53,7 @@ const NotificationTiming = ({
     STAY_SECONDS.min,
     Math.min(STAY_SECONDS.max, Math.floor(staySeconds + room))
   );
-  const accent = rgbToCss(notificationColors(notification).accent);
+  const accent = rgbToCss(notificationToneColor(notification));
   const phases = [
     { label: "Entrada", seconds: timing.entry },
     ...(notification.isLoading

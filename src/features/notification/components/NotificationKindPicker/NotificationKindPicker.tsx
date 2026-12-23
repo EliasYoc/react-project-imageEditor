@@ -1,7 +1,7 @@
-import { Switch, ToggleGroup } from "radix-ui";
-import { useId } from "react";
+import { ToggleGroup } from "radix-ui";
 import { Section } from "../../../../components/ui/Section";
 import { Slider } from "../../../../components/ui/Slider";
+import { SwitchRow } from "../../../../components/ui/SwitchRow";
 import { NOTIFICATION_TEXTS } from "../../../../editor/elements/notification/notificationDefaults";
 import type { NotificationElement } from "../../../../editor/model/types";
 import { restartNotificationLoop } from "../../../../editor/stage/notificationClock";
@@ -54,7 +54,6 @@ const NotificationKindPicker = ({
   notification,
   index,
 }: NotificationKindPickerProps) => {
-  const switchId = useId();
   const room = useRoomToGrow(index);
   const { id, isLoading, loadingSeconds } = notification;
   const edit = (patch: Partial<NotificationElement>, mergeKey?: string) =>
@@ -90,25 +89,15 @@ const NotificationKindPicker = ({
         ))}
       </ToggleGroup.Root>
 
-      <div className={styles.switchRow}>
-        <label htmlFor={switchId} className={styles.switchText}>
-          <span>Empieza cargando</span>
-          <span className={styles.switchHint}>
-            Un círculo gira y después sale el mensaje.
-          </span>
-        </label>
-        <Switch.Root
-          id={switchId}
-          className={styles.switch}
-          checked={isLoading}
-          onCheckedChange={(checked) => {
-            edit({ isLoading: checked });
-            restartNotificationLoop();
-          }}
-        >
-          <Switch.Thumb className={styles.thumb} />
-        </Switch.Root>
-      </div>
+      <SwitchRow
+        label="Empieza cargando"
+        hint="Un círculo gira y después sale el mensaje."
+        checked={isLoading}
+        onCheckedChange={(checked) => {
+          edit({ isLoading: checked });
+          restartNotificationLoop();
+        }}
+      />
 
       {isLoading && (
         <div className={styles.loading}>

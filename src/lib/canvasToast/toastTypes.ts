@@ -48,6 +48,12 @@ export interface ToastConfig {
   /** Cuánto se queda abierta, en segundos. */
   staySeconds: number;
   theme: ToastTheme;
+  /**
+   * El color va en el fondo, y el texto y el icono, en blanco o negro (el
+   * que mejor se lea). Con el tema claro, el color es vivo; con el oscuro,
+   * intenso.
+   */
+  hasColorBackground: boolean;
   anchor: ToastAnchor;
   /** El color del icono y del título; null, el primer tono de su tipo. */
   accent: ToastRgb | null;

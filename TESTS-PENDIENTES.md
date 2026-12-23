@@ -1636,6 +1636,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   «1:10,5»).
 - **e2e:** «Ninguno» pinta el título sin icono, del color del texto, y
   esconde los tonos; empezar cargando y acabar en Ninguno quita el círculo.
+- **e2e:** «Color de fondo» pinta el fondo del tono (vivo con Claro, intenso
+  con Oscuro) y el texto en negro o blanco; con Ninguno, enseña sus tonos.
+- **unit:** `SwitchRow`: tocar la etiqueta cambia el interruptor.
 
 ## La notificación en la exportación
 

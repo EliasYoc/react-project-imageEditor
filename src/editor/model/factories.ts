@@ -272,6 +272,7 @@ export const createNotificationElement = ({
     loadingSeconds: DEFAULT_LOADING_SECONDS,
     staySeconds,
     theme: previous?.theme ?? "light",
+    hasColorBackground: previous?.hasColorBackground ?? false,
     anchor,
     tone: previous?.tone ?? 0,
     startSeconds: 0,
