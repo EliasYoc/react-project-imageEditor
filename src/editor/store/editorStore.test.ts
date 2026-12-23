@@ -258,6 +258,34 @@ describe("audio", () => {
     expect(state().audio).toBe(loudest);
   });
 
+  it("addAudioPeaks pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
+    const peaks = new Float32Array([0.2, 0.9]);
+    const other = createAudioClip({
+      ...song,
+      file: new File([""], "otra.mp3"),
+    });
+    state().setAudio(other);
+    state().setAudio(song);
+    const moved = moveClip(song, 10);
+    state().setAudio(moved);
+    state().setAudio(song);
+    state().undo();
+
+    state().addAudioPeaks(song.file, peaks);
+    expect(state().audio).toEqual({ ...moved, peaks });
+    expect(state().future).toHaveLength(1);
+    state().redo();
+    const withPeaks = state().audio;
+    expect(withPeaks).toEqual({ ...song, peaks });
+    // El mismo audio en dos pasos sigue siendo uno solo.
+    state().undo();
+    state().undo();
+    expect(state().audio).toBe(withPeaks);
+    // El audio de otro archivo no cambia.
+    state().undo();
+    expect(state().audio).toBe(other);
+  });
+
   it("una foto nueva, un lienzo nuevo y «Borrar todo» quitan el audio; «Borrar el dibujo», no", () => {
     state().setAudio(song);
     state().addStroke(stroke());

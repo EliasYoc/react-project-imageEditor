@@ -40,13 +40,14 @@ export const isWholeAudio = (duration: number) => duration <= MIN_CLIP_SECONDS;
 
 /**
  * El audio recién elegido: el trozo más corto desde el principio (o el audio
- * entero si es corto) y a todo volumen.
+ * entero si es corto), a todo volumen y sin su onda, que se lee después.
  */
 export const createAudioClip = (info: AudioFileInfo): AudioClip => ({
   ...info,
   start: 0,
   length: isWholeAudio(info.duration) ? info.duration : MIN_CLIP_SECONDS,
   volume: 1,
+  peaks: null,
 });
 
 /** El trozo empezando en `start`, sin salirse del audio. */

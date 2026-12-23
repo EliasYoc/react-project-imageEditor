@@ -335,6 +335,12 @@ export interface AudioClip {
   length: number;
   /** Volumen, de 0 a 1. */
   volume: number;
+  /**
+   * La energía del sonido en cada medio segundo del archivo (`PEAK_SECONDS`),
+   * de 0 a 1: la onda del panel y lo que mueve la tarjeta de la canción. Es
+   * null hasta que se termina de leer el archivo (`addAudioPeaks`).
+   */
+  peaks: Float32Array | null;
 }
 
 /**

@@ -123,6 +123,12 @@ export interface EditorActions {
    */
   completeAudio: (previous: AudioClip, next: AudioClip) => void;
   /**
+   * Pone la onda leída (`peaks`) en todos los audios de `file` que aún no la
+   * tienen, en el documento y en todo el historial, sin crear un paso: también
+   * en los trozos que el usuario movió mientras se leía.
+   */
+  addAudioPeaks: (file: File, peaks: Float32Array) => void;
+  /**
    * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
    * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
    * (ver `endMergeOnRelease`).
@@ -524,6 +530,38 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               },
               false,
               "completeAudio"
+            ),
+
+          addAudioPeaks: (file, peaks) =>
+            set(
+              (state) => {
+                // Un mismo audio puede estar en varios pasos: cada uno se
+                // cambia por la misma copia, para que sigan siendo el mismo.
+                const completed = new Map<AudioClip, AudioClip>();
+                const complete = (audio: AudioClip | null) => {
+                  if (!audio || audio.file !== file || audio.peaks)
+                    return audio;
+                  let next = completed.get(audio);
+                  if (!next) {
+                    next = { ...audio, peaks };
+                    completed.set(audio, next);
+                  }
+                  return next;
+                };
+                const swap = (snapshot: DocumentSnapshot) => {
+                  const audio = complete(snapshot.audio);
+                  return audio === snapshot.audio
+                    ? snapshot
+                    : { ...snapshot, audio };
+                };
+                return {
+                  audio: complete(state.audio),
+                  past: state.past.map(swap),
+                  future: state.future.map(swap),
+                };
+              },
+              false,
+              "addAudioPeaks"
             ),
 
           endMerge: () => {
