@@ -1309,4 +1309,11 @@ describe("clima", () => {
     state().redo();
     expect(state().isEditingWeather).toBe(false);
   });
+
+  it("«Animado» deja exportar como video; «Quieto», no", () => {
+    const id = state().addWeather(newWeather);
+    expect(selectHasAnimation(state())).toBe(true);
+    state().editElement(id, { isAnimated: false });
+    expect(selectHasAnimation(state())).toBe(false);
+  });
 });

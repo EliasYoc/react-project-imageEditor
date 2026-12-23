@@ -2,6 +2,11 @@ import type { WeatherElement } from "../../model/types";
 import { getFont } from "../fonts";
 import { WEATHER_SIZE } from "./weatherDefaults";
 import { WEATHER_LOOKS } from "./weatherDesigns";
+import {
+  WEATHER_FONT_ID,
+  WEATHER_NUMBER_WEIGHT,
+  WEATHER_UNIT_WEIGHT,
+} from "./weatherFonts";
 import { formatTemperature, shownTemperature } from "./weatherTemperature";
 import { paintWeatherScene } from "./weatherWebGl";
 
@@ -79,9 +84,9 @@ const drawTemperature = (
   pixelsPerUnit: number
 ) => {
   const look = WEATHER_LOOKS[weather.design];
-  const family = getFont("rubik").family;
-  const numberFont = `700 ${NUMBER_SIZE}px ${family}`;
-  const unitFont = `600 ${UNIT_SIZE}px ${family}`;
+  const family = getFont(WEATHER_FONT_ID).family;
+  const numberFont = `${WEATHER_NUMBER_WEIGHT} ${NUMBER_SIZE}px ${family}`;
+  const unitFont = `${WEATHER_UNIT_WEIGHT} ${UNIT_SIZE}px ${family}`;
   const number = formatTemperature(shownTemperature(weather));
   const unit = `°${weather.unit}`;
   ctx.font = numberFont;

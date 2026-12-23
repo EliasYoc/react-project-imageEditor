@@ -19,6 +19,7 @@ import {
 import {
   isMusicCardElement,
   isNotificationElement,
+  isWeatherElement,
 } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
@@ -57,11 +58,12 @@ export interface ElementActionsProps {
 
 /**
  * Acciones del elemento seleccionado (texto, imagen, GIF, sticker, la
- * tarjeta de la canción o una notificación): voltear en horizontal, «Fondo
- * líquido» (solo en un texto), traerlo al frente o enviarlo atrás (cada botón
- * solo sale si hace algo), duplicar y eliminar. La tarjeta y las
- * notificaciones no se voltean (su texto saldría al revés) ni se duplican
- * (la tarjeta es una sola, y dos notificaciones no pueden salir a la vez).
+ * tarjeta de la canción, una notificación o el clima): voltear en horizontal,
+ * «Fondo líquido» (solo en un texto), traerlo al frente o enviarlo atrás
+ * (cada botón solo sale si hace algo), duplicar y eliminar. La tarjeta, las
+ * notificaciones y el clima no se voltean (su texto saldría al revés) ni se
+ * duplican (la tarjeta y el clima son uno solo, y dos notificaciones no
+ * pueden salir a la vez).
  * Es la barra que flota debajo de su marco de selección (la coloca
  * `EditorStage`), con el mismo aspecto que la barra inferior.
  */
@@ -70,7 +72,11 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
   const isAtBack = useEditorStore(selectIsSelectedAtBack);
   const canFlipAndDuplicate = useEditorStore((state) => {
     const selected = selectSelectedElement(state);
-    return !isMusicCardElement(selected) && !isNotificationElement(selected);
+    return (
+      !isMusicCardElement(selected) &&
+      !isNotificationElement(selected) &&
+      !isWeatherElement(selected)
+    );
   });
   const bringToFrontRef = useRef<HTMLButtonElement>(null);
   const sendToBackRef = useRef<HTMLButtonElement>(null);
