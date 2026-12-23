@@ -1642,6 +1642,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `SwitchRow`: tocar la etiqueta cambia el interruptor.
 - **e2e:** «Mover antes» con el teclado en la 2 la pasa a la 1 y el foco va a
   «Mover después»; en el móvil, la fila de botones se desliza de lado.
+- **e2e:** al tocar el bloque de otra notificación con el panel abierto, sigue
+  en la misma pestaña (el de exportar lo comprobaba con «Añadir otra
+  después», que ahora vuelve a «Mensaje»).
 - **unit:** `swapWithNeighbor` con audio: mover la última no se sale del
   trozo, y devuelve null en los extremos.
 

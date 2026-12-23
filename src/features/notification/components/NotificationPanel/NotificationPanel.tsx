@@ -1,5 +1,6 @@
 import { Bell } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Panel } from "../../../../components/ui/Panel";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
@@ -12,6 +13,7 @@ import {
   selectNotifications,
   selectVideo,
 } from "../../../../editor/store/selectors";
+import { addNotificationAfterLast } from "../../utils/addNotificationAfterLast";
 import { showNotificationInVideo } from "../../utils/showNotificationInVideo";
 import {
   NOTIFICATION_TABS,
@@ -55,6 +57,7 @@ const NotificationPanel = () => {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState<NotificationTab>("message");
+  const titleRef = useRef<HTMLInputElement>(null);
   // Al abrirse, empieza siempre en «Mensaje»; al pasar a otra notificación
   // con el panel abierto, sigue en la misma pestaña.
   const [wasOpen, setWasOpen] = useState(false);
@@ -78,6 +81,19 @@ const NotificationPanel = () => {
     return keepAnimationsRunning();
   }, [isOpen]);
 
+  /**
+   * «Añadir otra después»: la añade y vuelve a «Mensaje» con el título
+   * enfocado, para escribir el de la nueva. El foco se da en el mismo toque
+   * (iOS solo abre el teclado así), aunque la nueva llegue un poco después
+   * (espera a su fuente): el campo es el mismo y pasa a mostrar su título.
+   */
+  const addAndEditTitle = () => {
+    void addNotificationAfterLast();
+    // Se pinta ya, para que el título exista al darle el foco.
+    flushSync(() => setTab("message"));
+    titleRef.current?.focus();
+  };
+
   const title =
     notifications.length > 1
       ? `Notificación ${index + 1} de ${notifications.length}`
@@ -93,7 +109,7 @@ const NotificationPanel = () => {
     >
       {notification && (
         <div ref={setBody} className={styles.body}>
-          <NotificationSequence index={index} />
+          <NotificationSequence index={index} onAdd={addAndEditTitle} />
           <Segmented
             label="Qué editar"
             size="sm"
@@ -107,7 +123,10 @@ const NotificationPanel = () => {
                 notification={notification}
                 index={index}
               />
-              <NotificationTexts notification={notification} />
+              <NotificationTexts
+                notification={notification}
+                titleRef={titleRef}
+              />
             </>
           )}
           {tab === "timing" && (

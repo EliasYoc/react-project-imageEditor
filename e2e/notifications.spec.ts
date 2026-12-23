@@ -85,10 +85,16 @@ test.describe("Notificaciones", () => {
       panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:09,6" })
     ).toBeVisible();
 
+    // Desde otra pestaña, añadir vuelve a «Mensaje» con el título enfocado.
+    await panel.getByRole("radio", { name: "Tiempo" }).click();
     await panel.getByRole("button", { name: "Añadir otra después" }).click();
     await expect(
       page.getByRole("dialog", { name: "Notificación 2 de 2" })
     ).toBeVisible();
+    await expect(panel.getByRole("radio", { name: "Mensaje" })).toBeChecked();
+    const title = panel.getByRole("textbox", { name: "Título" });
+    await expect(title).toBeFocused();
+    await expect(title).toHaveValue("Nueva versión");
     // La 1 no se mueve; la 2 sale 1 s después de que termine.
     await expect(
       panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:09,6" })
@@ -158,7 +164,8 @@ test.describe("Notificaciones", () => {
     await expect(
       page.getByRole("dialog", { name: "Notificación 2 de 2" })
     ).toBeVisible();
-    // Al pasar a otra, sigue en la misma pestaña.
+    // Añadir vuelve a «Mensaje».
+    await panel.getByRole("radio", { name: "Estilo" }).click();
     await expect(panel.getByRole("radio", { name: "Oscuro" })).toBeChecked();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();

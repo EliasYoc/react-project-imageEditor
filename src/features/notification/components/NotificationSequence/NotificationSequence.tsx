@@ -28,7 +28,6 @@ import {
 import { NOTIFICATION_PLACES } from "../../constants/notificationOptions";
 import { useLoopPlayhead } from "../../hooks/useLoopPlayhead";
 import { useNotificationPlace } from "../../hooks/useNotificationPlace";
-import { addNotificationAfterLast } from "../../utils/addNotificationAfterLast";
 import { formatClock, formatSeconds } from "../../utils/formatNotificationTime";
 import styles from "./NotificationSequence.module.css";
 
@@ -105,6 +104,8 @@ const blockColor = (notification: NotificationElement) =>
 
 interface NotificationSequenceProps {
   index: number;
+  /** «Añadir otra después». */
+  onAdd: () => void;
 }
 
 /**
@@ -112,7 +113,7 @@ interface NotificationSequenceProps {
  * «Añadir otra después» y «Quitar la N». Avisa de las que no caben enteras
  * en el audio o el video, y de cuándo ya no cabe otra.
  */
-const NotificationSequence = ({ index }: NotificationSequenceProps) => {
+const NotificationSequence = ({ index, onAdd }: NotificationSequenceProps) => {
   const notifications = useEditorStore(selectNotifications);
   const limit = useEditorStore(selectNotificationTimeLimit);
   const canAdd = useEditorStore(selectCanAddNotification);
@@ -180,7 +181,7 @@ const NotificationSequence = ({ index }: NotificationSequenceProps) => {
           size="sm"
           className={styles.action}
           disabled={!canAdd}
-          onClick={() => void addNotificationAfterLast()}
+          onClick={onAdd}
         >
           <Plus aria-hidden="true" />
           Añadir otra después
