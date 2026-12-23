@@ -144,3 +144,32 @@ export const editNotificationInSequence = (
       : { ...notification, startSeconds: starts[at] };
   });
 };
+
+/**
+ * Las notificaciones (`sorted`, en orden) con la `id` cambiada de puesto con
+ * la de al lado (`offset` -1, la anterior; 1, la siguiente). Se cambian sus
+ * momentos y el hueco entre las dos se conserva: la que queda primera empieza
+ * donde empezaba la primera, y la otra termina donde terminaba la segunda.
+ * Así ocupan el mismo tramo: no empujan a las demás ni se salen del audio o
+ * del video. null si no hay ninguna a ese lado.
+ */
+export const swapWithNeighbor = (
+  sorted: readonly NotificationElement[],
+  id: string,
+  offset: -1 | 1
+) => {
+  const index = sorted.findIndex((notification) => notification.id === id);
+  const neighbor = index + offset;
+  if (index === -1 || neighbor < 0 || neighbor >= sorted.length) return null;
+  const firstAt = Math.min(index, neighbor);
+  const [first, second] = [sorted[firstAt], sorted[firstAt + 1]];
+  const gap = second.startSeconds - slotEnd(notificationSlot(first));
+  const nowFirst = { ...second, startSeconds: first.startSeconds };
+  const nowSecond = {
+    ...first,
+    startSeconds: slotEnd(notificationSlot(nowFirst)) + gap,
+  };
+  return sorted.map((notification, at) =>
+    at === firstAt ? nowFirst : at === firstAt + 1 ? nowSecond : notification
+  );
+};

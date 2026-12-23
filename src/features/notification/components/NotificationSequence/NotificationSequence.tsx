@@ -1,5 +1,6 @@
-import { Plus } from "lucide-react";
-import { useId, useRef } from "react";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { useId, useRef, type MouseEvent, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "../../../../components/ui/Button";
 import { notificationToneColor } from "../../../../editor/elements/notification/notificationPaint";
 import {
@@ -8,6 +9,7 @@ import {
 } from "../../../../editor/elements/notification/notificationSequence";
 import { lastNotificationEnd } from "../../../../editor/elements/notification/notificationTimeline";
 import type { NotificationElement } from "../../../../editor/model/types";
+import { restartNotificationLoop } from "../../../../editor/stage/notificationClock";
 import {
   editorStore,
   useEditorStore,
@@ -41,6 +43,27 @@ const editOther = (id: string) => {
   const { selectElement, startNotificationEditing } = editorStore.getState();
   selectElement(id);
   startNotificationEditing(id);
+};
+
+/**
+ * Cambia de puesto la que se edita con la de al lado, y la repite desde el
+ * principio para ver cómo queda. Si llega a la primera o la última, el botón
+ * pulsado se desactiva: si se pulsó con el teclado, el foco pasa al
+ * contrario en vez de perderse (como «Traer al frente» y «Enviar atrás»).
+ */
+const moveEdited = (
+  event: MouseEvent<HTMLButtonElement>,
+  id: string,
+  offset: -1 | 1,
+  counterpart: RefObject<HTMLButtonElement | null>
+) => {
+  const button = event.currentTarget;
+  // Un clic hecho con Enter o Espacio no tiene clics de ratón (`detail`).
+  const isFromKeyboard = event.detail === 0;
+  // Se pinta ya, para saber si el botón quedó desactivado.
+  flushSync(() => editorStore.getState().moveNotification(id, offset));
+  restartNotificationLoop();
+  if (isFromKeyboard && button.disabled) counterpart.current?.focus();
 };
 
 /**
@@ -95,6 +118,8 @@ const NotificationSequence = ({ index }: NotificationSequenceProps) => {
   const canAdd = useEditorStore(selectCanAddNotification);
   const place = NOTIFICATION_PLACES[useNotificationPlace()];
   const headRef = useRef<HTMLDivElement>(null);
+  const moveBeforeRef = useRef<HTMLButtonElement>(null);
+  const moveAfterRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const slots = notifications.map(notificationSlot);
   const lastEnd = lastNotificationEnd(notifications);
@@ -169,6 +194,34 @@ const NotificationSequence = ({ index }: NotificationSequenceProps) => {
           >
             Quitar la {index + 1}
           </Button>
+        )}
+        {notifications.length > 1 && (
+          <>
+            <Button
+              size="sm"
+              className={styles.action}
+              ref={moveBeforeRef}
+              disabled={index === 0}
+              onClick={(event) =>
+                moveEdited(event, edited.id, -1, moveAfterRef)
+              }
+            >
+              <ArrowLeft aria-hidden="true" />
+              Mover antes
+            </Button>
+            <Button
+              size="sm"
+              className={styles.action}
+              ref={moveAfterRef}
+              disabled={index === notifications.length - 1}
+              onClick={(event) =>
+                moveEdited(event, edited.id, 1, moveBeforeRef)
+              }
+            >
+              Mover después
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          </>
         )}
       </div>
       {hint && <p className={styles.hint}>{hint}</p>}

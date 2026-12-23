@@ -1640,6 +1640,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** «Color de fondo» pinta el fondo del tono (vivo con Claro, intenso
   con Oscuro) y el texto en negro o blanco; con Ninguno, enseña sus tonos.
 - **unit:** `SwitchRow`: tocar la etiqueta cambia el interruptor.
+- **e2e:** «Mover antes» con el teclado en la 2 la pasa a la 1 y el foco va a
+  «Mover después»; en el móvil, la fila de botones se desliza de lado.
+- **unit:** `swapWithNeighbor` con audio: mover la última no se sale del
+  trozo, y devuelve null en los extremos.
 
 ## La notificación en la exportación
 

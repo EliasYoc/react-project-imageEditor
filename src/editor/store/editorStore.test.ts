@@ -1166,6 +1166,33 @@ describe("notificaciones", () => {
     expect(notification(second).startSeconds).toBeCloseTo(8.4);
   });
 
+  it("mover una la cambia con la de al lado en el mismo tramo, y se puede deshacer", () => {
+    const [first, second, third] = [1, 2, 3].map(() =>
+      state().addNotification()!
+    );
+    // La 1 dura más que la 2: al cambiarlas, cambian sus momentos.
+    state().editNotification(first, { staySeconds: 8 });
+    const before = spans();
+    state().moveNotification(second, -1);
+    const after = spans();
+    expect(selectNotifications(state()).map(({ id }) => id)).toEqual([
+      second,
+      first,
+      third,
+    ]);
+    // La que sube empieza donde la 1; la que baja termina donde la 2.
+    expect(after[0][0]).toBeCloseTo(before[0][0]);
+    expect(after[1][1]).toBeCloseTo(before[1][1]);
+    // El hueco entre las dos se conserva, y la 3 no se mueve.
+    expect(after[1][0] - after[0][1]).toBeCloseTo(before[1][0] - before[0][1]);
+    expect(after[2]).toEqual(before[2]);
+    // Ya es la primera: moverla antes no hace nada ni añade un paso.
+    state().moveNotification(second, -1);
+    expect(spans()).toEqual(after);
+    state().undo();
+    expect(spans()).toEqual(before);
+  });
+
   it("quitar una no mueve las demás, y se puede deshacer", () => {
     const [first, second, third] = [1, 2, 3].map(() =>
       state().addNotification()!

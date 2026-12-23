@@ -8,6 +8,7 @@ import {
   editNotificationInSequence,
   notificationTimeLimit,
   placeAfterLast,
+  swapWithNeighbor,
   sortByStart,
 } from "../elements/notification/notificationSequence";
 import { canFillCanvas, getBrushPreset } from "../engine/brushes/presets";
@@ -237,6 +238,12 @@ export interface EditorActions {
     patch: NotificationPatch,
     mergeKey?: string
   ) => void;
+  /**
+   * Cambia de puesto la notificación `id` con la anterior (-1) o la
+   * siguiente (1), sin salirse del tramo de las dos (`swapWithNeighbor`).
+   * Un paso del historial.
+   */
+  moveNotification: (id: string, offset: -1 | 1) => void;
   /** Abre el panel de la notificación `id` y la elige (`shownNotificationId`). */
   startNotificationEditing: (id: string) => void;
   stopNotificationEditing: () => void;
@@ -938,6 +945,24 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               },
               false,
               "editNotification"
+            ),
+
+          moveNotification: (id, offset) =>
+            set(
+              (state) => {
+                const moved = swapWithNeighbor(
+                  findNotifications(state.log),
+                  id,
+                  offset
+                );
+                if (!moved) return {};
+                return {
+                  ...commit(state, withNotifications(state.log, moved)),
+                  lastMergeKey: null,
+                };
+              },
+              false,
+              "moveNotification"
             ),
 
           startNotificationEditing: (id) =>

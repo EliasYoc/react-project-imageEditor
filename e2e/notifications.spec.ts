@@ -122,6 +122,24 @@ test.describe("Notificaciones", () => {
     await expect(
       page.getByRole("dialog", { name: "Notificación 1 de 2" })
     ).toBeVisible();
+
+    // «Mover después» la cambia con la 2: la Info (más corta) pasa delante y
+    // las dos siguen ocupando de 0:00 a 0:17,2.
+    const moveAfter = panel.getByRole("button", { name: "Mover después" });
+    await moveAfter.click();
+    await expect(
+      page.getByRole("dialog", { name: "Notificación 2 de 2" })
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:06,6" })
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("button", {
+        name: "Notificación 2, de 0:07,6 a 0:17,2",
+      })
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByRole("radio", { name: "Éxito" })).toBeChecked();
+    await expect(moveAfter).toBeDisabled();
   });
 
   test("en el video exportado, cada una sale en su momento y el video dura hasta que termina la última", async ({
