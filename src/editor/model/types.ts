@@ -309,12 +309,69 @@ export interface NotificationElement
   startSeconds: number;
 }
 
+/**
+ * Diseño del sticker de clima: Soleado, Sol y nubes, Nublado, Lluvia,
+ * Tormenta, Nieve, Niebla o Noche (ver `editor/elements/weather`).
+ */
+export type WeatherDesign =
+  | "sunny"
+  | "partlyCloudy"
+  | "cloudy"
+  | "rain"
+  | "storm"
+  | "snow"
+  | "fog"
+  | "night";
+
+/** Grados Celsius o Fahrenheit. */
+export type TemperatureUnit = "C" | "F";
+
+/** Una temperatura entera en su unidad. */
+export interface Temperature {
+  value: number;
+  unit: TemperatureUnit;
+}
+
+/**
+ * El sticker de clima: una tarjeta cuadrada con una escena del tiempo y la
+ * temperatura que escribe el usuario (sin conexión). Hay uno como mucho.
+ * Mide `WEATHER_SIZE` unidades de lado por `scale`. No se voltea: la
+ * temperatura saldría al revés.
+ */
+export interface WeatherElement extends BaseElement {
+  whatTask: "weather";
+  design: WeatherDesign;
+  /**
+   * La temperatura como la escribió el usuario, en la unidad en que la
+   * escribió. La que se ve se calcula (`shownTemperature`): así, pasar a °F y
+   * volver a °C no la cambia por el redondeo.
+   */
+  typed: Temperature;
+  /** En qué unidad se muestra. */
+  unit: TemperatureUnit;
+  /** «Animado»; si no, «Quieto»: un momento fijo de su diseño. */
+  isAnimated: boolean;
+}
+
+/** Lo que hace falta para poner el clima: queda centrado en `center`. */
+export interface NewWeather {
+  center: Point;
+  /** Píxeles del documento por unidad del sticker. */
+  scale: number;
+  /** La unidad con que empieza (°F con el navegador en inglés de EE. UU.). */
+  unit: TemperatureUnit;
+}
+
 export type EditorElement =
-  TextElement | ImageElement | MusicCardElement | NotificationElement;
+  | TextElement
+  | ImageElement
+  | MusicCardElement
+  | NotificationElement
+  | WeatherElement;
 
 /**
  * Contenido del documento, en orden: trazos y elementos (texto, imágenes, la
- * tarjeta, las notificaciones).
+ * tarjeta, las notificaciones, el clima).
  */
 export type LogEntry = StrokeEntry | EditorElement;
 
@@ -325,7 +382,12 @@ export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
   entry.whatTask === "text" ||
   entry.whatTask === "image" ||
   entry.whatTask === "musicCard" ||
-  entry.whatTask === "notification";
+  entry.whatTask === "notification" ||
+  entry.whatTask === "weather";
+
+export const isWeatherElement = (
+  entry: LogEntry | null | undefined
+): entry is WeatherElement => entry?.whatTask === "weather";
 
 export const isMusicCardElement = (
   entry: LogEntry | null | undefined

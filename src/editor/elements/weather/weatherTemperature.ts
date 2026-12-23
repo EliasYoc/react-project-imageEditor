@@ -1,0 +1,70 @@
+import type {
+  Temperature,
+  TemperatureUnit,
+  WeatherElement,
+} from "../../model/types";
+
+/** Signo menos tipográfico: el guion se ve demasiado corto junto a los números. */
+const MINUS = "\u2212";
+
+/**
+ * Las temperaturas que se pueden escribir, en °C: un poco más allá de la más
+ * baja medida en la Tierra (−89 °C) y de la más alta (57 °C).
+ */
+const RANGE_IN_CELSIUS = { min: -90, max: 60 };
+
+export const convertTemperature = (
+  value: number,
+  from: TemperatureUnit,
+  to: TemperatureUnit
+) => {
+  if (from === to) return value;
+  return to === "F" ? (value * 9) / 5 + 32 : ((value - 32) * 5) / 9;
+};
+
+/** El rango que se puede escribir en `unit`: de −90 a 60 °C, o de −130 a 140 °F. */
+export const temperatureRange = (unit: TemperatureUnit) => ({
+  min: Math.round(convertTemperature(RANGE_IN_CELSIUS.min, "C", unit)),
+  max: Math.round(convertTemperature(RANGE_IN_CELSIUS.max, "C", unit)),
+});
+
+/**
+ * La temperatura que muestra el sticker, entera. Se calcula siempre desde la
+ * que escribió el usuario, así que ir y volver de unidad no la cambia
+ * (71 °F → 22 °C → 71 °F).
+ */
+export const shownTemperature = ({
+  typed,
+  unit,
+}: Pick<WeatherElement, "typed" | "unit">) =>
+  // `|| 0`: sin el «−0» que da redondear, p. ej., −0,4.
+  Math.round(convertTemperature(typed.value, typed.unit, unit)) || 0;
+
+/**
+ * Lee lo escrito en el campo: una temperatura entera dentro del rango de
+ * `unit`, o null si no lo es (vacío, letras, demasiado grande…). Acepta el
+ * signo menos tipográfico (−) y el guion.
+ */
+export const parseTemperature = (
+  text: string,
+  unit: TemperatureUnit
+): Temperature | null => {
+  const normalized = text.trim().replace(MINUS, "-");
+  if (!/^-?\d{1,3}$/.test(normalized)) return null;
+  const value = Number(normalized) || 0;
+  const { min, max } = temperatureRange(unit);
+  return value >= min && value <= max ? { value, unit } : null;
+};
+
+/** La temperatura como se escribe, con el signo menos tipográfico. */
+export const formatTemperature = (value: number) =>
+  value < 0 ? `${MINUS}${Math.abs(value)}` : String(value);
+
+/** El mismo número con el signo cambiado, como texto («±»). */
+export const toggleTemperatureSign = (text: string) => {
+  const trimmed = text.trim();
+  if (trimmed.startsWith("-") || trimmed.startsWith(MINUS)) {
+    return trimmed.slice(1);
+  }
+  return `${MINUS}${trimmed}`;
+};

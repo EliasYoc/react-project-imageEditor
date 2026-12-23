@@ -21,6 +21,7 @@ import {
   createInitialBackdrop,
   createStroke,
   createTextElement,
+  createWeatherElement,
 } from "../model/factories";
 import {
   isEditorElement,
@@ -30,6 +31,7 @@ import {
   isNotificationElement,
   isStroke,
   isTextElement,
+  isWeatherElement,
   type AudioClip,
   type Backdrop,
   type BrushPresetId,
@@ -43,6 +45,7 @@ import {
   type MusicCardStyle,
   type NewImage,
   type NewMusicCard,
+  type NewWeather,
   type NotificationElement,
   type Photo,
   type Point,
@@ -52,6 +55,7 @@ import {
   type Status,
   type StrokeEntry,
   type TextElement,
+  type WeatherElement,
 } from "../model/types";
 import {
   isAtStackEdge,
@@ -94,6 +98,8 @@ export interface EditorState {
   editingTextId: string | null;
   /** Notificación que se está editando en su panel (null = ninguna). */
   editingNotificationId: string | null;
+  /** El panel «Clima» está abierto (solo hay un clima: no hace falta su id). */
+  isEditingWeather: boolean;
   /**
    * La última notificación elegida: en una foto o un lienzo, es la que se ve
    * en el lienzo, quieta y abierta, y la que sale en la imagen exportada (ver
@@ -114,7 +120,8 @@ export type ElementPatch =
   | Partial<Omit<TextElement, "id" | "whatTask">>
   | Partial<Omit<ImageElement, "id" | "whatTask">>
   | Partial<Omit<MusicCardElement, "id" | "whatTask">>
-  | Partial<Omit<NotificationElement, "id" | "whatTask">>;
+  | Partial<Omit<NotificationElement, "id" | "whatTask">>
+  | Partial<Omit<WeatherElement, "id" | "whatTask">>;
 
 /** Lo que se cambia de una notificación desde su panel. */
 export type NotificationPatch = Partial<
@@ -214,8 +221,8 @@ export interface EditorActions {
    * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
    * documento), por encima de los demás, y la selecciona. Es un paso del
    * historial. Devuelve el id de la copia (null si el elemento no existe o
-   * es la tarjeta de la canción, que es única, o una notificación, que va
-   * en su propio momento).
+   * es la tarjeta de la canción o el clima, que son únicos, o una
+   * notificación, que va en su propio momento).
    */
   duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). Las notificaciones de después no se mueven. */
@@ -247,6 +254,14 @@ export interface EditorActions {
   /** Abre el panel de la notificación `id` y la elige (`shownNotificationId`). */
   startNotificationEditing: (id: string) => void;
   stopNotificationEditing: () => void;
+  /**
+   * Pone el sticker de clima, por encima de todo, y lo selecciona: un paso
+   * del historial. Solo hay uno: si ya está, no hace nada. Devuelve su id.
+   */
+  addWeather: (weather: NewWeather) => string;
+  /** Abre el panel «Clima», si hay un clima. */
+  startWeatherEditing: () => void;
+  stopWeatherEditing: () => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
    * el historial (como si no se hubiera creado), aunque se le cambiara el
@@ -371,9 +386,14 @@ const keepElementUi = (
     selectedElementId,
     editingTextId,
     editingNotificationId,
+    isEditingWeather,
   }: Pick<
     EditorState,
-    "mode" | "selectedElementId" | "editingTextId" | "editingNotificationId"
+    | "mode"
+    | "selectedElementId"
+    | "editingTextId"
+    | "editingNotificationId"
+    | "isEditingWeather"
   >
 ) => {
   const keptSelectionId = hasElement(log, selectedElementId)
@@ -386,6 +406,7 @@ const keepElementUi = (
     editingNotificationId: hasElement(log, editingNotificationId)
       ? editingNotificationId
       : null,
+    isEditingWeather: isEditingWeather && log.some(isWeatherElement),
   };
 };
 
@@ -492,6 +513,7 @@ const createDocumentReset = () => ({
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
+  isEditingWeather: false,
   shownNotificationId: null,
   lastMergeKey: null,
 });
@@ -509,6 +531,7 @@ export const createInitialState = (): EditorState => ({
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
+  isEditingWeather: false,
   shownNotificationId: null,
   lastMergeKey: null,
   brush: createInitialBrushState(),
@@ -982,12 +1005,48 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "stopNotificationEditing"
             ),
 
+          addWeather: (weather) => {
+            const existing = get().log.find(isWeatherElement);
+            if (existing) return existing.id;
+            const id = createId();
+            set(
+              (state) => ({
+                ...commit(state, [
+                  ...state.log,
+                  createWeatherElement({
+                    ...weather,
+                    id,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                  }),
+                ]),
+                selectedElementId: id,
+              }),
+              false,
+              "addWeather"
+            );
+            return id;
+          },
+
+          startWeatherEditing: () =>
+            set(
+              (state) =>
+                state.log.some(isWeatherElement)
+                  ? { isEditingWeather: true }
+                  : {},
+              false,
+              "startWeatherEditing"
+            ),
+
+          stopWeatherEditing: () =>
+            set({ isEditingWeather: false }, false, "stopWeatherEditing"),
+
           duplicateElement: (id, offset) => {
             const original = findElement(get().log, id);
             if (
               !original ||
               isMusicCardElement(original) ||
-              isNotificationElement(original)
+              isNotificationElement(original) ||
+              isWeatherElement(original)
             ) {
               return null;
             }

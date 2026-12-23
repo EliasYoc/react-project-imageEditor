@@ -5,6 +5,7 @@ import {
   isNotificationElement,
   isStroke,
   isTextElement,
+  isWeatherElement,
   type EditorElement,
   type LogEntry,
   type NotificationElement,
@@ -175,6 +176,10 @@ export const selectHasAnimatedElements = (state: EditorStore) =>
 /** La tarjeta de la canción, o null si no hay. */
 export const selectMusicCard = (state: EditorStore) =>
   selectElements(state).find(isMusicCardElement) ?? null;
+
+/** El sticker de clima, o null si no hay. */
+export const selectWeather = (state: EditorStore) =>
+  selectElements(state).find(isWeatherElement) ?? null;
 
 /** Las notificaciones, en el orden en que salen. */
 export const selectNotifications = memoizeByLog<NotificationElement[]>(

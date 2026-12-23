@@ -32,6 +32,7 @@ import {
   selectShownNotificationId,
   selectStrokeLayers,
   selectStrokes,
+  selectWeather,
 } from "./selectors";
 import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { TOUCH_QUERY } from "../../lib/isTouchDevice";
@@ -1231,5 +1232,81 @@ describe("notificaciones", () => {
     const first = state().addNotification()!;
     expect(notification(first).staySeconds).toBe(3);
     expect(state().addNotification()).toBeNull();
+  });
+});
+
+describe("clima", () => {
+  const newWeather = {
+    center: { x: 500, y: 1000 },
+    scale: 2,
+    unit: "C" as const,
+  };
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("addWeather lo pone centrado, encima de todo y seleccionado, Soleado, animado y a 24 °C", () => {
+    addText();
+    const id = state().addWeather(newWeather);
+    const weather = selectWeather(state())!;
+    expect(weather).toMatchObject({
+      id,
+      x: 300,
+      y: 800,
+      scale: 2,
+      design: "sunny",
+      typed: { value: 24, unit: "C" },
+      unit: "C",
+      isAnimated: true,
+    });
+    expect(weather.zIndex).toBeGreaterThan(selectElements(state())[0].zIndex);
+    expect(state().selectedElementId).toBe(id);
+  });
+
+  it("en °F empieza a 75 °F", () => {
+    state().addWeather({ ...newWeather, unit: "F" });
+    expect(selectWeather(state())).toMatchObject({
+      typed: { value: 75, unit: "F" },
+      unit: "F",
+    });
+  });
+
+  it("solo hay uno: otro addWeather devuelve el que ya está, sin un paso más; no se duplica", () => {
+    const id = state().addWeather(newWeather);
+    const steps = state().past.length;
+    expect(state().addWeather({ ...newWeather, unit: "F" })).toBe(id);
+    expect(state().past).toHaveLength(steps);
+    expect(state().duplicateElement(id, { x: 10, y: 10 })).toBeNull();
+    expect(selectElements(state())).toHaveLength(1);
+  });
+
+  it("escribir la temperatura seguida es un solo paso del historial", () => {
+    const id = state().addWeather(newWeather);
+    const steps = state().past.length;
+    for (const value of [1, 12, 10]) {
+      state().editElement(
+        id,
+        { typed: { value, unit: "C" } },
+        "weather-temperature"
+      );
+    }
+    expect(state().past).toHaveLength(steps + 1);
+    expect(selectWeather(state())!.typed.value).toBe(10);
+    state().undo();
+    expect(selectWeather(state())!.typed.value).toBe(24);
+  });
+
+  it("el panel se abre solo con un clima y se cierra si el clima desaparece (deshacer)", () => {
+    state().startWeatherEditing();
+    expect(state().isEditingWeather).toBe(false);
+    state().addWeather(newWeather);
+    state().startWeatherEditing();
+    expect(state().isEditingWeather).toBe(true);
+    state().undo();
+    expect(selectWeather(state())).toBeNull();
+    expect(state().isEditingWeather).toBe(false);
+    state().redo();
+    expect(state().isEditingWeather).toBe(false);
   });
 });

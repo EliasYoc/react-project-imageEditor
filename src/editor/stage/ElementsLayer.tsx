@@ -395,6 +395,8 @@ const ElementsLayer = ({
               />
             );
           }
+          // El clima aún no se pinta en el lienzo.
+          if (element.whatTask === "weather") return null;
           if (element.whatTask === "notification") {
             return (
               <NotificationNode

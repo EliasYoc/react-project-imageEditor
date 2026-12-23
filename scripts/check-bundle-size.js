@@ -282,12 +282,17 @@
 //   (SwitchRow), los dos sliders del tiempo en sus componentes y las tres
 //   pestañas (Mensaje, Tiempo y Estilo), con cinco iconos de lucide más.
 //   No hay imports nuevos.
+// - 129 / 270 / Video 139 / Stickers 121: el sticker de clima en el
+//   documento. Inicio mide 128,0 (antes 127,8, +0,2): el tipo del clima y
+//   sus acciones en el store (ponerlo, abrir y cerrar su panel), que el
+//   chunk del inicio lleva enteros. Sus valores de partida van en un archivo
+//   aparte (weatherDefaults), sin la conversión de la temperatura.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 128, Editor: 270, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 270, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
