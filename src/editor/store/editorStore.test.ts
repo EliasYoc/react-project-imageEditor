@@ -1144,24 +1144,26 @@ describe("notificaciones", () => {
   });
 
   it("si una dura más, empuja a las de después sin pasarse del audio", () => {
-    state().setAudio({ ...song, length: 30 });
+    state().setAudio({ ...song, length: 15 });
     const first = state().addNotification()!;
+    state().editNotification(first, { staySeconds: 5 });
     const second = state().addNotification()!;
+    // No empieza antes de que termine la anterior.
+    state().editNotification(second, { startSeconds: 0 });
+    expect(notification(second).startSeconds).toBeCloseTo(6.6);
 
-    state().editNotification(first, { staySeconds: 12 });
-    expect(spans()[1][0]).toBeCloseTo(13.6);
+    state().editNotification(first, { staySeconds: 6 });
+    expect(spans()[1][0]).toBeCloseTo(7.6);
 
     // No caben las dos: la primera se queda menos.
-    state().editNotification(first, { staySeconds: 25 });
-    expect(notification(first).staySeconds).toBeCloseTo(21.8);
-    expect(spans()[1]).toEqual([expect.closeTo(23.4), expect.closeTo(30)]);
+    state().editNotification(first, { staySeconds: 8 });
+    expect(notification(first).staySeconds).toBeCloseTo(6.8);
+    expect(spans()[1]).toEqual([expect.closeTo(8.4), expect.closeTo(15)]);
 
-    // No empieza antes de que termine la anterior ni se sale del audio.
-    state().editNotification(second, { startSeconds: 0 });
-    expect(notification(second).startSeconds).toBeCloseTo(23.4);
+    // Ni se sale del audio.
     state().editNotification(first, { staySeconds: 5 });
     state().editNotification(second, { startSeconds: 100 });
-    expect(notification(second).startSeconds).toBeCloseTo(23.4);
+    expect(notification(second).startSeconds).toBeCloseTo(8.4);
   });
 
   it("quitar una no mueve las demás, y se puede deshacer", () => {
@@ -1181,10 +1183,10 @@ describe("notificaciones", () => {
     expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
   });
 
-  it("lo que se queda va de 5 a 25 s, hay 10 como mucho y no se duplican", () => {
+  it("lo que se queda va de 5 a 8 s, hay 10 como mucho y no se duplican", () => {
     const first = state().addNotification()!;
     state().editNotification(first, { staySeconds: 40 });
-    expect(notification(first).staySeconds).toBe(25);
+    expect(notification(first).staySeconds).toBe(8);
     state().editNotification(first, { staySeconds: 1 });
     expect(notification(first).staySeconds).toBe(5);
     for (let count = 1; count < 10; count++) state().addNotification();
