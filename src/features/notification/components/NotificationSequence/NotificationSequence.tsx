@@ -26,8 +26,6 @@ import {
 import { NOTIFICATION_PLACES } from "../../constants/notificationOptions";
 import { useLoopPlayhead } from "../../hooks/useLoopPlayhead";
 import { useNotificationPlace } from "../../hooks/useNotificationPlace";
-import NotificationStartSlider from "../NotificationStartSlider/NotificationStartSlider";
-import NotificationStaySlider from "../NotificationStaySlider/NotificationStaySlider";
 import { addNotificationAfterLast } from "../../utils/addNotificationAfterLast";
 import { formatClock, formatSeconds } from "../../utils/formatNotificationTime";
 import styles from "./NotificationSequence.module.css";
@@ -152,8 +150,6 @@ const NotificationSequence = ({ index }: NotificationSequenceProps) => {
         <span>0:00</span>
         <span>{formatClock(length)}</span>
       </div>
-      <NotificationStartSlider index={index} />
-      <NotificationStaySlider index={index} />
       <div className={styles.actions}>
         <Button
           size="sm"

@@ -44,7 +44,7 @@ const NotificationTiming = ({ notification }: NotificationTimingProps) => {
     <section className={styles.section} aria-labelledby={titleId}>
       <div className={styles.header}>
         <h3 id={titleId} className={styles.title}>
-          Tiempo
+          Fases
         </h3>
         <Button
           size="sm"

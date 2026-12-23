@@ -1,6 +1,7 @@
 import { Bell } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { Panel } from "../../../../components/ui/Panel";
+import { Segmented } from "../../../../components/ui/Segmented";
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import {
@@ -12,12 +13,18 @@ import {
   selectVideo,
 } from "../../../../editor/store/selectors";
 import { toastTiming } from "../../../../lib/canvasToast/toastTiming";
+import {
+  NOTIFICATION_TABS,
+  type NotificationTab,
+} from "../../constants/notificationOptions";
 import { useRestoreEmptyTitle } from "../../hooks/useRestoreEmptyTitle";
 import { useSheetInset } from "../../hooks/useSheetInset";
 import NotificationAnchorPicker from "../NotificationAnchorPicker/NotificationAnchorPicker";
 import NotificationColors from "../NotificationColors/NotificationColors";
 import NotificationKindPicker from "../NotificationKindPicker/NotificationKindPicker";
 import NotificationSequence from "../NotificationSequence/NotificationSequence";
+import NotificationStartSlider from "../NotificationStartSlider/NotificationStartSlider";
+import NotificationStaySlider from "../NotificationStaySlider/NotificationStaySlider";
 import NotificationTexts from "../NotificationTexts/NotificationTexts";
 import NotificationTiming from "../NotificationTiming/NotificationTiming";
 import styles from "./NotificationPanel.module.css";
@@ -51,9 +58,17 @@ const NotificationPanel = () => {
   const notifications = useEditorStore(selectNotifications);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [tab, setTab] = useState<NotificationTab>("message");
+  // Al abrirse, empieza siempre en «Mensaje»; al pasar a otra notificación
+  // con el panel abierto, sigue en la misma pestaña.
+  const [wasOpen, setWasOpen] = useState(false);
   const index = notifications.findIndex(({ id }) => id === editingId);
   const notification = notifications[index] ?? null;
   const isOpen = notification !== null;
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setTab("message");
+  }
   useRestoreEmptyTitle(notification?.id ?? null);
   useSheetInset(isDesktop ? null : body);
 
@@ -83,11 +98,35 @@ const NotificationPanel = () => {
       {notification && (
         <div ref={setBody} className={styles.body}>
           <NotificationSequence index={index} />
-          <NotificationTiming notification={notification} />
-          <NotificationKindPicker notification={notification} index={index} />
-          <NotificationTexts notification={notification} />
-          <NotificationAnchorPicker notification={notification} />
-          <NotificationColors notification={notification} />
+          <Segmented
+            label="Qué editar"
+            size="sm"
+            value={tab}
+            onChange={setTab}
+            items={NOTIFICATION_TABS}
+          />
+          {tab === "message" && (
+            <>
+              <NotificationKindPicker
+                notification={notification}
+                index={index}
+              />
+              <NotificationTexts notification={notification} />
+            </>
+          )}
+          {tab === "timing" && (
+            <>
+              <NotificationStartSlider index={index} />
+              <NotificationStaySlider index={index} />
+              <NotificationTiming notification={notification} />
+            </>
+          )}
+          {tab === "style" && (
+            <>
+              <NotificationAnchorPicker notification={notification} />
+              <NotificationColors notification={notification} />
+            </>
+          )}
         </div>
       )}
     </Panel>

@@ -43,6 +43,7 @@ test.describe("Notificaciones", () => {
     await openBlankCanvas(page);
     const band = topBand(await documentRect(page));
     const panel = await addNotification(page);
+    await panel.getByRole("radio", { name: "Estilo" }).click();
 
     // Al cerrar el panel se queda quieta y abierta: el icono y el título en verde.
     await panel.getByRole("button", { name: "Cerrar" }).click();
@@ -63,6 +64,8 @@ test.describe("Notificaciones", () => {
     await actions
       .getByRole("button", { name: "Editar la notificación" })
       .click();
+    // Al abrirse de nuevo, el panel vuelve a la pestaña Mensaje.
+    await expect(panel.getByRole("radio", { name: "Mensaje" })).toBeChecked();
     await panel.getByRole("radio", { name: "Error" }).click();
     await expect(panel.getByLabel("Título", { exact: true })).toHaveValue(
       "Algo salió mal"
@@ -107,12 +110,15 @@ test.describe("Notificaciones", () => {
     if (isMobile) await fakeShareSheet(page);
     await openBlankCanvas(page);
     const panel = await addNotification(page);
+    await panel.getByRole("radio", { name: "Estilo" }).click();
     await panel.getByRole("radio", { name: "Oscuro" }).click();
     // La 2 copia el fondo oscuro y el sitio de la 1.
     await panel.getByRole("button", { name: "Añadir otra después" }).click();
     await expect(
       page.getByRole("dialog", { name: "Notificación 2 de 2" })
     ).toBeVisible();
+    // Al pasar a otra, sigue en la misma pestaña.
+    await expect(panel.getByRole("radio", { name: "Oscuro" })).toBeChecked();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
 

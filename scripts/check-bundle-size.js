@@ -276,12 +276,18 @@
 //   colores y el tiempo), el botón ▶ y «Editar» de su barra, y el
 //   interruptor de Radix (Switch, que la app no usaba). Inicio mide 127,6
 //   (antes 127,4): saber si cabe otra, para «Añadir notificación».
+// - 128 / 270 / Video 139 / Stickers 121: las correcciones del panel de la
+//   notificación. El editor mide 269,1 (antes 268,0, +1,1): los 4 tonos de
+//   cada tipo, el tipo «Ninguno», el color de fondo, el interruptor común
+//   (SwitchRow), los dos sliders del tiempo en sus componentes y las tres
+//   pestañas (Mensaje, Tiempo y Estilo), con cinco iconos de lucide más.
+//   No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 128, Editor: 269, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 128, Editor: 270, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

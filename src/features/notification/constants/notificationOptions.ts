@@ -2,7 +2,10 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
+  Clock,
   Info,
+  MessageSquareText,
+  Palette,
   Moon,
   Sun,
   TriangleAlert,
@@ -26,6 +29,15 @@ export const NOTIFICATION_KINDS: readonly {
   { value: "warning", label: "Aviso", icon: TriangleAlert },
   { value: "info", label: "Info", icon: Info },
   { value: "none", label: "Ninguno", icon: CircleDashed },
+];
+
+/** Las pestañas del panel: qué dice, cuándo sale y cómo se ve. */
+export type NotificationTab = "message" | "timing" | "style";
+
+export const NOTIFICATION_TABS: readonly SegmentedItem<NotificationTab>[] = [
+  { value: "message", label: "Mensaje", icon: MessageSquareText },
+  { value: "timing", label: "Tiempo", icon: Clock },
+  { value: "style", label: "Estilo", icon: Palette },
 ];
 
 /** Las posiciones, en el orden de la rejilla (3 arriba y 3 abajo). */
