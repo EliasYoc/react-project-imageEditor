@@ -244,6 +244,18 @@ export interface ImageElement extends BaseElement {
  */
 export type ImageAnimation = "none" | "frames" | "lottie";
 
+/**
+ * Estilo de la tarjeta de la canción: Píldora, Reproductor, Vinilo, Casete,
+ * Polaroid u Onda (ver `editor/elements/musicCard`).
+ */
+export type MusicCardStyle =
+  "pill" | "player" | "vinyl" | "cassette" | "polaroid" | "wave";
+
+/**
+ * Color de la tarjeta de la canción: el de la carátula, claro u oscuro.
+ */
+export type MusicCardTone = "cover" | "light" | "dark";
+
 /** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
 export interface NewImage {
   src: string;
