@@ -35,6 +35,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
+        text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 30 segundos y expórtalo como video. Está en + (Insertar) → Añadir audio.",
+      },
+      {
+        kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
       },
       {
