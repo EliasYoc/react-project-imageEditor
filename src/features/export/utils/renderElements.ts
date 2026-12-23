@@ -171,7 +171,7 @@ export const createElementsRenderer = async (
     const { element } = item;
     if (element.whatTask === "text") {
       addText(element, false);
-    } else {
+    } else if (element.whatTask === "image") {
       const image = sources.get(element.id);
       if (image)
         layer.add(new KonvaImage({ ...imageNodeConfig(element), image }));

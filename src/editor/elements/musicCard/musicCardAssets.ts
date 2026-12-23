@@ -13,6 +13,7 @@ const SAMPLE = 32;
 const BLUR = 8;
 
 const covers = new WeakMap<Blob, Promise<CardCover | null>>();
+const readyCovers = new WeakMap<Blob, CardCover | null>();
 
 const scaledCanvas = (
   source: CanvasImageSource,
@@ -57,11 +58,22 @@ const prepareCover = async (blob: Blob): Promise<CardCover> => {
 export const loadMusicCardCover = (blob: Blob) => {
   let cover = covers.get(blob);
   if (!cover) {
-    cover = prepareCover(blob).catch(() => null);
+    cover = prepareCover(blob)
+      .catch(() => null)
+      .then((ready) => {
+        readyCovers.set(blob, ready);
+        return ready;
+      });
     covers.set(blob, cover);
   }
   return cover;
 };
+
+/**
+ * La carátula ya preparada (`loadMusicCardCover`): null si no se pudo abrir,
+ * undefined si aún no está.
+ */
+export const getLoadedMusicCardCover = (blob: Blob) => readyCovers.get(blob);
 
 /** Las fuentes de la tarjeta ya se pueden usar para medir y pintar. */
 export const areMusicCardFontsReady = () =>

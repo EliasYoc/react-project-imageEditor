@@ -24,6 +24,7 @@ import {
   selectElements,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
+  selectMusicCard,
   selectSelectedElement,
   selectSelectedText,
   selectStrokeLayers,
@@ -284,6 +285,72 @@ describe("audio", () => {
     // El audio de otro archivo no cambia.
     state().undo();
     expect(state().audio).toBe(other);
+  });
+
+  describe("tarjeta de la canción", () => {
+    const card = {
+      style: "pill" as const,
+      center: { x: 500, y: 300 },
+      scale: 2,
+    };
+    /** El centro de la tarjeta: el de su caja girada. */
+    const cardCenter = () => {
+      const node = selectMusicCard(state())!;
+      const sizes = { pill: [262, 68], vinyl: [230, 204] } as const;
+      const [width, height] = sizes[node.style as keyof typeof sizes];
+      const angle = (node.rotation * Math.PI) / 180;
+      const [halfWidth, halfHeight] = [
+        (width * node.scale) / 2,
+        (height * node.scale) / 2,
+      ];
+      return {
+        x: node.x + halfWidth * Math.cos(angle) - halfHeight * Math.sin(angle),
+        y: node.y + halfWidth * Math.sin(angle) + halfHeight * Math.cos(angle),
+      };
+    };
+
+    it("solo hay una, solo con audio, y no se duplica", () => {
+      expect(state().addMusicCard(card)).toBeNull();
+      state().setAudio(song);
+      const id = state().addMusicCard(card);
+      expect(state().selectedElementId).toBe(id);
+      expect(state().addMusicCard({ ...card, style: "wave" })).toBe(id);
+      expect(state().duplicateElement(id!, { x: 10, y: 10 })).toBeNull();
+      expect(selectElements(state())).toHaveLength(1);
+      expect(selectMusicCard(state())).toMatchObject({
+        style: "pill",
+        tone: "cover",
+      });
+      expect(cardCenter().x).toBeCloseTo(500);
+      expect(cardCenter().y).toBeCloseTo(300);
+    });
+
+    it("cambiar de estilo no mueve su centro, aunque esté girada, y se puede deshacer", () => {
+      state().setAudio(song);
+      const id = state().addMusicCard(card)!;
+      state().editElement(id, { rotation: 30 });
+      const before = cardCenter();
+      state().setMusicCardStyle("vinyl");
+      expect(selectMusicCard(state())?.style).toBe("vinyl");
+      expect(cardCenter().x).toBeCloseTo(before.x);
+      expect(cardCenter().y).toBeCloseTo(before.y);
+      state().undo();
+      expect(selectMusicCard(state())?.style).toBe("pill");
+    });
+
+    it("quitar el audio la quita en el mismo paso; quitarla deja el audio", () => {
+      state().setAudio(song);
+      const id = state().addMusicCard(card)!;
+      state().setAudio(null);
+      expect(selectMusicCard(state())).toBeNull();
+      expect(state().selectedElementId).toBeNull();
+      state().undo();
+      expect(state().audio).toBe(song);
+      expect(selectMusicCard(state())?.id).toBe(id);
+
+      state().removeElement(id);
+      expect(state().audio).toBe(song);
+    });
   });
 
   it("una foto nueva, un lienzo nuevo y «Borrar todo» quitan el audio; «Borrar el dibujo», no", () => {

@@ -57,6 +57,7 @@ import {
   useMaxTextWidth,
 } from "./elementHooks";
 import { useGuidesStore } from "./guidesStore";
+import { MusicCardNode } from "./MusicCardNode";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -383,6 +384,16 @@ const ElementsLayer = ({
             ];
           }
           const { element } = item;
+          if (element.whatTask === "musicCard") {
+            return (
+              <MusicCardNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
           return element.whatTask === "text" ? (
             renderText(element, false)
           ) : (

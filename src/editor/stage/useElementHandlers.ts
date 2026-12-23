@@ -1,5 +1,6 @@
 import type { KonvaEventObject } from "konva/lib/Node";
 import { useMemo, useRef } from "react";
+import { nextMusicCardStyle } from "../elements/musicCard/musicCardLayout";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import type { EditorElement } from "../model/types";
 import { editorStore } from "../store/editorStore";
@@ -7,7 +8,8 @@ import { hideGuides, snapNodeToDocument } from "./guidesStore";
 
 /**
  * Eventos de los elementos (solo en modo Texto): seleccionar, editar el texto
- * (tocar uno ya seleccionado o doble clic), arrastrar con imán a los bordes y
+ * (tocar uno ya seleccionado o doble clic), cambiar el estilo de la tarjeta
+ * de la canción (tocarla ya seleccionada), arrastrar con imán a los bordes y
  * al centro del documento, y guardar en el historial al soltar.
  *
  * Devuelve siempre el mismo objeto (la escala de la vista se lee al arrastrar,
@@ -15,16 +17,28 @@ import { hideGuides, snapNodeToDocument } from "./guidesStore";
  * de la capa.
  */
 export const useElementHandlers = () => {
-  // ¿El elemento ya estaba seleccionado al apoyar el dedo? (tocar otra vez = editar)
+  // ¿El elemento ya estaba seleccionado al apoyar el dedo? (tocar otra vez =
+  // editar el texto o cambiar el estilo de la tarjeta)
   const wasSelectedRef = useRef(false);
 
   return useMemo(
     () => ({
       forElement: (element: EditorElement) => {
         const { id } = element;
-        const isText = element.whatTask === "text";
         const edit = () => {
-          if (isText) editorStore.getState().startTextEditing(id);
+          if (element.whatTask === "text") {
+            editorStore.getState().startTextEditing(id);
+          }
+        };
+        const tapSelected = () => {
+          if (!wasSelectedRef.current) return;
+          if (element.whatTask === "musicCard") {
+            editorStore
+              .getState()
+              .setMusicCardStyle(nextMusicCardStyle(element.style));
+          } else {
+            edit();
+          }
         };
         return {
           onPointerDown: (event: KonvaEventObject<PointerEvent>) => {
@@ -35,8 +49,8 @@ export const useElementHandlers = () => {
             wasSelectedRef.current = selectedElementId === id;
             selectElement(id);
           },
-          onClick: () => wasSelectedRef.current && edit(),
-          onTap: () => wasSelectedRef.current && edit(),
+          onClick: tapSelected,
+          onTap: tapSelected,
           onDblClick: edit,
           onDblTap: edit,
           onDragStart: (event: KonvaEventObject<DragEvent>) => {

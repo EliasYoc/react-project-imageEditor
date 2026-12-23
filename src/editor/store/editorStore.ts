@@ -3,11 +3,13 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
+import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import { canFillCanvas, getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
   createImageElement,
   createInitialBrushState,
+  createMusicCardElement,
   createInitialBackdrop,
   createStroke,
   createTextElement,
@@ -16,6 +18,7 @@ import {
   isEditorElement,
   isGooeyLimitReached,
   isGooeyText,
+  isMusicCardElement,
   isStroke,
   isTextElement,
   type AudioClip,
@@ -27,7 +30,10 @@ import {
   type ImageElement,
   type LogEntry,
   type Mode,
+  type MusicCardElement,
+  type MusicCardStyle,
   type NewImage,
+  type NewMusicCard,
   type Photo,
   type Point,
   type Rgba,
@@ -88,7 +94,8 @@ export interface EditorState {
 /** Campos editables de un elemento (el id y el tipo no cambian). */
 export type ElementPatch =
   | Partial<Omit<TextElement, "id" | "whatTask">>
-  | Partial<Omit<ImageElement, "id" | "whatTask">>;
+  | Partial<Omit<ImageElement, "id" | "whatTask">>
+  | Partial<Omit<MusicCardElement, "id" | "whatTask">>;
 
 export interface EditorActions {
   setMode: (mode: Mode) => void;
@@ -115,6 +122,17 @@ export interface EditorActions {
    * o el volumen) se juntan en un solo paso mientras dura el gesto.
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
+  /**
+   * Pone la tarjeta de la canción, por encima de todo, y la selecciona: un
+   * paso del historial. Solo hay una, y solo con audio: si ya está, no hace
+   * nada. Devuelve su id (null sin audio). Al quitar el audio, se quita.
+   */
+  addMusicCard: (card: NewMusicCard) => string | null;
+  /**
+   * Cambia el estilo de la tarjeta sin mover su centro, su giro ni su
+   * escala: un paso del historial.
+   */
+  setMusicCardStyle: (style: MusicCardStyle) => void;
   /**
    * Cambia `previous` por `next` en el documento y en todo el historial, sin
    * crear un paso: completa un audio recién elegido cuando se termina de leer
@@ -171,7 +189,8 @@ export interface EditorActions {
   /**
    * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
    * documento), por encima de los demás, y la selecciona. Es un paso del
-   * historial. Devuelve el id de la copia (null si el elemento no existe).
+   * historial. Devuelve el id de la copia (null si el elemento no existe o
+   * es la tarjeta de la canción, que es única).
    */
   duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). */
@@ -277,6 +296,8 @@ const hasElement = (log: LogEntry[], id: string | null) =>
 
 const withoutElement = (log: LogEntry[], id: string) =>
   log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
+
+const findMusicCard = (log: LogEntry[]) => log.find(isMusicCardElement);
 
 /**
  * El modo Texto es para mover y editar el elemento seleccionado: si se queda
@@ -503,14 +524,27 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           setAudio: (audio, mergeKey) =>
             set(
-              (state) =>
+              (state) => {
                 // Mismo gesto que el anterior: se actualiza el último paso.
-                mergeKey && mergeKey === state.lastMergeKey
-                  ? { audio }
-                  : {
-                      ...commitSnapshot(state, { ...snapshotOf(state), audio }),
-                      lastMergeKey: mergeKey ?? null,
-                    },
+                if (mergeKey && mergeKey === state.lastMergeKey) {
+                  return { audio };
+                }
+                // Sin audio, la tarjeta de la canción no tiene qué mostrar: se
+                // va en el mismo paso.
+                const card = audio ? undefined : findMusicCard(state.log);
+                const log = card
+                  ? withoutElement(state.log, card.id)
+                  : state.log;
+                return {
+                  ...commitSnapshot(state, {
+                    ...snapshotOf(state),
+                    log,
+                    audio,
+                  }),
+                  lastMergeKey: mergeKey ?? null,
+                  ...(card ? keepElementUi(log, state) : {}),
+                };
+              },
               false,
               "setAudio"
             ),
@@ -736,9 +770,51 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "editElement"
             ),
 
+          addMusicCard: (card) => {
+            const { log, audio } = get();
+            const existing = findMusicCard(log);
+            if (existing) return existing.id;
+            if (!audio) return null;
+            const id = createId();
+            set(
+              (state) => ({
+                ...commit(state, [
+                  ...state.log,
+                  createMusicCardElement({
+                    ...card,
+                    id,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                  }),
+                ]),
+                selectedElementId: id,
+              }),
+              false,
+              "addMusicCard"
+            );
+            return id;
+          },
+
+          setMusicCardStyle: (style) =>
+            set(
+              (state) => {
+                const card = findMusicCard(state.log);
+                if (!card || card.style === style) return {};
+                return commit(
+                  state,
+                  patchElement(
+                    state.log,
+                    card.id,
+                    restyleMusicCard(card, style)
+                  )
+                );
+              },
+              false,
+              "setMusicCardStyle"
+            ),
+
           duplicateElement: (id, offset) => {
             const original = findElement(get().log, id);
-            if (!original) return null;
+            if (!original || isMusicCardElement(original)) return null;
             const copyId = createId();
             set(
               (state) => ({

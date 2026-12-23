@@ -256,6 +256,26 @@ export type MusicCardStyle =
  */
 export type MusicCardTone = "cover" | "light" | "dark";
 
+/**
+ * La tarjeta de la canción: muestra el título, el artista y la carátula del
+ * audio del documento (`audio`), que no se copian aquí. Hay una como mucho,
+ * y solo si hay audio. Mide lo de su estilo (`MUSIC_CARD_SIZES`, en unidades
+ * de tarjeta) por `scale`. No se voltea: el texto saldría al revés.
+ */
+export interface MusicCardElement extends BaseElement {
+  whatTask: "musicCard";
+  style: MusicCardStyle;
+  tone: MusicCardTone;
+}
+
+/** Lo que hace falta para poner la tarjeta: queda centrada en `center`. */
+export interface NewMusicCard {
+  style: MusicCardStyle;
+  center: Point;
+  /** Píxeles del documento por unidad de tarjeta. */
+  scale: number;
+}
+
 /** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
 export interface NewImage {
   src: string;
@@ -265,16 +285,22 @@ export interface NewImage {
   animation: ImageAnimation;
 }
 
-export type EditorElement = TextElement | ImageElement;
+export type EditorElement = TextElement | ImageElement | MusicCardElement;
 
-/** Contenido del documento, en orden: trazos y elementos (texto, imágenes). */
+/** Contenido del documento, en orden: trazos y elementos (texto, imágenes, la tarjeta). */
 export type LogEntry = StrokeEntry | EditorElement;
 
 export const isStroke = (entry: LogEntry): entry is StrokeEntry =>
   entry.whatTask === "stroke";
 
 export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
-  entry.whatTask === "text" || entry.whatTask === "image";
+  entry.whatTask === "text" ||
+  entry.whatTask === "image" ||
+  entry.whatTask === "musicCard";
+
+export const isMusicCardElement = (
+  entry: LogEntry | null | undefined
+): entry is MusicCardElement => entry?.whatTask === "musicCard";
 
 export const isTextElement = (
   entry: LogEntry | null | undefined

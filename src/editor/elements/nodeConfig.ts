@@ -2,9 +2,12 @@ import type { Context } from "konva/lib/Context";
 import type { Shape } from "konva/lib/Shape";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
-import type { TextStyle } from "../model/types";
+import type { AudioClip, MusicCardElement, TextStyle } from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
+import type { CardCover } from "./musicCard/cardDrawing";
+import { drawMusicCard } from "./musicCard/drawMusicCard";
+import { MUSIC_CARD_SIZES } from "./musicCard/musicCardSizes";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
 const TEXT_PADDING_RATIO = 0.15;
@@ -160,3 +163,48 @@ export const imageNodeConfig = (element: ImageNodeInput) => ({
   height: element.height,
   sceneFunc: sceneFuncFor(element),
 });
+
+/** Lo que pinta la tarjeta de la canción además de su elemento. */
+export interface MusicCardPaint {
+  audio: AudioClip;
+  /** null: sin carátula (o no se pudo abrir). */
+  cover: CardCover | null;
+  /** El segundo del trozo que se pinta, desde su inicio. */
+  seconds: () => number;
+  /** Tras pintarla: si el dibujo cambia con el tiempo (ver `drawMusicCard`). */
+  onDrawn?: (isAnimated: boolean) => void;
+}
+
+/**
+ * Configuración de Konva para la tarjeta de la canción: una forma que la
+ * pinta entera en cada repintado, al segundo de `seconds()` y nítida a
+ * cualquier zoom. Mide la tarjeta sin su sombra: el marco de selección, el
+ * imán y los toques usan solo la caja.
+ */
+export const musicCardNodeConfig = (
+  element: MusicCardElement,
+  paint: MusicCardPaint
+) => {
+  const { width, height } = MUSIC_CARD_SIZES[element.style];
+  return {
+    ...transformConfig(element),
+    width,
+    height,
+    sceneFunc: (context: Context) => {
+      const isAnimated = drawMusicCard(
+        context._context,
+        element,
+        paint.audio,
+        paint.cover,
+        paint.seconds()
+      );
+      paint.onDrawn?.(isAnimated);
+    },
+    hitFunc: (context: Context, shape: Shape) => {
+      context.beginPath();
+      context.rect(0, 0, width, height);
+      context.closePath();
+      context.fillStrokeShape(shape);
+    },
+  };
+};

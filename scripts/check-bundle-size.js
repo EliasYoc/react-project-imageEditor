@@ -249,12 +249,18 @@
 //   250,4 (antes 245,2, +5,2): el panel Audio, el recortador y el mapa en
 //   canvas, la escucha (Web Audio) y la onda. El inicio mide 125,2: lleva el
 //   store, con el audio y su historial.
+// - 126 / 257 / Video 139 / Stickers 121: la tarjeta de la canción en el
+//   lienzo. El editor mide 256,4 (antes 250,9, +5,5): los seis estilos
+//   pintados en Canvas 2D (editor/elements/musicCard) y su nodo. No hay
+//   imports nuevos. Inicio mide 125,8 (antes 125,3): el store lleva sus
+//   acciones y las medidas de cada estilo, para recentrarla al cambiarlo.
+//   Cargarla bajo demanda no ayudaría: seguiría contando en Editor.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 126, Editor: 251, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 126, Editor: 257, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
