@@ -277,31 +277,28 @@ export const notificationNodeConfig = (
   };
 };
 
-/**
- * El lado máximo de la escena del clima en el lienzo, en píxeles: más no se
- * nota en pantalla y cuesta más pintarla en cada frame.
- */
-const WEATHER_CANVAS_SCENE_SIDE = 1024;
+/** Cómo se pinta el sticker de clima, además de qué. */
+export interface WeatherPaint {
+  /** El segundo de la escena en cada repintado. */
+  seconds: () => number;
+  /** El lado máximo de la escena, en píxeles (ver `drawWeatherScene`). */
+  maxSceneSide: number;
+}
 
 /**
  * Configuración de Konva para el sticker de clima: una forma que lo pinta
- * entero en cada repintado, al segundo de `seconds()` y nítido a cualquier
- * zoom.
+ * entero en cada repintado, al segundo de `paint.seconds()` y nítido a
+ * cualquier zoom.
  */
 export const weatherNodeConfig = (
   element: WeatherElement,
-  seconds: () => number
+  paint: WeatherPaint
 ) => ({
   ...transformConfig(element),
   width: WEATHER_SIZE,
   height: WEATHER_SIZE,
   sceneFunc: (context: Context) => {
-    drawWeather(
-      context._context,
-      element,
-      seconds(),
-      WEATHER_CANVAS_SCENE_SIDE
-    );
+    drawWeather(context._context, element, paint.seconds(), paint.maxSceneSide);
   },
   hitFunc: (context: Context, shape: Shape) => {
     context.beginPath();

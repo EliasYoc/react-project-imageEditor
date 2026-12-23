@@ -2,13 +2,40 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   countPixels,
   documentRect,
+  exportVideo,
+  fakeShareSheet,
+  isWhite,
   openBlankCanvas,
+  readVideo,
+  screenPixels,
+  type Rect,
   type Rgba,
 } from "./helpers";
 
 /** El naranja del fondo de «Soleado». */
 const isSunnyOrange = ({ r, g, b }: Rgba) =>
   r > 200 && g > 70 && g < 200 && b < 110;
+
+/** La caja de lo naranja de «Soleado» dentro de `rect` (el sticker), en la pantalla. */
+async function sunnyBox(page: Page, rect: Rect): Promise<Rect> {
+  const pixels = await screenPixels(page, rect);
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let y = 0; y < pixels.height; y++) {
+    for (let x = 0; x < pixels.width; x++) {
+      if (!isSunnyOrange(pixels.at(x, y))) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  return {
+    x: rect.x + left,
+    y: rect.y + top,
+    width: right - left + 1,
+    height: bottom - top + 1,
+  };
+}
 
 /** «Insertar» → «Añadir clima»: abre su panel. */
 async function addWeather(page: Page) {
@@ -53,5 +80,53 @@ test.describe("Clima", () => {
     // Solo hay uno: abre el mismo, con lo escrito (uno nuevo saldría a 24).
     const again = await addWeather(page);
     await expect(again.getByLabel("Temperatura")).toHaveValue("30");
+  });
+
+  test("en el video exportado, el clima «Animado» sale en su sitio", async ({
+    page,
+    isMobile,
+  }) => {
+    // Componer y codificar los 450 fotogramas tarda más que un test normal.
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const panel = await addWeather(page);
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect
+      .poll(() => countPixels(page, doc, isSunnyOrange))
+      .toBeGreaterThan(500);
+    const sticker = await sunnyBox(page, doc);
+
+    const { bytes } = await exportVideo(page, isMobile, { frameRate: 30 });
+    const { width, height } = await readVideo(page, bytes, {
+      times: [0],
+      points: [],
+    });
+    /** Un punto de la pantalla, en píxeles del video. */
+    const inVideo = (x: number, y: number) => ({
+      x: Math.round(((x - doc.x) / doc.width) * width),
+      y: Math.round(((y - doc.y) / doc.height) * height),
+    });
+    const exported = await readVideo(page, bytes, {
+      times: [1, 8],
+      points: [
+        // Abajo a la derecha del sticker, lejos del sol y de la temperatura:
+        // el naranja del fondo de «Soleado».
+        inVideo(
+          sticker.x + sticker.width * 0.85,
+          sticker.y + sticker.height * 0.85
+        ),
+        // Fuera del sticker, en una esquina del documento: el lienzo blanco.
+        { x: 10, y: 10 },
+      ],
+    });
+    // Sin audio ni notificaciones, una animación dura 15 s.
+    expect(exported.duration).toBeCloseTo(15, 0);
+    for (const [inside, outside] of exported.colors) {
+      expect(isSunnyOrange(inside)).toBe(true);
+      expect(isWhite(outside)).toBe(true);
+    }
   });
 });

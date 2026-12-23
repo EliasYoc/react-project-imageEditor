@@ -9,6 +9,12 @@ import { currentAnimationTime, onAnimationTick } from "./animationClock";
 import { useWeatherFonts } from "./elementHooks";
 import type { useElementHandlers } from "./useElementHandlers";
 
+/**
+ * El lado máximo de la escena en el lienzo, en píxeles: más no se nota en
+ * pantalla y cuesta más pintarla en cada frame.
+ */
+const CANVAS_SCENE_SIDE = 1024;
+
 interface WeatherNodeProps {
   element: WeatherElement;
   isInteractive: boolean;
@@ -33,7 +39,11 @@ export const WeatherNode = memo(function WeatherNode({
   const nodeRef = useRef<KonvaShape>(null);
 
   const config = useMemo(
-    () => weatherNodeConfig(element, () => currentAnimationTime(video)),
+    () =>
+      weatherNodeConfig(element, {
+        seconds: () => currentAnimationTime(video),
+        maxSceneSide: CANVAS_SCENE_SIDE,
+      }),
     [element, video]
   );
 
