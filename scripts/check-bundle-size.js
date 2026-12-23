@@ -270,12 +270,18 @@
 //   en el inicio: va en archivos aparte (toastFrames, toastLayout), porque
 //   un archivo que importa el store entra entero en el chunk del inicio.
 //   No hay imports nuevos.
+// - 128 / 269 / Video 139 / Stickers 121: el panel de la notificación. El
+//   editor mide 268,0 (antes 262,0, +6,0): sus seis secciones (las
+//   notificaciones en el tiempo, el tipo, los textos, la posición, los
+//   colores y el tiempo), el botón ▶ y «Editar» de su barra, y el
+//   interruptor de Radix (Switch, que la app no usaba). Inicio mide 127,6
+//   (antes 127,4): saber si cabe otra, para «Añadir notificación».
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 128, Editor: 263, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 128, Editor: 269, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

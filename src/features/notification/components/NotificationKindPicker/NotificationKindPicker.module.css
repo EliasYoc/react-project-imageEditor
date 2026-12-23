@@ -1,0 +1,132 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kinds {
+  display: flex;
+  gap: 6px;
+}
+
+.kind {
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #3a3a3a;
+}
+
+.tile svg {
+  width: 24px;
+  height: 24px;
+}
+
+.label {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.kind[data-state="on"] .tile {
+  background: var(--color-text-strong);
+}
+
+.kind[data-state="on"] .label {
+  color: var(--color-text-strong);
+}
+
+.kind:focus-visible {
+  outline: none;
+}
+
+.kind:focus-visible .tile {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.switchText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--color-text-active);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.switchHint {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface-active);
+  cursor: pointer;
+}
+
+.switch[data-state="checked"] {
+  background: var(--color-primary);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-text-strong);
+  transition: translate 0.15s ease;
+}
+
+.thumb[data-state="checked"] {
+  translate: 16px 0;
+}
+
+/* Lo de «cargando», en una caja. */
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+}

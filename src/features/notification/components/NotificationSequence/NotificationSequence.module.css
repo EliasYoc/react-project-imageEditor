@@ -1,0 +1,111 @@
+.sequence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Como el título de una `Section` suave, con una nota a la derecha. */
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  color: var(--color-text-active);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.note {
+  color: var(--color-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* La barra del tiempo, con un bloque por notificación en su momento. */
+.strip {
+  position: relative;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: #3a3a3a;
+}
+
+.block {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: #111111;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.block[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px #3a3a3a,
+    0 0 0 4px var(--color-text-strong);
+}
+
+.block:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* Por dónde va la que se repite en el lienzo. */
+.head {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--color-text-strong);
+  pointer-events: none;
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.action {
+  min-height: 36px;
+  padding-inline: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-strong);
+}
+
+.action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.action[data-danger] {
+  color: #ff6b85;
+}
+
+.hint,
+.warning {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.warning {
+  color: #ffb86b;
+}

@@ -1,0 +1,85 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Un documento en miniatura: 3 posiciones arriba y 3 abajo. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  flex: none;
+  width: 164px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+}
+
+.anchor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+
+.anchor[data-anchor$="left"] {
+  align-items: flex-start;
+}
+
+.anchor[data-anchor$="right"] {
+  align-items: flex-end;
+}
+
+.anchor[data-anchor^="bottom"] {
+  justify-content: flex-end;
+}
+
+.pill {
+  width: 22px;
+  height: 7px;
+  border-radius: 4px;
+  background: #7a7a7a;
+}
+
+.anchor[data-state="on"] {
+  background: var(--color-text-strong);
+}
+
+.anchor[data-state="on"] .pill {
+  background: #111111;
+}
+
+.anchor:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.current {
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+}
+
+.hint {
+  color: var(--color-text);
+  font-size: 12px;
+}

@@ -1,0 +1,82 @@
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+import type { IconComponent } from "../../../components/ui/Button";
+import type { ToastSwatch } from "../../../lib/canvasToast/toastColors";
+import type {
+  ToastAnchor,
+  ToastKind,
+  ToastTheme,
+} from "../../../lib/canvasToast/toastTypes";
+
+/** Los tipos, en el orden del panel. */
+export const NOTIFICATION_KINDS: readonly {
+  value: ToastKind;
+  label: string;
+  icon: IconComponent;
+}[] = [
+  { value: "success", label: "Éxito", icon: CircleCheck },
+  { value: "error", label: "Error", icon: CircleX },
+  { value: "warning", label: "Aviso", icon: TriangleAlert },
+  { value: "info", label: "Info", icon: Info },
+];
+
+/** Las posiciones, en el orden de la rejilla (3 arriba y 3 abajo). */
+export const NOTIFICATION_ANCHORS: Record<ToastAnchor, string> = {
+  "top-left": "Arriba, a la izquierda",
+  "top-center": "Arriba, al centro",
+  "top-right": "Arriba, a la derecha",
+  "bottom-left": "Abajo, a la izquierda",
+  "bottom-center": "Abajo, al centro",
+  "bottom-right": "Abajo, a la derecha",
+};
+
+export const NOTIFICATION_THEMES: readonly {
+  value: ToastTheme;
+  label: string;
+}[] = [
+  { value: "light", label: "Claro" },
+  { value: "dark", label: "Oscuro" },
+];
+
+export const SWATCH_LABELS: Record<ToastSwatch, string> = {
+  green: "Verde",
+  red: "Rojo",
+  amber: "Ámbar",
+  blue: "Azul",
+  violet: "Violeta",
+  pink: "Rosa",
+  gray: "Gris",
+};
+
+/** Dónde van las notificaciones: cambia los textos del panel. */
+export type NotificationPlace = "canvas" | "audio" | "video";
+
+export const NOTIFICATION_PLACES: Record<
+  NotificationPlace,
+  { title: string; where: string; media: string | null }
+> = {
+  canvas: { title: "Notificaciones del lienzo", where: "lienzo", media: null },
+  audio: {
+    title: "Notificaciones en el audio",
+    where: "audio",
+    media: "Audio",
+  },
+  video: {
+    title: "Notificaciones en el video",
+    where: "video",
+    media: "Video",
+  },
+};
+
+/** Lo más largo que se puede escribir en cada texto. */
+export const TEXT_LIMITS = { title: 40, description: 120, loadingText: 30 };
+
+/** Las claves para juntar en un paso del historial un gesto seguido. */
+export const MERGE_KEYS = {
+  title: "notification-title",
+  description: "notification-description",
+  loadingText: "notification-loading-text",
+  loadingSeconds: "notification-loading-seconds",
+  startSeconds: "notification-start",
+  staySeconds: "notification-stay",
+  customColor: "notification-color",
+};

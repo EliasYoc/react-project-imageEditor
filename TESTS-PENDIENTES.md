@@ -1598,3 +1598,39 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
   dentro del documento.
 - **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.
+
+## El panel de la notificación
+
+- **e2e:** con el panel abierto, la notificación se repite en el lienzo (la
+  cápsula se ve, se va y vuelve) y «Ver de nuevo» la empieza otra vez.
+- **e2e:** «Empieza cargando» muestra el círculo y «Guardando…» antes del
+  mensaje; «Cuánto carga» alarga la barra de «Tiempo».
+- **e2e:** borrar el título avisa «El título es obligatorio.» y, al cerrar
+  el panel (o al elegir otra en la barra), vuelve el de antes.
+- **e2e:** cambiar de tipo cambia los textos que no se tocaron y deja los
+  escritos.
+- **e2e:** cada posición la lleva a su esquina; las de abajo se abren hacia
+  arriba.
+- **e2e:** «Oscuro», una muestra de la paleta y «Más colores» cambian el
+  color en el lienzo; un color claro en un fondo claro se oscurece lo justo
+  para leerse.
+- **e2e:** «Quitar la 2» quita la del medio sin mover las demás, y el panel
+  pasa a la anterior.
+- **e2e:** con 10 notificaciones, «Añadir notificación» y «Añadir otra
+  después» se desactivan y lo dice el aviso.
+- **e2e:** con un audio de 30 s, «Tiempo que se queda» no pasa de lo que
+  cabe y lo dice («Puede quedarse hasta…»); si no queda sitio para otra,
+  «Añadir otra después» se desactiva.
+- **e2e:** en un video, abrir el panel pausa el video, y al cerrarlo el video
+  salta al momento en que la notificación ya está abierta.
+- **e2e:** el ▶ de su barra (en un lienzo sin audio) las muestra una detrás
+  de otra y se para al final; con audio o en un video no sale.
+- **e2e (móvil):** con la hoja abierta, el documento se ajusta encima de
+  ella; al cerrarla vuelve a ocupar la pantalla.
+- **e2e:** tocar la notificación seleccionada abre su panel.
+- **unit:** `placeAfterLast` prueba con lo que se queda y luego con lo
+  mínimo, y da null con 10 o sin sitio.
+- **unit:** `timingBarPercent` va de 0 a 100 por las cuatro partes de la
+  barra y da null después de irse.
+- **unit:** `formatClock` y `formatSeconds` (décimas con coma, «0:09»,
+  «1:10,5»).

@@ -17,8 +17,10 @@ import {
 import { isMovingMusicCardStyle } from "../elements/musicCard/musicCardSizes";
 import {
   notificationTimeLimit,
+  placeAfterLast,
   sortByStart,
 } from "../elements/notification/notificationSequence";
+import { createNotificationElement } from "../model/factories";
 import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import { isAtStackEdge, type StackEdge } from "../model/stacking";
 import type { EditorStore } from "./editorStore";
@@ -186,6 +188,23 @@ export const selectNotifications = memoizeByLog<NotificationElement[]>(
  */
 export const selectNotificationTimeLimit = (state: EditorStore) =>
   notificationTimeLimit(state);
+
+/**
+ * Se puede poner otra notificación detrás de la última (`addNotification`):
+ * no hay 10 y cabe en el video o el audio.
+ */
+export const selectCanAddNotification = (state: EditorStore) => {
+  const notifications = selectNotifications(state);
+  const draft = createNotificationElement({
+    id: "",
+    zIndex: 0,
+    previous: notifications.at(-1) ?? null,
+    canvasSize: state.canvasSize,
+  });
+  return (
+    placeAfterLast(notifications, draft, notificationTimeLimit(state)) !== null
+  );
+};
 
 /**
  * La notificación que se ve en una foto o un lienzo con el panel cerrado, y

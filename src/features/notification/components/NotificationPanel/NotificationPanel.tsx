@@ -1,0 +1,100 @@
+import { Bell } from "lucide-react";
+import { useLayoutEffect, useState } from "react";
+import { Panel } from "../../../../components/ui/Panel";
+import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
+import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
+import {
+  editorStore,
+  useEditorStore,
+} from "../../../../editor/store/editorStore";
+import {
+  selectNotifications,
+  selectVideo,
+} from "../../../../editor/store/selectors";
+import { toastTiming } from "../../../../lib/canvasToast/toastTiming";
+import { useRestoreEmptyTitle } from "../../hooks/useRestoreEmptyTitle";
+import { useSheetInset } from "../../hooks/useSheetInset";
+import NotificationAnchorPicker from "../NotificationAnchorPicker/NotificationAnchorPicker";
+import NotificationColors from "../NotificationColors/NotificationColors";
+import NotificationKindPicker from "../NotificationKindPicker/NotificationKindPicker";
+import NotificationSequence from "../NotificationSequence/NotificationSequence";
+import NotificationTexts from "../NotificationTexts/NotificationTexts";
+import NotificationTiming from "../NotificationTiming/NotificationTiming";
+import styles from "./NotificationPanel.module.css";
+
+/**
+ * Deja de editar. En un video, lo lleva al momento en que la notificación
+ * editada ya está abierta, para verla quieta donde va.
+ */
+const closeEditing = () => {
+  const state = editorStore.getState();
+  const edited = selectNotifications(state).find(
+    (notification) => notification.id === state.editingNotificationId
+  );
+  state.stopNotificationEditing();
+  const video = selectVideo(state);
+  if (edited && video) {
+    video.element.currentTime =
+      edited.startSeconds + toastTiming(edited).restAt;
+  }
+};
+
+/**
+ * El panel de la notificación que se edita: sus notificaciones en el tiempo,
+ * el tipo, los textos, la posición, los colores y el tiempo. Mientras está
+ * abierto, la que se edita se repite en el lienzo (las demás no se ven) y un
+ * video en marcha se pausa. En el móvil, el documento se achica encima de la
+ * hoja para que se vea lo que se cambia.
+ */
+const NotificationPanel = () => {
+  const editingId = useEditorStore((state) => state.editingNotificationId);
+  const notifications = useEditorStore(selectNotifications);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const index = notifications.findIndex(({ id }) => id === editingId);
+  const notification = notifications[index] ?? null;
+  const isOpen = notification !== null;
+  useRestoreEmptyTitle(notification?.id ?? null);
+  useSheetInset(isDesktop ? null : body);
+
+  // Antes de que el panel cuente como capa abierta (lo hace en un
+  // `useEffect`): así la pausa de las capas no para el video para luego
+  // reanudarlo. Se pausa aquí, y sigue el reloj de la página, que mueve la
+  // notificación que se repite.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    selectVideo(editorStore.getState())?.element.pause();
+    return keepAnimationsRunning();
+  }, [isOpen]);
+
+  const title =
+    notifications.length > 1
+      ? `Notificación ${index + 1} de ${notifications.length}`
+      : "Notificación";
+
+  return (
+    <Panel
+      open={isOpen}
+      onOpenChange={(open) => !open && closeEditing()}
+      title={title}
+      icon={Bell}
+    >
+      {notification && (
+        <div
+          ref={setBody}
+          className={styles.body}
+          data-sheet={!isDesktop || undefined}
+        >
+          <NotificationSequence index={index} />
+          <NotificationKindPicker notification={notification} index={index} />
+          <NotificationTexts notification={notification} />
+          <NotificationAnchorPicker notification={notification} />
+          <NotificationColors notification={notification} />
+          <NotificationTiming notification={notification} index={index} />
+        </div>
+      )}
+    </Panel>
+  );
+};
+
+export default NotificationPanel;

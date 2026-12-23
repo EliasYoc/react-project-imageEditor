@@ -16,7 +16,10 @@ import {
   removeSelectedElement,
   sendSelectedElementToBack,
 } from "../../../../editor/stage/selectedElementActions";
-import { isMusicCardElement } from "../../../../editor/model/types";
+import {
+  isMusicCardElement,
+  isNotificationElement,
+} from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   selectIsSelectedAtBack,
@@ -53,27 +56,29 @@ export interface ElementActionsProps {
 }
 
 /**
- * Acciones del elemento seleccionado (texto, imagen, GIF, sticker o la
- * tarjeta de la canción): voltear en horizontal, «Fondo líquido» (solo en un
- * texto), traerlo al frente o enviarlo atrás (cada botón solo sale si hace
- * algo), duplicar y eliminar. La tarjeta no se voltea (su texto saldría al
- * revés) ni se duplica (solo hay una). Es la barra que flota debajo de su
- * marco de selección (la coloca `EditorStage`), con el mismo aspecto que la
- * barra inferior.
+ * Acciones del elemento seleccionado (texto, imagen, GIF, sticker, la
+ * tarjeta de la canción o una notificación): voltear en horizontal, «Fondo
+ * líquido» (solo en un texto), traerlo al frente o enviarlo atrás (cada botón
+ * solo sale si hace algo), duplicar y eliminar. La tarjeta y las
+ * notificaciones no se voltean (su texto saldría al revés) ni se duplican
+ * (la tarjeta es una sola, y dos notificaciones no pueden salir a la vez).
+ * Es la barra que flota debajo de su marco de selección (la coloca
+ * `EditorStage`), con el mismo aspecto que la barra inferior.
  */
 const ElementActions = ({ leading }: ElementActionsProps) => {
   const isAtFront = useEditorStore(selectIsSelectedAtFront);
   const isAtBack = useEditorStore(selectIsSelectedAtBack);
-  const isMusicCard = useEditorStore((state) =>
-    isMusicCardElement(selectSelectedElement(state))
-  );
+  const canFlipAndDuplicate = useEditorStore((state) => {
+    const selected = selectSelectedElement(state);
+    return !isMusicCardElement(selected) && !isNotificationElement(selected);
+  });
   const bringToFrontRef = useRef<HTMLButtonElement>(null);
   const sendToBackRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Toolbar label="Acciones del elemento" className={styles.toolbar}>
       {leading}
-      {!isMusicCard && (
+      {canFlipAndDuplicate && (
         <ToolbarButton>
           <IconButton
             // Un triángulo a cada lado de un eje vertical: el espejo de
@@ -110,7 +115,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
           />
         </ToolbarButton>
       )}
-      {!isMusicCard && (
+      {canFlipAndDuplicate && (
         <ToolbarButton>
           <IconButton
             icon={CopyPlus}

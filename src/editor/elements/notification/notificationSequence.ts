@@ -1,6 +1,7 @@
 import {
   pushLaterOnes,
   slotEnd,
+  startAfterLast,
   startRange,
   type ToastSlot,
 } from "../../../lib/canvasToast/toastSequence";
@@ -48,6 +49,31 @@ export const notificationTimeLimit = ({
   photo: Pick<Photo, "video">;
   audio: Pick<AudioClip, "length"> | null;
 }) => photo.video?.duration ?? audio?.length ?? null;
+
+/**
+ * Dónde empieza una nueva como `draft` detrás de la última de `sorted`
+ * (`GAP_SECONDS` después, si cabe) y cuánto se queda: lo suyo o, si así no
+ * cabe en `limit`, lo mínimo. null si ya hay `MAX_NOTIFICATIONS` o ni así
+ * cabe.
+ */
+export const placeAfterLast = (
+  sorted: readonly NotificationElement[],
+  draft: NotificationTimingFields,
+  limit: number | null
+) => {
+  if (sorted.length >= MAX_NOTIFICATIONS) return null;
+  const slots = sorted.map(notificationSlot);
+  for (const staySeconds of [draft.staySeconds, STAY_SECONDS.min]) {
+    const duration = notificationSlot({
+      ...draft,
+      staySeconds,
+      startSeconds: 0,
+    }).duration;
+    const startSeconds = startAfterLast(slots, duration, limit, GAP_SECONDS);
+    if (startSeconds !== null) return { startSeconds, staySeconds };
+  }
+  return null;
+};
 
 const clamp = (value: number, { min, max }: { min: number; max: number }) =>
   Math.min(max, Math.max(min, value));

@@ -5,15 +5,11 @@ import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
 import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import {
-  GAP_SECONDS,
-  MAX_NOTIFICATIONS,
   editNotificationInSequence,
-  notificationSlot,
   notificationTimeLimit,
+  placeAfterLast,
   sortByStart,
 } from "../elements/notification/notificationSequence";
-import { startAfterLast } from "../../lib/canvasToast/toastSequence";
-import { STAY_SECONDS } from "../../lib/canvasToast/toastTiming";
 import { canFillCanvas, getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
@@ -895,32 +891,19 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
           addNotification: () => {
             const { log, canvasSize } = get();
             const notifications = findNotifications(log);
-            if (notifications.length >= MAX_NOTIFICATIONS) return null;
-            const limit = notificationTimeLimit(get());
-            const slots = notifications.map(notificationSlot);
             const draft = createNotificationElement({
               id: createId(),
               zIndex: getMaxZIndex(log) + 1,
               previous: notifications.at(-1) ?? null,
               canvasSize,
             });
-            // Si no cabe con lo que se queda, se prueba con lo mínimo.
-            const fitting = [draft, { ...draft, staySeconds: STAY_SECONDS.min }]
-              .map((candidate) => ({
-                candidate,
-                start: startAfterLast(
-                  slots,
-                  notificationSlot(candidate).duration,
-                  limit,
-                  GAP_SECONDS
-                ),
-              }))
-              .find(({ start }) => start !== null);
-            if (!fitting || fitting.start === null) return null;
-            const notification = {
-              ...fitting.candidate,
-              startSeconds: fitting.start,
-            };
+            const place = placeAfterLast(
+              notifications,
+              draft,
+              notificationTimeLimit(get())
+            );
+            if (!place) return null;
+            const notification = { ...draft, ...place };
             set(
               (state) => ({
                 ...commit(state, [...state.log, notification]),
