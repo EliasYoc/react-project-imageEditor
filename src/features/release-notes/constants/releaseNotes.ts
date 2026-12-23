@@ -39,6 +39,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
+        text: "Pon una tarjeta con la canción en tu foto o lienzo: seis estilos, algunos con movimiento, en tres colores. Está en el panel Audio, en Tarjeta en el lienzo; tócala para cambiar de estilo.",
+      },
+      {
+        kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
       },
       {
