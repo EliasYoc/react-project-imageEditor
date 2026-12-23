@@ -46,6 +46,6 @@ export interface ToastConfig {
   staySeconds: number;
   theme: ToastTheme;
   anchor: ToastAnchor;
-  /** El color del icono y del título; null, el de su tipo. */
+  /** El color del icono y del título; null, el primer tono de su tipo. */
   accent: ToastRgb | null;
 }

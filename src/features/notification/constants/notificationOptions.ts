@@ -1,6 +1,5 @@
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import type { IconComponent } from "../../../components/ui/Button";
-import type { ToastSwatch } from "../../../lib/canvasToast/toastColors";
 import type {
   ToastAnchor,
   ToastKind,
@@ -37,14 +36,15 @@ export const NOTIFICATION_THEMES: readonly {
   { value: "dark", label: "Oscuro" },
 ];
 
-export const SWATCH_LABELS: Record<ToastSwatch, string> = {
-  green: "Verde",
-  red: "Rojo",
-  amber: "Ámbar",
-  blue: "Azul",
-  violet: "Violeta",
-  pink: "Rosa",
-  gray: "Gris",
+/** El nombre de cada tono, en el orden de `TOAST_KIND_TONES`. */
+export const TONE_LABELS: Record<
+  ToastKind,
+  readonly [string, string, string, string]
+> = {
+  success: ["Verde", "Esmeralda", "Lima", "Bosque"],
+  error: ["Rojo", "Carmesí", "Granate", "Coral"],
+  warning: ["Ámbar", "Naranja", "Mostaza", "Ocre"],
+  info: ["Azul", "Celeste", "Índigo", "Cian"],
 };
 
 /** Dónde van las notificaciones: cambia los textos del panel. */
@@ -78,5 +78,4 @@ export const MERGE_KEYS = {
   loadingSeconds: "notification-loading-seconds",
   startSeconds: "notification-start",
   staySeconds: "notification-stay",
-  customColor: "notification-color",
 };

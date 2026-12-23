@@ -1,6 +1,6 @@
 import {
   MIN_TITLE_CONTRAST,
-  TOAST_KIND_COLORS,
+  TOAST_KIND_TONES,
   contrastRatio,
   readableColor,
   toastColors,
@@ -42,7 +42,7 @@ describe("readableColor", () => {
 });
 
 describe("toastColors", () => {
-  const kinds = Object.keys(TOAST_KIND_COLORS) as ToastKind[];
+  const kinds = Object.keys(TOAST_KIND_TONES) as ToastKind[];
   const themes: ToastTheme[] = ["light", "dark"];
 
   it.each(kinds.flatMap((kind) => themes.map((theme) => [kind, theme])))(
@@ -53,6 +53,31 @@ describe("toastColors", () => {
         theme: theme as ToastTheme,
         accent: null,
       });
+      expect(
+        contrastRatio(parseCss(colors.title), parseCss(colors.background))
+      ).toBeGreaterThanOrEqual(MIN_TITLE_CONTRAST);
+    }
+  );
+
+  const tones = kinds.flatMap((kind) =>
+    TOAST_KIND_TONES[kind].flatMap((_, tone) =>
+      themes.map((theme) => [kind, tone, theme] as const)
+    )
+  );
+
+  it.each(tones)(
+    "el tono %s %i sobre el fondo %s se lee tal cual",
+    (kind, tone, theme) => {
+      const color = TOAST_KIND_TONES[kind][tone][theme];
+      const colors = toastColors({ kind, theme, accent: color });
+      // Solo el rojo del tipo en el fondo claro se oscurece un poco al pintar.
+      const minimum =
+        kind === "error" && tone === 0 && theme === "light"
+          ? 4.3
+          : MIN_TITLE_CONTRAST;
+      expect(
+        contrastRatio(color, parseCss(colors.background))
+      ).toBeGreaterThanOrEqual(minimum);
       expect(
         contrastRatio(parseCss(colors.title), parseCss(colors.background))
       ).toBeGreaterThanOrEqual(MIN_TITLE_CONTRAST);

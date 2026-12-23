@@ -1611,9 +1611,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   escritos.
 - **e2e:** cada posición la lleva a su esquina; las de abajo se abren hacia
   arriba.
-- **e2e:** «Oscuro», una muestra de la paleta y «Más colores» cambian el
-  color en el lienzo; un color claro en un fondo claro se oscurece lo justo
-  para leerse.
+- **e2e:** «Oscuro» y otro tono cambian el color en el lienzo; al cambiar
+  de tipo, el tono se queda en la misma posición (el segundo verde pasa a
+  ser el segundo rojo).
 - **e2e:** «Quitar la 2» quita la del medio sin mover las demás, y el panel
   pasa a la anterior.
 - **e2e:** con 10 notificaciones, «Añadir notificación» y «Añadir otra

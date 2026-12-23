@@ -14,7 +14,7 @@ import {
   type Rgba,
 } from "./helpers";
 
-/** El verde de «Éxito» con fondo claro (`TOAST_KIND_COLORS`). */
+/** El verde de «Éxito» con fondo claro (el primer tono de `TOAST_KIND_TONES`). */
 const SUCCESS_GREEN = { r: 21, g: 128, b: 61 };
 const isSuccessGreen = (color: Rgba) =>
   colorDistance(color, SUCCESS_GREEN) < 40;

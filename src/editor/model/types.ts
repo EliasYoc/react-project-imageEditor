@@ -6,7 +6,7 @@
  * exportación no cambian el dibujo.
  */
 
-import type { ToastSwatch } from "../../lib/canvasToast/toastColors";
+import type { ToastTone } from "../../lib/canvasToast/toastColors";
 import type { ToastConfig } from "../../lib/canvasToast/toastTypes";
 import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
@@ -287,13 +287,6 @@ export interface NewImage {
   animation: ImageAnimation;
 }
 
-/** El color de una notificación: el de su tipo, uno de la paleta o uno propio. */
-export type NotificationAccent =
-  | { source: "kind" }
-  | { source: "swatch"; swatch: ToastSwatch }
-  /** No cambia con el fondo claro u oscuro, y su alfa no cuenta. */
-  | { source: "custom"; color: Rgba };
-
 /**
  * Una notificación animada (ver `src/lib/canvasToast`): aparece en
  * `startSeconds`, se queda `staySeconds` y se va. Varias van una detrás de
@@ -307,7 +300,11 @@ export type NotificationAccent =
 export interface NotificationElement
   extends BaseElement, Omit<ToastConfig, "accent"> {
   whatTask: "notification";
-  accent: NotificationAccent;
+  /**
+   * Cuál de los tonos de su tipo lleva (`TOAST_KIND_TONES`). Se guarda la
+   * posición: al cambiar de tipo, el segundo verde pasa a ser el segundo rojo.
+   */
+  tone: ToastTone;
   /** Cuándo aparece, en segundos desde el inicio del video que se exporta. */
   startSeconds: number;
 }

@@ -273,7 +273,7 @@ export const createNotificationElement = ({
     staySeconds,
     theme: previous?.theme ?? "light",
     anchor,
-    accent: { source: "kind" },
+    tone: previous?.tone ?? 0,
     startSeconds: 0,
   };
 };

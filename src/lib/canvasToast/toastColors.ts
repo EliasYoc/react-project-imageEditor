@@ -17,26 +17,49 @@ const hex = (value: string): ToastRgb => ({
 /** Un color para el fondo claro y otro, más luminoso, para el oscuro. */
 type ThemeColors = Record<ToastTheme, ToastRgb>;
 
-/** El color de cada tipo. */
-export const TOAST_KIND_COLORS: Record<ToastKind, ThemeColors> = {
-  success: { light: hex("#15803d"), dark: hex("#4ade80") },
-  error: { light: hex("#dc2626"), dark: hex("#f87171") },
-  warning: { light: hex("#b45309"), dark: hex("#fbbf24") },
-  info: { light: hex("#2563eb"), dark: hex("#60a5fa") },
-};
+const tone = (light: string, dark: string): ThemeColors => ({
+  light: hex(light),
+  dark: hex(dark),
+});
 
-/** Los colores de la paleta, aparte de los de cada tipo. */
-export type ToastSwatch =
-  "green" | "red" | "amber" | "blue" | "violet" | "pink" | "gray";
+/** Cuál de los tonos de su tipo lleva una notificación (ver `TOAST_KIND_TONES`). */
+export type ToastTone = 0 | 1 | 2 | 3;
 
-export const TOAST_SWATCHES: Record<ToastSwatch, ThemeColors> = {
-  green: TOAST_KIND_COLORS.success,
-  red: TOAST_KIND_COLORS.error,
-  amber: TOAST_KIND_COLORS.warning,
-  blue: TOAST_KIND_COLORS.info,
-  violet: { light: hex("#7c3aed"), dark: hex("#a78bfa") },
-  pink: { light: hex("#be185d"), dark: hex("#f472b6") },
-  gray: { light: hex("#3f3f46"), dark: hex("#e4e4e7") },
+/**
+ * Los tonos de cada tipo, todos del mismo color: verdes en Éxito, rojos en
+ * Error, anaranjados en Aviso y azules en Info. El primero es el del tipo.
+ * Todos se leen sobre el fondo claro y el oscuro (4,5:1) salvo el rojo del
+ * tipo, que sobre el claro se queda en 4,4: al pintarlo se oscurece lo justo
+ * (`readableColor`).
+ */
+export const TOAST_KIND_TONES: Record<
+  ToastKind,
+  readonly [ThemeColors, ThemeColors, ThemeColors, ThemeColors]
+> = {
+  success: [
+    tone("#15803d", "#4ade80"),
+    tone("#047857", "#34d399"),
+    tone("#4d7c0f", "#a3e635"),
+    tone("#166534", "#86efac"),
+  ],
+  error: [
+    tone("#dc2626", "#f87171"),
+    tone("#be123c", "#fb7185"),
+    tone("#991b1b", "#fca5a5"),
+    tone("#b83a26", "#ff8a75"),
+  ],
+  warning: [
+    tone("#b45309", "#fbbf24"),
+    tone("#c2410c", "#fb923c"),
+    tone("#8f5a04", "#facc15"),
+    tone("#92400e", "#fcd34d"),
+  ],
+  info: [
+    tone("#2563eb", "#60a5fa"),
+    tone("#0369a1", "#38bdf8"),
+    tone("#4f46e5", "#818cf8"),
+    tone("#0e7490", "#22d3ee"),
+  ],
 };
 
 /** Los colores de la notificación que no dependen del tipo. */
@@ -130,7 +153,7 @@ export const toastColors = ({
   accent,
 }: Pick<ToastConfig, "kind" | "theme" | "accent">): ToastColors => {
   const surface = SURFACES[theme];
-  const color = accent ?? TOAST_KIND_COLORS[kind][theme];
+  const color = accent ?? TOAST_KIND_TONES[kind][0][theme];
   return {
     accent: color,
     title: rgbToCss(readableColor(color, surface.background)),

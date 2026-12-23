@@ -1,5 +1,5 @@
 import {
-  TOAST_SWATCHES,
+  TOAST_KIND_TONES,
   toastColors,
 } from "../../../lib/canvasToast/toastColors";
 import {
@@ -7,7 +7,6 @@ import {
   toastFont,
   type MeasureText,
 } from "../../../lib/canvasToast/toastLayout";
-import type { ToastRgb } from "../../../lib/canvasToast/toastTypes";
 import type { NotificationElement } from "../../model/types";
 import { ensureFont, isFontReady } from "../fontLoader";
 import { getFont } from "../fonts";
@@ -52,22 +51,19 @@ export const notificationLayout = (
   >
 ) => layoutToast(element, measureNotificationText);
 
-/** El color del icono y del título; null, el del tipo. */
-export const notificationAccentColor = ({
-  accent,
+/** El color del icono y del título: su tono, en el fondo que lleva. */
+export const notificationToneColor = ({
+  kind,
+  tone,
   theme,
-}: Pick<NotificationElement, "accent" | "theme">): ToastRgb | null => {
-  if (accent.source === "kind") return null;
-  if (accent.source === "swatch") return TOAST_SWATCHES[accent.swatch][theme];
-  const { r, g, b } = accent.color;
-  return { r, g, b };
-};
+}: Pick<NotificationElement, "kind" | "tone" | "theme">) =>
+  TOAST_KIND_TONES[kind][tone][theme];
 
 export const notificationColors = (
-  element: Pick<NotificationElement, "kind" | "theme" | "accent">
+  element: Pick<NotificationElement, "kind" | "tone" | "theme">
 ) =>
   toastColors({
     kind: element.kind,
     theme: element.theme,
-    accent: notificationAccentColor(element),
+    accent: notificationToneColor(element),
   });

@@ -7,7 +7,7 @@ import type { NotificationElement } from "../../../../editor/model/types";
 import { restartNotificationLoop } from "../../../../editor/stage/notificationClock";
 import { editorStore } from "../../../../editor/store/editorStore";
 import {
-  TOAST_KIND_COLORS,
+  TOAST_KIND_TONES,
   rgbToCss,
 } from "../../../../lib/canvasToast/toastColors";
 import { LOADING_SECONDS } from "../../../../lib/canvasToast/toastTiming";
@@ -81,7 +81,7 @@ const NotificationKindPicker = ({
           <ToggleGroup.Item key={value} value={value} className={styles.kind}>
             <span
               className={styles.tile}
-              style={{ color: rgbToCss(TOAST_KIND_COLORS[value].light) }}
+              style={{ color: rgbToCss(TOAST_KIND_TONES[value][0].light) }}
             >
               <Icon aria-hidden="true" />
             </span>
