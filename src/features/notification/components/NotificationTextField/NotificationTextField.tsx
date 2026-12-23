@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type Ref } from "react";
+import { useId, type ReactNode } from "react";
 import styles from "./NotificationTextField.module.css";
 
 interface NotificationTextFieldProps {
@@ -11,8 +11,6 @@ interface NotificationTextFieldProps {
   /** Vacío y obligatorio: se marca en rojo y se dice debajo. */
   error?: string | null;
   onChange: (value: string) => void;
-  /** El campo de una línea, para darle el foco desde fuera. */
-  inputRef?: Ref<HTMLInputElement>;
 }
 
 /** Un texto de la notificación: el título, la descripción o el de «cargando». */
@@ -24,7 +22,6 @@ const NotificationTextField = ({
   isMultiline = false,
   error = null,
   onChange,
-  inputRef,
 }: NotificationTextFieldProps) => {
   const id = useId();
   const errorId = useId();
@@ -51,7 +48,6 @@ const NotificationTextField = ({
       ) : (
         <input
           {...fieldProps}
-          ref={inputRef}
           type="text"
           onChange={(event) => onChange(event.target.value)}
         />

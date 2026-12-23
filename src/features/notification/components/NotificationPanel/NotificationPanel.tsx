@@ -1,6 +1,5 @@
 import { Bell } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useLayoutEffect, useState } from "react";
 import { Panel } from "../../../../components/ui/Panel";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
@@ -62,7 +61,6 @@ const NotificationPanel = () => {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState<NotificationTab>("message");
-  const titleRef = useRef<HTMLInputElement>(null);
   // Al abrirse, empieza siempre en «Mensaje»; al pasar a otra notificación
   // con el panel abierto, sigue en la misma pestaña.
   const [wasOpen, setWasOpen] = useState(false);
@@ -86,17 +84,10 @@ const NotificationPanel = () => {
     return keepAnimationsRunning();
   }, [isOpen]);
 
-  /**
-   * «Añadir otra después»: la añade y vuelve a «Mensaje» con el título
-   * enfocado, para escribir el de la nueva. El foco se da en el mismo toque
-   * (iOS solo abre el teclado así), aunque la nueva llegue un poco después
-   * (espera a su fuente): el campo es el mismo y pasa a mostrar su título.
-   */
-  const addAndEditTitle = () => {
+  /** «Añadir otra después»: la añade y vuelve a «Mensaje». */
+  const addAndShowMessage = () => {
     void addNotificationAfterLast();
-    // Se pinta ya, para que el título exista al darle el foco.
-    flushSync(() => setTab("message"));
-    titleRef.current?.focus();
+    setTab("message");
   };
 
   const title =
@@ -119,7 +110,7 @@ const NotificationPanel = () => {
     >
       {notification && (
         <div ref={setBody} className={styles.body}>
-          <NotificationSequence index={index} onAdd={addAndEditTitle} />
+          <NotificationSequence index={index} onAdd={addAndShowMessage} />
           <Segmented
             label="Qué editar"
             size="sm"
@@ -133,10 +124,7 @@ const NotificationPanel = () => {
                 notification={notification}
                 index={index}
               />
-              <NotificationTexts
-                notification={notification}
-                titleRef={titleRef}
-              />
+              <NotificationTexts notification={notification} />
             </>
           )}
           {tab === "timing" && (

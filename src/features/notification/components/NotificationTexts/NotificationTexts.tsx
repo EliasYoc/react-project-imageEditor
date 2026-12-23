@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 import type { NotificationElement } from "../../../../editor/model/types";
 import { editorStore } from "../../../../editor/store/editorStore";
 import { MERGE_KEYS, TEXT_LIMITS } from "../../constants/notificationOptions";
@@ -7,8 +6,6 @@ import styles from "./NotificationTexts.module.css";
 
 interface NotificationTextsProps {
   notification: NotificationElement;
-  /** El campo del título, para darle el foco desde fuera. */
-  titleRef?: Ref<HTMLInputElement>;
 }
 
 /**
@@ -16,10 +13,7 @@ interface NotificationTextsProps {
  * Un título vacío vuelve al de antes al cerrar el panel (ver
  * `NotificationPanel`).
  */
-const NotificationTexts = ({
-  notification,
-  titleRef,
-}: NotificationTextsProps) => {
+const NotificationTexts = ({ notification }: NotificationTextsProps) => {
   const edit = (patch: Partial<NotificationElement>, mergeKey: string) =>
     editorStore.getState().editNotification(notification.id, patch, mergeKey);
   return (
@@ -33,7 +27,6 @@ const NotificationTexts = ({
           notification.title.trim() === "" ? "El título es obligatorio." : null
         }
         onChange={(title) => edit({ title }, MERGE_KEYS.title)}
-        inputRef={titleRef}
       />
       <NotificationTextField
         label={
