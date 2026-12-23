@@ -1,0 +1,143 @@
+import type {
+  ToastConfig,
+  ToastKind,
+  ToastRgb,
+  ToastTheme,
+} from "./toastTypes";
+
+/** El contraste mínimo del título con el fondo (WCAG, texto normal). */
+export const MIN_TITLE_CONTRAST = 4.5;
+
+const hex = (value: string): ToastRgb => ({
+  r: parseInt(value.slice(1, 3), 16),
+  g: parseInt(value.slice(3, 5), 16),
+  b: parseInt(value.slice(5, 7), 16),
+});
+
+/** Un color para el fondo claro y otro, más luminoso, para el oscuro. */
+type ThemeColors = Record<ToastTheme, ToastRgb>;
+
+/** El color de cada tipo. */
+export const TOAST_KIND_COLORS: Record<ToastKind, ThemeColors> = {
+  success: { light: hex("#15803d"), dark: hex("#4ade80") },
+  error: { light: hex("#dc2626"), dark: hex("#f87171") },
+  warning: { light: hex("#b45309"), dark: hex("#fbbf24") },
+  info: { light: hex("#2563eb"), dark: hex("#60a5fa") },
+};
+
+/** Los colores de la paleta, aparte de los de cada tipo. */
+export type ToastSwatch =
+  "green" | "red" | "amber" | "blue" | "violet" | "pink" | "gray";
+
+export const TOAST_SWATCHES: Record<ToastSwatch, ThemeColors> = {
+  green: TOAST_KIND_COLORS.success,
+  red: TOAST_KIND_COLORS.error,
+  amber: TOAST_KIND_COLORS.warning,
+  blue: TOAST_KIND_COLORS.info,
+  violet: { light: hex("#7c3aed"), dark: hex("#a78bfa") },
+  pink: { light: hex("#be185d"), dark: hex("#f472b6") },
+  gray: { light: hex("#3f3f46"), dark: hex("#e4e4e7") },
+};
+
+/** Los colores de la notificación que no dependen del tipo. */
+interface Surface {
+  background: ToastRgb;
+  description: ToastRgb;
+  /** El círculo y el texto de «cargando». */
+  neutral: ToastRgb;
+  /** Un borde fino, o null si no lleva. */
+  border: string | null;
+  shadow: string;
+}
+
+const SURFACES: Record<ToastTheme, Surface> = {
+  light: {
+    background: hex("#f4f4f5"),
+    description: hex("#52525b"),
+    neutral: hex("#3f3f46"),
+    border: null,
+    shadow: "rgba(0, 0, 0, 0.28)",
+  },
+  dark: {
+    background: hex("#1f1f22"),
+    description: hex("#a1a1aa"),
+    neutral: hex("#d4d4d8"),
+    border: "rgba(255, 255, 255, 0.1)",
+    shadow: "rgba(0, 0, 0, 0.55)",
+  },
+};
+
+/** Un canal sRGB (0–255) en luz lineal, como pide la fórmula de WCAG. */
+const toLinear = (channel: number) => {
+  const value = channel / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+
+const luminance = ({ r, g, b }: ToastRgb) =>
+  0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+
+/** Contraste de WCAG entre dos colores, de 1 a 21. */
+export const contrastRatio = (a: ToastRgb, b: ToastRgb) => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+const mix = (from: ToastRgb, to: ToastRgb, amount: number): ToastRgb => ({
+  r: Math.round(from.r + (to.r - from.r) * amount),
+  g: Math.round(from.g + (to.g - from.g) * amount),
+  b: Math.round(from.b + (to.b - from.b) * amount),
+});
+
+const BLACK: ToastRgb = { r: 0, g: 0, b: 0 };
+const WHITE: ToastRgb = { r: 255, g: 255, b: 255 };
+
+/**
+ * `color` oscurecido (sobre un fondo claro) o aclarado (sobre uno oscuro)
+ * lo justo para que se lea sobre `background`. Si ya se lee, no cambia.
+ */
+export const readableColor = (
+  color: ToastRgb,
+  background: ToastRgb,
+  minContrast = MIN_TITLE_CONTRAST
+) => {
+  const target = luminance(background) > 0.5 ? BLACK : WHITE;
+  for (let amount = 0; amount < 1; amount += 0.02) {
+    const candidate = mix(color, target, amount);
+    if (contrastRatio(candidate, background) >= minContrast) return candidate;
+  }
+  return target;
+};
+
+/** `rgb()` o `rgba()` de CSS, que entiende Canvas 2D. */
+export const rgbToCss = ({ r, g, b }: ToastRgb, alpha = 1) =>
+  alpha === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`;
+
+/** Los colores con que se pinta una notificación, ya en texto de CSS. */
+export interface ToastColors {
+  /** El círculo de fondo del icono (el trazo del icono va con `title`). */
+  accent: ToastRgb;
+  title: string;
+  background: string;
+  description: string;
+  neutral: string;
+  border: string | null;
+  shadow: string;
+}
+
+export const toastColors = ({
+  kind,
+  theme,
+  accent,
+}: Pick<ToastConfig, "kind" | "theme" | "accent">): ToastColors => {
+  const surface = SURFACES[theme];
+  const color = accent ?? TOAST_KIND_COLORS[kind][theme];
+  return {
+    accent: color,
+    title: rgbToCss(readableColor(color, surface.background)),
+    background: rgbToCss(surface.background),
+    description: rgbToCss(surface.description),
+    neutral: rgbToCss(surface.neutral),
+    border: surface.border,
+    shadow: surface.shadow,
+  };
+};
