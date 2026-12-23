@@ -2,23 +2,11 @@ import { RotateCcw } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "../../../../components/ui/Button";
 import { Slider } from "../../../../components/ui/Slider";
-import {
-  MAX_WAIT_SECONDS,
-  notificationSlot,
-} from "../../../../editor/elements/notification/notificationSequence";
 import { notificationColors } from "../../../../editor/elements/notification/notificationPaint";
 import type { NotificationElement } from "../../../../editor/model/types";
 import { restartNotificationLoop } from "../../../../editor/stage/notificationClock";
-import {
-  editorStore,
-  useEditorStore,
-} from "../../../../editor/store/editorStore";
-import {
-  selectNotificationTimeLimit,
-  selectNotifications,
-} from "../../../../editor/store/selectors";
+import { editorStore } from "../../../../editor/store/editorStore";
 import { rgbToCss } from "../../../../lib/canvasToast/toastColors";
-import { startRange } from "../../../../lib/canvasToast/toastSequence";
 import {
   STAY_SECONDS,
   toastTiming,
@@ -30,7 +18,7 @@ import {
 import { useLoopPlayhead } from "../../hooks/useLoopPlayhead";
 import { useNotificationPlace } from "../../hooks/useNotificationPlace";
 import { useRoomToGrow } from "../../hooks/useRoomToGrow";
-import { formatClock, formatSeconds } from "../../utils/formatNotificationTime";
+import { formatSeconds } from "../../utils/formatNotificationTime";
 import { timingBarPercent, timingBarWidths } from "../../utils/timingBar";
 import styles from "./NotificationTiming.module.css";
 
@@ -40,7 +28,7 @@ interface NotificationTimingProps {
 }
 
 /**
- * «Tiempo»: cuándo aparece, una barra con la entrada, la carga, lo que se
+ * «Tiempo»: una barra con la entrada, la carga, lo que se
  * queda y la salida (y una raya por donde va en el lienzo), sus segundos y
  * el total, y cuánto se queda.
  */
@@ -48,8 +36,6 @@ const NotificationTiming = ({
   notification,
   index,
 }: NotificationTimingProps) => {
-  const notifications = useEditorStore(selectNotifications);
-  const limit = useEditorStore(selectNotificationTimeLimit);
   const room = useRoomToGrow(index);
   const where = NOTIFICATION_PLACES[useNotificationPlace()].where;
   const headRef = useRef<HTMLDivElement>(null);
@@ -60,15 +46,9 @@ const NotificationTiming = ({
     timingBarPercent(timing, widths, seconds)
   );
 
-  const { id, startSeconds, staySeconds } = notification;
+  const { id, staySeconds } = notification;
   const edit = (patch: Partial<NotificationElement>, mergeKey: string) =>
     editorStore.getState().editNotification(id, patch, mergeKey);
-  const start = startRange(
-    notifications.map(notificationSlot),
-    index,
-    limit,
-    MAX_WAIT_SECONDS
-  );
   const stayMax = Math.max(
     STAY_SECONDS.min,
     Math.min(STAY_SECONDS.max, Math.floor(staySeconds + room))
@@ -98,19 +78,6 @@ const NotificationTiming = ({
           Ver de nuevo
         </Button>
       </div>
-      {start.max > start.min && (
-        <Slider
-          label="Aparece en"
-          value={startSeconds}
-          min={start.min}
-          max={start.max}
-          step={0.1}
-          valueText={formatClock(startSeconds)}
-          onChange={(seconds) =>
-            edit({ startSeconds: seconds }, MERGE_KEYS.startSeconds)
-          }
-        />
-      )}
       <div className={styles.bar} aria-hidden="true">
         <div
           className={styles.entry}
