@@ -1675,8 +1675,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en un video, el clima sigue el tiempo del video: en dos momentos
   del video exportado la escena es distinta, y con el video en pausa se
   queda quieto.
-- **e2e:** el «±» cambia el signo sin quitar el foco al campo, y un número
-  fuera del rango (200 °C) vuelve al último válido al salir del campo.
+- **e2e:** el «±» cambia el signo sin quitar el foco al campo, y se
+  desactiva con −80 °C (80 °C no se permite).
 - **e2e:** escribir varias cifras seguidas y «Deshacer» vuelve a la
   temperatura de antes en un solo paso.
 - **unit:** si la GPU pierde el contexto, el pintor crea otro y sigue

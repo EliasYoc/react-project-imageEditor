@@ -3,6 +3,7 @@ import type { TemperatureUnit } from "../../model/types";
 import {
   convertTemperature,
   formatTemperature,
+  isAllowedTemperatureText,
   parseTemperature,
   shownTemperature,
   temperatureRange,
@@ -55,6 +56,18 @@ describe("temperatura del clima", () => {
     for (const text of ["", "−", "2,5", "abc", "61", "-91", "1000"]) {
       expect(parseTemperature(text, "C")).toBeNull();
     }
+  });
+
+  it("el campo solo deja escribir un entero del rango, o vacío o el signo para empezar", () => {
+    for (const text of ["", "-", "−", "7", "60", "-90", "−5", "-0"]) {
+      expect(isAllowedTemperatureText(text, "C")).toBe(true);
+    }
+    for (const text of ["70", "61", "-91", "2,5", "2.", "a", "--", "1000"]) {
+      expect(isAllowedTemperatureText(text, "C")).toBe(false);
+    }
+    // En °F, el rango es otro: 140 sí, 141 no.
+    expect(isAllowedTemperatureText("140", "F")).toBe(true);
+    expect(isAllowedTemperatureText("141", "F")).toBe(false);
   });
 
   it("escribe los negativos con el signo menos y «±» lo cambia", () => {

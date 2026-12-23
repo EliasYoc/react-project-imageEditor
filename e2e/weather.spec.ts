@@ -56,6 +56,11 @@ test.describe("Clima", () => {
     const temperature = panel.getByLabel("Temperatura");
     await expect(temperature).toHaveValue("24");
 
+    // No deja escribir más de lo permitido: en °C, hasta 60.
+    await temperature.fill("");
+    await temperature.pressSequentially("70");
+    await expect(temperature).toHaveValue("7");
+
     await temperature.fill("30");
     await panel.getByRole("radio", { name: "°F" }).click();
     await expect(temperature).toHaveValue("86");

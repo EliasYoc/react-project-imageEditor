@@ -52,8 +52,13 @@
   outline-offset: 1px;
 }
 
+.sign:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 @media (hover: hover) {
-  .sign:hover {
+  .sign:hover:not(:disabled) {
     background: var(--color-surface-hover);
   }
 }

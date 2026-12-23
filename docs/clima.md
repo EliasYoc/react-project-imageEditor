@@ -15,8 +15,8 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 - **El panel «Clima»** (`WeatherPanel`, el `Panel` de siempre, con `isCompactSheet`):
   - **La vista previa** (`WeatherPreview`, 132 px): el sticker como queda, moviéndose si es Animado. Lleva su propio reloj (`requestAnimationFrame`): el del lienzo está en pausa con el panel abierto.
   - **«Temperatura»** (`TemperatureField`): «±», el campo y «°C | °F».
-    - Enteros de −90 a 60 °C (de −130 a 140 °F). Lo escrito se aplica en cuanto es válido; si no lo es, al salir del campo vuelve el último válido. Lo escrito seguido es un solo paso del historial (`TEMPERATURE_MERGE_KEY`).
-    - «±» cambia el signo: el teclado numérico del iPhone no tiene signo menos. No le quita el foco al campo, así el teclado del móvil no se cierra.
+    - Enteros de −90 a 60 °C (de −130 a 140 °F): el campo no deja escribir otra cosa, ni letras ni decimales ni un número fuera del rango (`isAllowedTemperatureText`; con 7 escrito, el 0 de «70» no entra). Lo escrito se aplica en cuanto es un número; vacío o con solo el signo, al salir del campo vuelve el último. Lo escrito seguido es un solo paso del historial (`TEMPERATURE_MERGE_KEY`).
+    - «±» cambia el signo: el teclado numérico del iPhone no tiene signo menos. No le quita el foco al campo, así el teclado del móvil no se cierra. Se desactiva si con el otro signo se saldría del rango (con −80 °C, porque 80 °C no se permite).
     - El campo usa 16 px: con menos, Safari de iOS amplía la página al escribir.
     - Cambiar de unidad convierte el número desde lo que se escribió, no desde lo que se ve: 71 °F → 22 °C → 71 °F, sin desviarse.
   - **«Movimiento»:** Quieto | Animado. Quieto muestra un momento fijo de cada escena (`stillSeconds`; en Tormenta, el relámpago).

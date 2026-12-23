@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Segmented } from "../../../../components/ui/Segmented";
 import {
   formatTemperature,
+  isAllowedTemperatureText,
   parseTemperature,
   shownTemperature,
   toggleTemperatureSign,
@@ -17,10 +18,10 @@ import styles from "./TemperatureField.module.css";
 
 /**
  * «Temperatura»: el número, el «±» (el teclado numérico del iPhone no tiene
- * signo menos) y «°C | °F». Lo escrito se aplica en cuanto es válido (un
- * entero dentro del rango); si no lo es, al salir del campo vuelve al último
- * válido. Cambiar de unidad convierte el número desde lo que se escribió:
- * ir y volver no lo cambia.
+ * signo menos) y «°C | °F». El campo solo deja escribir un entero dentro del
+ * rango, y se aplica en cuanto lo es; vacío o con solo el signo, al salir del
+ * campo vuelve el último. Cambiar de unidad convierte el número desde lo que
+ * se escribió: ir y volver no lo cambia.
  */
 const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
   const inputId = useId();
@@ -33,15 +34,25 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
     setText(shown);
   }
   const isValid = parseTemperature(text, weather.unit) !== null;
+  const textWithOtherSign = toggleTemperatureSign(text);
+  // Con −80 °C, el «±» no hace nada: 80 °C se sale del rango.
+  const canToggleSign = isAllowedTemperatureText(
+    textWithOtherSign,
+    weather.unit
+  );
 
   const changeText = (next: string) => {
+    // Lo que no se permite no llega a escribirse: el campo se queda igual.
+    if (!isAllowedTemperatureText(next, weather.unit)) return;
     setText(next);
     const typed = parseTemperature(next, weather.unit);
-    if (typed) {
-      editorStore
-        .getState()
-        .editElement(weather.id, { typed }, TEMPERATURE_MERGE_KEY);
-    }
+    if (!typed) return;
+    // Lo escrito se queda como está mientras se escribe: sin esto, «-0» (el
+    // principio de «-05») se cambiaría por «0», que es lo que se muestra.
+    setLastShown(formatTemperature(typed.value));
+    editorStore
+      .getState()
+      .editElement(weather.id, { typed }, TEMPERATURE_MERGE_KEY);
   };
 
   return (
@@ -56,7 +67,8 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
           aria-label={WEATHER_TEXTS.toggleSign}
           // Sin quitarle el foco al campo: el teclado del móvil no se cierra.
           onPointerDown={(event) => event.preventDefault()}
-          onClick={() => changeText(toggleTemperatureSign(text))}
+          disabled={!canToggleSign}
+          onClick={() => changeText(textWithOtherSign)}
         >
           ±
         </button>

@@ -56,6 +56,23 @@ export const parseTemperature = (
   return value >= min && value <= max ? { value, unit } : null;
 };
 
+/**
+ * Si el campo deja escribir `text`: vacío, solo el signo menos (para empezar
+ * un negativo) o un entero dentro del rango de `unit`. Lo demás (letras,
+ * decimales, un número fuera del rango) no llega a escribirse.
+ */
+export const isAllowedTemperatureText = (
+  text: string,
+  unit: TemperatureUnit
+) => {
+  const normalized = text.trim().replace(MINUS, "-");
+  return (
+    normalized === "" ||
+    normalized === "-" ||
+    parseTemperature(normalized, unit) !== null
+  );
+};
+
 /** La temperatura como se escribe, con el signo menos tipográfico. */
 export const formatTemperature = (value: number) =>
   value < 0 ? `${MINUS}${Math.abs(value)}` : String(value);
