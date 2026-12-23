@@ -2,7 +2,6 @@ import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { useId, useRef, type MouseEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../../../components/ui/Button";
-import { notificationToneColor } from "../../../../editor/elements/notification/notificationPaint";
 import {
   MAX_NOTIFICATIONS,
   notificationSlot,
@@ -29,6 +28,7 @@ import { NOTIFICATION_PLACES } from "../../constants/notificationOptions";
 import { useLoopPlayhead } from "../../hooks/useLoopPlayhead";
 import { useNotificationPlace } from "../../hooks/useNotificationPlace";
 import { formatClock, formatSeconds } from "../../utils/formatNotificationTime";
+import { notificationPanelColor } from "../../utils/notificationPanelColor";
 import styles from "./NotificationSequence.module.css";
 
 /** Lo más estrecho que se dibuja un bloque, en px: si no, no se podría tocar. */
@@ -92,16 +92,6 @@ const blockPlace = (slot: ToastSlot, length: number) => {
   };
 };
 
-/** El color de un bloque: el de la notificación sobre el fondo oscuro de la barra. */
-const blockColor = (notification: NotificationElement) =>
-  rgbToCss(
-    notificationToneColor({
-      ...notification,
-      theme: "dark",
-      hasColorBackground: false,
-    })
-  );
-
 interface NotificationSequenceProps {
   index: number;
   /** «Añadir otra después». */
@@ -163,7 +153,7 @@ const NotificationSequence = ({ index, onAdd }: NotificationSequenceProps) => {
             aria-pressed={at === index}
             style={{
               ...blockPlace(slots[at], length),
-              background: blockColor(notification),
+              background: rgbToCss(notificationPanelColor(notification)),
             }}
             onClick={() => editOther(notification.id)}
           >

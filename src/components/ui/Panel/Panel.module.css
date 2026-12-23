@@ -23,6 +23,16 @@
   outline: none;
 }
 
+/* Con `glowColor`: un brillo de ese color arriba, que se apaga hacia abajo. */
+.sheet[data-glow],
+.side[data-glow] {
+  background-image: linear-gradient(
+    180deg,
+    var(--panel-glow) 0,
+    transparent 170px
+  );
+}
+
 /* Hoja inferior (móvil). */
 .sheet {
   right: 0;

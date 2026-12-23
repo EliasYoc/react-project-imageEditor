@@ -13,7 +13,9 @@ import {
   selectNotifications,
   selectVideo,
 } from "../../../../editor/store/selectors";
+import { rgbToCss } from "../../../../lib/canvasToast/toastColors";
 import { addNotificationAfterLast } from "../../utils/addNotificationAfterLast";
+import { notificationPanelColor } from "../../utils/notificationPanelColor";
 import { showNotificationInVideo } from "../../utils/showNotificationInVideo";
 import {
   NOTIFICATION_TABS,
@@ -30,6 +32,9 @@ import NotificationStaySlider from "../NotificationStaySlider/NotificationStaySl
 import NotificationTexts from "../NotificationTexts/NotificationTexts";
 import NotificationTiming from "../NotificationTiming/NotificationTiming";
 import styles from "./NotificationPanel.module.css";
+
+/** Cuánto se ve el color de la notificación en el brillo de arriba del panel. */
+const GLOW_OPACITY = 0.3;
 
 /**
  * Deja de editar. En un video, lo lleva al momento en que la notificación
@@ -106,6 +111,11 @@ const NotificationPanel = () => {
       title={title}
       icon={Bell}
       isCompactSheet
+      glowColor={
+        notification
+          ? rgbToCss(notificationPanelColor(notification), GLOW_OPACITY)
+          : undefined
+      }
     >
       {notification && (
         <div ref={setBody} className={styles.body}>
