@@ -12,7 +12,7 @@ import {
   selectNotifications,
   selectVideo,
 } from "../../../../editor/store/selectors";
-import { toastTiming } from "../../../../lib/canvasToast/toastTiming";
+import { showNotificationInVideo } from "../../utils/showNotificationInVideo";
 import {
   NOTIFICATION_TABS,
   type NotificationTab,
@@ -39,11 +39,7 @@ const closeEditing = () => {
     (notification) => notification.id === state.editingNotificationId
   );
   state.stopNotificationEditing();
-  const video = selectVideo(state);
-  if (edited && video) {
-    video.element.currentTime =
-      edited.startSeconds + toastTiming(edited).restAt;
-  }
+  if (edited) showNotificationInVideo(edited);
 };
 
 /**

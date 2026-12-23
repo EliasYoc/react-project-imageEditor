@@ -28,6 +28,7 @@ import {
   NotificationEditButton,
   NotificationPanel,
   NotificationPlayButton,
+  NotificationStepButton,
   useAddNotification,
 } from "../features/notification";
 import { ElementActions } from "../features/text";
@@ -165,7 +166,9 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                   leading={
                     <>
                       <MusicCardStyleButton />
+                      <NotificationStepButton direction="previous" />
                       <NotificationPlayButton />
+                      <NotificationStepButton direction="next" />
                       <NotificationEditButton />
                     </>
                   }

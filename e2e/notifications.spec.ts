@@ -99,6 +99,29 @@ test.describe("Notificaciones", () => {
       })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Info" })).toBeChecked();
+
+    // En la barra del lienzo, ‹ y › pasan de una a otra.
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    const actions = page.getByRole("toolbar", {
+      name: "Acciones del elemento",
+    });
+    const previous = actions.getByRole("button", {
+      name: "Notificación anterior",
+    });
+    const next = actions.getByRole("button", {
+      name: "Siguiente notificación",
+    });
+    await expect(next).toBeDisabled();
+    await previous.click();
+    await expect(previous).toBeDisabled();
+    await expect(next).toBeEnabled();
+    await actions
+      .getByRole("button", { name: "Editar la notificación" })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Notificación 1 de 2" })
+    ).toBeVisible();
   });
 
   test("en el video exportado, cada una sale en su momento y el video dura hasta que termina la última", async ({
