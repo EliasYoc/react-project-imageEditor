@@ -97,6 +97,12 @@ Fuera de la primera versión (un audio en la foto y el lienzo, 22/12/2026; ver [
 - **Arrastrar o pegar un audio en el editor**, como las imágenes.
 - **Igualar el volumen** de canciones muy bajas o muy altas (normalizar con la energía que ya se mide para la onda).
 
+### Ideas para las notificaciones
+
+Fuera de la primera versión (22/12/2026; ver [docs/notificaciones.md](docs/notificaciones.md)):
+
+- **Un botón de acción** en la notificación («Deshacer», «Ver»), como en los avisos de Sileo. Quedó fuera porque en el video exportado no se puede tocar: solo sería un dibujo. Si se hace, es un campo más (`ToastConfig`) y un trozo más en `paintToast`.
+
 ### Ideas para explicar (13/12/2026)
 
 Recomendadas por Claude al preguntarle qué funciones faltan. El dueño pidió apuntarlas para que se las explique con calma, con ejemplos o un boceto, **antes de decidir** si alguna se hace. Ninguna necesita instalar nada salvo donde se dice. Por lo que se vio en el README y el código, el editor aún no tiene ninguna; si alguna ya existe, se quita.
