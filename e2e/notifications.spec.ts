@@ -82,7 +82,7 @@ test.describe("Notificaciones", () => {
     await openBlankCanvas(page);
     const panel = await addNotification(page);
     await expect(
-      panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:09,6" })
+      panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:08,6" })
     ).toBeVisible();
 
     // Desde otra pestaña, añadir vuelve a «Mensaje» con el título enfocado.
@@ -97,11 +97,11 @@ test.describe("Notificaciones", () => {
     await expect(title).toHaveValue("Nueva versión");
     // La 1 no se mueve; la 2 sale 1 s después de que termine.
     await expect(
-      panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:09,6" })
+      panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:08,6" })
     ).toBeVisible();
     await expect(
       panel.getByRole("button", {
-        name: "Notificación 2, de 0:10,6 a 0:17,2",
+        name: "Notificación 2, de 0:09,6 a 0:16,2",
       })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Info" })).toBeChecked();
@@ -130,7 +130,7 @@ test.describe("Notificaciones", () => {
     ).toBeVisible();
 
     // «Mover después» la cambia con la 2: la Info (más corta) pasa delante y
-    // las dos siguen ocupando de 0:00 a 0:17,2.
+    // las dos siguen ocupando de 0:00 a 0:16,2.
     const moveAfter = panel.getByRole("button", { name: "Mover después" });
     await moveAfter.click();
     await expect(
@@ -141,7 +141,7 @@ test.describe("Notificaciones", () => {
     ).toBeVisible();
     await expect(
       panel.getByRole("button", {
-        name: "Notificación 2, de 0:07,6 a 0:17,2",
+        name: "Notificación 2, de 0:07,6 a 0:16,2",
       })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Éxito" })).toBeChecked();
@@ -176,11 +176,11 @@ test.describe("Notificaciones", () => {
     // punto cae en su margen izquierdo, sin letras.
     const exported = await readVideo(page, bytes, {
       // La 1, abierta; el segundo de hueco entre las dos; la 2, abierta.
-      times: [5, 10.1, 13],
+      times: [5, 9.1, 12],
       points: [{ x: 180, y: 243 }],
     });
-    // La 1 dura 9,6 s; la 2 sale en 10,6 y dura 6,6.
-    expect(exported.duration).toBeCloseTo(17.2, 0);
+    // La 1 dura 8,6 s; la 2 sale en 9,6 y dura 6,6.
+    expect(exported.duration).toBeCloseTo(16.2, 0);
     const [first, gap, second] = exported.colors.map(([color]) => color);
     expect(isDark(first)).toBe(true);
     expect(isWhite(gap)).toBe(true);

@@ -1134,10 +1134,10 @@ describe("notificaciones", () => {
       rotation: 15,
       staySeconds: 5,
     });
-    // Un segundo después de que termine la primera (9,6 s).
+    // Un segundo después de que termine la primera (8,6 s).
     expect(spans()).toEqual([
-      [0, expect.closeTo(9.6)],
-      [expect.closeTo(10.6), expect.closeTo(17.2)],
+      [0, expect.closeTo(8.6)],
+      [expect.closeTo(9.6), expect.closeTo(16.2)],
     ]);
     state().undo();
     expect(selectNotifications(state())).toHaveLength(1);
@@ -1210,12 +1210,12 @@ describe("notificaciones", () => {
     expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
   });
 
-  it("lo que se queda va de 5 a 8 s, hay 10 como mucho y no se duplican", () => {
+  it("lo que se queda va de 3 a 7 s, hay 10 como mucho y no se duplican", () => {
     const first = state().addNotification()!;
     state().editNotification(first, { staySeconds: 40 });
-    expect(notification(first).staySeconds).toBe(8);
+    expect(notification(first).staySeconds).toBe(7);
     state().editNotification(first, { staySeconds: 1 });
-    expect(notification(first).staySeconds).toBe(5);
+    expect(notification(first).staySeconds).toBe(3);
     for (let count = 1; count < 10; count++) state().addNotification();
     expect(state().addNotification()).toBeNull();
     expect(selectNotifications(state())).toHaveLength(10);
@@ -1225,7 +1225,7 @@ describe("notificaciones", () => {
   it("con un audio corto se queda lo mínimo y, si ni así cabe, no se pone", () => {
     state().setAudio(createAudioClip({ ...song, duration: 8 }));
     const first = state().addNotification()!;
-    expect(notification(first).staySeconds).toBe(5);
+    expect(notification(first).staySeconds).toBe(3);
     expect(state().addNotification()).toBeNull();
   });
 });

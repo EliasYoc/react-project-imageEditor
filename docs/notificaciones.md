@@ -7,7 +7,7 @@ Una notificación es un elemento del lienzo con forma de aviso del móvil (una c
 ## Lo que ve el usuario
 
 - **Añadirla:** + (Insertar) → «Añadir notificación» (`useAddNotification`, en `features/notification/hooks`, que `EditorShell` pasa al menú con `extraItems`, también en un video). Se desactiva con 10 o si no cabe otra en el audio o el video (`selectCanAddNotification`).
-  - **La primera** sale arriba al centro, con el 70 % del lado más corto del documento (en uno apaisado, del alto: así no tapa media imagen) y a un margen del 4 %. Es «Éxito», «Cambios guardados», con descripción, y se queda 8 s.
+  - **La primera** sale arriba al centro, con el 70 % del lado más corto del documento (en uno apaisado, del alto: así no tapa media imagen) y a un margen del 4 %. Es «Éxito», «Cambios guardados», con descripción, y se queda 7 s (lo más).
   - **Las siguientes** van detrás de la última, 1 s después de que termine (o justo al terminar, si no hay sitio para el hueco). Copian su sitio, su tamaño y su fondo; son «Info» y se quedan 5 s. Si así no caben, se quedan lo mínimo.
   - Sale seleccionada, en modo Texto y con su panel abierto. Antes se carga su fuente, Rubik (400 y 600), para medirla bien.
 - **El panel** (`NotificationPanel`, el `Panel` de siempre). Se titula «Notificación» o «Notificación 2 de 3». Arriba lleva un brillo del color de la que se edita, que se apaga hacia abajo (`glowColor`, con el color de su bloque en la barra: `notificationPanelColor`), para saber cuál es. Tiene, de arriba abajo:
@@ -18,7 +18,7 @@ Una notificación es un elemento del lienzo con forma de aviso del móvil (una c
     - **Título** (obligatorio, hasta 40 letras) y **Descripción** (opcional, hasta 120). Sin descripción solo sale la cápsula. Un título vacío se marca en rojo y, al cerrar el panel o pasar a otra, vuelve el de antes (`useRestoreEmptyTitle`).
   - **Tiempo:**
     - **«Aparece en»** (`NotificationStartSlider`): en qué segundo empieza, sin cruzarse con las demás. No sale si no tiene hueco para moverse.
-    - **«Tiempo que se queda»** (`NotificationStaySlider`): de 5 a 8 s, sin salirse del audio o del video; si no cabe más, el máximo baja y lo dice.
+    - **«Tiempo que se queda»** (`NotificationStaySlider`): de 3 a 7 s, sin salirse del audio o del video; si no cabe más, el máximo baja y lo dice.
     - **Fases** (`NotificationTiming`; se llama así para no repetir el nombre de la pestaña): una barra con la entrada, la carga, lo que se queda y la salida (con una raya por donde va en el lienzo), sus segundos y el total. «Ver de nuevo» la repite desde el principio.
   - **Estilo:**
     - **Posición:** 6 sitios (arriba o abajo; a la izquierda, al centro o a la derecha). Las de abajo se abren hacia arriba. Después se puede arrastrar a cualquier sitio.

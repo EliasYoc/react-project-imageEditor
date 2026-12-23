@@ -33,7 +33,7 @@ const config: ToastConfig = {
   isLoading: false,
   loadingText: "",
   loadingSeconds: 2,
-  staySeconds: 8,
+  staySeconds: 7,
   theme: "light",
   hasColorBackground: false,
   anchor: "top-center",

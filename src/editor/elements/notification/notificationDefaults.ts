@@ -33,6 +33,6 @@ export const NOTIFICATION_TEXTS: Record<
 export const DEFAULT_LOADING_TEXT = "Guardando…";
 export const DEFAULT_LOADING_SECONDS = 3;
 
-/** La primera es de Éxito y se queda 8 s; las siguientes, de Info y 5 s. */
-export const FIRST_NOTIFICATION = { kind: "success", staySeconds: 8 } as const;
+/** La primera es de Éxito y se queda 7 s (lo más); las siguientes, de Info y 5 s. */
+export const FIRST_NOTIFICATION = { kind: "success", staySeconds: 7 } as const;
 export const NEXT_NOTIFICATION = { kind: "info", staySeconds: 5 } as const;
