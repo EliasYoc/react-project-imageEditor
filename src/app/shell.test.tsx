@@ -153,7 +153,7 @@ describe("cabecera", () => {
       name: "¿Borrar todo definitivamente?",
     });
     expect(confirm).toHaveAccessibleDescription(
-      "Se borrará toda la edición, también el fondo de color. No podrás recuperar nada."
+      "Se borrará toda la edición, también el fondo de color y el audio. No podrás recuperar nada."
     );
     await user.click(
       within(confirm).getByRole("button", { name: "Borrar todo" })

@@ -1,6 +1,7 @@
 import { createId } from "../../lib/createId";
 import { readableTextColor } from "../elements/boxTextColor";
 import { DEFAULT_FONT_ID } from "../elements/fonts";
+import { musicCardCorner } from "../elements/musicCard/musicCardLayout";
 import {
   BRUSH_PRESETS,
   BRUSH_PRESET_IDS,
@@ -13,7 +14,9 @@ import type {
   BrushState,
   Backdrop,
   ImageElement,
+  MusicCardElement,
   NewImage,
+  NewMusicCard,
   Point,
   Rgba,
   Size,
@@ -197,5 +200,24 @@ export const createImageElement = ({
   y: center.y - height / 2,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
+});
+
+/** La tarjeta de la canción, centrada en `center` y con el color de la carátula. */
+export const createMusicCardElement = ({
+  id,
+  zIndex,
+  style,
+  center,
+  scale,
+}: NewMusicCard & { id: string; zIndex: number }): MusicCardElement => ({
+  whatTask: "musicCard",
+  id,
+  zIndex,
+  style,
+  tone: "cover",
+  ...musicCardCorner(center, style, scale, 0),
+  rotation: 0,
+  scale,
   isFlipped: false,
 });

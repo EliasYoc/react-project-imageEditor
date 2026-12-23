@@ -2,7 +2,7 @@
 
 [← Volver al README](../README.md)
 
-Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se escribe y se ponen fondos encima, y esos cambios se ven durante todo el video.
+Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se escribe y se ponen fondos encima, y esos cambios se ven durante todo el video. Lo que no se le puede poner, de momento, es un audio: «Añadir audio» es solo para la foto y el lienzo (ver [Audio](audio.md)).
 
 - **Abrirlo** (`features/home/utils/openVideoFile.ts`): el archivo se lee con un `<video>` que no está en la página, desde una URL de objeto. Así no se carga entero en memoria. Queda en pausa en su primer fotograma.
 - **Límites**, comprobados al abrir (con un aviso que dice el motivo):
@@ -35,4 +35,4 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - **El diálogo** se queda abierto con el avance y un botón para **cancelar**; mientras tanto no se cierra con Escape ni tocando fuera, la pantalla no se apaga (`navigator.wakeLock`) y los atajos de teclado no actúan.
   - **En el móvil** se abre la hoja de "Compartir", que exige un toque reciente. Si la exportación tardó más, el diálogo muestra "El video está listo" y un botón **Compartir o guardar**. Si era un lienzo con GIFs, ahí ya no aparece «Imagen | Video»: cambiar a imagen perdería el video exportado.
   - **Medido** en Edge (escritorio), un Full HD de 10 s: 2,7 s en exportarse; con un trazo de desenfoque, 3,7 s. Reproducir con desenfoque no produce tareas largas (más de 50 ms).
-  - **Peso:** mediabunny va en su propio archivo de JavaScript (~111 kB con gzip), que solo se descarga al abrir el diálogo de exportar un video (para leer sus fps) o al exportar. El diálogo de exportar un video (~2 kB) también va aparte.
+  - **Peso:** mediabunny va en su propio archivo de JavaScript (`mediabunny-*.js`, ~126 kB con gzip, con nombre fijo en `vite.config.js`), que solo se descarga al abrir el diálogo de exportar un video (para leer sus fps), al exportar o al añadir un audio (lo comparte con `lib/audio`). El diálogo de exportar un video (~3 kB) también va aparte.

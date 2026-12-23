@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAudioClip, moveClip } from "../model/audioClip";
 import { createDefaultTextStyle, createStroke } from "../model/factories";
 import {
   MAX_GOOEY_TEXTS,
@@ -23,6 +24,7 @@ import {
   selectElements,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
+  selectMusicCard,
   selectSelectedElement,
   selectSelectedText,
   selectStrokeLayers,
@@ -184,6 +186,189 @@ describe("foto y capa de color", () => {
     expect(state().backdrop.opacity).toBe(0.5);
     state().undo();
     expect(state().backdrop.fill).toBeNull();
+  });
+});
+
+describe("audio", () => {
+  const song = createAudioClip({
+    file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
+    title: "cancion",
+    artist: null,
+    cover: null,
+    duration: 222,
+  });
+
+  it("setAudio pone y quita el audio, y se puede deshacer y rehacer", () => {
+    state().setAudio(song);
+    expect(state().audio).toBe(song);
+    expect(selectHasDocumentContent(state())).toBe(true);
+
+    state().setAudio(null);
+    expect(state().audio).toBeNull();
+    state().undo();
+    expect(state().audio).toBe(song);
+    state().undo();
+    expect(state().audio).toBeNull();
+    state().redo();
+    expect(state().audio).toBe(song);
+  });
+
+  it("deshacer un trazo no cambia el audio que se puso antes", () => {
+    state().setAudio(song);
+    state().addStroke(stroke());
+    state().undo();
+    expect(state().audio).toBe(song);
+    expect(state().log).toHaveLength(0);
+  });
+
+  it("arrastrar el trozo es un solo paso hasta que termina el gesto", () => {
+    state().setAudio(song);
+    const pastBefore = state().past.length;
+    for (const start of [10, 20, 42]) {
+      state().setAudio(moveClip(song, start), "audio-start");
+    }
+    expect(state().past).toHaveLength(pastBefore + 1);
+    expect(state().audio?.start).toBe(42);
+
+    state().endMerge();
+    state().setAudio(moveClip(song, 50), "audio-start");
+    expect(state().past).toHaveLength(pastBefore + 2);
+    state().undo();
+    expect(state().audio?.start).toBe(42);
+    state().undo();
+    expect(state().audio?.start).toBe(0);
+  });
+
+  it("completeAudio cambia el audio en su paso, sin crear otro, y respeta lo que el usuario ya movió", () => {
+    state().setAudio(song);
+    const loudest = moveClip(song, 42);
+    state().completeAudio(song, loudest);
+    expect(state().audio).toBe(loudest);
+    state().undo();
+    expect(state().audio).toBeNull();
+    state().redo();
+    expect(state().audio).toBe(loudest);
+
+    // Si ya lo movió, lo suyo se queda; el paso de antes sí se completa.
+    state().setAudio(song);
+    const moved = moveClip(song, 10);
+    state().setAudio(moved);
+    state().completeAudio(song, loudest);
+    expect(state().audio).toBe(moved);
+    state().undo();
+    expect(state().audio).toBe(loudest);
+  });
+
+  it("addAudioPeaks pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
+    const peaks = new Float32Array([0.2, 0.9]);
+    const other = createAudioClip({
+      ...song,
+      file: new File([""], "otra.mp3"),
+    });
+    state().setAudio(other);
+    state().setAudio(song);
+    const moved = moveClip(song, 10);
+    state().setAudio(moved);
+    state().setAudio(song);
+    state().undo();
+
+    state().addAudioPeaks(song.file, peaks);
+    expect(state().audio).toEqual({ ...moved, peaks });
+    expect(state().future).toHaveLength(1);
+    state().redo();
+    const withPeaks = state().audio;
+    expect(withPeaks).toEqual({ ...song, peaks });
+    // El mismo audio en dos pasos sigue siendo uno solo.
+    state().undo();
+    state().undo();
+    expect(state().audio).toBe(withPeaks);
+    // El audio de otro archivo no cambia.
+    state().undo();
+    expect(state().audio).toBe(other);
+  });
+
+  describe("tarjeta de la canción", () => {
+    const card = {
+      style: "pill" as const,
+      center: { x: 500, y: 300 },
+      scale: 2,
+    };
+    /** El centro de la tarjeta: el de su caja girada. */
+    const cardCenter = () => {
+      const node = selectMusicCard(state())!;
+      const sizes = { pill: [262, 68], vinyl: [230, 204] } as const;
+      const [width, height] = sizes[node.style as keyof typeof sizes];
+      const angle = (node.rotation * Math.PI) / 180;
+      const [halfWidth, halfHeight] = [
+        (width * node.scale) / 2,
+        (height * node.scale) / 2,
+      ];
+      return {
+        x: node.x + halfWidth * Math.cos(angle) - halfHeight * Math.sin(angle),
+        y: node.y + halfWidth * Math.sin(angle) + halfHeight * Math.cos(angle),
+      };
+    };
+
+    it("solo hay una, solo con audio, y no se duplica", () => {
+      expect(state().addMusicCard(card)).toBeNull();
+      state().setAudio(song);
+      const id = state().addMusicCard(card);
+      expect(state().selectedElementId).toBe(id);
+      expect(state().addMusicCard({ ...card, style: "wave" })).toBe(id);
+      expect(state().duplicateElement(id!, { x: 10, y: 10 })).toBeNull();
+      expect(selectElements(state())).toHaveLength(1);
+      expect(selectMusicCard(state())).toMatchObject({
+        style: "pill",
+        tone: "cover",
+      });
+      expect(cardCenter().x).toBeCloseTo(500);
+      expect(cardCenter().y).toBeCloseTo(300);
+    });
+
+    it("cambiar de estilo no mueve su centro, aunque esté girada, y se puede deshacer", () => {
+      state().setAudio(song);
+      const id = state().addMusicCard(card)!;
+      state().editElement(id, { rotation: 30 });
+      const before = cardCenter();
+      state().setMusicCardStyle("vinyl");
+      expect(selectMusicCard(state())?.style).toBe("vinyl");
+      expect(cardCenter().x).toBeCloseTo(before.x);
+      expect(cardCenter().y).toBeCloseTo(before.y);
+      state().undo();
+      expect(selectMusicCard(state())?.style).toBe("pill");
+    });
+
+    it("quitar el audio la quita en el mismo paso; quitarla deja el audio", () => {
+      state().setAudio(song);
+      const id = state().addMusicCard(card)!;
+      state().setAudio(null);
+      expect(selectMusicCard(state())).toBeNull();
+      expect(state().selectedElementId).toBeNull();
+      state().undo();
+      expect(state().audio).toBe(song);
+      expect(selectMusicCard(state())?.id).toBe(id);
+
+      state().removeElement(id);
+      expect(state().audio).toBe(song);
+    });
+  });
+
+  it("una foto nueva, un lienzo nuevo y «Borrar todo» quitan el audio; «Borrar el dibujo», no", () => {
+    state().setAudio(song);
+    state().addStroke(stroke());
+    state().clearLog();
+    expect(state().audio).toBe(song);
+
+    state().resetDrawing();
+    expect(state().audio).toBeNull();
+
+    state().setAudio(song);
+    state().newDocument({ width: 100, height: 100 });
+    expect(state().audio).toBeNull();
+
+    state().setAudio(song);
+    state().loadPhoto({ ...emptyPhoto, size: { width: 10, height: 10 } });
+    expect(state().audio).toBeNull();
   });
 });
 

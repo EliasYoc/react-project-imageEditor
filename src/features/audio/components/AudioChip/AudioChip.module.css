@@ -1,0 +1,71 @@
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.title,
+.play {
+  display: grid;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.title:focus-visible,
+.play:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.title {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--color-text-active);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+@media (hover: hover) {
+  .title:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.title svg {
+  width: 16px;
+  height: 16px;
+}
+
+.titleText {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play {
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--color-surface-active);
+  color: var(--color-text-strong);
+}
+
+.play svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}

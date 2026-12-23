@@ -3,11 +3,13 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
+import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import { canFillCanvas, getBrushPreset } from "../engine/brushes/presets";
 import {
   DEFAULT_CANVAS_SIZE,
   createImageElement,
   createInitialBrushState,
+  createMusicCardElement,
   createInitialBackdrop,
   createStroke,
   createTextElement,
@@ -16,8 +18,10 @@ import {
   isEditorElement,
   isGooeyLimitReached,
   isGooeyText,
+  isMusicCardElement,
   isStroke,
   isTextElement,
+  type AudioClip,
   type Backdrop,
   type BrushPresetId,
   type BrushState,
@@ -26,7 +30,10 @@ import {
   type ImageElement,
   type LogEntry,
   type Mode,
+  type MusicCardElement,
+  type MusicCardStyle,
   type NewImage,
+  type NewMusicCard,
   type Photo,
   type Point,
   type Rgba,
@@ -43,10 +50,11 @@ import {
 } from "../model/stacking";
 import { watchVideo } from "./videoLifecycle";
 
-/** Lo que guarda cada paso del historial: el log y la capa de color. */
+/** Lo que guarda cada paso del historial: el log, la capa de color y el audio. */
 export interface DocumentSnapshot {
   log: LogEntry[];
   backdrop: Backdrop;
+  audio: AudioClip | null;
 }
 
 export interface EditorState {
@@ -60,6 +68,8 @@ export interface EditorState {
   photo: Photo;
   /** Capa de color o degradado (fondo, o filtro sobre la foto). */
   backdrop: Backdrop;
+  /** El audio que suena al exportar como video (null = sin audio). */
+  audio: AudioClip | null;
   /** Contenido del documento: trazos y elementos (texto, imágenes) en orden. */
   log: LogEntry[];
   /**
@@ -84,7 +94,8 @@ export interface EditorState {
 /** Campos editables de un elemento (el id y el tipo no cambian). */
 export type ElementPatch =
   | Partial<Omit<TextElement, "id" | "whatTask">>
-  | Partial<Omit<ImageElement, "id" | "whatTask">>;
+  | Partial<Omit<ImageElement, "id" | "whatTask">>
+  | Partial<Omit<MusicCardElement, "id" | "whatTask">>;
 
 export interface EditorActions {
   setMode: (mode: Mode) => void;
@@ -106,6 +117,36 @@ export interface EditorActions {
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
   /**
+   * Pone, cambia o quita (null) el audio: un paso del historial. Con
+   * `mergeKey`, los cambios seguidos con la misma clave (arrastrar el trozo
+   * o el volumen) se juntan en un solo paso mientras dura el gesto.
+   */
+  setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
+  /**
+   * Pone la tarjeta de la canción, por encima de todo, y la selecciona: un
+   * paso del historial. Solo hay una, y solo con audio: si ya está, no hace
+   * nada. Devuelve su id (null sin audio). Al quitar el audio, se quita.
+   */
+  addMusicCard: (card: NewMusicCard) => string | null;
+  /**
+   * Cambia el estilo de la tarjeta sin mover su centro, su giro ni su
+   * escala: un paso del historial.
+   */
+  setMusicCardStyle: (style: MusicCardStyle) => void;
+  /**
+   * Cambia `previous` por `next` en el documento y en todo el historial, sin
+   * crear un paso: completa un audio recién elegido cuando se termina de leer
+   * (empieza en la parte más fuerte). Si el usuario ya lo cambió, lo suyo se
+   * queda.
+   */
+  completeAudio: (previous: AudioClip, next: AudioClip) => void;
+  /**
+   * Pone la onda leída (`peaks`) en todos los audios de `file` que aún no la
+   * tienen, en el documento y en todo el historial, sin crear un paso: también
+   * en los trozos que el usuario movió mientras se leía.
+   */
+  addAudioPeaks: (file: File, peaks: Float32Array) => void;
+  /**
    * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
    * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
    * (ver `endMergeOnRelease`).
@@ -124,7 +165,7 @@ export interface EditorActions {
   /** Borra todo el dibujo. Se puede deshacer. */
   clearLog: () => void;
   /**
-   * Borra el dibujo, vuelve la capa de color o degradado a "Ninguno" y vacía
+   * Borra el dibujo y el audio, vuelve la capa de color o degradado a "Ninguno" y vacía
    * el historial: NO se puede deshacer. La foto o el video se quedan.
    */
   resetDrawing: () => void;
@@ -148,7 +189,8 @@ export interface EditorActions {
   /**
    * Copia un elemento con todo su estilo, movida `offset` (en píxeles del
    * documento), por encima de los demás, y la selecciona. Es un paso del
-   * historial. Devuelve el id de la copia (null si el elemento no existe).
+   * historial. Devuelve el id de la copia (null si el elemento no existe o
+   * es la tarjeta de la canción, que es única).
    */
   duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). */
@@ -217,27 +259,45 @@ const getTopElement = (log: LogEntry[]) =>
       null
     );
 
+/** La versión actual del documento, para guardarla en el historial. */
+const snapshotOf = ({
+  log,
+  backdrop,
+  audio,
+}: DocumentSnapshot): DocumentSnapshot => ({ log, backdrop, audio });
+
+type HistoryState = DocumentSnapshot & Pick<EditorState, "past">;
+
 /**
- * Nueva versión del log que se puede deshacer: guarda la actual en `past` y
- * vacía `future` (después de un cambio nuevo ya no se puede rehacer).
+ * Nueva versión del documento que se puede deshacer: guarda la actual en
+ * `past` y vacía `future` (después de un cambio nuevo ya no se puede rehacer).
  */
-const commit = (
-  { log, backdrop, past }: Pick<EditorState, "log" | "backdrop" | "past">,
-  nextLog: LogEntry[],
-  nextBackdrop: Backdrop = backdrop
-) => ({
-  log: nextLog,
-  backdrop: nextBackdrop,
-  past: [...past, { log, backdrop }].slice(-MAX_HISTORY),
+const commitSnapshot = (state: HistoryState, next: DocumentSnapshot) => ({
+  ...next,
+  past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY),
   future: [],
   lastMergeKey: null,
 });
+
+/** Como `commitSnapshot`, cambiando el log y, si se pasa, la capa de color. */
+const commit = (
+  state: HistoryState,
+  nextLog: LogEntry[],
+  nextBackdrop: Backdrop = state.backdrop
+) =>
+  commitSnapshot(state, {
+    log: nextLog,
+    backdrop: nextBackdrop,
+    audio: state.audio,
+  });
 
 const hasElement = (log: LogEntry[], id: string | null) =>
   id !== null && log.some((entry) => isEditorElement(entry) && entry.id === id);
 
 const withoutElement = (log: LogEntry[], id: string) =>
   log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
+
+const findMusicCard = (log: LogEntry[]) => log.find(isMusicCardElement);
 
 /**
  * El modo Texto es para mover y editar el elemento seleccionado: si se queda
@@ -322,11 +382,7 @@ const limitGooeyText = (log: LogEntry[], id: string) => {
  * Lleva un elemento delante (o detrás) de todos los demás: un paso del
  * historial, o nada si ya está ahí o no existe.
  */
-const moveToStackEdge = (
-  state: Pick<EditorState, "log" | "backdrop" | "past">,
-  id: string,
-  edge: StackEdge
-) => {
+const moveToStackEdge = (state: HistoryState, id: string, edge: StackEdge) => {
   const elements = state.log.filter(isEditorElement);
   const element = elements.find((candidate) => candidate.id === id);
   if (!element || isAtStackEdge(elements, element, edge)) return {};
@@ -345,11 +401,12 @@ const EMPTY_PHOTO: Photo = {
 
 /**
  * Lo que se vacía al empezar un documento (foto nueva o lienzo en blanco):
- * dibujo, capa de color, selección e historial. No se puede deshacer, por eso
- * la UI pide confirmación si había algo.
+ * dibujo, capa de color, audio, selección e historial. No se puede deshacer,
+ * por eso la UI pide confirmación si había algo.
  */
 const createDocumentReset = () => ({
   backdrop: createInitialBackdrop(),
+  audio: null,
   log: [],
   past: [],
   future: [],
@@ -364,6 +421,7 @@ export const createInitialState = (): EditorState => ({
   canvasSize: { ...DEFAULT_CANVAS_SIZE },
   photo: { ...EMPTY_PHOTO },
   backdrop: createInitialBackdrop(),
+  audio: null,
   log: [],
   past: [],
   future: [],
@@ -464,6 +522,82 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "setBackdrop"
             ),
 
+          setAudio: (audio, mergeKey) =>
+            set(
+              (state) => {
+                // Mismo gesto que el anterior: se actualiza el último paso.
+                if (mergeKey && mergeKey === state.lastMergeKey) {
+                  return { audio };
+                }
+                // Sin audio, la tarjeta de la canción no tiene qué mostrar: se
+                // va en el mismo paso.
+                const card = audio ? undefined : findMusicCard(state.log);
+                const log = card
+                  ? withoutElement(state.log, card.id)
+                  : state.log;
+                return {
+                  ...commitSnapshot(state, {
+                    ...snapshotOf(state),
+                    log,
+                    audio,
+                  }),
+                  lastMergeKey: mergeKey ?? null,
+                  ...(card ? keepElementUi(log, state) : {}),
+                };
+              },
+              false,
+              "setAudio"
+            ),
+
+          completeAudio: (previous, next) =>
+            set(
+              (state) => {
+                const swap = (snapshot: DocumentSnapshot) =>
+                  snapshot.audio === previous
+                    ? { ...snapshot, audio: next }
+                    : snapshot;
+                return {
+                  audio: state.audio === previous ? next : state.audio,
+                  past: state.past.map(swap),
+                  future: state.future.map(swap),
+                };
+              },
+              false,
+              "completeAudio"
+            ),
+
+          addAudioPeaks: (file, peaks) =>
+            set(
+              (state) => {
+                // Un mismo audio puede estar en varios pasos: cada uno se
+                // cambia por la misma copia, para que sigan siendo el mismo.
+                const completed = new Map<AudioClip, AudioClip>();
+                const complete = (audio: AudioClip | null) => {
+                  if (!audio || audio.file !== file || audio.peaks)
+                    return audio;
+                  let next = completed.get(audio);
+                  if (!next) {
+                    next = { ...audio, peaks };
+                    completed.set(audio, next);
+                  }
+                  return next;
+                };
+                const swap = (snapshot: DocumentSnapshot) => {
+                  const audio = complete(snapshot.audio);
+                  return audio === snapshot.audio
+                    ? snapshot
+                    : { ...snapshot, audio };
+                };
+                return {
+                  audio: complete(state.audio),
+                  past: state.past.map(swap),
+                  future: state.future.map(swap),
+                };
+              },
+              false,
+              "addAudioPeaks"
+            ),
+
           endMerge: () => {
             // Se llama en cada pointerup: sin paso abierto, sin avisar a nadie.
             if (get().lastMergeKey !== null) {
@@ -502,10 +636,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 return {
                   ...previous,
                   past: state.past.slice(0, -1),
-                  future: [
-                    ...state.future,
-                    { log: state.log, backdrop: state.backdrop },
-                  ],
+                  future: [...state.future, snapshotOf(state)],
                   lastMergeKey: null,
                   ...keepElementUi(previous.log, state),
                 };
@@ -521,10 +652,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 if (!next) return {};
                 return {
                   ...next,
-                  past: [
-                    ...state.past,
-                    { log: state.log, backdrop: state.backdrop },
-                  ].slice(-MAX_HISTORY),
+                  past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY),
                   future: state.future.slice(0, -1),
                   lastMergeKey: null,
                   ...keepElementUi(next.log, state),
@@ -642,9 +770,51 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "editElement"
             ),
 
+          addMusicCard: (card) => {
+            const { log, audio } = get();
+            const existing = findMusicCard(log);
+            if (existing) return existing.id;
+            if (!audio) return null;
+            const id = createId();
+            set(
+              (state) => ({
+                ...commit(state, [
+                  ...state.log,
+                  createMusicCardElement({
+                    ...card,
+                    id,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                  }),
+                ]),
+                selectedElementId: id,
+              }),
+              false,
+              "addMusicCard"
+            );
+            return id;
+          },
+
+          setMusicCardStyle: (style) =>
+            set(
+              (state) => {
+                const card = findMusicCard(state.log);
+                if (!card || card.style === style) return {};
+                return commit(
+                  state,
+                  patchElement(
+                    state.log,
+                    card.id,
+                    restyleMusicCard(card, style)
+                  )
+                );
+              },
+              false,
+              "setMusicCardStyle"
+            ),
+
           duplicateElement: (id, offset) => {
             const original = findElement(get().log, id);
-            if (!original) return null;
+            if (!original || isMusicCardElement(original)) return null;
             const copyId = createId();
             set(
               (state) => ({
@@ -684,7 +854,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           discardNewText: (id) => {
-            const { log, backdrop, past } = get();
+            const { log, backdrop, audio, past } = get();
             // La versión de antes de crearlo: la última del historial sin él.
             // Mientras se escribía solo pudo cambiar ese texto (su estilo,
             // desde la barra): si todo lo demás sigue igual, se vuelve a ella.
@@ -696,6 +866,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             const isOnlyThisText =
               before !== undefined &&
               before.backdrop === backdrop &&
+              before.audio === audio &&
               rest.length === before.log.length &&
               rest.every((entry, index) => entry === before.log[index]);
             if (!isOnlyThisText) {

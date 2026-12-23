@@ -14,3 +14,9 @@ export const HIGH_FRAME_RATE = 60;
  * hay un original que limite, todo se pinta en cada fotograma.
  */
 export const ANIMATION_FRAME_RATES = [LOW_FRAME_RATE, HIGH_FRAME_RATE] as const;
+
+/**
+ * Un lienzo o una foto con audio y nada que se mueva: los fps no cambian lo
+ * que se ve, así que no se pregunta y va al ritmo ligero.
+ */
+export const STILL_FRAME_RATES = [LOW_FRAME_RATE] as const;

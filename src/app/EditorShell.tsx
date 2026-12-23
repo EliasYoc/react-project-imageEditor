@@ -9,6 +9,12 @@ import { viewStore } from "../editor/stage/viewStore";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { endMergeOnRelease } from "../editor/store/endMergeOnRelease";
 import { selectVideo } from "../editor/store/selectors";
+import {
+  AudioChip,
+  AudioPanel,
+  MusicCardStyleButton,
+  useAddAudio,
+} from "../features/audio";
 import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
@@ -50,7 +56,8 @@ setTextBoxMeasurer(measureTextBox);
  * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
  * cabecera, con el botón "Fondo" al lado de "Texto": con texto en escritorio y
  * solo con iconos en el móvil. A su derecha, en los dos modos, el menú
- * "Insertar" (+).
+ * "Insertar" (+), que en la foto y el lienzo tiene también «Añadir audio»;
+ * el audio tiene su panel y, bajo la cabecera, su píldora.
  * Con un video abierto, la barra de reproducción va encima de las
  * herramientas (`FooterToolbar`). En modo Texto, las herramientas solo salen
  * con un texto seleccionado, como el slider de tamaño.
@@ -64,6 +71,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
+  const addAudio = useAddAudio();
   useInsertFileDrop(stageRef, isOpen);
 
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
@@ -126,9 +134,11 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                 isIconOnly={!isDesktop}
                 trailing={<BackdropButton isIconOnly={!isDesktop} />}
               />
-              <InsertMenu />
+              {/* El audio, de momento, solo en la foto y el lienzo. */}
+              <InsertMenu extraItems={video ? [] : [addAudio.menuItem]} />
             </div>
           }
+          below={<AudioChip />}
         />
       )}
 
@@ -136,7 +146,9 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         <div className={styles.canvas} hidden={!isOpen}>
           <EditorStage
             // Va con el elemento, no con las barras: si se ocultan, sigue.
-            selectionBar={isOpen && <ElementActions />}
+            selectionBar={
+              isOpen && <ElementActions leading={<MusicCardStyleButton />} />
+            }
           />
         </div>
         {isOpen && (
@@ -160,7 +172,13 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         </footer>
       )}
 
-      {isOpen && <ShortcutsDialog />}
+      {isOpen && (
+        <>
+          <ShortcutsDialog />
+          <AudioPanel onChangeAudio={addAudio.pickAudio} />
+        </>
+      )}
+      {addAudio.fileInput}
     </>
   );
 };

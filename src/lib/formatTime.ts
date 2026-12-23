@@ -1,5 +1,5 @@
 /**
- * Un momento del video como "minutos:segundos" (65,4 → "1:05"). Los segundos
+ * Un momento de un video o un audio como "minutos:segundos" (65,4 → "1:05"). Los segundos
  * se redondean hacia abajo: hasta que no pasa un segundo entero, no cambia.
  */
 export const formatTime = (seconds: number) => {

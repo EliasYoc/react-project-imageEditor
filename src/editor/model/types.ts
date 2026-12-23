@@ -244,6 +244,38 @@ export interface ImageElement extends BaseElement {
  */
 export type ImageAnimation = "none" | "frames" | "lottie";
 
+/**
+ * Estilo de la tarjeta de la canción: Píldora, Reproductor, Vinilo, Casete,
+ * Polaroid u Onda (ver `editor/elements/musicCard`).
+ */
+export type MusicCardStyle =
+  "pill" | "player" | "vinyl" | "cassette" | "polaroid" | "wave";
+
+/**
+ * Color de la tarjeta de la canción: el de la carátula, claro u oscuro.
+ */
+export type MusicCardTone = "cover" | "light" | "dark";
+
+/**
+ * La tarjeta de la canción: muestra el título, el artista y la carátula del
+ * audio del documento (`audio`), que no se copian aquí. Hay una como mucho,
+ * y solo si hay audio. Mide lo de su estilo (`MUSIC_CARD_SIZES`, en unidades
+ * de tarjeta) por `scale`. No se voltea: el texto saldría al revés.
+ */
+export interface MusicCardElement extends BaseElement {
+  whatTask: "musicCard";
+  style: MusicCardStyle;
+  tone: MusicCardTone;
+}
+
+/** Lo que hace falta para poner la tarjeta: queda centrada en `center`. */
+export interface NewMusicCard {
+  style: MusicCardStyle;
+  center: Point;
+  /** Píxeles del documento por unidad de tarjeta. */
+  scale: number;
+}
+
 /** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
 export interface NewImage {
   src: string;
@@ -253,16 +285,22 @@ export interface NewImage {
   animation: ImageAnimation;
 }
 
-export type EditorElement = TextElement | ImageElement;
+export type EditorElement = TextElement | ImageElement | MusicCardElement;
 
-/** Contenido del documento, en orden: trazos y elementos (texto, imágenes). */
+/** Contenido del documento, en orden: trazos y elementos (texto, imágenes, la tarjeta). */
 export type LogEntry = StrokeEntry | EditorElement;
 
 export const isStroke = (entry: LogEntry): entry is StrokeEntry =>
   entry.whatTask === "stroke";
 
 export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
-  entry.whatTask === "text" || entry.whatTask === "image";
+  entry.whatTask === "text" ||
+  entry.whatTask === "image" ||
+  entry.whatTask === "musicCard";
+
+export const isMusicCardElement = (
+  entry: LogEntry | null | undefined
+): entry is MusicCardElement => entry?.whatTask === "musicCard";
 
 export const isTextElement = (
   entry: LogEntry | null | undefined
@@ -311,6 +349,36 @@ export interface VideoSource {
   url: string;
   /** Duración en segundos. */
   duration: number;
+}
+
+/**
+ * El audio de una foto o un lienzo: un trozo de un archivo que suena al
+ * exportar el documento como video. Va en el historial, como la capa de
+ * color. Los límites del trozo y sus fundidos están en `audioClip.ts`.
+ */
+export interface AudioClip {
+  /** El archivo original: se lee por partes, sin cargarlo entero en memoria. */
+  file: File;
+  /** El título de sus metadatos o, si no tiene, el nombre del archivo. */
+  title: string;
+  /** El artista, si los metadatos lo traen. */
+  artist: string | null;
+  /** La carátula, si los metadatos la traen. */
+  cover: Blob | null;
+  /** Lo que dura el archivo, en segundos. */
+  duration: number;
+  /** Dónde empieza el trozo, en segundos del archivo. */
+  start: number;
+  /** Lo que dura el trozo, en segundos. */
+  length: number;
+  /** Volumen, de 0 a 1. */
+  volume: number;
+  /**
+   * La energía del sonido en cada medio segundo del archivo (`PEAK_SECONDS`),
+   * de 0 a 1: la onda del panel y lo que mueve la tarjeta de la canción. Es
+   * null hasta que se termina de leer el archivo (`addAudioPeaks`).
+   */
+  peaks: Float32Array | null;
 }
 
 /**

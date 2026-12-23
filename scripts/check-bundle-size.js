@@ -5,10 +5,11 @@
 //   enlaza build/index.html (el resto de la app no hace falta para verla).
 // - Editor: el resto del JS, que se descarga en segundo plano (ver App.tsx).
 // - Video: lo que solo se descarga para exportar un video (el de un video
-//   abierto o el de un lienzo con GIFs): el diálogo (VideoExportDialog-*.js)
-//   y el codificador (encodeVideo-*.js, con mediabunny), que llega al
-//   exportar. Va aparte para que Editor siga midiendo lo que tarda en cargar
-//   el editor cuando no se usa video.
+//   abierto o el de un lienzo con GIFs) o para usar audio: mediabunny
+//   (mediabunny-*.js, con nombre fijo en vite.config.js), el diálogo
+//   (VideoExportDialog-*.js), el codificador (encodeVideo-*.js) y la
+//   lectura del audio (audioFile-*.js). Va aparte para que Editor siga
+//   midiendo lo que tarda en cargar el editor cuando no se usa video.
 // - Stickers: lo que solo se descarga con el primer sticker Lottie: el
 //   sticker del lienzo (lottieSticker-*.js), la lectura del archivo
 //   (lottieFile-*.js) y lottie-web, que va dos veces: en el worker que pinta
@@ -240,14 +241,34 @@
 //   mide 245,2 (antes 244,7, +0,5). No hay imports nuevos. Los límites van
 //   aparte de textWidth.ts, que está en el chunk del inicio (lo importa
 //   editTextStyle): ahí, Inicio crecía 0,2.
+// - 126 / 251 / Video 139 / Stickers 121: audio en la foto y el lienzo. Video
+//   mide 132,5 (antes unos 113): mediabunny va ahora en su propio trozo,
+//   compartido con la lectura del audio (lib/audio), y crece unos 16 kB con
+//   lo que lee MP3, WAV, OGG, FLAC y AAC; quien solo exporta un video
+//   también lo descarga. El límite es lo que mide más un 5 %. El editor mide
+//   250,4 (antes 245,2, +5,2): el panel Audio, el recortador y el mapa en
+//   canvas, la escucha (Web Audio) y la onda. El inicio mide 125,2: lleva el
+//   store, con el audio y su historial.
+// - 126 / 257 / Video 139 / Stickers 121: la tarjeta de la canción en el
+//   lienzo. El editor mide 256,4 (antes 250,9, +5,5): los seis estilos
+//   pintados en Canvas 2D (editor/elements/musicCard) y su nodo. No hay
+//   imports nuevos. Inicio mide 125,8 (antes 125,3): el store lleva sus
+//   acciones y las medidas de cada estilo, para recentrarla al cambiarlo.
+//   Cargarla bajo demanda no ayudaría: seguiría contando en Editor.
+// - 126 / 259 / Video 139 / Stickers 121: elegir la tarjeta en el panel
+//   Audio. El editor mide 258,1 (antes 256,4, +1,7): la fila de estilos y el
+//   color (MusicCardPicker), seis iconos de lucide y dos propios, el botón
+//   «Estilo de la tarjeta» y dónde sale una tarjeta nueva. No hay imports
+//   nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 126, Editor: 246, Video: 119, Stickers: 121 };
-/** Los trozos que solo se descargan para exportar un video. */
-const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
+const BUDGETS_KB = { Inicio: 126, Editor: 259, Video: 139, Stickers: 121 };
+/** Los trozos que solo se descargan para exportar un video o usar audio. */
+const VIDEO_CHUNK =
+  /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
 const STICKER_CHUNK =
   /^assets\/(lottieSticker|lottieFile|mainThreadSticker|stickerWorker)-/;

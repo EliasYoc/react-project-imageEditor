@@ -1,4 +1,5 @@
 import { Layer } from "konva/lib/Layer";
+import { Shape } from "konva/lib/Shape";
 import { Image as KonvaImage } from "konva/lib/shapes/Image";
 import { Stage } from "konva/lib/Stage";
 import {
@@ -10,18 +11,37 @@ import { ensureFont } from "../../../editor/elements/fontLoader";
 import { gooeyDrawItems } from "../../../editor/elements/gooeyGroups";
 import { createGooeyShape } from "../../../editor/elements/gooeyShape";
 import { loadImage } from "../../../editor/elements/imageCache";
-import { imageNodeConfig } from "../../../editor/elements/nodeConfig";
+import {
+  ensureMusicCardFonts,
+  loadMusicCardCover,
+} from "../../../editor/elements/musicCard/musicCardAssets";
+import {
+  imageNodeConfig,
+  musicCardNodeConfig,
+} from "../../../editor/elements/nodeConfig";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import { maxTextWidth } from "../../../editor/elements/textWidth";
-import type {
-  EditorElement,
-  ImageElement,
-  Size,
-  TextElement,
+import {
+  isMusicCardElement,
+  type AudioClip,
+  type EditorElement,
+  type ImageElement,
+  type Size,
+  type TextElement,
 } from "../../../editor/model/types";
 
+/** El audio que muestra la tarjeta de la canción, y su tiempo al exportar. */
+export interface MusicCardExport {
+  audio: AudioClip;
+  /** El segundo del trozo que muestra la tarjeta en `render(seconds)`. */
+  secondsAt: (seconds: number) => number;
+}
+
 export interface ElementsRenderer {
-  /** Hay algún GIF o sticker: lo que se pinta cambia con el tiempo. */
+  /**
+   * Hay algún GIF, sticker o tarjeta de la canción que se mueve: lo que se
+   * pinta cambia con el tiempo.
+   */
   isAnimated: boolean;
   /**
    * Pinta los elementos como se ven en el segundo `seconds`. Devuelve
@@ -119,12 +139,14 @@ const loadImages = async (
  *
  * La escena se crea una vez. Con GIFs, cada `render` solo cambia el
  * fotograma de cada uno y vuelve a pintar la capa en su propio canvas (sin
- * crear otro en cada fotograma de un video).
+ * crear otro en cada fotograma de un video). La tarjeta de la canción se
+ * pinta en cada `render` con su segundo (`musicCard.secondsAt`).
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
   docSize: Size,
-  output: Size
+  output: Size,
+  musicCard: MusicCardExport | null
 ): Promise<ElementsRenderer> => {
   const ordered = [...elements].sort((a, b) => a.zIndex - b.zIndex);
   /** Píxeles de salida por píxel del documento. */
@@ -134,7 +156,10 @@ export const createElementsRenderer = async (
   const images = ordered.filter(
     (element): element is ImageElement => element.whatTask === "image"
   );
-  const [{ sources, animations }] = await Promise.all([
+  // Sin audio, la tarjeta no tiene qué mostrar (no debería pasar: se van
+  // juntos).
+  const card = musicCard && ordered.find(isMusicCardElement);
+  const [{ sources, animations }, , cardCover] = await Promise.all([
     loadImages(images, outputScale),
     Promise.all(
       ordered.map((element) =>
@@ -143,6 +168,10 @@ export const createElementsRenderer = async (
           : null
       )
     ),
+    card && musicCard.audio.cover
+      ? loadMusicCardCover(musicCard.audio.cover)
+      : null,
+    card && ensureMusicCardFonts(),
   ]);
 
   const stage = new Stage({
@@ -155,6 +184,10 @@ export const createElementsRenderer = async (
   stage.add(layer);
   // La capa se pinta directamente a la resolución de salida.
   layer.getCanvas().setPixelRatio(outputScale);
+
+  /** El segundo del trozo que muestra la tarjeta, y si cambia con el tiempo. */
+  let cardSeconds = 0;
+  let isCardAnimated = false;
 
   const addText = (element: TextElement, isBackgroundShared: boolean) =>
     layer.add(
@@ -171,6 +204,21 @@ export const createElementsRenderer = async (
     const { element } = item;
     if (element.whatTask === "text") {
       addText(element, false);
+    } else if (element.whatTask === "musicCard") {
+      if (card && musicCard) {
+        layer.add(
+          new Shape(
+            musicCardNodeConfig(card, {
+              audio: musicCard.audio,
+              cover: cardCover,
+              seconds: () => cardSeconds,
+              onDrawn: (isAnimated) => {
+                isCardAnimated = isAnimated;
+              },
+            })
+          )
+        );
+      }
     } else {
       const image = sources.get(element.id);
       if (image)
@@ -193,11 +241,16 @@ export const createElementsRenderer = async (
     previousSeconds = seconds;
   };
 
+  // Si la tarjeta se mueve se sabe al pintarla (un título que no cabe se
+  // desliza, también en la Polaroid): se pinta una vez para saberlo.
+  if (card) layer.draw();
+
   return {
-    isAnimated: animations.length > 0,
+    isAnimated: animations.length > 0 || isCardAnimated,
     render: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
+      if (musicCard) cardSeconds = musicCard.secondsAt(seconds);
       layer.draw();
       return layer.getNativeCanvasElement();
     },

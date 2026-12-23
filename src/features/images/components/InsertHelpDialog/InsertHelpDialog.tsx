@@ -41,8 +41,8 @@ const FileType = ({
 );
 
 /**
- * Qué se puede insertar con «Insertar archivos» y cómo conseguir GIFs y
- * stickers. Se abre desde «¿Qué puedo insertar?», en el mismo menú.
+ * Qué se puede insertar con «Insertar archivos» y «Añadir audio», y cómo
+ * conseguir GIFs y stickers. Se abre desde «¿Qué puedo insertar?», en el mismo menú.
  */
 const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (
   <Dialog
@@ -75,6 +75,11 @@ const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (
         bot que se encargue de convertir los stickers animados a .tgs (algunos
         bots también convierten Stickers a .json). Descarga el archivo y en este
         editor lo puedes insertar.
+      </FileType>
+      <FileType title="Audio (MP3, M4A, WAV, OGG o FLAC)">
+        Uno por documento; eliges un trozo de 15 a 30 s y sale al exportar como
+        video. Las canciones de Spotify, Apple Music o YouTube Music no se
+        pueden usar: no son archivos.
       </FileType>
     </div>
   </Dialog>

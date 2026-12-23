@@ -114,7 +114,13 @@ const drawLayer = (
  */
 export const createDocumentCompositor = async (
   state: EditorStore,
-  output: Size
+  output: Size,
+  /**
+   * El segundo del trozo que muestra la tarjeta de la canción en cada
+   * `render(seconds)`. Por omisión, el de un video, que empieza con el
+   * trozo: `seconds`, una vuelta tras otra.
+   */
+  musicCardSecondsAt?: (seconds: number) => number
 ): Promise<DocumentCompositor> => {
   const { backdrop, canvasSize } = state;
   const strokes = selectStrokeLayers(state);
@@ -177,7 +183,19 @@ export const createDocumentCompositor = async (
     : null;
   let animatedElements: ElementsRenderer | null = null;
   if (elements.length) {
-    const renderer = await createElementsRenderer(elements, canvasSize, output);
+    const { audio } = state;
+    const renderer = await createElementsRenderer(
+      elements,
+      canvasSize,
+      output,
+      audio
+        ? {
+            audio,
+            secondsAt:
+              musicCardSecondsAt ?? ((seconds) => seconds % audio.length),
+          }
+        : null
+    );
     if (renderer.isAnimated) {
       animatedElements = renderer;
     } else {

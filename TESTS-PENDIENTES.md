@@ -1541,3 +1541,60 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   hacia arriba, y con la de abajo entra en el rango.
 - **e2e:** un texto nuevo con el zoom al máximo empieza en el mínimo del
   slider (el 2 % del documento entero).
+
+## Audio en la foto y el lienzo
+
+- **unit:** `discardNewText` no se salta un cambio del audio hecho mientras
+  se escribía el texto (lo quita con `removeElement`, como un cambio de la
+  capa de color).
+- **e2e:** `readAudioInfo` de un archivo sin metadatos da título, artista y
+  carátula null, y de uno con carátula, la imagen con su tipo.
+- **e2e:** `readAudioPeaks` deja de leer y devuelve null al abortarla.
+- **e2e:** `renderAudioWindow` de un audio con 6 canales sale en estéreo.
+- **e2e:** «Quitar audio» cierra el panel, y «Deshacer» devuelve el audio
+  con su trozo y su volumen.
+- **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
+  historial.
+- **e2e:** el asa no pasa de 30 s ni del final de la canción; Inicio y Fin
+  la llevan a 15 y a 30 s.
+- **e2e:** el teclado de la onda: Inicio, Fin y Mayús + flecha (10 s).
+- **e2e:** un audio de menos de 15 s sale entero, sin asa ni mapa pequeño,
+  con «Los audios de menos de 15 s se usan enteros.».
+- **e2e:** un archivo sin sonido, uno que no se puede leer y uno de más de
+  20 min dan su aviso y no cambian el documento.
+- **e2e:** con un video abierto, el menú Insertar no tiene «Añadir audio».
+- **e2e:** el volumen: el icono cambia con el nivel y arrastrar el slider es
+  un solo paso del historial.
+- **e2e (móvil):** arrastrar la onda con el dedo y soltarla rápido la
+  desliza un poco más, todo en un solo paso del historial.
+- **e2e:** abrir una foto nueva o «Borrar todo definitivamente» quita el
+  audio y la píldora.
+- **e2e:** la píldora debajo de «Actualizar» cuando hay una versión nueva.
+- **e2e:** ocultar la pestaña para el sonido (de la píldora y del panel).
+- **e2e:** un audio de menos de 15 s: el video dura lo que el audio.
+- **e2e:** un lienzo con un GIF y audio deja elegir los fps y el video dura
+  lo que el trozo.
+- **e2e:** el sonido del video es el del trozo elegido (fuerte al empezar si
+  el trozo empieza en la parte fuerte) y con el volumen a 0, en silencio.
+- **e2e:** con audio, «Imagen» exporta la imagen de siempre.
+- **e2e:** sin AAC ni Opus (simulando `AudioEncoder` sin soporte), el video
+  sale sin sonido con el aviso «El video se exportó sin sonido».
+- **e2e:** exportar para el sonido del panel abierto (en escritorio).
+
+## La tarjeta de la canción
+
+- **e2e:** cada estilo en cada color se pinta como en los bocetos (una
+  captura de cada uno), también sin carátula.
+- **e2e:** un título largo se desliza en el lienzo y en el video exportado.
+- **e2e:** con una Polaroid quieta (título corto), el video va a 30 fps sin
+  preguntar; con un título largo, deja elegir los fps.
+- **e2e:** «Quitar audio» quita la tarjeta y «Deshacer» devuelve las dos.
+- **e2e:** «Sin tarjeta» la quita; «Color» cambia su color en un paso del
+  historial.
+- **e2e:** mientras suena el audio, la barra del Reproductor marca el
+  segundo que se oye.
+- **e2e:** cambiar de estilo una tarjeta girada no mueve su centro.
+- **e2e:** la imagen exportada muestra la tarjeta como se ve.
+- **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
+  dentro del documento.
+- **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.
