@@ -1662,3 +1662,35 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   hueco entre dos) y `lastNotificationEnd`.
 - **unit:** `animationVideoSeconds` con audio, sin audio con notificaciones
   y sin nada.
+
+## El sticker de clima
+
+- **e2e:** cada uno de los 8 diseños se pinta en el lienzo (no sale vacío
+  ni del color del diseño sencillo).
+- **unit/e2e:** sin WebGL (o sin GPU) sale el diseño sencillo, con su color
+  y su icono, en el lienzo, en las cards del panel y al exportar.
+- **e2e:** con el clima «Quieto» (y nada más que se mueva), «Exportar» da
+  una imagen sin preguntar, con su momento fijo (en Tormenta, el
+  relámpago).
+- **e2e:** en un video, el clima sigue el tiempo del video: en dos momentos
+  del video exportado la escena es distinta, y con el video en pausa se
+  queda quieto.
+- **e2e:** el «±» cambia el signo sin quitar el foco al campo, y un número
+  fuera del rango (200 °C) vuelve al último válido al salir del campo.
+- **e2e:** escribir varias cifras seguidas y «Deshacer» vuelve a la
+  temperatura de antes en un solo paso.
+- **unit:** si la GPU pierde el contexto, el pintor crea otro y sigue
+  pintando.
+- **e2e (móvil):** con la hoja abierta, el documento se ajusta encima de
+  ella y el clima nuevo se ve entero; al cerrarla, vuelve a ocupar la
+  pantalla.
+- **e2e (escritorio):** el clima nuevo sale a la izquierda del panel
+  lateral, sin que lo tape.
+- **e2e:** con el panel abierto, el sticker del lienzo no se mueve y la
+  vista previa sí.
+- **e2e:** tocar el clima seleccionado abre su panel, y «Editar el clima»
+  también.
+- **e2e:** «Deshacer» justo después de añadirlo lo quita y cierra el panel.
+- **unit:** con el navegador en `en-US`, empieza a 75 °F.
+- **a mano:** el teclado del iPhone con el «±», y el coste de la escena
+  animada en el iPhone y en un Android lento.
