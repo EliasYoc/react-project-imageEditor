@@ -3,9 +3,12 @@ import {
   CircleDashed,
   CircleX,
   Info,
+  Moon,
+  Sun,
   TriangleAlert,
 } from "lucide-react";
 import type { IconComponent } from "../../../components/ui/Button";
+import type { SegmentedItem } from "../../../components/ui/Segmented";
 import type {
   ToastAnchor,
   ToastKind,
@@ -35,12 +38,9 @@ export const NOTIFICATION_ANCHORS: Record<ToastAnchor, string> = {
   "bottom-right": "Abajo, a la derecha",
 };
 
-export const NOTIFICATION_THEMES: readonly {
-  value: ToastTheme;
-  label: string;
-}[] = [
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Oscuro" },
+export const NOTIFICATION_THEMES: readonly SegmentedItem<ToastTheme>[] = [
+  { value: "light", label: "Claro", icon: Sun },
+  { value: "dark", label: "Oscuro", icon: Moon },
 ];
 
 /** El nombre de cada tono, en el orden de `TOAST_KIND_TONES`. */

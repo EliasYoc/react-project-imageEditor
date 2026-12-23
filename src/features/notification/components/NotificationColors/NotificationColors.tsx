@@ -36,36 +36,37 @@ const NotificationColors = ({ notification }: NotificationColorsProps) => {
 
   return (
     <Section title="Colores" variant="subtle" className={styles.section}>
-      <Segmented
-        label="Fondo"
-        value={theme}
-        items={NOTIFICATION_THEMES}
-        size="sm"
-        className={styles.themes}
-        onChange={(next: ToastTheme) => edit({ theme: next })}
-      />
+      <div className={styles.row}>
+        <Segmented
+          label="Fondo"
+          value={theme}
+          items={NOTIFICATION_THEMES}
+          size="sm"
+          onChange={(next: ToastTheme) => edit({ theme: next })}
+        />
+        {hasTones && (
+          <div role="radiogroup" aria-label="Color" className={styles.swatches}>
+            {TOAST_KIND_TONES[kind].map((colors, index) => (
+              <button
+                key={index}
+                type="button"
+                role="radio"
+                aria-checked={tone === index}
+                aria-label={TONE_LABELS[kind][index]}
+                className={styles.swatch}
+                style={{ background: rgbToCss(colors[variant]) }}
+                onClick={() => edit({ tone: index as ToastTone })}
+              />
+            ))}
+          </div>
+        )}
+      </div>
       <SwitchRow
         label="Color de fondo"
         hint="El texto sale en blanco o negro, el que mejor se lea."
         checked={hasColorBackground}
         onCheckedChange={(checked) => edit({ hasColorBackground: checked })}
       />
-      {hasTones && (
-        <div role="radiogroup" aria-label="Color" className={styles.swatches}>
-          {TOAST_KIND_TONES[kind].map((colors, index) => (
-            <button
-              key={index}
-              type="button"
-              role="radio"
-              aria-checked={tone === index}
-              aria-label={TONE_LABELS[kind][index]}
-              className={styles.swatch}
-              style={{ background: rgbToCss(colors[variant]) }}
-              onClick={() => edit({ tone: index as ToastTone })}
-            />
-          ))}
-        </div>
-      )}
     </Section>
   );
 };

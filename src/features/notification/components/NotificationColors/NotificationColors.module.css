@@ -4,8 +4,12 @@
   gap: 10px;
 }
 
-.themes {
-  align-self: flex-start;
+/* Claro u Oscuro y, a su derecha, los tonos. Si no caben, bajan. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
 }
 
 .swatches {
