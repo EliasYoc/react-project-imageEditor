@@ -4,12 +4,14 @@ import {
   exportVideo,
   fakeShareSheet,
   isDark,
+  isWhite,
   openBlankCanvas,
   openMenuItem,
   readVideo,
   screenPixels,
   tapAt,
   type Rect,
+  type Rgba,
 } from "./helpers";
 
 interface ToneWav {
@@ -84,6 +86,33 @@ async function darkCenter(page: Page, rect: Rect) {
   return count < 200
     ? null
     : { x: rect.x + sumX / count, y: rect.y + sumY / count };
+}
+
+/** El crema de la etiqueta del Casete: no sale en ningún otro sitio de la pantalla. */
+const isCassetteLabel = ({ r, g, b }: Rgba) =>
+  r > 225 && g > 215 && b > 190 && b < 230 && r - b > 12;
+
+/**
+ * El centro de la etiqueta del Casete dentro de `rect`, relativo a `rect`
+ * (null si no se ve).
+ */
+async function cassetteLabelCenter(page: Page, rect: Rect) {
+  const pixels = await screenPixels(page, rect);
+  const box = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
+  let count = 0;
+  for (let y = 0; y < pixels.height; y += 2) {
+    for (let x = 0; x < pixels.width; x += 2) {
+      if (!isCassetteLabel(pixels.at(x, y))) continue;
+      box.left = Math.min(box.left, x);
+      box.top = Math.min(box.top, y);
+      box.right = Math.max(box.right, x);
+      box.bottom = Math.max(box.bottom, y);
+      count++;
+    }
+  }
+  return count < 100
+    ? null
+    : { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 }
 
 test.describe("Audio", () => {
@@ -232,5 +261,47 @@ test.describe("Audio", () => {
     await expect(
       cardStyles.getByRole("radio", { name: "Casete" })
     ).toBeChecked();
+  });
+
+  test("la tarjeta sale en su sitio en el video exportado", async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    await addToneWav(page, {
+      name: "Marea alta.wav",
+      seconds: 5,
+      loudFrom: 0,
+      loudTo: 5,
+    });
+    const panel = page.getByRole("dialog", { name: "Audio" });
+    await panel
+      .getByRole("radiogroup", { name: "Tarjeta en el lienzo" })
+      .getByRole("radio", { name: "Casete" })
+      .click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect.poll(() => cassetteLabelCenter(page, doc)).not.toBeNull();
+    const label = (await cassetteLabelCenter(page, doc))!;
+
+    // El documento en blanco mide 1080 × 1080, como el video.
+    const toVideo = (x: number, y: number) => ({
+      x: Math.round((x / doc.width) * 1080),
+      y: Math.round((y / doc.height) * 1080),
+    });
+    const { bytes } = await exportVideo(page, isMobile);
+    const exported = await readVideo(page, bytes, {
+      times: [1],
+      points: [
+        toVideo(label.x, label.y),
+        toVideo(doc.width * 0.03, doc.height * 0.97),
+      ],
+    });
+    expect([exported.width, exported.height]).toEqual([1080, 1080]);
+    const [labelColor, cornerColor] = exported.colors[0];
+    expect(isCassetteLabel(labelColor)).toBe(true);
+    expect(isWhite(cornerColor)).toBe(true);
   });
 });

@@ -214,6 +214,8 @@ describe("createDocumentCompositor", () => {
       fakes.elementList,
       DOC,
       OUTPUT,
+      // Sin audio, no hay tarjeta de la canción que pintar.
+      null,
     ]);
 
     const result = await compositor.render(paintWhite, 0);
