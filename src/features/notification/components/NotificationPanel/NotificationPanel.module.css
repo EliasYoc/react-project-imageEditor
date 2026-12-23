@@ -3,13 +3,3 @@
   flex-direction: column;
   gap: 18px;
 }
-
-/*
- * En la hoja del móvil, el panel se queda bajo: el documento se achica
- * encima de él y se ve lo que se cambia. Lo demás se desliza dentro.
- */
-.body[data-sheet] {
-  max-height: 45dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}

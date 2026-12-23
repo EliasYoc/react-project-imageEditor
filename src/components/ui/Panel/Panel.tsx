@@ -23,6 +23,11 @@ export interface PanelProps {
   description?: string;
   /** En la cabecera, entre el título y ✕ (p. ej. un icono de ayuda). */
   headerAction?: ReactNode;
+  /**
+   * En el móvil, la hoja se queda más baja y lo demás se desliza dentro: el
+   * lienzo se ve encima mientras se edita (p. ej. una notificación).
+   */
+  isCompactSheet?: boolean;
   children: ReactNode;
 }
 
@@ -52,6 +57,7 @@ export function Panel({
   icon: Icon,
   description,
   headerAction,
+  isCompactSheet = false,
   children,
 }: PanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -105,6 +111,7 @@ export function Panel({
           ref={contentRef}
           className={isDesktop ? styles.side : styles.sheet}
           data-adjusting={isAdjusting || undefined}
+          data-compact={(!isDesktop && isCompactSheet) || undefined}
           // Sin descripción no se enlaza ninguna (Radix avisaría).
           {...(!description && { "aria-describedby": undefined })}
           {...returnFocus}

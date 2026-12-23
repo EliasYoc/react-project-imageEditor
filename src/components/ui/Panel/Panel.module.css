@@ -36,6 +36,11 @@
   animation: slideUp 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Más baja, para ver el lienzo encima (`isCompactSheet`). */
+.sheet[data-compact] {
+  max-height: 55dvh;
+}
+
 .sheet[data-state="closed"] {
   animation: slideDown 0.2s ease-in forwards;
 }

@@ -78,13 +78,10 @@ const NotificationPanel = () => {
       onOpenChange={(open) => !open && closeEditing()}
       title={title}
       icon={Bell}
+      isCompactSheet
     >
       {notification && (
-        <div
-          ref={setBody}
-          className={styles.body}
-          data-sheet={!isDesktop || undefined}
-        >
+        <div ref={setBody} className={styles.body}>
           <NotificationSequence index={index} />
           <NotificationKindPicker notification={notification} index={index} />
           <NotificationTexts notification={notification} />
