@@ -1,7 +1,10 @@
 import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
 import { editorStore } from "../../../editor/store/editorStore";
-import { selectVideo } from "../../../editor/store/selectors";
+import {
+  selectNotifications,
+  selectVideo,
+} from "../../../editor/store/selectors";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
 import {
@@ -115,9 +118,10 @@ const renderClip = async (clip: AudioClip) => {
 };
 
 /**
- * Exporta un lienzo o una foto con GIFs, stickers, manchas animadas o audio
- * como video: un MP4 con todo moviéndose, que dura lo que el trozo del audio
- * (con su sonido) o, sin audio, `ANIMATION_VIDEO_SECONDS` segundos. Mide lo
+ * Exporta un lienzo o una foto con GIFs, stickers, manchas animadas,
+ * notificaciones o audio como video: un MP4 con todo moviéndose, que dura lo que el trozo del audio
+ * (con su sonido) o, sin audio, hasta que termina la última notificación o
+ * `ANIMATION_VIDEO_SECONDS` segundos (ver `animationVideoSeconds`). Mide lo
  * que el documento, reducido a Full HD si es mayor.
  */
 export const exportAnimation = async ({
@@ -141,7 +145,10 @@ export const exportAnimation = async ({
     return await withScreenAwake(() =>
       encodeFrames({
         size,
-        duration: animationVideoSeconds(state.audio),
+        duration: animationVideoSeconds(
+          state.audio,
+          selectNotifications(state)
+        ),
         frameRate,
         renderFrame: (seconds) =>
           compositor.render(drawStillBackground(background), seconds),

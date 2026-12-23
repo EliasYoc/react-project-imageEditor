@@ -6,6 +6,7 @@ import {
   MAX_NOTIFICATIONS,
   notificationSlot,
 } from "../../../../editor/elements/notification/notificationSequence";
+import { lastNotificationEnd } from "../../../../editor/elements/notification/notificationTimeline";
 import type { NotificationElement } from "../../../../editor/model/types";
 import {
   editorStore,
@@ -90,7 +91,7 @@ const NotificationSequence = ({ index }: NotificationSequenceProps) => {
   const headRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const slots = notifications.map(notificationSlot);
-  const lastEnd = slots.length ? slotEnd(slots[slots.length - 1]) : 0;
+  const lastEnd = lastNotificationEnd(notifications);
   const length = limit ?? lastEnd;
   const edited = notifications[index];
   const editedSlot = slots[index];

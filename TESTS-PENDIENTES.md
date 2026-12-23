@@ -1634,3 +1634,18 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   barra y da null después de irse.
 - **unit:** `formatClock` y `formatSeconds` (décimas con coma, «0:09»,
   «1:10,5»).
+
+## La notificación en la exportación
+
+- **e2e:** la imagen exportada de una foto o un lienzo muestra la
+  notificación elegida, abierta (y no las otras).
+- **e2e:** en un video con notificaciones, el MP4 exportado muestra cada una
+  en su segundo del video, y la imagen exportada, la de ese momento.
+- **e2e:** con audio, el video dura lo que el trozo, y una notificación que
+  no cabe entera se corta al final.
+- **e2e:** una notificación que empieza cargando sale con el círculo en el
+  video exportado antes del mensaje.
+- **unit:** `notificationAt` (justo al empezar, justo al terminar y en el
+  hueco entre dos) y `lastNotificationEnd`.
+- **unit:** `animationVideoSeconds` con audio, sin audio con notificaciones
+  y sin nada.

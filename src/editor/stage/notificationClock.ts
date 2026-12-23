@@ -1,8 +1,11 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { activeSlotAt, slotEnd } from "../../lib/canvasToast/toastSequence";
 import { toastTiming } from "../../lib/canvasToast/toastTiming";
-import { notificationSlot } from "../elements/notification/notificationSequence";
+import {
+  lastNotificationEnd,
+  notificationAt,
+  type NotificationView,
+} from "../elements/notification/notificationTimeline";
 import { editorStore, type EditorStore } from "../store/editorStore";
 import {
   selectNotifications,
@@ -20,12 +23,6 @@ import { audioPlaybackSeconds } from "./audioPlaybackClock";
  *    suena; con el ▶ de la barra, la de ese momento;
  * 3. si no, la elegida (`selectShownNotificationId`), quieta y abierta.
  */
-
-/** Lo que se ve de las notificaciones: cuál y en qué segundo de su animación. */
-export interface NotificationView {
-  id: string;
-  seconds: number;
-}
 
 /** Mientras se edita, lo que espera escondida antes de volver a empezar. */
 const LOOP_PAUSE_SECONDS = 0.8;
@@ -66,10 +63,9 @@ export const playNotificationPreview = () => {
   const startedAt = currentAnimationTime(null);
   previewStore.setState({ startedAt });
   stopPreviewTicks = onAnimationTick(null, (now) => {
-    const slots = selectNotifications(editorStore.getState()).map(
-      notificationSlot
+    const end = lastNotificationEnd(
+      selectNotifications(editorStore.getState())
     );
-    const end = slots.length ? slotEnd(slots[slots.length - 1]) : 0;
     if (now - startedAt >= end) stopNotificationPreview();
   });
 };
@@ -104,12 +100,7 @@ export const notificationViewNow = (
   }
 
   const seconds = playingSeconds(state);
-  if (seconds !== null) {
-    const index = activeSlotAt(notifications.map(notificationSlot), seconds);
-    if (index === -1) return null;
-    const { id, startSeconds } = notifications[index];
-    return { id, seconds: seconds - startSeconds };
-  }
+  if (seconds !== null) return notificationAt(notifications, seconds);
 
   const shownId = selectShownNotificationId(state);
   const shown = notifications.find(

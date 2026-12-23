@@ -3,8 +3,13 @@ import {
   colorDistance,
   countPixels,
   documentRect,
+  exportVideo,
+  fakeShareSheet,
+  isDark,
   isRed,
+  isWhite,
   openBlankCanvas,
+  readVideo,
   type Rect,
   type Rgba,
 } from "./helpers";
@@ -91,5 +96,40 @@ test.describe("Notificaciones", () => {
       })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Info" })).toBeChecked();
+  });
+
+  test("en el video exportado, cada una sale en su momento y el video dura hasta que termina la última", async ({
+    page,
+    isMobile,
+  }) => {
+    // Componer y codificar 516 fotogramas tarda más que un test normal.
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openBlankCanvas(page);
+    const panel = await addNotification(page);
+    await panel.getByRole("radio", { name: "Oscuro" }).click();
+    // La 2 copia el fondo oscuro y el sitio de la 1.
+    await panel.getByRole("button", { name: "Añadir otra después" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Notificación 2 de 2" })
+    ).toBeVisible();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    const { bytes } = await exportVideo(page, isMobile, { frameRate: 30 });
+    // En el video de 1080 × 1080, la primera mide el 70 % (756 px) y está
+    // centrada a 43 px de arriba: su caja oscura va de y = 146 a 339. El
+    // punto cae en su margen izquierdo, sin letras.
+    const exported = await readVideo(page, bytes, {
+      // La 1, abierta; el segundo de hueco entre las dos; la 2, abierta.
+      times: [5, 10.1, 13],
+      points: [{ x: 180, y: 243 }],
+    });
+    // La 1 dura 9,6 s; la 2 sale en 10,6 y dura 6,6.
+    expect(exported.duration).toBeCloseTo(17.2, 0);
+    const [first, gap, second] = exported.colors.map(([color]) => color);
+    expect(isDark(first)).toBe(true);
+    expect(isWhite(gap)).toBe(true);
+    expect(isDark(second)).toBe(true);
   });
 });
