@@ -15,7 +15,7 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 - **El panel «Clima»** (`WeatherPanel`, el `Panel` de siempre, con `isCompactSheet`):
   - **La vista previa** (`WeatherPreview`, 132 px): el sticker como queda, moviéndose si es Animado. Lleva su propio reloj (`requestAnimationFrame`): el del lienzo está en pausa con el panel abierto.
   - **«Temperatura»** (`TemperatureField`): «±», el campo y «°C | °F».
-    - Enteros de −90 a 60 °C (de −130 a 140 °F): el campo no deja escribir otra cosa, ni letras ni decimales ni un número fuera del rango (`isAllowedTemperatureText`; con 7 escrito, el 0 de «70» no entra). Lo escrito se aplica en cuanto es un número; vacío o con solo el signo, al salir del campo vuelve el último. Lo escrito seguido es un solo paso del historial (`TEMPERATURE_MERGE_KEY`).
+    - Enteros de −90 a 60 °C (de −130 a 140 °F): el campo no deja escribir otra cosa, ni letras ni decimales ni un número fuera del rango (`isAllowedTemperatureText`; con 7 escrito, el 0 de «70» no entra). El sticker muestra lo escrito mientras se escribe. **Vacío, el sticker sale sin temperatura** (ni el número ni la unidad), solo con su escena, y también las cards; con solo el signo, igual, y al salir del campo el signo se borra. Lo escrito seguido es un solo paso del historial (`TEMPERATURE_MERGE_KEY`).
     - «±» cambia el signo: el teclado numérico del iPhone no tiene signo menos. No le quita el foco al campo, así el teclado del móvil no se cierra. Se desactiva si con el otro signo se saldría del rango (con −80 °C, porque 80 °C no se permite).
     - El campo usa 16 px: con menos, Safari de iOS amplía la página al escribir.
     - Cambiar de unidad convierte el número desde lo que se escribió, no desde lo que se ve: 71 °F → 22 °C → 71 °F, sin desviarse.
@@ -40,7 +40,7 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 
 ## Modelo, store y lienzo
 
-- **`WeatherElement`** (`whatTask: "weather"`): `design`, `typed` (lo que escribió el usuario, con su unidad), `unit` (la que se ve) e `isAnimated`. Lo que se ve se calcula (`shownTemperature`), no se guarda.
+- **`WeatherElement`** (`whatTask: "weather"`): `design`, `typed` (lo que escribió el usuario, con su unidad, o `null` con el campo vacío), `unit` (la que se ve) e `isAnimated`. Lo que se ve se calcula (`shownTemperature`), no se guarda.
 - **El store:** `addWeather` (si ya hay uno, devuelve el suyo sin añadir un paso al historial), `startWeatherEditing`, `stopWeatherEditing` e `isEditingWeather`. Los cambios van por `editElement`. `duplicateElement` no lo duplica. Si deshacer lo quita, el panel se cierra.
 - **En el lienzo** (`WeatherNode`): un `Shape` de Konva con `weatherNodeConfig`. Si es Animado, repinta su capa cuando cambia el tiempo de las animaciones (`onAnimationTick`): en un video, el del video. Si el tiempo no cambia (con un panel abierto, el reloj está en pausa), no vuelve a pintar la escena. No se ve hasta tener sus fuentes (`useWeatherFonts`); si fallan, sale con la de reserva.
 - **`selectHasAnimatedElements`** cuenta el clima Animado: deja exportar como video.

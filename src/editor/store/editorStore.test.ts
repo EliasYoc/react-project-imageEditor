@@ -1292,9 +1292,9 @@ describe("clima", () => {
       );
     }
     expect(state().past).toHaveLength(steps + 1);
-    expect(selectWeather(state())!.typed.value).toBe(10);
+    expect(selectWeather(state())!.typed?.value).toBe(10);
     state().undo();
-    expect(selectWeather(state())!.typed.value).toBe(24);
+    expect(selectWeather(state())!.typed?.value).toBe(24);
   });
 
   it("el panel se abre solo con un clima y se cierra si el clima desaparece (deshacer)", () => {

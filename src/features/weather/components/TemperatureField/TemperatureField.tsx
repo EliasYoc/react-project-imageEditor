@@ -19,9 +19,9 @@ import styles from "./TemperatureField.module.css";
 /**
  * «Temperatura»: el número, el «±» (el teclado numérico del iPhone no tiene
  * signo menos) y «°C | °F». El campo solo deja escribir un entero dentro del
- * rango, y se aplica en cuanto lo es; vacío o con solo el signo, al salir del
- * campo vuelve el último. Cambiar de unidad convierte el número desde lo que
- * se escribió: ir y volver no lo cambia.
+ * rango, y el sticker lo muestra mientras se escribe. Vacío, o con solo el
+ * signo, el sticker sale sin temperatura. Cambiar de unidad convierte el
+ * número desde lo que se escribió: ir y volver no lo cambia.
  */
 const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
   const inputId = useId();
@@ -33,7 +33,6 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
     setLastShown(shown);
     setText(shown);
   }
-  const isValid = parseTemperature(text, weather.unit) !== null;
   const textWithOtherSign = toggleTemperatureSign(text);
   // Con −80 °C, el «±» no hace nada: 80 °C se sale del rango.
   const canToggleSign = isAllowedTemperatureText(
@@ -45,11 +44,12 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
     // Lo que no se permite no llega a escribirse: el campo se queda igual.
     if (!isAllowedTemperatureText(next, weather.unit)) return;
     setText(next);
+    // Vacío o solo el signo: null, el sticker sin temperatura.
     const typed = parseTemperature(next, weather.unit);
-    if (!typed) return;
     // Lo escrito se queda como está mientras se escribe: sin esto, «-0» (el
-    // principio de «-05») se cambiaría por «0», que es lo que se muestra.
-    setLastShown(formatTemperature(typed.value));
+    // principio de «-05») se cambiaría por «0», que es lo que se muestra, y
+    // el signo solo («−», el principio de «−5») se borraría.
+    setLastShown(formatTemperature(typed && typed.value));
     editorStore
       .getState()
       .editElement(weather.id, { typed }, TEMPERATURE_MERGE_KEY);
@@ -80,8 +80,8 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
           autoComplete="off"
           enterKeyHint="done"
           value={text}
-          aria-invalid={!isValid}
           onChange={(event) => changeText(event.target.value)}
+          // Con solo el signo, el campo se queda vacío, como el sticker.
           onBlur={() => setText(shown)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();

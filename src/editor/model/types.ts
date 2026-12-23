@@ -344,9 +344,10 @@ export interface WeatherElement extends BaseElement {
   /**
    * La temperatura como la escribió el usuario, en la unidad en que la
    * escribió. La que se ve se calcula (`shownTemperature`): así, pasar a °F y
-   * volver a °C no la cambia por el redondeo.
+   * volver a °C no la cambia por el redondeo. `null` con el campo vacío: el
+   * sticker sale sin temperatura, solo con su escena.
    */
-  typed: Temperature;
+  typed: Temperature | null;
   /** En qué unidad se muestra. */
   unit: TemperatureUnit;
   /** «Animado»; si no, «Quieto»: un momento fijo de su diseño. */

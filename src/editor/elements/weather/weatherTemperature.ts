@@ -31,19 +31,21 @@ export const temperatureRange = (unit: TemperatureUnit) => ({
 /**
  * La temperatura que muestra el sticker, entera. Se calcula siempre desde la
  * que escribió el usuario, así que ir y volver de unidad no la cambia
- * (71 °F → 22 °C → 71 °F).
+ * (71 °F → 22 °C → 71 °F). null si no tiene (el campo vacío).
  */
 export const shownTemperature = ({
   typed,
   unit,
 }: Pick<WeatherElement, "typed" | "unit">) =>
-  // `|| 0`: sin el «−0» que da redondear, p. ej., −0,4.
-  Math.round(convertTemperature(typed.value, typed.unit, unit)) || 0;
+  typed === null
+    ? null
+    : // `|| 0`: sin el «−0» que da redondear, p. ej., −0,4.
+      Math.round(convertTemperature(typed.value, typed.unit, unit)) || 0;
 
 /**
  * Lee lo escrito en el campo: una temperatura entera dentro del rango de
- * `unit`, o null si no lo es (vacío, letras, demasiado grande…). Acepta el
- * signo menos tipográfico (−) y el guion.
+ * `unit`, o null si no lo es (vacío, solo el signo, letras, demasiado
+ * grande…). Acepta el signo menos tipográfico (−) y el guion.
  */
 export const parseTemperature = (
   text: string,
@@ -73,9 +75,14 @@ export const isAllowedTemperatureText = (
   );
 };
 
-/** La temperatura como se escribe, con el signo menos tipográfico. */
-export const formatTemperature = (value: number) =>
-  value < 0 ? `${MINUS}${Math.abs(value)}` : String(value);
+/**
+ * La temperatura como se escribe, con el signo menos tipográfico. Sin
+ * temperatura (null), el campo vacío.
+ */
+export const formatTemperature = (value: number | null) => {
+  if (value === null) return "";
+  return value < 0 ? `${MINUS}${Math.abs(value)}` : String(value);
+};
 
 /** El mismo número con el signo cambiado, como texto («±»). */
 export const toggleTemperatureSign = (text: string) => {

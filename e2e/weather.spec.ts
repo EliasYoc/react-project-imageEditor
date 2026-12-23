@@ -37,6 +37,22 @@ async function sunnyBox(page: Page, rect: Rect): Promise<Rect> {
   };
 }
 
+/**
+ * Donde va la temperatura: abajo a la izquierda del sticker, sin llegar a las
+ * esquinas redondeadas ni a las asas de la selección. En «Soleado», lo blanco
+ * de ahí es la temperatura.
+ */
+const temperatureArea = (sticker: Rect): Rect => ({
+  x: sticker.x + sticker.width * 0.12,
+  y: sticker.y + sticker.height * 0.55,
+  width: sticker.width * 0.48,
+  height: sticker.height * 0.33,
+});
+
+/** Los píxeles blancos donde va la temperatura del sticker de `doc`. */
+const countTemperaturePixels = async (page: Page, doc: Rect) =>
+  countPixels(page, temperatureArea(await sunnyBox(page, doc)), isWhite);
+
 /** «Insertar» → «Añadir clima»: abre su panel. */
 async function addWeather(page: Page) {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
@@ -47,7 +63,7 @@ async function addWeather(page: Page) {
 }
 
 test.describe("Clima", () => {
-  test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo", async ({
+  test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; vacío, sale sin temperatura", async ({
     page,
   }) => {
     await openBlankCanvas(page);
@@ -81,10 +97,24 @@ test.describe("Clima", () => {
     await expect(actions.getByRole("button", { name: "Duplicar" })).toHaveCount(
       0
     );
+    expect(await countTemperaturePixels(page, doc)).toBeGreaterThan(100);
 
     // Solo hay uno: abre el mismo, con lo escrito (uno nuevo saldría a 24).
     const again = await addWeather(page);
-    await expect(again.getByLabel("Temperatura")).toHaveValue("30");
+    const field = again.getByLabel("Temperatura");
+    await expect(field).toHaveValue("30");
+
+    // Con el campo vacío, el sticker sale sin temperatura (ni la unidad), y
+    // al salir del campo no vuelve el número de antes.
+    await field.fill("");
+    await field.press("Enter");
+    await expect(field).toHaveValue("");
+    await again.getByRole("button", { name: "Cerrar" }).click();
+    await expect(again).toBeHidden();
+    await expect.poll(() => countTemperaturePixels(page, doc)).toBeLessThan(5);
+    await expect(
+      (await addWeather(page)).getByLabel("Temperatura")
+    ).toHaveValue("");
   });
 
   test("en el video exportado, el clima «Animado» sale en su sitio", async ({

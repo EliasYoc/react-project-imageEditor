@@ -1691,6 +1691,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** tocar el clima seleccionado abre su panel, y «Editar el clima»
   también.
 - **e2e:** «Deshacer» justo después de añadirlo lo quita y cierra el panel.
+- **e2e:** con el campo vacío, la imagen y el video exportados salen sin
+  temperatura, y las cards del panel también; con solo el «−», igual, y al
+  salir del campo se queda vacío.
 - **unit:** con el navegador en `en-US`, empieza a 75 °F.
 - **a mano:** el teclado del iPhone con el «±», y el coste de la escena
   animada en el iPhone y en un Android lento.

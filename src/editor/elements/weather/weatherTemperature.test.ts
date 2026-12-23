@@ -37,6 +37,12 @@ describe("temperatura del clima", () => {
     }
   });
 
+  it("sin temperatura (el campo vacío) no muestra nada, en ninguna unidad", () => {
+    expect(shownTemperature({ typed: null, unit: "C" })).toBeNull();
+    expect(shownTemperature({ typed: null, unit: "F" })).toBeNull();
+    expect(formatTemperature(null)).toBe("");
+  });
+
   it("no muestra «−0»", () => {
     expect(Object.is(shown(31.8, "F", "C"), 0)).toBe(true);
     expect(formatTemperature(shown(31.8, "F", "C"))).toBe("0");

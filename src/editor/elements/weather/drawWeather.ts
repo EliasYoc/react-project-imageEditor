@@ -81,13 +81,14 @@ const drawSimpleDesign = (
 const drawTemperature = (
   ctx: CanvasRenderingContext2D,
   weather: WeatherElement,
+  temperature: number,
   pixelsPerUnit: number
 ) => {
   const look = WEATHER_LOOKS[weather.design];
   const family = getFont(WEATHER_FONT_ID).family;
   const numberFont = `${WEATHER_NUMBER_WEIGHT} ${NUMBER_SIZE}px ${family}`;
   const unitFont = `${WEATHER_UNIT_WEIGHT} ${UNIT_SIZE}px ${family}`;
-  const number = formatTemperature(shownTemperature(weather));
+  const number = formatTemperature(temperature);
   const unit = `°${weather.unit}`;
   ctx.font = numberFont;
   const numberWidth = ctx.measureText(number).width;
@@ -162,12 +163,17 @@ export const drawWeatherScene = (
 
 /**
  * Escribe la temperatura del sticker abajo a la izquierda, en 2D: nítida a
- * cualquier tamaño.
+ * cualquier tamaño. Sin temperatura (el campo vacío), no escribe nada, ni la
+ * unidad.
  */
 export const drawWeatherTemperature = (
   ctx: CanvasRenderingContext2D,
   weather: WeatherElement
-) => drawTemperature(ctx, weather, pixelsPerUnitOf(ctx));
+) => {
+  const temperature = shownTemperature(weather);
+  if (temperature === null) return;
+  drawTemperature(ctx, weather, temperature, pixelsPerUnitOf(ctx));
+};
 
 /**
  * Pinta el sticker entero en `ctx`: la escena de su diseño en `seconds` (o
