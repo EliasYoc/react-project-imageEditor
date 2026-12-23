@@ -137,3 +137,35 @@ describe("keepAnimationsRunning", () => {
     expect(video.paused).toBe(false);
   });
 });
+
+describe("onAnimationTick", () => {
+  it("sin video, se para también desde su propio tick", () => {
+    // Los frames de la pantalla, a mano: cada `runFrame` es uno.
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextHandle = 1;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.set(nextHandle, callback);
+      return nextHandle++;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (handle: number) => {
+      frames.delete(handle);
+    });
+    const runFrame = () => {
+      const pending = [...frames.values()];
+      frames.clear();
+      for (const callback of pending) callback(0);
+    };
+
+    // Como el ▶ de las notificaciones, que se para solo al terminar.
+    let ticks = 0;
+    const stop = onAnimationTick(null, () => {
+      ticks += 1;
+      if (ticks === 3) stop();
+    });
+    for (let frame = 0; frame < 5; frame++) runFrame();
+
+    expect(ticks).toBe(3);
+    expect(frames.size).toBe(0);
+    vi.unstubAllGlobals();
+  });
+});

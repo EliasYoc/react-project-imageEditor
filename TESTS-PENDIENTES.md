@@ -1624,7 +1624,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en un video, abrir el panel pausa el video, y al cerrarlo el video
   salta al momento en que la notificación ya está abierta.
 - **e2e:** el ▶ de su barra (en un lienzo sin audio) las muestra una detrás
-  de otra y se para al final; con audio o en un video no sale.
+  de otra y se para al final, y al darle otra vez vuelve a empezar; con audio
+  o en un video no sale.
 - **e2e (móvil):** con la hoja abierta, el documento se ajusta encima de
   ella; al cerrarla vuelve a ocupar la pantalla.
 - **e2e:** tocar la notificación seleccionada abre su panel.
