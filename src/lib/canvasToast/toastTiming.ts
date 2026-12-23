@@ -12,7 +12,7 @@ export const VANISH_SECONDS = 0.3;
 /** Cuánto se puede quedar abierta, en segundos. */
 export const STAY_SECONDS = { min: 3, max: 7 } as const;
 /** Cuánto puede girar el círculo de «cargando», en segundos. */
-export const LOADING_SECONDS = { min: 2, max: 6 } as const;
+export const LOADING_SECONDS = { min: 1.5, max: 3 } as const;
 
 /** Cuándo pasa cada cosa, en segundos desde que empieza a aparecer. */
 export interface ToastTiming {

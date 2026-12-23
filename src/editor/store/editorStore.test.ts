@@ -1210,12 +1210,16 @@ describe("notificaciones", () => {
     expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
   });
 
-  it("lo que se queda va de 3 a 7 s, hay 10 como mucho y no se duplican", () => {
+  it("lo que se queda va de 3 a 7 s, lo que carga de 1,5 a 3, hay 10 como mucho y no se duplican", () => {
     const first = state().addNotification()!;
     state().editNotification(first, { staySeconds: 40 });
     expect(notification(first).staySeconds).toBe(7);
     state().editNotification(first, { staySeconds: 1 });
     expect(notification(first).staySeconds).toBe(3);
+    state().editNotification(first, { isLoading: true, loadingSeconds: 10 });
+    expect(notification(first).loadingSeconds).toBe(3);
+    state().editNotification(first, { loadingSeconds: 0.5 });
+    expect(notification(first).loadingSeconds).toBe(1.5);
     for (let count = 1; count < 10; count++) state().addNotification();
     expect(state().addNotification()).toBeNull();
     expect(selectNotifications(state())).toHaveLength(10);
