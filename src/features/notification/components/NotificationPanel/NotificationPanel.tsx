@@ -83,7 +83,7 @@ const NotificationPanel = () => {
       {notification && (
         <div ref={setBody} className={styles.body}>
           <NotificationSequence index={index} />
-          <NotificationTiming notification={notification} index={index} />
+          <NotificationTiming notification={notification} />
           <NotificationKindPicker notification={notification} index={index} />
           <NotificationTexts notification={notification} />
           <NotificationAnchorPicker notification={notification} />

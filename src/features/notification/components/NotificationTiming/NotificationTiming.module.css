@@ -109,9 +109,3 @@
   color: var(--color-text-strong);
   font-weight: 600;
 }
-
-.hint {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 12px;
-}
