@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { viewStore } from "../../../editor/stage/viewStore";
+import { viewStore } from "./viewStore";
 
 /**
  * Mientras se ve la hoja del panel que contiene `element` (en el móvil), el

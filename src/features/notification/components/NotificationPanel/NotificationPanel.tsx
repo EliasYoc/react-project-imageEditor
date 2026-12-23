@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from "react";
 import { Panel } from "../../../../components/ui/Panel";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { keepAnimationsRunning } from "../../../../editor/stage/animationClock";
+import { useSheetInset } from "../../../../editor/stage/useSheetInset";
 import { DESKTOP_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import {
   editorStore,
@@ -21,7 +22,6 @@ import {
   type NotificationTab,
 } from "../../constants/notificationOptions";
 import { useRestoreEmptyTitle } from "../../hooks/useRestoreEmptyTitle";
-import { useSheetInset } from "../../hooks/useSheetInset";
 import NotificationAnchorPicker from "../NotificationAnchorPicker/NotificationAnchorPicker";
 import NotificationColors from "../NotificationColors/NotificationColors";
 import NotificationKindPicker from "../NotificationKindPicker/NotificationKindPicker";

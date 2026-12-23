@@ -1,4 +1,4 @@
-import type { WeatherElement } from "../../model/types";
+import type { WeatherDesign, WeatherElement } from "../../model/types";
 import { getFont } from "../fonts";
 import { WEATHER_SIZE } from "./weatherDefaults";
 import { WEATHER_LOOKS } from "./weatherDesigns";
@@ -62,9 +62,9 @@ const iconPath = (path: string) => {
 /** El diseño sencillo, sin WebGL: el color del diseño y su icono. */
 const drawSimpleDesign = (
   ctx: CanvasRenderingContext2D,
-  weather: WeatherElement
+  design: WeatherDesign
 ) => {
-  const look = WEATHER_LOOKS[weather.design];
+  const look = WEATHER_LOOKS[design];
   ctx.fillStyle = look.flat;
   ctx.fillRect(0, 0, WEATHER_SIZE, WEATHER_SIZE);
   ctx.save();
@@ -115,14 +115,64 @@ const drawTemperature = (
   ctx.restore();
 };
 
+/** Píxeles del canvas por unidad del sticker, con la transformación de `ctx`. */
+const pixelsPerUnitOf = (ctx: CanvasRenderingContext2D) => {
+  const { a, b } = ctx.getTransform();
+  return Math.hypot(a, b);
+};
+
+/** El segundo de la escena que se ve: con «Quieto», su momento fijo. */
+export const weatherSceneSeconds = (
+  weather: WeatherElement,
+  seconds: number
+) =>
+  weather.isAnimated ? seconds : WEATHER_LOOKS[weather.design].stillSeconds;
+
 /**
- * Pinta el sticker entero en `ctx`, de (0, 0) a (WEATHER_SIZE, WEATHER_SIZE)
- * en las coordenadas que tenga: la escena de su diseño en `seconds` (o en su
- * momento de «Quieto»), con las esquinas redondeadas, y la temperatura. La
- * escena se pinta con WebGL al tamaño con que se ve, como mucho
- * `maxSceneSide` píxeles de lado; sin WebGL, sale el diseño sencillo. La
- * temperatura va en 2D, nítida a cualquier tamaño. Lo usan el lienzo, la
- * vista previa del panel y la exportación.
+ * Pinta la escena de `design` en el segundo `seconds`, sin la temperatura,
+ * de (0, 0) a (WEATHER_SIZE, WEATHER_SIZE) en las coordenadas que tenga
+ * `ctx` y con las esquinas redondeadas. Se pinta con WebGL al tamaño con que
+ * se ve, como mucho `maxSceneSide` píxeles de lado; sin WebGL, sale el
+ * diseño sencillo.
+ */
+export const drawWeatherScene = (
+  ctx: CanvasRenderingContext2D,
+  design: WeatherDesign,
+  seconds: number,
+  maxSceneSide: number
+) => {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, WEATHER_SIZE, WEATHER_SIZE, CORNER_RADIUS);
+  ctx.clip();
+  const scene = paintWeatherScene(
+    design,
+    seconds,
+    sceneSide(pixelsPerUnitOf(ctx), maxSceneSide)
+  );
+  if (scene) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(scene, 0, 0, WEATHER_SIZE, WEATHER_SIZE);
+  } else {
+    drawSimpleDesign(ctx, design);
+  }
+  ctx.restore();
+};
+
+/**
+ * Escribe la temperatura del sticker abajo a la izquierda, en 2D: nítida a
+ * cualquier tamaño.
+ */
+export const drawWeatherTemperature = (
+  ctx: CanvasRenderingContext2D,
+  weather: WeatherElement
+) => drawTemperature(ctx, weather, pixelsPerUnitOf(ctx));
+
+/**
+ * Pinta el sticker entero en `ctx`: la escena de su diseño en `seconds` (o
+ * en su momento de «Quieto») y la temperatura. Lo usan el lienzo, la vista
+ * previa del panel y la exportación.
  */
 export const drawWeather = (
   ctx: CanvasRenderingContext2D,
@@ -130,26 +180,11 @@ export const drawWeather = (
   seconds: number,
   maxSceneSide: number
 ) => {
-  const { a, b } = ctx.getTransform();
-  const pixelsPerUnit = Math.hypot(a, b);
-  const look = WEATHER_LOOKS[weather.design];
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(0, 0, WEATHER_SIZE, WEATHER_SIZE, CORNER_RADIUS);
-  ctx.clip();
-  const scene = paintWeatherScene(
+  drawWeatherScene(
+    ctx,
     weather.design,
-    weather.isAnimated ? seconds : look.stillSeconds,
-    sceneSide(pixelsPerUnit, maxSceneSide)
+    weatherSceneSeconds(weather, seconds),
+    maxSceneSide
   );
-  if (scene) {
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(scene, 0, 0, WEATHER_SIZE, WEATHER_SIZE);
-  } else {
-    drawSimpleDesign(ctx, weather);
-  }
-  drawTemperature(ctx, weather, pixelsPerUnit);
-  ctx.restore();
+  drawWeatherTemperature(ctx, weather);
 };

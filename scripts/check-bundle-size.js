@@ -292,12 +292,17 @@
 //   con sus comentarios, como los demás shaders), su pintor WebGL, el
 //   dibujo en 2D con el diseño sencillo y sus iconos, y el nodo del lienzo.
 //   No hay imports nuevos. El panel (paso siguiente) sumará algo más.
+// - 129 / 278 / Video 139 / Stickers 121: el panel del clima. Editor mide
+//   277,9 (antes 275,8, +2,1): el panel con la vista previa, la
+//   temperatura con «±», la unidad, el movimiento y la rejilla de los 8
+//   diseños (sus cards se pintan al abrirlo, sin imágenes aparte). No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 276, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 278, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

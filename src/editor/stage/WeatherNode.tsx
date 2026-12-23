@@ -1,35 +1,13 @@
 import type { Shape as KonvaShape } from "konva/lib/Shape";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { Shape } from "react-konva/lib/ReactKonvaCore";
 import { weatherNodeConfig } from "../elements/nodeConfig";
-import {
-  areWeatherFontsReady,
-  ensureWeatherFonts,
-} from "../elements/weather/weatherFonts";
 import type { WeatherElement } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
 import { currentAnimationTime, onAnimationTick } from "./animationClock";
+import { useWeatherFonts } from "./elementHooks";
 import type { useElementHandlers } from "./useElementHandlers";
-
-/**
- * Las fuentes del clima ya se intentaron cargar. Si fallan (sin conexión),
- * el sticker sale igual, con la fuente de reserva.
- */
-const useWeatherFonts = () => {
-  const [isSettled, setIsSettled] = useState(areWeatherFontsReady);
-  useEffect(() => {
-    if (isSettled) return;
-    let isActive = true;
-    ensureWeatherFonts().then(() => {
-      if (isActive) setIsSettled(true);
-    });
-    return () => {
-      isActive = false;
-    };
-  }, [isSettled]);
-  return isSettled;
-};
 
 interface WeatherNodeProps {
   element: WeatherElement;
