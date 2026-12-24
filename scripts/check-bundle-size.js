@@ -317,7 +317,7 @@
 //   comparten. Inicio mide 128,3 (antes 128,2): solo cambia la tabla de los
 //   trozos del editor, sin código nuevo. No hay imports nuevos.
 // - 129 / 291 / Video 139 / Stickers 121: la novedad del nombre nuevo
-//   (Lienzi). Editor mide 290,0 (antes 289,98; pasa justo de 290): solo el
+//   (Lienzi). Editor mide 290,1 (antes 289,98; pasa justo de 290): solo el
 //   texto de la novedad en la lista. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
