@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TemperatureUnit } from "../../model/types";
+import type { TemperatureUnit, WeatherDesign } from "../../model/types";
 import {
   convertTemperature,
   formatTemperature,
@@ -45,9 +45,9 @@ describe("temperatura del clima", () => {
     expect(formatTemperature(null)).toBe("");
   });
 
-  it("Soleado no la lleva desde −11 °C para abajo, ni Nieve desde 6 °C para arriba, en °C o en °F", () => {
+  it("Soleado, Lluvia y Tormenta no la llevan desde −11 °C para abajo, ni Nieve desde 6 °C para arriba, en °C o en °F", () => {
     const sticker = (
-      design: "sunny" | "snow" | "night",
+      design: WeatherDesign,
       value: number,
       unit: TemperatureUnit
     ) => stickerTemperature({ design, typed: { value, unit }, unit });
@@ -61,6 +61,11 @@ describe("temperatura del clima", () => {
     // 41 °F son 5 °C; 42 °F, 5,6, que redondea a 6.
     expect(sticker("snow", 41, "F")).toBe(41);
     expect(sticker("snow", 42, "F")).toBeNull();
+    for (const design of ["rain", "storm"] as const) {
+      expect(sticker(design, -10, "C")).toBe(-10);
+      expect(sticker(design, -11, "C")).toBeNull();
+      expect(sticker(design, 50, "C")).toBe(50);
+    }
     expect(sticker("night", -60, "C")).toBe(-60);
     expect(sticker("night", 50, "C")).toBe(50);
     // Sin temperatura no hay límite que pasar.

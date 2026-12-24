@@ -48,8 +48,8 @@ const ANY_TEMPERATURE = { min: -Infinity, max: Infinity };
 
 /**
  * Con qué temperaturas, en °C, el sticker la lleva escrita en cada diseño.
- * Fuera, sale sin ella: un sol con −20 °C o nieve con 20 °C no tienen
- * sentido. Se compara la temperatura redondeada en °C, así que ocultarla no
+ * Fuera, sale sin ella: un sol con −20 °C, lluvia con −20 °C (ya nevaría) o
+ * nieve con 20 °C no tienen sentido. Se compara la temperatura redondeada en °C, así que ocultarla no
  * depende de la unidad en que se vea (13 °F son −11 °C).
  */
 export const DESIGN_TEMPERATURES: Record<
@@ -59,8 +59,8 @@ export const DESIGN_TEMPERATURES: Record<
   sunny: { min: -10, max: Infinity },
   partlyCloudy: ANY_TEMPERATURE,
   cloudy: ANY_TEMPERATURE,
-  rain: ANY_TEMPERATURE,
-  storm: ANY_TEMPERATURE,
+  rain: { min: -10, max: Infinity },
+  storm: { min: -10, max: Infinity },
   snow: { min: -Infinity, max: 5 },
   fog: ANY_TEMPERATURE,
   night: ANY_TEMPERATURE,
