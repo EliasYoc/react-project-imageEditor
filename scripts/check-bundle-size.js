@@ -316,12 +316,15 @@
 //   colocación junto al panel pasa del clima a placeBesidePanel, que la
 //   comparten. Inicio mide 128,3 (antes 128,2): solo cambia la tabla de los
 //   trozos del editor, sin código nuevo. No hay imports nuevos.
+// - 129 / 291 / Video 139 / Stickers 121: la novedad del nombre nuevo
+//   (Lienzi). Editor mide 290,0 (antes 289,98; pasa justo de 290): solo el
+//   texto de la novedad en la lista. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 290, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 291, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
