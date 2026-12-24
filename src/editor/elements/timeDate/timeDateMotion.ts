@@ -11,8 +11,8 @@ import { isDaytime } from "./timeDateFormat";
 export interface TimeMotion {
   /** Lo visibles que están los dos puntos (parpadean una vez por segundo). */
   colonAlpha: number;
-  /** Lo visible que está el neón (parpadea como un tubo). */
-  neonAlpha: number;
+  /** El tubo de Neón está encendido (al parpadear se apaga de golpe). */
+  isNeonLit: boolean;
   /** El ángulo del segundero de Agujas, en grados desde las 12. */
   secondAngle: number;
   /** El giro del sol de Tarjeta, en grados. */
@@ -27,7 +27,7 @@ export interface TimeMotion {
 
 const STILL_MOTION: TimeMotion = {
   colonAlpha: 1,
-  neonAlpha: 1,
+  isNeonLit: true,
   secondAngle: 48,
   sunAngle: 0,
   moonAlpha: 1,
@@ -44,32 +44,20 @@ const MOON_HALF_SECONDS = 3;
 const MOON_DIM_ALPHA = 0.25;
 /** Lo que se mece la luna hacia cada lado, en grados (una ida y vuelta cada 6 s). */
 const MOON_SWING = 14;
-/** Grande crece un 8 % y vuelve cada 2 s, con el pico al encenderse los dos puntos. */
+/** Grande crece un 3 % y vuelve cada 2 s, con el pico al encenderse los dos puntos. */
 const BREATH_SECONDS = 2;
-const BREATH_GROWTH = 0.08;
+const BREATH_GROWTH = 0.03;
 const NEON_CYCLE_SECONDS = 3;
-/** El neón casi apagado: el tubo se sigue viendo un poco, como uno de verdad. */
-const NEON_OFF = 0.2;
 /**
- * Los parpadeos del neón: [parte del ciclo, lo visible que está]. Dos
- * rápidos y, después, uno largo con un tartamudeo.
+ * Cuándo se apaga el tubo de Neón: [desde, hasta], en partes del ciclo. Dos
+ * apagones cortos y, después, uno con un tartamudeo, como un letrero que
+ * falla.
  */
-const NEON_FLICKER: [number, number][] = [
-  [0, 1],
-  [0.1, 1],
-  [0.11, NEON_OFF],
-  [0.14, NEON_OFF],
-  [0.15, 1],
-  [0.19, 1],
-  [0.2, NEON_OFF],
-  [0.23, 1],
-  [0.55, 1],
-  [0.56, NEON_OFF],
-  [0.6, 0.6],
-  [0.62, NEON_OFF],
-  [0.68, NEON_OFF],
-  [0.7, 1],
-  [1, 1],
+const NEON_OFF_TIMES: [number, number][] = [
+  [0.1, 0.14],
+  [0.18, 0.22],
+  [0.55, 0.6],
+  [0.63, 0.72],
 ];
 
 /** La parte que va de un ciclo de `period` segundos, de 0 a 1. */
@@ -78,13 +66,8 @@ const cyclePhase = (seconds: number, period: number) => {
   return phase < 0 ? phase + 1 : phase;
 };
 
-const neonAlphaAt = (phase: number) => {
-  const next = NEON_FLICKER.findIndex(([at]) => at > phase);
-  if (next <= 0) return 1;
-  const [fromAt, from] = NEON_FLICKER[next - 1];
-  const [toAt, to] = NEON_FLICKER[next];
-  return from + ((to - from) * (phase - fromAt)) / (toAt - fromAt);
-};
+const isNeonLitAt = (phase: number) =>
+  !NEON_OFF_TIMES.some(([from, to]) => phase >= from && phase < to);
 
 /** La luna se apaga y vuelve con la curva «ease-in-out» del boceto. */
 const moonAlphaAt = (seconds: number) => {
@@ -110,7 +93,7 @@ export const timeMotion = (time: TimeElement, seconds: number): TimeMotion =>
   time.isAnimated
     ? {
         colonAlpha: cyclePhase(seconds, 1) < 0.5 ? 1 : DIM_COLON_ALPHA,
-        neonAlpha: neonAlphaAt(cyclePhase(seconds, NEON_CYCLE_SECONDS)),
+        isNeonLit: isNeonLitAt(cyclePhase(seconds, NEON_CYCLE_SECONDS)),
         secondAngle: SECOND_HAND_START + cyclePhase(seconds, 60) * 360,
         sunAngle: cyclePhase(seconds, SUN_TURN_SECONDS) * 360,
         moonAlpha: moonAlphaAt(seconds),
@@ -135,7 +118,7 @@ const MOTION_KEYS: Record<
   flip: (motion) => motion.colonAlpha,
   alarm: (motion) => motion.colonAlpha,
   pixel: (motion) => motion.colonAlpha,
-  neon: (motion) => Math.round(motion.neonAlpha * 20),
+  neon: (motion) => Number(motion.isNeonLit),
   hands: (motion) => Math.round(motion.secondAngle * 4),
   card: (motion, time) =>
     (isDaytime(time.hour)

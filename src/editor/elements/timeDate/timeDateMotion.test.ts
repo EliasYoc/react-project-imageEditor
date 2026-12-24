@@ -31,15 +31,15 @@ describe("el movimiento de la hora", () => {
   it("Grande respira cada 2 s, con el pico al encenderse los dos puntos", () => {
     const big = time("big", true);
     expect(timeMotion(big, 0).breathScale).toBeCloseTo(1);
-    expect(timeMotion(big, 1).breathScale).toBeCloseTo(1.08);
+    expect(timeMotion(big, 1).breathScale).toBeCloseTo(1.03);
     expect(timeMotion(big, 1).colonAlpha).toBe(1);
     expect(timeMotion(big, 2).breathScale).toBeCloseTo(1);
   });
 
-  it("el neón casi se apaga al parpadear, y la luna se apaga y se mece", () => {
+  it("el tubo de neón se apaga al parpadear, y la luna se apaga y se mece", () => {
     const neon = time("neon", true);
-    expect(timeMotion(neon, 0.4).neonAlpha).toBeCloseTo(0.2);
-    expect(timeMotion(neon, 1.2).neonAlpha).toBe(1);
+    expect(timeMotion(neon, 0.4).isNeonLit).toBe(false);
+    expect(timeMotion(neon, 1.2).isNeonLit).toBe(true);
     const night = time("card", true, 22);
     expect(timeMotion(night, 3).moonAlpha).toBeCloseTo(0.25);
     expect(timeMotion(night, 1.5).moonAngle).toBeCloseTo(14);

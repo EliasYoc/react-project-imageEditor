@@ -512,6 +512,9 @@ const NEON_GLOWS: [string | null, number][] = [
   [null, 10],
   [null, 16],
 ];
+/** El tubo apagado: el vidrio pálido, del color del neón y sin brillo. */
+const NEON_UNLIT_WHITENESS = 0.5;
+const NEON_UNLIT_ALPHA = 0.55;
 
 const neonClock = (time: TimeElement) =>
   `${hourText(time)}:${minuteText(time)}`;
@@ -531,14 +534,25 @@ const neon: TimePainter = {
     const left = -size.width / 2;
     const baseline = lineBaseline(ctx, NEON_TEXT, -NEON_TEXT.size / 2);
     const periodX = left + textWidth(ctx, clock, NEON_TEXT) + NEON_GAP;
-    ctx.globalAlpha = motion.neonAlpha;
-    ctx.fillStyle = "#ffffff";
-    for (const [color, blur] of NEON_GLOWS) {
-      setShadow(ctx, color ?? glow, blur);
+    const drawClock = () => {
       drawText(ctx, clock, left, baseline, NEON_TEXT);
       if (time.isTwelveHour) {
         drawText(ctx, periodText(time.hour), periodX, baseline, NEON_PERIOD);
       }
+    };
+    // Al parpadear, el tubo se apaga de golpe: sin brillo, solo el vidrio.
+    // Con transparencia en cada capa de brillo no se notaba: las 5 capas
+    // juntas seguían casi igual de brillantes.
+    if (!motion.isNeonLit) {
+      ctx.globalAlpha = NEON_UNLIT_ALPHA;
+      ctx.fillStyle = mixColors(glow, "#ffffff", NEON_UNLIT_WHITENESS);
+      drawClock();
+      return;
+    }
+    ctx.fillStyle = "#ffffff";
+    for (const [color, blur] of NEON_GLOWS) {
+      setShadow(ctx, color ?? glow, blur);
+      drawClock();
     }
   },
 };
