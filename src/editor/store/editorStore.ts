@@ -21,6 +21,8 @@ import {
   createInitialBackdrop,
   createStroke,
   createTextElement,
+  createDateElement,
+  createTimeElement,
   createWeatherElement,
 } from "../model/factories";
 import {
@@ -31,20 +33,24 @@ import {
   isNotificationElement,
   isStroke,
   isTextElement,
+  isTimeDateElement,
   isWeatherElement,
   type AudioClip,
   type Backdrop,
   type BrushPresetId,
   type BrushState,
   type BrushSettings,
+  type DateElement,
   type EditorElement,
   type ImageElement,
   type LogEntry,
   type Mode,
   type MusicCardElement,
   type MusicCardStyle,
+  type NewDate,
   type NewImage,
   type NewMusicCard,
+  type NewTime,
   type NewWeather,
   type NotificationElement,
   type Photo,
@@ -55,6 +61,7 @@ import {
   type Status,
   type StrokeEntry,
   type TextElement,
+  type TimeElement,
   type WeatherElement,
 } from "../model/types";
 import {
@@ -101,6 +108,11 @@ export interface EditorState {
   /** El panel «Clima» está abierto (solo hay un clima: no hace falta su id). */
   isEditingWeather: boolean;
   /**
+   * El sticker de hora o de fecha cuyo panel está abierto (null = ninguno).
+   * Qué panel es se sabe por su tipo.
+   */
+  editingTimeDateId: string | null;
+  /**
    * La última notificación elegida: en una foto o un lienzo, es la que se ve
    * en el lienzo, quieta y abierta, y la que sale en la imagen exportada (ver
    * `selectShownNotificationId`). No está en el historial.
@@ -121,7 +133,9 @@ export type ElementPatch =
   | Partial<Omit<ImageElement, "id" | "whatTask">>
   | Partial<Omit<MusicCardElement, "id" | "whatTask">>
   | Partial<Omit<NotificationElement, "id" | "whatTask">>
-  | Partial<Omit<WeatherElement, "id" | "whatTask">>;
+  | Partial<Omit<WeatherElement, "id" | "whatTask">>
+  | Partial<Omit<TimeElement, "id" | "whatTask">>
+  | Partial<Omit<DateElement, "id" | "whatTask">>;
 
 /** Lo que se cambia de una notificación desde su panel. */
 export type NotificationPatch = Partial<
@@ -222,7 +236,7 @@ export interface EditorActions {
    * documento), por encima de los demás, y la selecciona. Es un paso del
    * historial. Devuelve el id de la copia (null si el elemento no existe o
    * es la tarjeta de la canción o el clima, que son únicos, o una
-   * notificación, que va en su propio momento).
+   * notificación, que va en su propio momento). La hora y la fecha sí.
    */
   duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). Las notificaciones de después no se mueven. */
@@ -262,6 +276,15 @@ export interface EditorActions {
   /** Abre el panel «Clima», si hay un clima. */
   startWeatherEditing: () => void;
   stopWeatherEditing: () => void;
+  /**
+   * Pone un sticker de hora (o de fecha) en su sitio, por encima de todo, y
+   * lo selecciona: un paso del historial. Puede haber varios. Devuelve su id.
+   */
+  addTime: (time: NewTime) => string;
+  addDate: (date: NewDate) => string;
+  /** Abre el panel del sticker de hora o de fecha `id`. */
+  startTimeDateEditing: (id: string) => void;
+  stopTimeDateEditing: () => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
    * el historial (como si no se hubiera creado), aunque se le cambiara el
@@ -361,6 +384,12 @@ const commit = (
 const hasElement = (log: LogEntry[], id: string | null) =>
   id !== null && log.some((entry) => isEditorElement(entry) && entry.id === id);
 
+/** El documento con `element` al final, seleccionado: un paso del historial. */
+const withAddedElement = (state: HistoryState, element: EditorElement) => ({
+  ...commit(state, [...state.log, element]),
+  selectedElementId: element.id,
+});
+
 const withoutElement = (log: LogEntry[], id: string) =>
   log.filter((entry) => !(isEditorElement(entry) && entry.id === id));
 
@@ -387,6 +416,7 @@ const keepElementUi = (
     editingTextId,
     editingNotificationId,
     isEditingWeather,
+    editingTimeDateId,
   }: Pick<
     EditorState,
     | "mode"
@@ -394,6 +424,7 @@ const keepElementUi = (
     | "editingTextId"
     | "editingNotificationId"
     | "isEditingWeather"
+    | "editingTimeDateId"
   >
 ) => {
   const keptSelectionId = hasElement(log, selectedElementId)
@@ -407,6 +438,9 @@ const keepElementUi = (
       ? editingNotificationId
       : null,
     isEditingWeather: isEditingWeather && log.some(isWeatherElement),
+    editingTimeDateId: hasElement(log, editingTimeDateId)
+      ? editingTimeDateId
+      : null,
   };
 };
 
@@ -514,6 +548,7 @@ const createDocumentReset = () => ({
   editingTextId: null,
   editingNotificationId: null,
   isEditingWeather: false,
+  editingTimeDateId: null,
   shownNotificationId: null,
   lastMergeKey: null,
 });
@@ -532,6 +567,7 @@ export const createInitialState = (): EditorState => ({
   editingTextId: null,
   editingNotificationId: null,
   isEditingWeather: false,
+  editingTimeDateId: null,
   shownNotificationId: null,
   lastMergeKey: null,
   brush: createInitialBrushState(),
@@ -1039,6 +1075,55 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           stopWeatherEditing: () =>
             set({ isEditingWeather: false }, false, "stopWeatherEditing"),
+
+          addTime: (time) => {
+            const id = createId();
+            set(
+              (state) =>
+                withAddedElement(
+                  state,
+                  createTimeElement({
+                    ...time,
+                    id,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                  })
+                ),
+              false,
+              "addTime"
+            );
+            return id;
+          },
+
+          addDate: (date) => {
+            const id = createId();
+            set(
+              (state) =>
+                withAddedElement(
+                  state,
+                  createDateElement({
+                    ...date,
+                    id,
+                    zIndex: getMaxZIndex(state.log) + 1,
+                  })
+                ),
+              false,
+              "addDate"
+            );
+            return id;
+          },
+
+          startTimeDateEditing: (id) =>
+            set(
+              (state) =>
+                isTimeDateElement(findElement(state.log, id))
+                  ? { editingTimeDateId: id }
+                  : {},
+              false,
+              "startTimeDateEditing"
+            ),
+
+          stopTimeDateEditing: () =>
+            set({ editingTimeDateId: null }, false, "stopTimeDateEditing"),
 
           duplicateElement: (id, offset) => {
             const original = findElement(get().log, id);

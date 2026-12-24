@@ -68,6 +68,7 @@ import {
 import { useElementHandlers } from "./useElementHandlers";
 import { useViewTransform } from "./useViewTransform";
 import { useViewStore } from "./viewStore";
+import { TimeDateNode } from "./TimeDateNode";
 import { WeatherNode } from "./WeatherNode";
 
 /** Un arrastre empieza tras moverse unos píxeles: un toque sigue siendo un toque. */
@@ -409,6 +410,16 @@ const ElementsLayer = ({
           if (element.whatTask === "notification") {
             return (
               <NotificationNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "time" || element.whatTask === "date") {
+            return (
+              <TimeDateNode
                 key={element.id}
                 element={element}
                 isInteractive={isInteractive}

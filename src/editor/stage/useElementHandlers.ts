@@ -33,6 +33,11 @@ export const useElementHandlers = () => {
             editorStore.getState().startNotificationEditing(id);
           } else if (element.whatTask === "weather") {
             editorStore.getState().startWeatherEditing();
+          } else if (
+            element.whatTask === "time" ||
+            element.whatTask === "date"
+          ) {
+            editorStore.getState().startTimeDateEditing(id);
           }
         };
         const tapSelected = () => {

@@ -20,6 +20,7 @@ import {
   selectCanRedo,
   selectCanUndo,
   selectCurrentBrush,
+  selectEditingTimeDate,
   selectHasDocumentContent,
   selectElements,
   selectHasAnimation,
@@ -1315,5 +1316,96 @@ describe("clima", () => {
     expect(selectHasAnimation(state())).toBe(true);
     state().editElement(id, { isAnimated: false });
     expect(selectHasAnimation(state())).toBe(false);
+  });
+});
+
+describe("hora y fecha", () => {
+  const newTime = {
+    x: 100,
+    y: 200,
+    scale: 2,
+    design: "pill" as const,
+    color: 0 as const,
+    hour: 21,
+    minute: 5,
+    isTwelveHour: true,
+  };
+  const newDate = {
+    x: 300,
+    y: 400,
+    scale: 1.5,
+    design: "calendar" as const,
+    color: 1 as const,
+    year: 2026,
+    month: 12,
+    day: 23,
+  };
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("addTime y addDate los ponen donde se pide, encima de todo y seleccionados; la hora empieza «Quieto»", () => {
+    addText();
+    const time = state().addTime(newTime);
+    expect(state().selectedElementId).toBe(time);
+    const date = state().addDate(newDate);
+    expect(state().selectedElementId).toBe(date);
+    const [text, timeElement, dateElement] = selectElements(state());
+    expect(timeElement).toMatchObject({
+      ...newTime,
+      id: time,
+      whatTask: "time",
+      rotation: 0,
+      isAnimated: false,
+    });
+    expect(dateElement).toMatchObject({
+      ...newDate,
+      id: date,
+      whatTask: "date",
+    });
+    expect(timeElement.zIndex).toBeGreaterThan(text.zIndex);
+    expect(dateElement.zIndex).toBeGreaterThan(timeElement.zIndex);
+    expect(selectHasAnimation(state())).toBe(false);
+  });
+
+  it("puede haber varios, y se duplican con su hora y su estilo", () => {
+    const first = state().addTime(newTime);
+    state().addTime({ ...newTime, hour: 8 });
+    const copy = state().duplicateElement(first, { x: 10, y: 10 });
+    expect(copy).not.toBeNull();
+    expect(selectElements(state())).toHaveLength(3);
+    expect(selectSelectedElement(state())).toMatchObject({
+      whatTask: "time",
+      hour: 21,
+      minute: 5,
+      design: "pill",
+      x: 110,
+      y: 210,
+    });
+  });
+
+  it("el panel se abre solo con una hora o una fecha y se cierra si desaparece", () => {
+    addText();
+    const text = state().selectedElementId!;
+    state().startTimeDateEditing(text);
+    expect(state().editingTimeDateId).toBeNull();
+    const date = state().addDate(newDate);
+    state().startTimeDateEditing(date);
+    expect(selectEditingTimeDate(state())?.id).toBe(date);
+    state().undo();
+    expect(state().editingTimeDateId).toBeNull();
+    state().redo();
+    state().startTimeDateEditing(date);
+    state().removeElement(date);
+    expect(selectEditingTimeDate(state())).toBeNull();
+    state().stopTimeDateEditing();
+    expect(state().editingTimeDateId).toBeNull();
+  });
+
+  it("una hora «Animado» deja exportar como video", () => {
+    const id = state().addTime(newTime);
+    state().editElement(id, { isAnimated: true });
+    expect(selectHasAnimation(state())).toBe(true);
   });
 });

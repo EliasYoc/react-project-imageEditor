@@ -8,9 +8,11 @@ import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLin
 import { rgbaToCss } from "../model/color";
 import type {
   AudioClip,
+  DateElement,
   MusicCardElement,
   NotificationElement,
   TextStyle,
+  TimeElement,
   WeatherElement,
 } from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
@@ -23,6 +25,7 @@ import {
   notificationColors,
 } from "./notification/notificationPaint";
 import { opensUpward } from "./notification/notificationPlacement";
+import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
 import { drawWeather } from "./weather/drawWeather";
 import { WEATHER_SIZE } from "./weather/weatherDefaults";
 
@@ -307,3 +310,34 @@ export const weatherNodeConfig = (
     context.fillStrokeShape(shape);
   },
 });
+
+/** Un rectángulo para tocar el elemento: la caja entera, aunque tenga huecos. */
+const boxHitFunc =
+  (width: number, height: number) => (context: Context, shape: Shape) => {
+    context.beginPath();
+    context.rect(0, 0, width, height);
+    context.closePath();
+    context.fillStrokeShape(shape);
+  };
+
+/**
+ * Configuración de Konva para un sticker de hora o de fecha: una forma que lo
+ * pinta entero en cada repintado, al segundo de `seconds()` y nítido a
+ * cualquier zoom. Mide lo de su diseño con su hora o su fecha
+ * (`timeDateBox`): sus fuentes tienen que estar cargadas.
+ */
+export const timeDateNodeConfig = (
+  element: TimeElement | DateElement,
+  seconds: () => number
+) => {
+  const { width, height } = timeDateBox(element);
+  return {
+    ...transformConfig(element),
+    width,
+    height,
+    sceneFunc: (context: Context) => {
+      drawTimeDate(context._context, element, seconds());
+    },
+    hitFunc: boxHitFunc(width, height),
+  };
+};

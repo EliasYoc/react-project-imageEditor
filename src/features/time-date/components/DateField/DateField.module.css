@@ -1,0 +1,56 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+/*
+ * En iOS, Safari pinta el campo de fecha con su propio aspecto: le pone un
+ * ancho mínimo (el de la fecha más larga), suma el relleno al 100 % y centra
+ * el texto, así que no se ajusta como en Android y el escritorio. Sin su
+ * aspecto, respeta las medidas de aquí; tocarlo sigue abriendo la rueda de
+ * fechas.
+ */
+.input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-strong);
+  /* El calendario del navegador, oscuro como el panel. */
+  color-scheme: dark;
+  font: inherit;
+  /* 16 px: con menos, Safari de iOS amplía la página al escribir. */
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  text-align: left;
+}
+
+/*
+ * La fecha que se ve, solo en iOS: su hoja de estilos la centra y le da
+ * margen. A la altura del campo (42 px menos el borde), con el texto en
+ * medio; vacía, no se encoge.
+ */
+.input::-webkit-date-and-time-value {
+  margin: 0;
+  min-height: 40px;
+  line-height: 40px;
+  text-align: left;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}

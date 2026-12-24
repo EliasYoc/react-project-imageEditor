@@ -1,0 +1,40 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* «Formato» y «Movimiento», uno al lado del otro. */
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+/* A lo ancho de su columna, como en el boceto. */
+.segmented {
+  align-self: stretch;
+}

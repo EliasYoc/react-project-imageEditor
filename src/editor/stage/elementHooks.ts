@@ -12,7 +12,11 @@ import {
   areWeatherFontsReady,
   ensureWeatherFonts,
 } from "../elements/weather/weatherFonts";
-import type { ImageElement } from "../model/types";
+import {
+  areTimeDateFontsReady,
+  ensureTimeDateFonts,
+} from "../elements/timeDate/timeDateFonts";
+import type { DateElement, ImageElement, TimeElement } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
 import { onAnimationTick } from "./animationClock";
@@ -62,6 +66,28 @@ export const useWeatherFonts = () => {
       isActive = false;
     };
   }, [isSettled]);
+  return isSettled;
+};
+
+/**
+ * Las fuentes de los stickers de `task` (hora o fecha) ya se intentaron
+ * cargar. Si fallan (sin conexión), el sticker sale igual, con la de reserva.
+ */
+export const useTimeDateFonts = (
+  task: (TimeElement | DateElement)["whatTask"]
+) => {
+  // El tipo de un sticker no cambia: basta con mirarlo al empezar.
+  const [isSettled, setIsSettled] = useState(() => areTimeDateFontsReady(task));
+  useEffect(() => {
+    if (isSettled) return;
+    let isActive = true;
+    ensureTimeDateFonts(task).then(() => {
+      if (isActive) setIsSettled(true);
+    });
+    return () => {
+      isActive = false;
+    };
+  }, [isSettled, task]);
   return isSettled;
 };
 

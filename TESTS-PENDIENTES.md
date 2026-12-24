@@ -1703,3 +1703,40 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   temperatura.
 - **a mano:** el teclado del iPhone con el «±», y el coste de la escena
   animada en el iPhone y en un Android lento.
+
+## Los paneles «Hora» y «Fecha»
+
+- **e2e:** con el navegador en inglés de Estados Unidos o en español de
+  México, una hora nueva sale en 12 h; en español de España, en 24 h.
+- **e2e:** una segunda hora copia el diseño, el color y el formato de la
+  anterior, y sale movida (no encima); una segunda fecha, igual.
+- **e2e:** en un video, «Insertar» tiene «Añadir hora» y «Añadir fecha», y
+  el sticker se pone y abre su panel.
+- **e2e:** el lápiz de la barra («Editar la hora», «Editar la fecha») abre el
+  panel del sticker seleccionado; con otro elemento no sale.
+- **e2e:** lo escrito seguido en la hora y los minutos se deshace de una vez.
+- **e2e:** con el campo de la hora o de los minutos vacío, al salir vuelve el
+  número del sticker.
+- **e2e:** en el campo de la fecha, escribir el año a mano no cambia el
+  sticker hasta que la fecha es válida, y una fecha fuera de 1900–2100 no se
+  aplica.
+- **e2e:** al cambiar de diseño, el centro del sticker queda en su sitio
+  (también girado).
+- **e2e:** en el móvil, el documento se achica encima de la hoja y el
+  sticker nuevo se ve entero.
+- **unit:** `TimeDatePanel` muestra «Formato» y «Movimiento» solo en la hora,
+  y «a. m. | p. m.» solo en 12 h.
+- **unit:** los nombres de los colores de cada diseño llegan al lector de
+  pantalla y cambian con el diseño.
+
+## La hora y la fecha en la exportación
+
+- **e2e:** en el video exportado, una hora «Animado» sale en su sitio y sus
+  dos puntos parpadean (fotogramas con y sin ellos).
+- **e2e:** en un video abierto, la hora y la fecha salen en el video
+  exportado, en su sitio y a su tamaño.
+- **e2e:** con una hora «Quieto», el diálogo de exportar es «Exportar
+  imagen» (sin elegir video); con una «Animado», deja elegir imagen o video.
+- **e2e:** «Sello», «Neón» y «Agujas» se ven igual en el lienzo y en la
+  imagen exportada (la tinta, el brillo y las sombras, a la resolución de
+  salida).

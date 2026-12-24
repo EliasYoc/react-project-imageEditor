@@ -9,7 +9,7 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 ## Lo que ve el usuario
 
 - **Ponerlo:** + (Insertar) → «Añadir clima» (`ADD_WEATHER_MENU_ITEM`, en `features/weather/utils/openWeather.ts`, que `EditorShell` pasa al menú con `extraItems`, también en un video). Sale seleccionado, en modo Texto y con su panel abierto.
-  - **Dónde:** en el centro de lo que se verá junto al panel (en el móvil, encima de la hoja; en el escritorio, a la izquierda del panel lateral), con el 40 % del lado más corto de lo que se ve y dentro del documento (lo de fuera no se exportaría). El panel aún no está abierto, así que su tamaño se calcula (`panelRectWhenOpen`: el 55 % de la hoja compacta, o `--panel-width`). Las cuentas para colocarlo junto al panel (`editor/stage/placeBesidePanel.ts`) son las de la tarjeta de la canción.
+  - **Dónde:** en el centro de lo que se verá junto al panel (en el móvil, encima de la hoja; en el escritorio, a la izquierda del panel lateral), con el 40 % del lado más corto de lo que se ve y dentro del documento (lo de fuera no se exportaría). El panel aún no está abierto, así que su tamaño se calcula (el 55 % de la hoja compacta, o `--panel-width`). Las cuentas para colocarlo junto al panel están en `editor/stage/placeBesidePanel.ts`: son las de la tarjeta de la canción, y `newStickerSpot` la comparte con los stickers de hora y fecha.
   - **Cómo empieza:** Soleado, Animado y a 24 °C; con el navegador en inglés de Estados Unidos (`en-US`), a 75 °F. Antes se carga su fuente, Rubik (700 y 600), para que la temperatura salga bien desde el principio.
   - **Solo hay uno:** con uno puesto, «Añadir clima» lo selecciona y abre su panel.
 - **El panel «Clima»** (`WeatherPanel`, el `Panel` de siempre, con `isCompactSheet`):

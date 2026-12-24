@@ -302,12 +302,26 @@
 //   +0,3): esta regla y su nota en el panel, y las dos correcciones del
 //   campo de antes (no dejar escribir de más y el campo vacío). No hay
 //   imports nuevos.
+// - 129 / 287 / Video 139 / Stickers 121: la hora y la fecha en el lienzo.
+//   Editor mide 286,4 (antes 278,3, +8,1): los 16 dibujos en 2D (8 de hora
+//   y 8 de fecha, con sus medidas y colores), el texto y el movimiento, los
+//   dígitos de siete segmentos, la tinta del sello y el nodo del lienzo.
+//   Inicio mide 128,2 (antes 128,0): los dos tipos y sus acciones en el
+//   store. No hay imports nuevos. Los paneles (paso siguiente) sumarán algo.
+// - 129 / 290 / Video 139 / Stickers 121: los paneles «Hora» y «Fecha».
+//   Editor mide 289,6 (antes 286,4, +3,2): un panel para los dos, con la
+//   vista previa, la hora a mano (12 h y 24 h, «Ahora»), la fecha con
+//   «Hoy», el formato, el movimiento, los colores y las rejillas de los 16
+//   diseños; poner un sticker nuevo y cambiarlo sin mover su centro. La
+//   colocación junto al panel pasa del clima a placeBesidePanel, que la
+//   comparten. Inicio mide 128,3 (antes 128,2): solo cambia la tabla de los
+//   trozos del editor, sin código nuevo. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 279, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 290, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

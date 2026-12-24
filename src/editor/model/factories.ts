@@ -29,10 +29,13 @@ import type {
   BrushSettings,
   BrushState,
   Backdrop,
+  DateElement,
   ImageElement,
   MusicCardElement,
+  NewDate,
   NewImage,
   NewMusicCard,
+  NewTime,
   NewWeather,
   NotificationElement,
   Point,
@@ -42,6 +45,7 @@ import type {
   StrokeEntry,
   TextElement,
   TextStyle,
+  TimeElement,
   WeatherElement,
 } from "./types";
 
@@ -313,3 +317,24 @@ export const createWeatherElement = ({
     isAnimated: true,
   };
 };
+
+/** Un sticker de hora nuevo, sin girar y «Quieto». */
+export const createTimeElement = (
+  newTime: NewTime & { id: string; zIndex: number }
+): TimeElement => ({
+  whatTask: "time",
+  ...newTime,
+  rotation: 0,
+  isFlipped: false,
+  isAnimated: false,
+});
+
+/** Un sticker de fecha nuevo, sin girar. */
+export const createDateElement = (
+  newDate: NewDate & { id: string; zIndex: number }
+): DateElement => ({
+  whatTask: "date",
+  ...newDate,
+  rotation: 0,
+  isFlipped: false,
+});
