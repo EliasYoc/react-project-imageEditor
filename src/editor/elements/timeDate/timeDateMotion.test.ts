@@ -25,6 +25,24 @@ describe("el movimiento de la hora", () => {
     expect(timeMotion(still, 0)).toEqual(timeMotion(still, 37.4));
     expect(timeMotion(still, 12).colonAlpha).toBe(1);
     expect(timeMotion(still, 12).secondAngle).toBe(48);
+    expect(timeMotion(still, 12).breathScale).toBe(1);
+  });
+
+  it("Grande respira cada 2 s, con el pico al encenderse los dos puntos", () => {
+    const big = time("big", true);
+    expect(timeMotion(big, 0).breathScale).toBeCloseTo(1);
+    expect(timeMotion(big, 1).breathScale).toBeCloseTo(1.08);
+    expect(timeMotion(big, 1).colonAlpha).toBe(1);
+    expect(timeMotion(big, 2).breathScale).toBeCloseTo(1);
+  });
+
+  it("el neón casi se apaga al parpadear, y la luna se apaga y se mece", () => {
+    const neon = time("neon", true);
+    expect(timeMotion(neon, 0.4).neonAlpha).toBeCloseTo(0.2);
+    expect(timeMotion(neon, 1.2).neonAlpha).toBe(1);
+    const night = time("card", true, 22);
+    expect(timeMotion(night, 3).moonAlpha).toBeCloseTo(0.25);
+    expect(timeMotion(night, 1.5).moonAngle).toBeCloseTo(14);
   });
 
   it("los dos puntos parpadean una vez por segundo y el segundero da la vuelta en 60 s", () => {
@@ -39,12 +57,13 @@ describe("el movimiento de la hora", () => {
     const blinking = time("pill", true);
     expect(timeMotionKey(blinking, 3.1)).toBe(timeMotionKey(blinking, 3.4));
     expect(timeMotionKey(blinking, 3.1)).not.toBe(timeMotionKey(blinking, 3.6));
-    // De noche, Tarjeta lleva la luna: el giro del sol no la repinta.
+    // Tarjeta repinta con los dos puntos y con lo que se mueve su icono.
     const night = time("card", true, 22);
-    expect(timeMotionKey(night, 0)).toBe(timeMotionKey(night, 0.01));
+    expect(timeMotionKey(night, 0.1)).not.toBe(timeMotionKey(night, 0.6));
+    expect(timeMotionKey(night, 0.1)).not.toBe(timeMotionKey(night, 0.4));
     // El neón no parpadea fuera de sus momentos.
     const neon = time("neon", true);
     expect(timeMotionKey(neon, 0.1)).toBe(timeMotionKey(neon, 1.5));
-    expect(timeMotionKey(neon, 0.1)).not.toBe(timeMotionKey(neon, 0.8));
+    expect(timeMotionKey(neon, 0.1)).not.toBe(timeMotionKey(neon, 0.4));
   });
 });

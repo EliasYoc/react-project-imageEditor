@@ -114,6 +114,9 @@ const big: TimePainter = {
   draw: (ctx, time, size, motion) => {
     const tone = TIME_TONES.big[time.color];
     const top = -size.height / 2;
+    // Respira desde el centro (el origen); su caja no cambia.
+    ctx.save();
+    ctx.scale(motion.breathScale, motion.breathScale);
     ctx.fillStyle = tone.ink;
     setShadow(ctx, tone.shadow, 2.4, 0.6);
     const end = drawRow(
@@ -132,6 +135,7 @@ const big: TimePainter = {
         BIG_PERIOD
       );
     }
+    ctx.restore();
   },
 };
 
@@ -564,8 +568,11 @@ const drawCardIcon = (
     ctx.rotate((motion.sunAngle * Math.PI) / 180);
     strokeIcon(ctx, ICONS.sun, -CARD_ICON / 2, -CARD_ICON / 2, CARD_ICON, 2);
   } else {
+    // Se mece desde su centro mientras se apaga y vuelve.
+    ctx.translate(x + CARD_ICON / 2, y + CARD_ICON / 2);
+    ctx.rotate((motion.moonAngle * Math.PI) / 180);
     ctx.globalAlpha = motion.moonAlpha;
-    strokeIcon(ctx, ICONS.moon, x, y, CARD_ICON, 2);
+    strokeIcon(ctx, ICONS.moon, -CARD_ICON / 2, -CARD_ICON / 2, CARD_ICON, 2);
   }
   ctx.restore();
 };
@@ -588,15 +595,20 @@ const card: TimePainter = {
     const greetingTop = CARD.height / 2 - CARD.padding - CARD_GREETING.size;
     const timeTop = greetingTop - CARD_GREETING_GAP - CARD_TIME.size;
     const baseline = lineBaseline(ctx, CARD_TIME, timeTop);
-    const clock = `${hourText(time)}:${minuteText(time)}`;
     ctx.fillStyle = tone.ink;
-    drawText(ctx, clock, textLeft, baseline, CARD_TIME);
+    const clockEnd = drawRow(
+      ctx,
+      clockParts(time, hourText(time), motion.colonAlpha),
+      textLeft,
+      baseline,
+      CARD_TIME
+    );
     ctx.fillStyle = tone.sub;
     if (time.isTwelveHour) {
       drawText(
         ctx,
         periodText(time.hour),
-        textLeft + textWidth(ctx, clock, CARD_TIME) + CARD_PERIOD_GAP,
+        clockEnd + CARD_PERIOD_GAP,
         baseline,
         CARD_PERIOD
       );
