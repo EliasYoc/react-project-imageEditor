@@ -20,6 +20,7 @@ import {
   musicCardNodeConfig,
   notificationNodeConfig,
   setNotificationSeconds,
+  timeDateNodeConfig,
   weatherNodeConfig,
 } from "../../../editor/elements/nodeConfig";
 import {
@@ -29,10 +30,13 @@ import {
 import type { NotificationView } from "../../../editor/elements/notification/notificationTimeline";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import { maxTextWidth } from "../../../editor/elements/textWidth";
+import { ensureTimeDateFonts } from "../../../editor/elements/timeDate/timeDateFonts";
 import { ensureWeatherFonts } from "../../../editor/elements/weather/weatherFonts";
 import {
+  isDateElement,
   isMusicCardElement,
   isNotificationElement,
+  isTimeElement,
   isWeatherElement,
   type AudioClip,
   type EditorElement,
@@ -161,8 +165,8 @@ const loadImages = async (
  * crear otro en cada fotograma de un video). La tarjeta de la canción se
  * pinta en cada `render` con su segundo (`musicCard.secondsAt`); de las
  * notificaciones, solo la que toca, en su segundo (`notificationViewAt`);
- * y el clima, en el segundo de `render` (en un video, el del video, como en
- * el lienzo).
+ * y el clima y la hora, en el segundo de `render` (en un video, el del
+ * video, como en el lienzo).
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
@@ -184,6 +188,8 @@ export const createElementsRenderer = async (
   const card = musicCard && ordered.find(isMusicCardElement);
   const hasNotifications = ordered.some(isNotificationElement);
   const weather = ordered.find(isWeatherElement);
+  const times = ordered.filter(isTimeElement);
+  const hasDates = ordered.some(isDateElement);
   const [{ sources, animations }, , cardCover] = await Promise.all([
     loadImages(images, outputScale),
     Promise.all(
@@ -200,6 +206,9 @@ export const createElementsRenderer = async (
     // Se miden con su fuente: hay que esperarla antes de crear los nodos.
     hasNotifications && ensureNotificationFonts(),
     weather && ensureWeatherFonts(),
+    // Sus cajas se miden con el texto, al crear el nodo.
+    times.length > 0 && ensureTimeDateFonts("time"),
+    hasDates && ensureTimeDateFonts("date"),
   ]);
 
   const stage = new Stage({
@@ -216,8 +225,8 @@ export const createElementsRenderer = async (
   /** El segundo del trozo que muestra la tarjeta, y si cambia con el tiempo. */
   let cardSeconds = 0;
   let isCardAnimated = false;
-  /** El segundo que pinta el clima. */
-  let weatherSeconds = 0;
+  /** El segundo que pintan el clima y la hora. */
+  let stickerSeconds = 0;
   /** El nodo de cada notificación: en cada `render` solo se ve una. */
   const notificationNodes = new Map<string, Shape>();
   const addNotification = (element: NotificationElement) => {
@@ -273,11 +282,13 @@ export const createElementsRenderer = async (
       layer.add(
         new Shape(
           weatherNodeConfig(element, {
-            seconds: () => weatherSeconds,
+            seconds: () => stickerSeconds,
             maxSceneSide: MAX_STICKER_SIDE,
           })
         )
       );
+    } else if (element.whatTask === "time" || element.whatTask === "date") {
+      layer.add(new Shape(timeDateNodeConfig(element, () => stickerSeconds)));
     } else if (element.whatTask === "image") {
       const image = sources.get(element.id);
       if (image)
@@ -312,13 +323,14 @@ export const createElementsRenderer = async (
       animations.length > 0 ||
       isCardAnimated ||
       notificationNodes.size > 0 ||
-      (weather?.isAnimated ?? false),
+      (weather?.isAnimated ?? false) ||
+      times.some((time) => time.isAnimated),
     render: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
       if (musicCard) cardSeconds = musicCard.secondsAt(seconds);
       showNotificationAt(seconds);
-      weatherSeconds = seconds;
+      stickerSeconds = seconds;
       layer.draw();
       return layer.getNativeCanvasElement();
     },

@@ -2,9 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   countPixels,
   documentRect,
+  exportImage,
+  fakeShareSheet,
   isDark,
   isRed,
   openBlankCanvas,
+  readPng,
+  type Pixels,
+  type Rgba,
 } from "./helpers";
 
 /** El 23 de diciembre de 2026 a las 9:41: la hora de «Ahora» y la fecha de «Hoy». */
@@ -19,8 +24,21 @@ async function addSticker(page: Page, item: string, title: string) {
   return panel;
 }
 
+/** Cuántos píxeles de `pixels` cumplen `predicate`. */
+const countIn = (pixels: Pixels, predicate: (color: Rgba) => boolean) => {
+  let count = 0;
+  for (let y = 0; y < pixels.height; y++) {
+    for (let x = 0; x < pixels.width; x++) {
+      if (predicate(pixels.at(x, y))) count++;
+    }
+  }
+  return count;
+};
+
 test.describe("Hora y fecha", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    // En el móvil, exportar abre la hoja de compartir (aquí, una falsa).
+    if (isMobile) await fakeShareSheet(page);
     await page.clock.setFixedTime(NOW);
     await openBlankCanvas(page);
   });
@@ -82,5 +100,25 @@ test.describe("Hora y fecha", () => {
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
     await expect.poll(() => countPixels(page, doc, isRed)).toBeGreaterThan(300);
+  });
+
+  test("la imagen exportada lleva la fecha y la hora", async ({
+    page,
+    isMobile,
+  }) => {
+    // Primero la fecha y encima la hora: la hora tapa el centro del
+    // calendario, y su cabecera roja queda a la vista.
+    const date = await addSticker(page, "Añadir fecha", "Fecha");
+    await date.getByRole("button", { name: "Cerrar" }).click();
+    await expect(date).toBeHidden();
+    const time = await addSticker(page, "Añadir hora", "Hora");
+    await time.getByRole("radio", { name: "Volteo" }).click();
+    await time.getByRole("button", { name: "Cerrar" }).click();
+    await expect(time).toBeHidden();
+
+    const { bytes } = await exportImage(page, isMobile);
+    const exported = await readPng(page, bytes);
+    expect(countIn(exported, isRed)).toBeGreaterThan(2000);
+    expect(countIn(exported, isDark)).toBeGreaterThan(5000);
   });
 });

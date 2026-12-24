@@ -1728,3 +1728,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   y «a. m. | p. m.» solo en 12 h.
 - **unit:** los nombres de los colores de cada diseño llegan al lector de
   pantalla y cambian con el diseño.
+
+## La hora y la fecha en la exportación
+
+- **e2e:** en el video exportado, una hora «Animado» sale en su sitio y sus
+  dos puntos parpadean (fotogramas con y sin ellos).
+- **e2e:** en un video abierto, la hora y la fecha salen en el video
+  exportado, en su sitio y a su tamaño.
+- **e2e:** con una hora «Quieto», el diálogo de exportar es «Exportar
+  imagen» (sin elegir video); con una «Animado», deja elegir imagen o video.
+- **e2e:** «Sello», «Neón» y «Agujas» se ven igual en el lienzo y en la
+  imagen exportada (la tinta, el brillo y las sombras, a la resolución de
+  salida).
