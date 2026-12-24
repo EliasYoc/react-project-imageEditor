@@ -416,6 +416,10 @@ const ElementsLayer = ({
               />
             );
           }
+          // La hora y la fecha todavía no se pintan en el lienzo.
+          if (element.whatTask === "time" || element.whatTask === "date") {
+            return null;
+          }
           return element.whatTask === "text" ? (
             renderText(element, false)
           ) : (

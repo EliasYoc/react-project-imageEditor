@@ -363,16 +363,90 @@ export interface NewWeather {
   unit: TemperatureUnit;
 }
 
+/**
+ * Diseño del sticker de hora: Grande, Píldora, Agujas, Volteo, Despertador,
+ * Neón, Tarjeta o Píxel (ver `editor/elements/timeDate`).
+ */
+export type TimeDesign =
+  "big" | "pill" | "hands" | "flip" | "alarm" | "neon" | "card" | "pixel";
+
+/**
+ * Diseño del sticker de fecha: Calendario, Mes, Semana, Sello, Cámara,
+ * Elegante, Píldora o Etiqueta (ver `editor/elements/timeDate`).
+ */
+export type DateDesign =
+  | "calendar"
+  | "month"
+  | "week"
+  | "stamp"
+  | "film"
+  | "elegant"
+  | "pill"
+  | "label";
+
+/** Cuál de los tres colores de su diseño lleva un sticker de hora o de fecha. */
+export type StickerColor = 0 | 1 | 2;
+
+/**
+ * El sticker de hora: una hora fija, que el usuario puede cambiar (empieza
+ * con la de ahora). Puede haber varios. Mide lo de su diseño y su formato
+ * por `scale`. No se voltea: el texto saldría al revés.
+ */
+export interface TimeElement extends BaseElement {
+  whatTask: "time";
+  design: TimeDesign;
+  color: StickerColor;
+  /** De 0 a 23, también con el formato de 12 h. */
+  hour: number;
+  minute: number;
+  /** Formato de 12 h (con «a. m.» o «p. m.»); si no, de 24 h. */
+  isTwelveHour: boolean;
+  /** «Animado»; si no, «Quieto»: un momento fijo de su diseño. */
+  isAnimated: boolean;
+}
+
+/**
+ * El sticker de fecha: un día que elige el usuario (empieza con el de hoy).
+ * Puede haber varios. Mide lo de su diseño por `scale`. No se voltea.
+ */
+export interface DateElement extends BaseElement {
+  whatTask: "date";
+  design: DateDesign;
+  color: StickerColor;
+  year: number;
+  /** De 1 a 12. */
+  month: number;
+  day: number;
+}
+
+/**
+ * Lo que hace falta para poner un sticker de hora: su esquina y su escala
+ * (las calcula quien lo pone, que conoce lo que mide cada diseño) y cómo
+ * empieza. Empieza «Quieto».
+ */
+export type NewTime = Pick<
+  TimeElement,
+  "x" | "y" | "scale" | "design" | "color" | "hour" | "minute" | "isTwelveHour"
+>;
+
+/** Lo que hace falta para poner un sticker de fecha (como `NewTime`). */
+export type NewDate = Pick<
+  DateElement,
+  "x" | "y" | "scale" | "design" | "color" | "year" | "month" | "day"
+>;
+
 export type EditorElement =
   | TextElement
   | ImageElement
   | MusicCardElement
   | NotificationElement
-  | WeatherElement;
+  | WeatherElement
+  | TimeElement
+  | DateElement;
 
 /**
  * Contenido del documento, en orden: trazos y elementos (texto, imágenes, la
- * tarjeta, las notificaciones, el clima).
+ * tarjeta, las notificaciones, el clima, la hora y la fecha).
  */
 export type LogEntry = StrokeEntry | EditorElement;
 
@@ -384,7 +458,23 @@ export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
   entry.whatTask === "image" ||
   entry.whatTask === "musicCard" ||
   entry.whatTask === "notification" ||
-  entry.whatTask === "weather";
+  entry.whatTask === "weather" ||
+  entry.whatTask === "time" ||
+  entry.whatTask === "date";
+
+export const isTimeElement = (
+  entry: LogEntry | null | undefined
+): entry is TimeElement => entry?.whatTask === "time";
+
+export const isDateElement = (
+  entry: LogEntry | null | undefined
+): entry is DateElement => entry?.whatTask === "date";
+
+/** Un sticker de hora o de fecha: los que tienen su panel por id. */
+export const isTimeDateElement = (
+  entry: LogEntry | null | undefined
+): entry is TimeElement | DateElement =>
+  isTimeElement(entry) || isDateElement(entry);
 
 export const isWeatherElement = (
   entry: LogEntry | null | undefined
