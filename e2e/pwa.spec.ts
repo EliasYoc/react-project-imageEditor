@@ -8,6 +8,7 @@ import {
   openMenuItem,
   pointIn,
 } from "./helpers";
+import { SITE_NAME } from "../src/lib/site";
 
 // El service worker es el mismo en cualquier pantalla: basta con escritorio.
 test.skip(({ isMobile }) => isMobile, "Basta con probarlo en escritorio");
@@ -58,7 +59,7 @@ test.describe("PWA", () => {
     expect(response.ok()).toBe(true);
     const manifest = await response.json();
     expect(manifest).toMatchObject({
-      name: "Editor de imágenes",
+      name: SITE_NAME,
       display: "standalone",
       start_url: "/",
     });
@@ -75,9 +76,7 @@ test.describe("PWA", () => {
 
     await context.setOffline(true);
     await page.reload();
-    await expect(
-      page.getByRole("heading", { name: "Editor de imágenes" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
 
     // El editor (que se descarga aparte) también está guardado.
     await page
@@ -113,9 +112,7 @@ test.describe("PWA", () => {
     await reloaded;
     expect(await isMarked(page)).toBe(false);
     expect(await controllerUrl(page)).toContain("version=2");
-    await expect(
-      page.getByRole("heading", { name: "Editor de imágenes" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
   });
 
   test("«Buscar actualizaciones» pregunta en el momento y dice lo que encontró", async ({
@@ -178,9 +175,7 @@ test.describe("PWA", () => {
     const reloaded = page.waitForEvent("load");
     await confirm.getByRole("button", { name: "Actualizar" }).click();
     await reloaded;
-    await expect(
-      page.getByRole("heading", { name: "Editor de imágenes" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
     expect(await isMarked(page)).toBe(false);
     expect(await controllerUrl(page)).toContain("version=2");
   });

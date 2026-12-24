@@ -6,6 +6,45 @@ import {
   VITE_LICENSES_FILE,
   licenses,
 } from "./scripts/licenses.js";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_SHORT_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "./src/lib/site.ts";
+
+// Los %SITE_…% de index.html: cada uno, con la constante del mismo nombre.
+const SITE_PLACEHOLDERS = {
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_DESCRIPTION,
+  SITE_URL,
+};
+
+const escapeHtml = (text) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+
+// Rellena los %SITE_…% de index.html. Antes que el reemplazo de Vite (`pre`),
+// que deja sin tocar los que no son variables de entorno. Un marcador que no
+// está en la tabla rompe el build, en vez de quedarse escrito en la página.
+const fillSitePlaceholders = () => ({
+  name: "fill-site-placeholders",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) =>
+      html.replace(/%(SITE_\w+)%/g, (_, key) => {
+        if (!Object.hasOwn(SITE_PLACEHOLDERS, key)) {
+          throw new Error(`index.html: %${key}% no está en vite.config.js`);
+        }
+        return escapeHtml(SITE_PLACEHOLDERS[key]);
+      }),
+  },
+});
 
 // Los index.ts que solo reexportan: el de cada feature
 // (src/features/<feature>/index.ts) y el de cada componente de la interfaz
@@ -22,6 +61,7 @@ export default defineConfig({
   plugins: [
     react(),
     licenses(),
+    fillSitePlaceholders(),
     // PWA: se puede instalar y funciona sin conexión.
     VitePWA({
       // La versión nueva se descarga en segundo plano y ESPERA a que la app le
@@ -34,10 +74,9 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "Editor de imágenes",
-        short_name: "Editor",
-        description:
-          "Dibuja, escribe y añade fondos a tus fotos, en el navegador y sin conexión.",
+        name: SITE_NAME,
+        short_name: SITE_SHORT_NAME,
+        description: SITE_DESCRIPTION,
         lang: "es",
         start_url: "/",
         scope: "/",

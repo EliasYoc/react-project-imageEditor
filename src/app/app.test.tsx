@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SITE_NAME } from "../lib/site";
 
 // El editor de verdad necesita Konva y un canvas real: aquí basta con saber
 // cuándo se monta y si está abierto.
@@ -30,7 +31,7 @@ describe("carga del editor bajo demanda", () => {
     const { App } = await loadApp();
     render(<App />);
     expect(
-      screen.getByRole("heading", { name: "Editor de imágenes" })
+      screen.getByRole("heading", { name: SITE_NAME })
     ).toBeInTheDocument();
     expect(screen.queryByTestId("editor")).toBeNull();
 
