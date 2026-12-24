@@ -11,7 +11,7 @@ export const SITE_NAME = "Editor de imágenes";
 export const SITE_SHORT_NAME = "Editor";
 
 /** Sin la barra final. */
-export const SITE_URL = "https://editoryoc.vercel.app";
+export const SITE_URL = "https://lienzi.vercel.app";
 
 export const SITE_TITLE = `${SITE_NAME}: fotos y videos con stickers y música`;
 
