@@ -297,12 +297,17 @@
 //   temperatura con «±», la unidad, el movimiento y la rejilla de los 8
 //   diseños (sus cards se pintan al abrirlo, sin imágenes aparte). No hay
 //   imports nuevos.
+// - 129 / 279 / Video 139 / Stickers 121: la temperatura del clima se oculta
+//   si no tiene sentido con el diseño. Editor mide 278,2 (antes 277,9,
+//   +0,3): esta regla y su nota en el panel, y las dos correcciones del
+//   campo de antes (no dejar escribir de más y el campo vacío). No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 278, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 279, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

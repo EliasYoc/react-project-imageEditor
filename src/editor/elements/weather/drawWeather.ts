@@ -7,7 +7,7 @@ import {
   WEATHER_NUMBER_WEIGHT,
   WEATHER_UNIT_WEIGHT,
 } from "./weatherFonts";
-import { formatTemperature, shownTemperature } from "./weatherTemperature";
+import { formatTemperature, stickerTemperature } from "./weatherTemperature";
 import { paintWeatherScene } from "./weatherWebGl";
 
 /*
@@ -163,14 +163,14 @@ export const drawWeatherScene = (
 
 /**
  * Escribe la temperatura del sticker abajo a la izquierda, en 2D: nítida a
- * cualquier tamaño. Sin temperatura (el campo vacío), no escribe nada, ni la
- * unidad.
+ * cualquier tamaño. Sin temperatura (el campo vacío) o si no tiene sentido
+ * con el diseño (`DESIGN_TEMPERATURES`), no escribe nada, ni la unidad.
  */
 export const drawWeatherTemperature = (
   ctx: CanvasRenderingContext2D,
   weather: WeatherElement
 ) => {
-  const temperature = shownTemperature(weather);
+  const temperature = stickerTemperature(weather);
   if (temperature === null) return;
   drawTemperature(ctx, weather, temperature, pixelsPerUnitOf(ctx));
 };

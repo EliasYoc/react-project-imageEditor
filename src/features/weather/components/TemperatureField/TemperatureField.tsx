@@ -4,14 +4,17 @@ import {
   formatTemperature,
   isAllowedTemperatureText,
   parseTemperature,
+  passedDesignLimit,
   shownTemperature,
   toggleTemperatureSign,
 } from "../../../../editor/elements/weather/weatherTemperature";
 import type { WeatherElement } from "../../../../editor/model/types";
 import { editorStore } from "../../../../editor/store/editorStore";
 import {
+  designLimitHint,
   TEMPERATURE_MERGE_KEY,
   TEMPERATURE_UNIT_ITEMS,
+  WEATHER_DESIGN_LABELS,
   WEATHER_TEXTS,
 } from "../../constants/weatherTexts";
 import styles from "./TemperatureField.module.css";
@@ -20,11 +23,14 @@ import styles from "./TemperatureField.module.css";
  * «Temperatura»: el número, el «±» (el teclado numérico del iPhone no tiene
  * signo menos) y «°C | °F». El campo solo deja escribir un entero dentro del
  * rango, y el sticker lo muestra mientras se escribe. Vacío, o con solo el
- * signo, el sticker sale sin temperatura. Cambiar de unidad convierte el
+ * signo, el sticker sale sin temperatura; también si no tiene sentido con su
+ * diseño, y una nota debajo dice por qué. Cambiar de unidad convierte el
  * número desde lo que se escribió: ir y volver no lo cambia.
  */
 const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
   const inputId = useId();
+  const hintId = useId();
+  const limit = passedDesignLimit(weather);
   const shown = formatTemperature(shownTemperature(weather));
   const [text, setText] = useState(shown);
   // Si cambia desde fuera (la unidad, deshacer), el campo lo muestra.
@@ -80,6 +86,7 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
           autoComplete="off"
           enterKeyHint="done"
           value={text}
+          aria-describedby={limit ? hintId : undefined}
           onChange={(event) => changeText(event.target.value)}
           // Con solo el signo, el campo se queda vacío, como el sticker.
           onBlur={() => setText(shown)}
@@ -98,6 +105,15 @@ const TemperatureField = ({ weather }: { weather: WeatherElement }) => {
           className={styles.units}
         />
       </div>
+      {limit && (
+        <p id={hintId} className={styles.hint} role="status">
+          {designLimitHint(
+            WEATHER_DESIGN_LABELS[weather.design],
+            limit.isMinimum,
+            `${formatTemperature(limit.value)} °${weather.unit}`
+          )}
+        </p>
+      )}
     </div>
   );
 };

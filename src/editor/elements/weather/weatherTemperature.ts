@@ -1,6 +1,7 @@
 import type {
   Temperature,
   TemperatureUnit,
+  WeatherDesign,
   WeatherElement,
 } from "../../model/types";
 
@@ -41,6 +42,62 @@ export const shownTemperature = ({
     ? null
     : // `|| 0`: sin el «−0» que da redondear, p. ej., −0,4.
       Math.round(convertTemperature(typed.value, typed.unit, unit)) || 0;
+
+/** Sin límite: la temperatura se ve con cualquier valor. */
+const ANY_TEMPERATURE = { min: -Infinity, max: Infinity };
+
+/**
+ * Con qué temperaturas, en °C, el sticker la lleva escrita en cada diseño.
+ * Fuera, sale sin ella: un sol con −20 °C o nieve con 20 °C no tienen
+ * sentido. Se compara la temperatura redondeada en °C, así que ocultarla no
+ * depende de la unidad en que se vea (13 °F son −11 °C).
+ */
+export const DESIGN_TEMPERATURES: Record<
+  WeatherDesign,
+  { min: number; max: number }
+> = {
+  sunny: { min: -10, max: Infinity },
+  partlyCloudy: ANY_TEMPERATURE,
+  cloudy: ANY_TEMPERATURE,
+  rain: ANY_TEMPERATURE,
+  storm: ANY_TEMPERATURE,
+  snow: { min: -Infinity, max: 5 },
+  fog: ANY_TEMPERATURE,
+  night: ANY_TEMPERATURE,
+};
+
+/** El límite de su diseño que pasa la temperatura, en la unidad en que se ve. */
+export interface DesignLimit {
+  /** Por abajo (Soleado: desde −10 °C) o por arriba (Nieve: hasta 5 °C). */
+  isMinimum: boolean;
+  value: number;
+}
+
+/**
+ * Si la temperatura no tiene sentido con el diseño, el límite que pasa; si
+ * no (o si no hay temperatura), null.
+ */
+export const passedDesignLimit = ({
+  typed,
+  unit,
+  design,
+}: Pick<WeatherElement, "typed" | "unit" | "design">): DesignLimit | null => {
+  const celsius = shownTemperature({ typed, unit: "C" });
+  if (celsius === null) return null;
+  const { min, max } = DESIGN_TEMPERATURES[design];
+  if (celsius >= min && celsius <= max) return null;
+  const isMinimum = celsius < min;
+  const limit = isMinimum ? min : max;
+  return { isMinimum, value: Math.round(convertTemperature(limit, "C", unit)) };
+};
+
+/**
+ * La temperatura que lleva escrita el sticker: null si no hay (el campo
+ * vacío) o si no tiene sentido con su diseño.
+ */
+export const stickerTemperature = (
+  weather: Pick<WeatherElement, "typed" | "unit" | "design">
+) => (passedDesignLimit(weather) ? null : shownTemperature(weather));
 
 /**
  * Lee lo escrito en el campo: una temperatura entera dentro del rango de

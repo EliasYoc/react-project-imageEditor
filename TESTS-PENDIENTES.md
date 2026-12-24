@@ -1695,5 +1695,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   temperatura, y las cards del panel también; con solo el «−», igual, y al
   salir del campo se queda vacío.
 - **unit:** con el navegador en `en-US`, empieza a 75 °F.
+- **e2e:** con Nieve y 6 °C (o 42 °F), el sticker sale sin temperatura y la
+  nota dice «hasta 5 °C» («hasta 41 °F»); con 5 °C, la lleva y no hay nota.
+- **e2e:** con 20 °C, la card de Nieve sale sin número y las demás con él; al
+  elegir Nieve sale la nota, y al volver a Soleado se va.
+- **e2e:** la imagen y el video exportados de Soleado a −11 °C salen sin
+  temperatura.
 - **a mano:** el teclado del iPhone con el «±», y el coste de la escena
   animada en el iPhone y en un Android lento.

@@ -63,7 +63,7 @@ async function addWeather(page: Page) {
 }
 
 test.describe("Clima", () => {
-  test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; vacío, sale sin temperatura", async ({
+  test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
     page,
   }) => {
     await openBlankCanvas(page);
@@ -104,13 +104,25 @@ test.describe("Clima", () => {
     const field = again.getByLabel("Temperatura");
     await expect(field).toHaveValue("30");
 
-    // Con el campo vacío, el sticker sale sin temperatura (ni la unidad), y
-    // al salir del campo no vuelve el número de antes.
-    await field.fill("");
-    await field.press("Enter");
-    await expect(field).toHaveValue("");
+    // Con Soleado, −11 °C no tiene sentido: el sticker sale sin temperatura,
+    // y una nota dice por qué.
+    await field.fill("-11");
+    await expect(again.getByRole("status")).toHaveText(
+      "Con Soleado, la temperatura solo se ve desde −10 °C."
+    );
     await again.getByRole("button", { name: "Cerrar" }).click();
     await expect(again).toBeHidden();
+    await expect.poll(() => countTemperaturePixels(page, doc)).toBeLessThan(5);
+
+    // Con el campo vacío, el sticker sale sin temperatura (ni la unidad), y
+    // al salir del campo no vuelve el número de antes.
+    const emptied = await addWeather(page);
+    const emptiedField = emptied.getByLabel("Temperatura");
+    await emptiedField.fill("");
+    await emptiedField.press("Enter");
+    await expect(emptiedField).toHaveValue("");
+    await emptied.getByRole("button", { name: "Cerrar" }).click();
+    await expect(emptied).toBeHidden();
     await expect.poll(() => countTemperaturePixels(page, doc)).toBeLessThan(5);
     await expect(
       (await addWeather(page)).getByLabel("Temperatura")

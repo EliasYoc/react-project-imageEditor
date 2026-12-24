@@ -44,6 +44,17 @@ export const WEATHER_MOVEMENT_ITEMS: readonly SegmentedItem<WeatherMovement>[] =
   ];
 
 /**
+ * Por qué el sticker sale sin la temperatura: no tiene sentido con su diseño.
+ * `limit` ya va escrito con su unidad («−10 °C», «41 °F»).
+ */
+export const designLimitHint = (
+  design: string,
+  isMinimum: boolean,
+  limit: string
+) =>
+  `Con ${design}, la temperatura solo se ve ${isMinimum ? "desde" : "hasta"} ${limit}.`;
+
+/**
  * Lo que se escribe seguido en la temperatura es un solo paso del historial:
  * deshacer no va número a número.
  */

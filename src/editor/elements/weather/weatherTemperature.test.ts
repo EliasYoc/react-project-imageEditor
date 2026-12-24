@@ -5,6 +5,8 @@ import {
   formatTemperature,
   isAllowedTemperatureText,
   parseTemperature,
+  passedDesignLimit,
+  stickerTemperature,
   shownTemperature,
   temperatureRange,
   toggleTemperatureSign,
@@ -41,6 +43,49 @@ describe("temperatura del clima", () => {
     expect(shownTemperature({ typed: null, unit: "C" })).toBeNull();
     expect(shownTemperature({ typed: null, unit: "F" })).toBeNull();
     expect(formatTemperature(null)).toBe("");
+  });
+
+  it("Soleado no la lleva desde −11 °C para abajo, ni Nieve desde 6 °C para arriba, en °C o en °F", () => {
+    const sticker = (
+      design: "sunny" | "snow" | "night",
+      value: number,
+      unit: TemperatureUnit
+    ) => stickerTemperature({ design, typed: { value, unit }, unit });
+    expect(sticker("sunny", -10, "C")).toBe(-10);
+    expect(sticker("sunny", -11, "C")).toBeNull();
+    // 14 °F son −10 °C; 13 °F, −10,6, que redondea a −11.
+    expect(sticker("sunny", 14, "F")).toBe(14);
+    expect(sticker("sunny", 13, "F")).toBeNull();
+    expect(sticker("snow", 5, "C")).toBe(5);
+    expect(sticker("snow", 6, "C")).toBeNull();
+    // 41 °F son 5 °C; 42 °F, 5,6, que redondea a 6.
+    expect(sticker("snow", 41, "F")).toBe(41);
+    expect(sticker("snow", 42, "F")).toBeNull();
+    expect(sticker("night", -60, "C")).toBe(-60);
+    expect(sticker("night", 50, "C")).toBe(50);
+    // Sin temperatura no hay límite que pasar.
+    expect(
+      passedDesignLimit({ design: "sunny", typed: null, unit: "C" })
+    ).toBeNull();
+  });
+
+  it("el límite que pasa sale en la unidad en que se ve", () => {
+    const typed = { value: -20, unit: "C" } as const;
+    expect(passedDesignLimit({ design: "sunny", typed, unit: "C" })).toEqual({
+      isMinimum: true,
+      value: -10,
+    });
+    expect(passedDesignLimit({ design: "sunny", typed, unit: "F" })).toEqual({
+      isMinimum: true,
+      value: 14,
+    });
+    expect(
+      passedDesignLimit({
+        design: "snow",
+        typed: { value: 30, unit: "C" },
+        unit: "F",
+      })
+    ).toEqual({ isMinimum: false, value: 41 });
   });
 
   it("no muestra «−0»", () => {
