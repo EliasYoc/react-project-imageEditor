@@ -68,6 +68,7 @@ import {
 import { useElementHandlers } from "./useElementHandlers";
 import { useViewTransform } from "./useViewTransform";
 import { useViewStore } from "./viewStore";
+import { TimeDateNode } from "./TimeDateNode";
 import { WeatherNode } from "./WeatherNode";
 
 /** Un arrastre empieza tras moverse unos píxeles: un toque sigue siendo un toque. */
@@ -416,9 +417,15 @@ const ElementsLayer = ({
               />
             );
           }
-          // La hora y la fecha todavía no se pintan en el lienzo.
           if (element.whatTask === "time" || element.whatTask === "date") {
-            return null;
+            return (
+              <TimeDateNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
           }
           return element.whatTask === "text" ? (
             renderText(element, false)

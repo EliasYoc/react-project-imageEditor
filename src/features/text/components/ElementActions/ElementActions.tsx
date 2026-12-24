@@ -19,6 +19,7 @@ import {
 import {
   isMusicCardElement,
   isNotificationElement,
+  isTimeDateElement,
   isWeatherElement,
 } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
@@ -58,19 +59,20 @@ export interface ElementActionsProps {
 
 /**
  * Acciones del elemento seleccionado (texto, imagen, GIF, sticker, la
- * tarjeta de la canción, una notificación o el clima): voltear en horizontal,
- * «Fondo líquido» (solo en un texto), traerlo al frente o enviarlo atrás
- * (cada botón solo sale si hace algo), duplicar y eliminar. La tarjeta, las
- * notificaciones y el clima no se voltean (su texto saldría al revés) ni se
- * duplican (la tarjeta y el clima son uno solo, y dos notificaciones no
- * pueden salir a la vez).
+ * tarjeta de la canción, una notificación, el clima, la hora o la fecha):
+ * voltear en horizontal, «Fondo líquido» (solo en un texto), traerlo al
+ * frente o enviarlo atrás (cada botón solo sale si hace algo), duplicar y
+ * eliminar. La tarjeta, las notificaciones, el clima, la hora y la fecha no
+ * se voltean (su texto saldría al revés). La tarjeta, las notificaciones y
+ * el clima tampoco se duplican (la tarjeta y el clima son uno solo, y dos
+ * notificaciones no pueden salir a la vez).
  * Es la barra que flota debajo de su marco de selección (la coloca
  * `EditorStage`), con el mismo aspecto que la barra inferior.
  */
 const ElementActions = ({ leading }: ElementActionsProps) => {
   const isAtFront = useEditorStore(selectIsSelectedAtFront);
   const isAtBack = useEditorStore(selectIsSelectedAtBack);
-  const canFlipAndDuplicate = useEditorStore((state) => {
+  const canDuplicate = useEditorStore((state) => {
     const selected = selectSelectedElement(state);
     return (
       !isMusicCardElement(selected) &&
@@ -78,13 +80,16 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       !isWeatherElement(selected)
     );
   });
+  const canFlip = useEditorStore(
+    (state) => canDuplicate && !isTimeDateElement(selectSelectedElement(state))
+  );
   const bringToFrontRef = useRef<HTMLButtonElement>(null);
   const sendToBackRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Toolbar label="Acciones del elemento" className={styles.toolbar}>
       {leading}
-      {canFlipAndDuplicate && (
+      {canFlip && (
         <ToolbarButton>
           <IconButton
             // Un triángulo a cada lado de un eje vertical: el espejo de
@@ -121,7 +126,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
           />
         </ToolbarButton>
       )}
-      {canFlipAndDuplicate && (
+      {canDuplicate && (
         <ToolbarButton>
           <IconButton
             icon={CopyPlus}

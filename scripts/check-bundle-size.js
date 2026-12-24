@@ -302,12 +302,18 @@
 //   +0,3): esta regla y su nota en el panel, y las dos correcciones del
 //   campo de antes (no dejar escribir de más y el campo vacío). No hay
 //   imports nuevos.
+// - 129 / 287 / Video 139 / Stickers 121: la hora y la fecha en el lienzo.
+//   Editor mide 286,4 (antes 278,3, +8,1): los 16 dibujos en 2D (8 de hora
+//   y 8 de fecha, con sus medidas y colores), el texto y el movimiento, los
+//   dígitos de siete segmentos, la tinta del sello y el nodo del lienzo.
+//   Inicio mide 128,2 (antes 128,0): los dos tipos y sus acciones en el
+//   store. No hay imports nuevos. Los paneles (paso siguiente) sumarán algo.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 279, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 287, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
