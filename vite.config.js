@@ -46,6 +46,29 @@ const fillSitePlaceholders = () => ({
   },
 });
 
+// Los archivos para los buscadores, con la dirección de la app. Google
+// encuentra el sitemap desde robots.txt; la app es una sola página.
+const SEARCH_ENGINE_FILES = {
+  "robots.txt": `User-agent: *\nDisallow:\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
+  "sitemap.xml": [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    `  <url><loc>${SITE_URL}/</loc></url>`,
+    "</urlset>",
+    "",
+  ].join("\n"),
+};
+
+const emitSearchEngineFiles = () => ({
+  name: "emit-search-engine-files",
+  apply: "build",
+  generateBundle() {
+    for (const [fileName, source] of Object.entries(SEARCH_ENGINE_FILES)) {
+      this.emitFile({ type: "asset", fileName, source });
+    }
+  },
+});
+
 // Los index.ts que solo reexportan: el de cada feature
 // (src/features/<feature>/index.ts) y el de cada componente de la interfaz
 // (src/components/ui/<Componente>/index.ts).
@@ -62,6 +85,7 @@ export default defineConfig({
     react(),
     licenses(),
     fillSitePlaceholders(),
+    emitSearchEngineFiles(),
     // PWA: se puede instalar y funciona sin conexión.
     VitePWA({
       // La versión nueva se descarga en segundo plano y ESPERA a que la app le
@@ -124,8 +148,12 @@ export default defineConfig({
         ],
         // Las rutas de la app sin conexión responden con index.html.
         navigateFallback: "/index.html",
-        // Menos las licencias: son un archivo de texto, no una ruta de la app.
-        navigateFallbackDenylist: [new RegExp(`^/${LICENSES_FILE}$`)],
+        // Menos las licencias y los archivos de los buscadores: son archivos
+        // de texto, no rutas de la app.
+        navigateFallbackDenylist: [
+          LICENSES_FILE,
+          ...Object.keys(SEARCH_ENGINE_FILES),
+        ].map((fileName) => new RegExp(`^/${fileName}$`)),
         cleanupOutdatedCaches: true,
       },
     }),
