@@ -1,4 +1,4 @@
-# Editor de imágenes
+# Lienzi
 
 Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
 
