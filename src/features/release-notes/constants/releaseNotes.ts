@@ -51,6 +51,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
+        text: "Pon la hora o la fecha en tu foto, lienzo o video, con 8 diseños cada una: reloj de agujas, neón, calendario, sello y más. Puedes cambiarlas a mano o volver a la de ahora. Están en + → Añadir hora y Añadir fecha.",
+      },
+      {
+        kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
       },
       {
