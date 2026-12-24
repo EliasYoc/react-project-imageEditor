@@ -21,6 +21,7 @@ import {
   videoRect,
   type Rgba,
 } from "./helpers";
+import { SITE_NAME } from "../src/lib/site";
 
 /** La barra de reproducción, encima de las herramientas. */
 const playbackBar = (page: Page) =>
@@ -115,9 +116,7 @@ test.describe("Video", () => {
     await expect(
       page.getByText("No se pudo abrir el video", { exact: true })
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Editor de imágenes" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
   });
 });
 

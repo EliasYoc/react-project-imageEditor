@@ -12,6 +12,7 @@ import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { toast } from "../../../components/ui/Toast";
 import { InfoTooltip } from "../../../components/ui/Tooltip";
 import { classNames } from "../../../lib/classNames";
+import { SITE_NAME } from "../../../lib/site";
 import {
   IMAGE_OPEN_ERROR_MESSAGE,
   VIDEO_EXPORT_UNSUPPORTED_MESSAGE,
@@ -108,7 +109,7 @@ const HomeScreen = () => {
       <section className={styles.card} aria-labelledby="home-title">
         <header className={styles.intro}>
           <h1 id="home-title" className={styles.title}>
-            Editor de imágenes
+            {SITE_NAME}
           </h1>
           <div className={styles.subtitleRow}>
             <p className={styles.subtitle}>

@@ -2,7 +2,7 @@
 
 Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
 
-Producción: https://editoryoc.vercel.app/
+Producción: https://lienzi.vercel.app/
 
 <img width="1264" alt="El editor en el ordenador: un lienzo en blanco con el selector «Dibujar | Texto» arriba y la barra de herramientas abajo" src="docs/captura-editor.png">
 

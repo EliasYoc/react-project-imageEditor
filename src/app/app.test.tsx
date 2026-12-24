@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SITE_NAME } from "../lib/site";
 
 // El editor de verdad necesita Konva y un canvas real: aquí basta con saber
 // cuándo se monta y si está abierto.
@@ -26,21 +27,32 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("carga del editor bajo demanda", () => {
-  it("el inicio se pinta sin el editor, que se precarga después en segundo plano", async () => {
-    const { App } = await loadApp();
-    render(<App />);
-    expect(
-      screen.getByRole("heading", { name: "Editor de imágenes" })
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("editor")).toBeNull();
+  // El primer test del archivo transforma la App y todo lo que importa. Con la
+  // caché de Vitest vacía (p. ej. después de tocar vite.config.js) y el resto de
+  // tests a la vez, a veces pasa de los 5 s por defecto; con caché tarda ~2 s.
+  // Cuando se pasaba del tiempo, los dos siguientes fallaban también: no
+  // encontraban el aviso de carga.
+  const COLD_IMPORT_TIMEOUT_MS = 20_000;
 
-    // jsdom no tiene requestIdleCallback: se usa el temporizador de respaldo.
-    await act(async () => {
-      await vi.runAllTimersAsync();
-    });
-    // Precargado y montado, pero oculto mientras se está en el inicio.
-    expect(screen.getByTestId("editor")).toHaveTextContent("oculto");
-  });
+  it(
+    "el inicio se pinta sin el editor, que se precarga después en segundo plano",
+    async () => {
+      const { App } = await loadApp();
+      render(<App />);
+      expect(
+        screen.getByRole("heading", { name: SITE_NAME })
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId("editor")).toBeNull();
+
+      // jsdom no tiene requestIdleCallback: se usa el temporizador de respaldo.
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      // Precargado y montado, pero oculto mientras se está en el inicio.
+      expect(screen.getByTestId("editor")).toHaveTextContent("oculto");
+    },
+    COLD_IMPORT_TIMEOUT_MS
+  );
 
   it("al abrir el editor antes de que llegue, se ve 'Cargando el editor' y luego el editor", async () => {
     const { App, editorStore } = await loadApp();
