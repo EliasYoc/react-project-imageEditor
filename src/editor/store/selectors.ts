@@ -5,6 +5,7 @@ import {
   isNotificationElement,
   isStroke,
   isTextElement,
+  isWeatherElement,
   type EditorElement,
   type LogEntry,
   type NotificationElement,
@@ -160,21 +161,28 @@ export const selectAreAnimationsPlaying = (state: EditorStore) =>
   state.mode !== "home" && state.status !== "exportingVideo";
 
 /**
- * Hay algún GIF, sticker o tarjeta de la canción que se mueve: un lienzo o
- * una foto se pueden exportar como video. En Safari, los GIFs no se mueven.
- * La Polaroid no cuenta: solo se mueve si su título no cabe.
+ * Hay algún GIF, sticker, tarjeta de la canción o clima «Animado» que se
+ * mueve: un lienzo o una foto se pueden exportar como video. En Safari, los
+ * GIFs no se mueven. La Polaroid no cuenta: solo se mueve si su título no
+ * cabe.
  */
 export const selectHasAnimatedElements = (state: EditorStore) =>
   selectElements(state).some((element) =>
     element.whatTask === "image"
       ? element.animation !== "none"
       : element.whatTask === "notification" ||
-        (isMusicCardElement(element) && isMovingMusicCardStyle(element.style))
+        (isMusicCardElement(element) &&
+          isMovingMusicCardStyle(element.style)) ||
+        (isWeatherElement(element) && element.isAnimated)
   );
 
 /** La tarjeta de la canción, o null si no hay. */
 export const selectMusicCard = (state: EditorStore) =>
   selectElements(state).find(isMusicCardElement) ?? null;
+
+/** El sticker de clima, o null si no hay. */
+export const selectWeather = (state: EditorStore) =>
+  selectElements(state).find(isWeatherElement) ?? null;
 
 /** Las notificaciones, en el orden en que salen. */
 export const selectNotifications = memoizeByLog<NotificationElement[]>(

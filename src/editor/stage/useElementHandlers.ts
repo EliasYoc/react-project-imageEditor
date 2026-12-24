@@ -8,8 +8,8 @@ import { hideGuides, snapNodeToDocument } from "./guidesStore";
 
 /**
  * Eventos de los elementos (solo en modo Texto): seleccionar, editar el texto
- * o abrir el panel de la notificación (tocar uno ya seleccionado o doble
- * clic), cambiar el estilo de la tarjeta de la canción (tocarla ya
+ * o abrir el panel de la notificación o del clima (tocar uno ya seleccionado
+ * o doble clic), cambiar el estilo de la tarjeta de la canción (tocarla ya
  * seleccionada), arrastrar con imán a los bordes y al centro del documento,
  * y guardar en el historial al soltar.
  *
@@ -31,6 +31,8 @@ export const useElementHandlers = () => {
             editorStore.getState().startTextEditing(id);
           } else if (element.whatTask === "notification") {
             editorStore.getState().startNotificationEditing(id);
+          } else if (element.whatTask === "weather") {
+            editorStore.getState().startWeatherEditing();
           }
         };
         const tapSelected = () => {

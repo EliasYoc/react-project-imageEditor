@@ -1,0 +1,5 @@
+.thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}

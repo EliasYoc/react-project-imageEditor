@@ -68,6 +68,7 @@ import {
 import { useElementHandlers } from "./useElementHandlers";
 import { useViewTransform } from "./useViewTransform";
 import { useViewStore } from "./viewStore";
+import { WeatherNode } from "./WeatherNode";
 
 /** Un arrastre empieza tras moverse unos píxeles: un toque sigue siendo un toque. */
 Konva.dragDistance = 4;
@@ -388,6 +389,16 @@ const ElementsLayer = ({
           if (element.whatTask === "musicCard") {
             return (
               <MusicCardNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "weather") {
+            return (
+              <WeatherNode
                 key={element.id}
                 element={element}
                 isInteractive={isInteractive}

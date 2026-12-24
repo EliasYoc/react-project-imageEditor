@@ -11,6 +11,7 @@ import type {
   MusicCardElement,
   NotificationElement,
   TextStyle,
+  WeatherElement,
 } from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
@@ -22,6 +23,8 @@ import {
   notificationColors,
 } from "./notification/notificationPaint";
 import { opensUpward } from "./notification/notificationPlacement";
+import { drawWeather } from "./weather/drawWeather";
+import { WEATHER_SIZE } from "./weather/weatherDefaults";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
 const TEXT_PADDING_RATIO = 0.15;
@@ -273,3 +276,34 @@ export const notificationNodeConfig = (
     },
   };
 };
+
+/** Cómo se pinta el sticker de clima, además de qué. */
+export interface WeatherPaint {
+  /** El segundo de la escena en cada repintado. */
+  seconds: () => number;
+  /** El lado máximo de la escena, en píxeles (ver `drawWeatherScene`). */
+  maxSceneSide: number;
+}
+
+/**
+ * Configuración de Konva para el sticker de clima: una forma que lo pinta
+ * entero en cada repintado, al segundo de `paint.seconds()` y nítido a
+ * cualquier zoom.
+ */
+export const weatherNodeConfig = (
+  element: WeatherElement,
+  paint: WeatherPaint
+) => ({
+  ...transformConfig(element),
+  width: WEATHER_SIZE,
+  height: WEATHER_SIZE,
+  sceneFunc: (context: Context) => {
+    drawWeather(context._context, element, paint.seconds(), paint.maxSceneSide);
+  },
+  hitFunc: (context: Context, shape: Shape) => {
+    context.beginPath();
+    context.rect(0, 0, WEATHER_SIZE, WEATHER_SIZE);
+    context.closePath();
+    context.fillStrokeShape(shape);
+  },
+});

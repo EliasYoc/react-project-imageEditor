@@ -34,6 +34,11 @@ import {
 import { ElementActions } from "../features/text";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
+import {
+  ADD_WEATHER_MENU_ITEM,
+  WeatherEditButton,
+  WeatherPanel,
+} from "../features/weather";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import styles from "./EditorShell.module.css";
 import FooterToolbar from "./FooterToolbar";
@@ -146,8 +151,12 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
               <InsertMenu
                 extraItems={
                   video
-                    ? [addNotification]
-                    : [addAudio.menuItem, addNotification]
+                    ? [addNotification, ADD_WEATHER_MENU_ITEM]
+                    : [
+                        addAudio.menuItem,
+                        addNotification,
+                        ADD_WEATHER_MENU_ITEM,
+                      ]
                 }
               />
             </div>
@@ -170,6 +179,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                       <NotificationPlayButton />
                       <NotificationStepButton direction="next" />
                       <NotificationEditButton />
+                      <WeatherEditButton />
                     </>
                   }
                 />
@@ -203,6 +213,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           <ShortcutsDialog />
           <AudioPanel onChangeAudio={addAudio.pickAudio} />
           <NotificationPanel />
+          <WeatherPanel />
         </>
       )}
       {addAudio.fileInput}

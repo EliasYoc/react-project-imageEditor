@@ -47,6 +47,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
+        text: "Pon el clima en tu foto, lienzo o video: escribe la temperatura, elige °C o °F y uno de los 8 diseños, quieto o con movimiento. Está en + (Insertar) → Añadir clima.",
+      },
+      {
+        kind: "new",
         text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
       },
       {

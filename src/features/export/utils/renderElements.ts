@@ -20,6 +20,7 @@ import {
   musicCardNodeConfig,
   notificationNodeConfig,
   setNotificationSeconds,
+  weatherNodeConfig,
 } from "../../../editor/elements/nodeConfig";
 import {
   ensureNotificationFonts,
@@ -28,9 +29,11 @@ import {
 import type { NotificationView } from "../../../editor/elements/notification/notificationTimeline";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import { maxTextWidth } from "../../../editor/elements/textWidth";
+import { ensureWeatherFonts } from "../../../editor/elements/weather/weatherFonts";
 import {
   isMusicCardElement,
   isNotificationElement,
+  isWeatherElement,
   type AudioClip,
   type EditorElement,
   type ImageElement,
@@ -54,8 +57,8 @@ export interface MusicCardExport {
 
 export interface ElementsRenderer {
   /**
-   * Hay algún GIF, sticker, tarjeta de la canción que se mueve o
-   * notificación: lo que se pinta cambia con el tiempo.
+   * Hay algún GIF, sticker, tarjeta de la canción que se mueve,
+   * notificación o clima «Animado»: lo que se pinta cambia con el tiempo.
    */
   isAnimated: boolean;
   /**
@@ -68,8 +71,9 @@ export interface ElementsRenderer {
 }
 
 /**
- * Lado mayor, en píxeles, con el que se pinta un sticker al exportar: como
- * mucho este, aunque salga más grande (pintarlo cuesta según sus píxeles).
+ * Lado mayor, en píxeles, con el que se pinta un sticker (o la escena del
+ * clima) al exportar: como mucho este, aunque salga más grande (pintarlo
+ * cuesta según sus píxeles).
  */
 const MAX_STICKER_SIDE = 2048;
 
@@ -155,8 +159,10 @@ const loadImages = async (
  * La escena se crea una vez. Con GIFs, cada `render` solo cambia el
  * fotograma de cada uno y vuelve a pintar la capa en su propio canvas (sin
  * crear otro en cada fotograma de un video). La tarjeta de la canción se
- * pinta en cada `render` con su segundo (`musicCard.secondsAt`), y de las
- * notificaciones, solo la que toca, en su segundo (`notificationViewAt`).
+ * pinta en cada `render` con su segundo (`musicCard.secondsAt`); de las
+ * notificaciones, solo la que toca, en su segundo (`notificationViewAt`);
+ * y el clima, en el segundo de `render` (en un video, el del video, como en
+ * el lienzo).
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
@@ -177,6 +183,7 @@ export const createElementsRenderer = async (
   // juntos).
   const card = musicCard && ordered.find(isMusicCardElement);
   const hasNotifications = ordered.some(isNotificationElement);
+  const weather = ordered.find(isWeatherElement);
   const [{ sources, animations }, , cardCover] = await Promise.all([
     loadImages(images, outputScale),
     Promise.all(
@@ -192,6 +199,7 @@ export const createElementsRenderer = async (
     card && ensureMusicCardFonts(),
     // Se miden con su fuente: hay que esperarla antes de crear los nodos.
     hasNotifications && ensureNotificationFonts(),
+    weather && ensureWeatherFonts(),
   ]);
 
   const stage = new Stage({
@@ -208,6 +216,8 @@ export const createElementsRenderer = async (
   /** El segundo del trozo que muestra la tarjeta, y si cambia con el tiempo. */
   let cardSeconds = 0;
   let isCardAnimated = false;
+  /** El segundo que pinta el clima. */
+  let weatherSeconds = 0;
   /** El nodo de cada notificación: en cada `render` solo se ve una. */
   const notificationNodes = new Map<string, Shape>();
   const addNotification = (element: NotificationElement) => {
@@ -259,6 +269,15 @@ export const createElementsRenderer = async (
       }
     } else if (element.whatTask === "notification") {
       addNotification(element);
+    } else if (element.whatTask === "weather") {
+      layer.add(
+        new Shape(
+          weatherNodeConfig(element, {
+            seconds: () => weatherSeconds,
+            maxSceneSide: MAX_STICKER_SIDE,
+          })
+        )
+      );
     } else if (element.whatTask === "image") {
       const image = sources.get(element.id);
       if (image)
@@ -290,12 +309,16 @@ export const createElementsRenderer = async (
 
   return {
     isAnimated:
-      animations.length > 0 || isCardAnimated || notificationNodes.size > 0,
+      animations.length > 0 ||
+      isCardAnimated ||
+      notificationNodes.size > 0 ||
+      (weather?.isAnimated ?? false),
     render: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
       if (musicCard) cardSeconds = musicCard.secondsAt(seconds);
       showNotificationAt(seconds);
+      weatherSeconds = seconds;
       layer.draw();
       return layer.getNativeCanvasElement();
     },

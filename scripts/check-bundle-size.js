@@ -282,12 +282,32 @@
 //   (SwitchRow), los dos sliders del tiempo en sus componentes y las tres
 //   pestañas (Mensaje, Tiempo y Estilo), con cinco iconos de lucide más.
 //   No hay imports nuevos.
+// - 129 / 270 / Video 139 / Stickers 121: el sticker de clima en el
+//   documento. Inicio mide 128,0 (antes 127,8, +0,2): el tipo del clima y
+//   sus acciones en el store (ponerlo, abrir y cerrar su panel), que el
+//   chunk del inicio lleva enteros. Sus valores de partida van en un archivo
+//   aparte (weatherDefaults), sin la conversión de la temperatura.
+// - 129 / 276 / Video 139 / Stickers 121: el clima en el lienzo. Editor mide
+//   275,8 (antes 269,6, +6,2): el shader de las 8 escenas (unos 4,3 kB,
+//   con sus comentarios, como los demás shaders), su pintor WebGL, el
+//   dibujo en 2D con el diseño sencillo y sus iconos, y el nodo del lienzo.
+//   No hay imports nuevos. El panel (paso siguiente) sumará algo más.
+// - 129 / 278 / Video 139 / Stickers 121: el panel del clima. Editor mide
+//   277,9 (antes 275,8, +2,1): el panel con la vista previa, la
+//   temperatura con «±», la unidad, el movimiento y la rejilla de los 8
+//   diseños (sus cards se pintan al abrirlo, sin imágenes aparte). No hay
+//   imports nuevos.
+// - 129 / 279 / Video 139 / Stickers 121: la temperatura del clima se oculta
+//   si no tiene sentido con el diseño. Editor mide 278,2 (antes 277,9,
+//   +0,3): esta regla y su nota en el panel, y las dos correcciones del
+//   campo de antes (no dejar escribir de más y el campo vacío). No hay
+//   imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 128, Editor: 270, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 279, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

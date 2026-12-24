@@ -1,5 +1,5 @@
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
-import { useEffect, useReducer, type RefObject } from "react";
+import { useEffect, useReducer, useState, type RefObject } from "react";
 import { ensureFont, isFontReady } from "../elements/fontLoader";
 import type { FontId } from "../elements/fonts";
 import {
@@ -8,6 +8,10 @@ import {
 } from "../elements/imageAnimations";
 import { getLoadedImage, loadImage } from "../elements/imageCache";
 import { maxTextWidth } from "../elements/textWidth";
+import {
+  areWeatherFontsReady,
+  ensureWeatherFonts,
+} from "../elements/weather/weatherFonts";
 import type { ImageElement } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
@@ -40,6 +44,25 @@ export const useFontReady = (fontId: FontId, weight: number) => {
     };
   }, [fontId, weight, forceRender]);
   return isFontReady(fontId, weight);
+};
+
+/**
+ * Las fuentes del clima ya se intentaron cargar. Si fallan (sin conexión),
+ * el sticker sale igual, con la fuente de reserva.
+ */
+export const useWeatherFonts = () => {
+  const [isSettled, setIsSettled] = useState(areWeatherFontsReady);
+  useEffect(() => {
+    if (isSettled) return;
+    let isActive = true;
+    ensureWeatherFonts().then(() => {
+      if (isActive) setIsSettled(true);
+    });
+    return () => {
+      isActive = false;
+    };
+  }, [isSettled]);
+  return isSettled;
 };
 
 /** La imagen cargada (null mientras carga, o sin `src`: un sticker no lo es). */

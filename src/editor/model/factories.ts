@@ -14,6 +14,11 @@ import {
   notificationPlacement,
 } from "../elements/notification/notificationPlacement";
 import {
+  DEFAULT_TEMPERATURE,
+  DEFAULT_WEATHER_DESIGN,
+  WEATHER_SIZE,
+} from "../elements/weather/weatherDefaults";
+import {
   BRUSH_PRESETS,
   BRUSH_PRESET_IDS,
   usesStampShape,
@@ -28,6 +33,7 @@ import type {
   MusicCardElement,
   NewImage,
   NewMusicCard,
+  NewWeather,
   NotificationElement,
   Point,
   Rgba,
@@ -36,6 +42,7 @@ import type {
   StrokeEntry,
   TextElement,
   TextStyle,
+  WeatherElement,
 } from "./types";
 
 export const DEFAULT_CANVAS_SIZE: Size = { width: 1440, height: 2560 };
@@ -276,5 +283,33 @@ export const createNotificationElement = ({
     anchor,
     tone: previous?.tone ?? 0,
     startSeconds: 0,
+  };
+};
+
+/**
+ * El sticker de clima nuevo, centrado en `center`: Soleado, «Animado» y a
+ * 24 °C (o 75 °F, si empieza en °F).
+ */
+export const createWeatherElement = ({
+  id,
+  zIndex,
+  center,
+  scale,
+  unit,
+}: NewWeather & { id: string; zIndex: number }): WeatherElement => {
+  const half = (WEATHER_SIZE * scale) / 2;
+  return {
+    whatTask: "weather",
+    id,
+    zIndex,
+    x: center.x - half,
+    y: center.y - half,
+    rotation: 0,
+    scale,
+    isFlipped: false,
+    design: DEFAULT_WEATHER_DESIGN,
+    typed: { value: DEFAULT_TEMPERATURE[unit], unit },
+    unit,
+    isAnimated: true,
   };
 };

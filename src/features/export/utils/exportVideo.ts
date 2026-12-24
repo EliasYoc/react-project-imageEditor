@@ -119,7 +119,7 @@ const renderClip = async (clip: AudioClip) => {
 
 /**
  * Exporta un lienzo o una foto con GIFs, stickers, manchas animadas,
- * notificaciones o audio como video: un MP4 con todo moviéndose, que dura lo que el trozo del audio
+ * notificaciones, el clima «Animado» o audio como video: un MP4 con todo moviéndose, que dura lo que el trozo del audio
  * (con su sonido) o, sin audio, hasta que termina la última notificación o
  * `ANIMATION_VIDEO_SECONDS` segundos (ver `animationVideoSeconds`). Mide lo
  * que el documento, reducido a Full HD si es mayor.
