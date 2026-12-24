@@ -1,6 +1,13 @@
-import type { Insets } from "../engine/viewport";
+import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
+import { fitView, type Insets } from "../engine/viewport";
 import type { Point, Size } from "../model/types";
-import type { ViewState } from "./viewStore";
+import { editorStore } from "../store/editorStore";
+import {
+  documentPointAtViewCenter,
+  documentSizeInView,
+  viewStore,
+  type ViewState,
+} from "./viewStore";
 
 const visibleSurface = ({ stageSize, insets }: ViewState) =>
   Math.max(0, stageSize.width - insets.left - insets.right) *
@@ -43,5 +50,62 @@ export const centerInsideDocument = (
   return {
     x: clampAxis(center.x, size.width, document.width),
     y: clampAxis(center.y, size.height, document.height),
+  };
+};
+
+/** Cuánto ocupa un sticker nuevo (el clima, la hora, la fecha) del lado más corto de lo que se ve. */
+export const NEW_STICKER_SHARE = 0.4;
+
+/**
+ * Lo que mide la hoja del panel en el móvil, de la ventana: la hoja compacta
+ * llega al 55 % (`55dvh` en Panel.module.css).
+ */
+const SHEET_HEIGHT_SHARE = 0.55;
+
+/** Lo que tapará el panel del sticker, que aún no está abierto. */
+const panelRectWhenOpen = () => {
+  const { innerWidth: width, innerHeight: height } = window;
+  if (window.matchMedia(DESKTOP_QUERY).matches) {
+    const panelWidth = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--panel-width"
+      )
+    );
+    return new DOMRect(width - panelWidth, 0, panelWidth, height);
+  }
+  const sheetHeight = height * SHEET_HEIGHT_SHARE;
+  return new DOMRect(0, height - sheetHeight, width, sheetHeight);
+};
+
+/**
+ * La vista que quedará junto al panel abierto. En el móvil, con el documento
+ * ajustado a la pantalla, al abrirse la hoja se ajusta encima de ella
+ * (`useSheetInset`): se ve entero.
+ */
+const viewWithPanelOpen = (): ViewState => {
+  const state = viewStore.getState();
+  const view = viewBesidePanel(state, panelRectWhenOpen());
+  if (!state.isFitted || window.matchMedia(DESKTOP_QUERY).matches) return view;
+  return {
+    ...view,
+    view: fitView(
+      view.stageSize,
+      editorStore.getState().canvasSize,
+      view.insets
+    ),
+  };
+};
+
+/**
+ * Dónde va un sticker nuevo que abre su panel: el punto del documento en el
+ * centro de lo que se verá junto al panel, y el lado de su cuadrado (el
+ * `NEW_STICKER_SHARE` del lado más corto de esa vista).
+ */
+export const newStickerSpot = () => {
+  const view = viewWithPanelOpen();
+  const visible = documentSizeInView(view);
+  return {
+    center: documentPointAtViewCenter(view),
+    side: NEW_STICKER_SHARE * Math.min(visible.width, visible.height),
   };
 };

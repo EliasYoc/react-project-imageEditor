@@ -1,0 +1,86 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  countPixels,
+  documentRect,
+  isDark,
+  isRed,
+  openBlankCanvas,
+} from "./helpers";
+
+/** El 23 de diciembre de 2026 a las 9:41: la hora de «Ahora» y la fecha de «Hoy». */
+const NOW = new Date(2026, 11, 23, 9, 41);
+
+/** «Insertar» → `item`: pone el sticker y abre su panel, `title`. */
+async function addSticker(page: Page, item: string, title: string) {
+  await page.getByRole("button", { name: "Insertar", exact: true }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+  const panel = page.getByRole("dialog", { name: title });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+test.describe("Hora y fecha", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openBlankCanvas(page);
+  });
+
+  test("«Añadir hora» pone la de ahora; se escribe a mano, pasa a 12 h y vuelve, y «Ahora» la restaura; con «Volteo» se pinta en el lienzo", async ({
+    page,
+  }) => {
+    const doc = await documentRect(page);
+    const panel = await addSticker(page, "Añadir hora", "Hora");
+    const hour = panel.getByLabel("Hora", { exact: true });
+    const minutes = panel.getByLabel("Minutos");
+    // El navegador de las pruebas está en español de España: 24 h.
+    await expect(hour).toHaveValue("09");
+    await expect(minutes).toHaveValue("41");
+
+    // Solo deja escribir horas que existen: en 24 h, el 5 de «25» no entra.
+    await hour.fill("");
+    await hour.pressSequentially("25");
+    await expect(hour).toHaveValue("2");
+    await hour.pressSequentially("1");
+    await minutes.fill("");
+    await minutes.pressSequentially("05");
+    await minutes.press("Enter");
+    await expect(minutes).toHaveValue("05");
+
+    await panel.getByRole("radio", { name: "12 h" }).click();
+    await expect(hour).toHaveValue("9");
+    await expect(panel.getByRole("radio", { name: "p. m." })).toBeChecked();
+    await panel.getByRole("radio", { name: "a. m." }).click();
+    await panel.getByRole("radio", { name: "24 h" }).click();
+    await expect(hour).toHaveValue("09");
+    await expect(minutes).toHaveValue("05");
+
+    await panel.getByRole("button", { name: "Ahora" }).click();
+    await expect(minutes).toHaveValue("41");
+
+    // «Volteo» negro: sus tarjetas oscuras salen en el lienzo blanco.
+    await panel.getByRole("radio", { name: "Volteo" }).click();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect
+      .poll(() => countPixels(page, doc, isDark))
+      .toBeGreaterThan(500);
+  });
+
+  test("«Añadir fecha» pone la de hoy en el calendario rojo; otra fecha y «Hoy» la cambian", async ({
+    page,
+  }) => {
+    const doc = await documentRect(page);
+    const panel = await addSticker(page, "Añadir fecha", "Fecha");
+    const date = panel.getByLabel("Fecha", { exact: true });
+    await expect(date).toHaveValue("2026-12-23");
+
+    await date.fill("2026-02-14");
+    await expect(date).toHaveValue("2026-02-14");
+    await panel.getByRole("button", { name: "Hoy" }).click();
+    await expect(date).toHaveValue("2026-12-23");
+
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect.poll(() => countPixels(page, doc, isRed)).toBeGreaterThan(300);
+  });
+});

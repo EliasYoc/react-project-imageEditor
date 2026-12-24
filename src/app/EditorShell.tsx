@@ -32,6 +32,12 @@ import {
   useAddNotification,
 } from "../features/notification";
 import { ElementActions } from "../features/text";
+import {
+  ADD_DATE_MENU_ITEM,
+  ADD_TIME_MENU_ITEM,
+  TimeDateEditButton,
+  TimeDatePanel,
+} from "../features/time-date";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
 import {
@@ -151,11 +157,18 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
               <InsertMenu
                 extraItems={
                   video
-                    ? [addNotification, ADD_WEATHER_MENU_ITEM]
+                    ? [
+                        addNotification,
+                        ADD_WEATHER_MENU_ITEM,
+                        ADD_TIME_MENU_ITEM,
+                        ADD_DATE_MENU_ITEM,
+                      ]
                     : [
                         addAudio.menuItem,
                         addNotification,
                         ADD_WEATHER_MENU_ITEM,
+                        ADD_TIME_MENU_ITEM,
+                        ADD_DATE_MENU_ITEM,
                       ]
                 }
               />
@@ -180,6 +193,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                       <NotificationStepButton direction="next" />
                       <NotificationEditButton />
                       <WeatherEditButton />
+                      <TimeDateEditButton />
                     </>
                   }
                 />
@@ -214,6 +228,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           <AudioPanel onChangeAudio={addAudio.pickAudio} />
           <NotificationPanel />
           <WeatherPanel />
+          <TimeDatePanel />
         </>
       )}
       {addAudio.fileInput}

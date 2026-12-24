@@ -1,0 +1,9 @@
+/* El fondo gris del boceto: los stickers no tienen fondo propio. */
+.preview {
+  flex: none;
+  display: block;
+  width: 132px;
+  height: 132px;
+  border-radius: 13px;
+  background: linear-gradient(160deg, #8d9cab, #56626e);
+}

@@ -308,12 +308,20 @@
 //   dígitos de siete segmentos, la tinta del sello y el nodo del lienzo.
 //   Inicio mide 128,2 (antes 128,0): los dos tipos y sus acciones en el
 //   store. No hay imports nuevos. Los paneles (paso siguiente) sumarán algo.
+// - 129 / 290 / Video 139 / Stickers 121: los paneles «Hora» y «Fecha».
+//   Editor mide 289,6 (antes 286,4, +3,2): un panel para los dos, con la
+//   vista previa, la hora a mano (12 h y 24 h, «Ahora»), la fecha con
+//   «Hoy», el formato, el movimiento, los colores y las rejillas de los 16
+//   diseños; poner un sticker nuevo y cambiarlo sin mover su centro. La
+//   colocación junto al panel pasa del clima a placeBesidePanel, que la
+//   comparten. Inicio mide 128,3 (antes 128,2): solo cambia la tabla de los
+//   trozos del editor, sin código nuevo. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 287, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 129, Editor: 290, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

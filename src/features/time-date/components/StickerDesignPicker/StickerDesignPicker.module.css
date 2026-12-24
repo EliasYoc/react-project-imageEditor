@@ -1,0 +1,65 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.designs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+
+.design {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: none;
+  border-radius: 17px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* El fondo gris del boceto: los stickers no tienen fondo propio. */
+.card {
+  width: min(72px, 100%);
+  overflow: hidden;
+  border-radius: 13px;
+  background: linear-gradient(160deg, #8d9cab, #56626e);
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.design[data-state="on"] {
+  color: var(--color-text-strong);
+}
+
+.design[data-state="on"] .card {
+  box-shadow:
+    0 0 0 2px var(--color-surface-strong),
+    0 0 0 4px var(--color-text-strong);
+}
+
+.design:focus-visible {
+  outline: none;
+}
+
+.design:focus-visible .card {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 6px;
+}
