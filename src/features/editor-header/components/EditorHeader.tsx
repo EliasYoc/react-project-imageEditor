@@ -41,14 +41,21 @@ import styles from "./EditorHeader.module.css";
  * - a la izquierda, deshacer y rehacer;
  * - en el centro, lo que pase el shell (el selector de modo con "Fondo" y el
  *   menú "Insertar") y, flotando debajo sin ocupar sitio en la cabecera,
- *   "Actualizar" (solo si hay una versión nueva de la app);
+ *   "Actualizar" (solo si hay una versión nueva de la app) y lo que pase el
+ *   shell en `below` (la píldora del audio);
  * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay
  *   service worker), las novedades, Exportar (también Ctrl/⌘ + S), volver al inicio (el
  *   documento se conserva), los atajos, borrar el dibujo (se puede deshacer)
- *   y borrar todo definitivamente (también el fondo de color y el
+ *   y borrar todo definitivamente (también el fondo de color, el audio y el
  *   historial). Al final, la versión de la app (fecha y hora de su build).
  */
-const EditorHeader = ({ center }: { center?: ReactNode }) => {
+export interface EditorHeaderProps {
+  center?: ReactNode;
+  /** Flota bajo el centro, debajo de "Actualizar" (p. ej. la píldora del audio). */
+  below?: ReactNode;
+}
+
+const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const hasContent = useEditorStore((state) => state.log.length > 0);
   const canUndo = useEditorStore(selectCanUndo);
   const canRedo = useEditorStore(selectCanRedo);
@@ -60,11 +67,12 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
   const redo = useEditorStore((state) => state.redo);
   const clearLog = useEditorStore((state) => state.clearLog);
   const resetDrawing = useEditorStore((state) => state.resetDrawing);
-  // Algo que borrar para siempre: dibujo, capa de color o historial.
+  // Algo que borrar para siempre: dibujo, capa de color, audio o historial.
   const hasAnythingToReset = useEditorStore(
     (state) =>
       state.log.length > 0 ||
       state.backdrop.fill !== null ||
+      state.audio !== null ||
       state.past.length > 0 ||
       state.future.length > 0
   );
@@ -165,8 +173,9 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
             {center}
           </div>
         )}
-        <div className={styles.update}>
+        <div className={styles.below}>
           <UpdateButton />
+          {below}
         </div>
       </div>
 
@@ -205,7 +214,7 @@ const EditorHeader = ({ center }: { center?: ReactNode }) => {
         open={isResetOpen}
         onOpenChange={setIsResetOpen}
         title="¿Borrar todo definitivamente?"
-        description="Se borrará toda la edición, también el fondo de color. No podrás recuperar nada."
+        description="Se borrará toda la edición, también el fondo de color y el audio. No podrás recuperar nada."
         confirmLabel="Borrar todo"
         isDestructive
         onConfirm={resetDrawing}

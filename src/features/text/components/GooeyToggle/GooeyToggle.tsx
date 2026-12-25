@@ -5,7 +5,6 @@ import { toast } from "../../../../components/ui/Toast";
 import { canPaintGooey } from "../../../../editor/engine/gooey/gooeyWebGl";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { isGooeyText, maxGooeyTexts } from "../../../../editor/model/types";
-import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import {
   editorStore,
   useEditorStore,
@@ -16,6 +15,7 @@ import {
 } from "../../../../editor/store/selectors";
 import {
   GOOEY_ENABLED_MESSAGE,
+  GOOEY_NEEDS_BOX_MESSAGE,
   GOOEY_UNSUPPORTED_MESSAGE,
   gooeyLimitMessage,
 } from "../../constants/gooey";
@@ -40,6 +40,8 @@ const hasOtherGooeyText = (id: string) =>
  * Se ve desactivado (`aria-disabled`, no `disabled`: así recibe el clic) y
  * al pulsarlo un aviso explica por qué:
  * - sin WebGL 2;
+ * - en un texto sin caja de fondo: sin ella no hay nada que fundir. Si la
+ *   tenía con el efecto y se la quitan, el efecto vuelve al poner la caja;
  * - en un texto sin el efecto, cuando ya lo tienen `maxGooeyTexts()` textos
  *   (5 en un móvil, 8 en un ordenador).
  *   Quitarlo de uno que lo tiene siempre se puede.
@@ -47,6 +49,7 @@ const hasOtherGooeyText = (id: string) =>
 const GooeyToggle = () => {
   const text = useEditorStore(selectSelectedText);
   const isLimitReached = useEditorStore(selectIsGooeyLimitReached);
+  const editElement = useEditorStore((state) => state.editElement);
   const [isSupported] = useState(canPaintGooey);
   if (!text) return null;
 
@@ -54,24 +57,24 @@ const GooeyToggle = () => {
   // `isGooeyText` es un type guard: con `isGooey` falso, TypeScript
   // daría `text` por imposible. Por eso se leen antes sus datos.
   const { id, background } = text;
+  const hasBox = background.isEnabled;
   const isOverLimit = !isGooey && isLimitReached;
-  // Activarlo también activa la caja de fondo (sin ella no hay nada que
-  // fundir); por eso pasa por `editTextStyle`, que no mueve el texto al
-  // aparecer la caja. Quitarlo deja la caja.
+  const isDisabled = !isSupported || !hasBox || isOverLimit;
+
   const toggleGooey = () => {
     if (!isSupported) {
       toast.error(GOOEY_UNSUPPORTED_MESSAGE);
+      return;
+    }
+    if (!hasBox) {
+      toast.error(GOOEY_NEEDS_BOX_MESSAGE);
       return;
     }
     if (isOverLimit) {
       toast.error(gooeyLimitMessage(maxGooeyTexts()));
       return;
     }
-    editTextStyle(id, {
-      background: isGooey
-        ? { ...background, isGooey: false }
-        : { ...background, isEnabled: true, isGooey: true },
-    });
+    editElement(id, { background: { ...background, isGooey: !isGooey } });
     if (!isGooey && !hasOtherGooeyText(id)) {
       toast.success(GOOEY_ENABLED_MESSAGE);
     }
@@ -83,7 +86,7 @@ const GooeyToggle = () => {
         icon={Droplets}
         aria-label="Fondo líquido"
         aria-pressed={isGooey}
-        aria-disabled={!isSupported || isOverLimit || undefined}
+        aria-disabled={isDisabled || undefined}
         className={styles.toggle}
         onClick={toggleGooey}
       />

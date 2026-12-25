@@ -49,14 +49,7 @@ Si ninguna lo cubre:
 
 ### Licencias
 
-La app publica en `/licencias.txt` las licencias de lo que lleva dentro (`scripts/licenses.js`). Las bibliotecas y las fuentes de npm se añaden solas en cada build.
-
-- **Antes de instalar, mira la licencia del paquete** y la de los que trae consigo:
-  - **MIT, ISC, BSD, 0BSD, Apache 2.0 y OFL** (fuentes): se pueden usar; basta con decirlo.
-  - **MPL 2.0 y LGPL:** explica al dueño qué piden antes de que decida.
-  - **GPL, AGPL, «solo uso no comercial» o sin licencia:** avísale de que pueden obligar a publicar el código de la app o impedir cobrar por ella, y recomienda otra opción.
-- **Después de instalar,** haz el build y comprueba que el paquete sale en `build/licencias.txt`, si llega al navegador (las herramientas de desarrollo no salen). Si el build falla porque no trae el texto de su licencia, añádelo en `scripts/licenses.js`.
-- **Lo que no viene de npm no se añade solo:** código copiado, iconos, imágenes, sonidos o fuentes sueltas, y los paquetes del service worker (Workbox). Mira su licencia igual y, si pide conservar el aviso, añádelo a mano en `scripts/licenses.js`.
+Antes de instalar, mira la licencia del paquete y la de los que trae consigo. **GPL, AGPL, «solo uso no comercial» o sin licencia:** avísale al dueño de que pueden obligar a publicar el código de la app o impedir cobrar por ella, y recomienda otra opción. Qué licencias se aceptan, qué comprobar después de instalar y qué se añade a mano en `scripts/licenses.js`: skill `antes-de-proponer` (`.claude/skills/antes-de-proponer/SKILL.md`).
 
 ## 4. Las PR son del dueño
 
@@ -95,22 +88,7 @@ La app publica en `/licencias.txt` las licencias de lo que lleva dentro (`script
 
 ## 7. Refactor
 
-El objetivo de un refactor es que el código quede **organizado y fácil de entender para un desarrollador**.
-
-- **Antes de empezar, propón.** Explica qué cambiarías y por qué, con sus ventajas e inconvenientes, y espera la respuesta del dueño.
-- **Si una biblioteca lo resuelve mejor**, sugiérela en esa propuesta: que mejore el rendimiento, simplifique el código o resuelva algo que JavaScript o TypeScript no resuelven bien. Instalarla sigue las reglas 2 y 3: di qué aporta, su peso, su mantenimiento y su licencia, y no la instales sin permiso.
-- **Legible antes que corto.** Si un código más largo se entiende mejor que uno corto y difícil de leer, usa el largo (ver la regla 9).
-- **Al terminar, evalúa el resultado.** Di si el cambio fue una buena opción o no, qué mejoró, qué no y qué harías después: tus conclusiones, con sinceridad.
-
-### Modelo para un refactor
-
-El modelo de la conversación lo elige el dueño (`/model`). Antes de empezar un refactor, Claude le recuerda cuál conviene:
-
-- **Pequeño o mecánico** (renombrar, mover archivos, sacar una función repetida, ordenar imports): **Sonnet** con esfuerzo _medium_.
-- **Mediano** (reorganizar una feature, cambiar cómo se comunica un componente con el store): **Sonnet** con esfuerzo _high_, u **Opus** si toca código delicado (el lienzo, los pinceles, la exportación).
-- **Grande o de arquitectura** (el store, el motor de pinceles, una versión mayor de TypeScript): **Opus** con esfuerzo _high_ para el plan. Para ejecutarlo se sigue lo mismo que en una tarea grande (regla 8): Opus si toca código delicado; si no, `/clear` y **Sonnet**, paso a paso desde el archivo del plan.
-
-Un refactor no cambia lo que hace la app: lo vigilan los tests que ya existen y normalmente no necesita tests nuevos.
+**Antes de empezar un refactor, propón:** qué cambiarías y por qué, con sus ventajas e inconvenientes, y espera la respuesta del dueño. Cómo plantearlo, qué modelo recomendar y cómo evaluarlo al terminar: skill `refactor` (`.claude/skills/refactor/SKILL.md`).
 
 ## 8. Modelo y esfuerzo para cualquier tarea
 
@@ -150,11 +128,7 @@ El límite está en `scripts/check-bundle-size.js` y se mide con `npm run build 
 
 ## 11. Filtros que van lentos
 
-Cuando el dueño diga que un filtro de foto va lento, Claude revisa ese filtro y, si le conviene, **recomienda** pintarlo en el lienzo con menos resolución, como Burbujas. **No lo aplica sin permiso**, ni a ese filtro ni a los demás por adelantado.
-
-- **La medida:** en el lienzo, solo mientras el filtro se mueve y con fotos de más píxeles que una Full HD, se pinta al 40 % de ancho y de alto y se estira suavizado. En pausa, en las miniaturas y al exportar sale siempre a la resolución completa. Está en `src/editor/engine/filters/paintFilter.ts`: `MOVING_REDUCE_ABOVE_PIXELS` (una fila por filtro; `Infinity` = nunca) y `MOVING_RESOLUTION` (0,4, común a todos). Si un filtro necesita otro porcentaje, la tabla tiene que guardar también la resolución de cada uno.
-- **Antes de recomendarla,** lee la rama del filtro en `shader.ts` y di qué se vería peor. Los detalles finos son lo que más sufre: en Tele, las líneas de barrido y el ruido por píxel se emborronan o forman franjas (quizá mejor el 50 % o nada); en Vidriera, las juntas de plomo se ven más suaves; Mojado, con ondas suaves y grandes, la aguanta bien.
-- **Si el dueño la aprueba,** se hace como cualquier tarea: su commit, sus tests y la documentación.
+Cuando el dueño diga que un filtro de foto va lento, Claude revisa ese filtro y, si le conviene, **recomienda** pintarlo en el lienzo con menos resolución. **No lo aplica sin permiso**, ni a ese filtro ni a los demás por adelantado. La medida y qué revisar antes de recomendarla: `src/editor/engine/filters/CLAUDE.md`.
 
 ## 12. Novedades para los usuarios
 
@@ -164,6 +138,9 @@ La app cuenta a los usuarios qué cambió en cada actualización (`src/features/
 - **Di también si merece el aviso del inicio** (`ANNOUNCEMENT`) o si basta con añadirla a la lista. El aviso es solo para funciones nuevas o errores que la gente notaba: si sale cada vez, nadie lo lee.
 - **El texto dice qué gana el usuario y dónde está,** en una o dos frases cortas y sin palabras técnicas: «Al editar un degradado, la barra de colores muestra con cuadros las partes transparentes, por donde se ve lo que hay detrás. Está en Fondo → Degradado y en el degradado de los textos». Los nombres de las secciones son los que se ven en la app: compruébalos en el código.
 - **No se añade sin permiso:** son textos visibles (regla 1). Cuando el dueño lo apruebe, va en su propio commit, en la misma rama.
-- **Una entrada por publicación** (cada vez que `dev` pasa a `main`), no por día de trabajo: al usuario le importa cuándo le llegó el cambio. Lo nuevo va en la primera entrada; si esa ya está en `main`, se crea otra encima.
-- **La fecha es la del día en que se publica.** Cuando el dueño vaya a pasar `dev` a `main`, recuérdale corregirla en la entrada y, si se anuncia, en `ANNOUNCEMENT`.
+- **En qué entrada va y qué fecha lleva:** `docs/interfaz.md`, «Novedades». Cuando el dueño vaya a pasar `dev` a `main`, recuérdale corregir la fecha en la entrada y, si se anuncia, en `ANNOUNCEMENT`.
 - **Si la lista pasa de 10 publicaciones,** se quita la más antigua.
+
+## 13. Documentación antes de proponer
+
+Antes de proponer una feature compleja (regla 8, «Mediano» o «Grande»), una biblioteca nueva o una API del navegador que la app no usa todavía, documéntate como dice la skill `antes-de-proponer` (`.claude/skills/antes-de-proponer/SKILL.md`): dónde mirar, qué comprobar y cuánto gastar. No hace falta para tareas pequeñas ni para código que la app ya usa igual.

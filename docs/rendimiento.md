@@ -8,7 +8,7 @@
   - **Qué lleva:** todo lo que usa Konva (y el reconciliador de react-konva), en su propio archivo.
   - **El inicio** solo descarga el JS principal (~115 KB gzip; el motor de pinceles va con el editor) y, cuando el navegador está libre, **precarga el editor** en segundo plano.
   - **Con una red lenta**, si se entra antes de que llegue, se ve "Cargando el editor" un momento.
-- **Caché:** los archivos de `/assets` llevan hash y Vercel los sirve con caché de un año (`headers` en `vercel.json`).
+- **Caché:** los archivos de `/assets` llevan hash y se sirven con caché de un año (`headers` en `vercel.json` para Vercel y `public/_headers` para Cloudflare).
 - **Medido en Edge** con el build de producción y la red limitada a 150 ms / 1,6 Mbps:
 
   |                      | Antes (un solo JS) | Después |
@@ -39,3 +39,25 @@
   - `sw.js` e `index.html` **no** deben tener caché larga, porque si no las versiones nuevas tardan en llegar. Vercel ya los sirve así por defecto (`max-age=0, must-revalidate`), por eso `vercel.json` solo cambia la caché de `/assets`;
   - `outputDirectory: "build"` hace falta porque Vercel busca `dist/` en los proyectos de Vite;
   - en otro hosting la app funciona igual, pero hay que repetir estas dos cosas en su configuración.
+
+## Publicar en Cloudflare
+
+La app está preparada para publicarse en Cloudflare Workers como archivos estáticos. Producción sigue en Vercel hasta que el dominio nuevo funcione.
+
+- **En el repositorio:** `wrangler.jsonc` (el nombre del proyecto y la carpeta `build/`) y `public/_headers` (la caché de `/assets`). `sw.js` e `index.html` ya se sirven sin caché larga por defecto.
+- **En el panel de Cloudflare** (_Settings → Build_), porque no se guarda en el repositorio:
+
+  | Ajuste                | Valor                          |
+  | --------------------- | ------------------------------ |
+  | Nombre del Worker     | `lienzi`                       |
+  | Rama de producción    | `main`                         |
+  | Build command         | `npm run build`                |
+  | Deploy command        | `npx wrangler@4.173.1 deploy`  |
+  | Preview command       | `npx wrangler@4.173.1 preview` |
+  | Enable Preview Builds | activado                       |
+
+- **Ramas:** `main` se publica en producción. Las demás, también `dev`, tienen su propia dirección de prueba en `workers.dev`, que los buscadores no muestran.
+- **Wrangler** no está en `package.json`: solo se descarga durante el despliegue, con la versión fija de los comandos.
+- **Al cambiar de dominio:**
+  - cambia `SITE_URL` (`src/lib/site.ts`) solo cuando el dominio nuevo ya sirva la app;
+  - la dirección antigua no puede redirigir `sw.js`: el navegador no acepta redirecciones al actualizar un service worker, y quien ya usaba la app seguiría con la versión guardada. Tiene que servir un `sw.js` que se desinstale solo y redirigir lo demás.

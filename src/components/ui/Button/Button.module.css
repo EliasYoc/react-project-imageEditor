@@ -18,7 +18,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.button:active:not(:disabled) {
+.button:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-surface-active);
   transition: background 0.4s ease;
 }
@@ -29,14 +29,17 @@
   outline-offset: 2px;
 }
 
-.button:disabled {
+/* `aria-disabled`: desactivado, pero recibe el ratón y su tooltip dice por
+   qué (p. ej. «Rellenar» con el mezclador). */
+.button:disabled,
+.button[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
 }
 
 /* Hover solo en dispositivos con puntero (en el móvil se quedaría "pegado"). */
 @media (hover: hover) {
-  .button:hover:not(:disabled) {
+  .button:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--color-surface-hover);
   }
 }

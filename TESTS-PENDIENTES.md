@@ -1058,6 +1058,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   más oscuro.
 - **unit:** `drawTextLineBackground` con un contexto de mentira: sin relleno
   no dibuja nada, y con relleno recorre las esquinas con `arcTo` y su radio.
+- **e2e:** dos líneas de ancho parecido (un escalón de menos de dos radios a
+  cada lado) llevan la misma caja, sin curvas pequeñas, en el lienzo y en la
+  imagen exportada.
+- **e2e:** con «Esquinas» al 100 %, un escalón de una línea de alto se queda
+  (las curvas, de media línea) y uno menor se iguala.
 
 ## Fondo líquido (cajas de texto que se funden)
 
@@ -1274,3 +1279,464 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   aviso de error, no abre el diálogo y no la da por vista.
 - **e2e (móvil, 320 px):** el diálogo cabe en la pantalla y la lista se
   desplaza.
+
+## «Agregar texto» en la barra del texto
+
+- **e2e:** con el teclado (Tab hasta el botón y Enter) se agrega un texto y
+  su editor recibe el foco.
+- **e2e:** pulsar «Agregar texto» con un texto nuevo vacío en edición lo
+  quita y no agrega otro.
+- **unit:** «Deshacer» después de «Agregar texto» quita el texto nuevo.
+
+## «Fondo líquido» desactivado sin caja de fondo
+
+- **e2e:** quitar la caja en «Fuente y estilo» deja «Fondo líquido» desactivado,
+  y al pulsarlo sale el aviso; al volver a poner la caja, se puede activar.
+- **unit:** un texto con el efecto al que se le quita la caja lo recupera al
+  volver a ponerla, y el botón se ve activo otra vez.
+
+## Insertar archivos soltándolos en el editor
+
+- **unit:** el aviso dice «en el video» con un video de fondo y «en la imagen»
+  con una foto (`notInsertableMessage` con el fondo de `insertFiles`).
+- **e2e:** soltar varios archivos a la vez (una foto, un GIF y un PDF) inserta
+  los dos primeros en cascada desde el punto y avisa del PDF.
+- **e2e:** soltar sobre la cabecera inserta en el centro de la vista.
+- **e2e:** soltar un sticker `.json` lo inserta donde se suelta.
+
+## Pincel «Grafito» (motor de grano)
+
+- **e2e:** la imagen exportada (a la resolución de una foto) lleva el grano en
+  el mismo sitio que el lienzo: los huecos del papel coinciden y, reducida al
+  tamaño del lienzo, tiene la misma densidad media por zonas.
+- **e2e:** con el ratón, un trazo lento sale más oscuro y más grueso que uno
+  rápido (presión simulada).
+- **e2e:** deshacer y rehacer un trazo de Grafito lo deja igual, píxel a píxel.
+- **e2e:** el trazo en vivo queda igual que repintado al soltar (fuera del
+  círculo del cursor), también donde se cruza consigo mismo.
+- **e2e:** un trazo que cruza el borde entre dos teselas (256 px) no deja
+  costura.
+- **e2e:** con opacidad 50 %, el trazo no pasa del 50 % aunque se repase dentro
+  de él (se compone con su opacidad al final).
+- **e2e:** sin `R16F` (sin `EXT_color_buffer_float` ni
+  `EXT_color_buffer_half_float`), el trazo sale casi igual que con él, sin
+  escalones en los tonos.
+- **e2e:** sin WebGL 2, Grafito pinta con sellos redondos, sin errores en la
+  consola.
+- **e2e:** si la GPU pierde el contexto entre dos trazos, el siguiente se pinta
+  y deshacer y rehacer repintan los dos.
+- **unit:** con un lápiz real (`pointerType: "pen"`) se usa su presión, no la
+  simulada; con el dedo en otro pincel, el trazo no lleva presión.
+- **unit:** la punta gira con la dirección del trazo (`heading` de cada sello)
+  y el primer sello va a 0.
+- **e2e:** la vista previa tiene la misma densidad media a densidad de
+  pantalla 1 y 3 (un grano por píxel, con todo su detalle en las dos).
+- **e2e:** con un lápiz a presión mínima (0,05), la línea es continua: sin
+  tramos sin pintar más largos que su grosor.
+- **e2e:** con toda la presión, el papel aún asoma en motas finas (el trazo no
+  es un relleno plano), y el borde sale con grano, sin una banda clara
+  alrededor.
+
+## Lápiz y Tiza en el motor de grano (`presets.ts`)
+
+- **e2e:** un toque sin arrastrar deja un punto del tamaño del pincel que se
+  ve, y queda igual al soltar.
+- **e2e:** un trazo de Tiza empieza igual de oscuro que sigue (sin un punto
+  oscuro en el inicio), también mientras se dibuja.
+- **e2e:** con el ratón, un trazo rápido sale igual de grueso y oscuro que uno
+  lento (no simulan la presión).
+- **e2e:** repasar con la Tiza va llenando los huecos del papel.
+
+## Las flechas en los sliders de tamaño (`stepSize`)
+
+- **e2e (escritorio):** en el slider lateral, ↑ y ↓ cambian de 1 en 1 px un
+  pincel de 5 px; RePág y AvPág lo cambian más.
+- **unit:** el slider del texto cambia con las flechas desde el mínimo (8 px).
+
+## «Restablecer» en los ajustes del pincel
+
+- **e2e (móvil):** «Cancelar» o Escape cierran solo la pregunta: la biblioteca
+  sigue abierta, con los ajustes como estaban.
+- **e2e:** tras restablecer, los trazos ya hechos se ven igual.
+
+## El círculo del tamaño del pincel (`brushCursor.ts`)
+
+- **e2e (escritorio):** con el ratón quieto sobre el lienzo, `]` y Ctrl + «+»
+  agrandan el círculo sin moverlo.
+- **e2e (móvil):** al apoyar el dedo en el lienzo justo después de soltar la
+  barra, el círculo del centro se quita y no sale en el trazo.
+- **unit:** en modo Texto, cambiar el tamaño del pincel no enseña el círculo.
+
+## Aerógrafo sin aros (`paper: null` en `presets.ts`)
+
+- **e2e:** ocho trazos superpuestos al 8 % de opacidad dejan un degradado
+  continuo: del centro al borde, el tono medio de cada columna no salta más de
+  un nivel.
+- **e2e:** fuera del trazo no queda ruido: los píxeles de alrededor siguen
+  transparentes, también en la imagen exportada.
+- **unit:** `getBrushPaper("airbrush")` no da ningún papel, y su vista previa
+  se pinta sin esperar a las descargas.
+
+## Vistas previas repartidas en fotogramas (`paintQueue.ts`)
+
+- **e2e:** al abrir la biblioteca, todas las vistas previas acaban pintadas, y
+  al cambiar el color se repintan todas.
+- **unit:** la vista previa de un pincel de grano espera a su papel; si tarda
+  más de 400 ms, se pinta con el generado y otra vez al llegar.
+
+## Papel real de Grafito (`grainPapers`)
+
+- **e2e:** con el service worker, el papel se guarda en la caché «papeles» al
+  abrir la biblioteca y, sin conexión, se sigue usando (probado a mano con el
+  build).
+- **e2e:** si la descarga falla (sin conexión la primera vez), Grafito pinta
+  con el papel generado y la biblioteca funciona igual.
+- **e2e:** el papel no se descarga hasta abrir la biblioteca (ni al abrir la
+  app ni al entrar en «Dibujar»).
+- **unit:** `readPaperHeights` rechaza una imagen que no mide 512 × 512.
+- **unit:** con el contexto de WebGL perdido y recreado, el documento sigue con
+  el mismo papel (se vuelve a subir el fijado).
+
+## Grupos «Básicos» / «Realistas» en la biblioteca de pinceles
+
+- **unit:** con un borrador activo, la biblioteca abre el grupo del último
+  pincel de dibujo (si era Grafito, «Realistas»).
+- **unit:** cambiar de grupo no cambia el pincel activo (sigue marcado al
+  volver a su grupo).
+- **e2e (móvil):** el segmento se usa con el dedo y la lista cambia sin
+  cerrar la hoja.
+
+## Pincel «Acuarela» (`watercolorShaders`)
+
+- **e2e:** la imagen exportada al doble de resolución se ve igual que el
+  lienzo (mismo tono medio y mismo borde oscuro, en proporción).
+- **e2e (móvil):** con el dedo, un trazo lento sale más oscuro que uno rápido
+  (presión simulada).
+- **e2e:** el borde de un trazo sale más oscuro que su centro.
+- **e2e:** al rellenar una zona yendo y viniendo sin soltar, no salen rayas
+  entre pasada y pasada (el centro de la zona es liso).
+- **unit:** en una GPU sin acumulación de media precisión (`RGBA8`), la
+  acuarela se sigue pintando (con el borde oscuro).
+- **unit:** un punto del documento lee el mismo sitio del ruido de las
+  manchas en el lienzo y al exportar al doble (`mottleScale` × escala igual).
+- **unit:** dos trazos con semillas distintas leen el ruido de las manchas
+  desde sitios distintos; con la misma semilla, desde el mismo.
+- **unit:** el ruido que hace ondular el borde (`edgeWaveScale`,
+  `edgeWaveShift`) cumple lo mismo que el de las manchas: el mismo sitio en
+  el lienzo y al exportar al doble, y otro sitio con otra semilla.
+- **e2e:** los lados de un trazo largo no son rectos: su ancho cambia a lo
+  largo del trazo (punta en gota y borde que ondula).
+- **e2e:** con la punta en gota, un trazo mide de ancho lo mismo que con la
+  punta redonda (±5 %): el sello se pinta más grande (`tipSizeScale`).
+- **e2e:** la mancha de un toque no es redonda: su contorno se aleja del
+  círculo (la punta es una gota, girada al azar en cada trazo).
+- **e2e:** al tocar, la mancha sale ya antes de soltar (el primer sello moja
+  de más también en el trazo en vivo), y queda igual al soltar.
+- **e2e:** un toque sale igual al exportar al doble (en proporción).
+- **unit:** con `angleDrift.amount` 0, el giro de los sellos es el mismo en
+  todo el trazo (solo el giro al azar de cada trazo).
+- **e2e:** con el giro graduado, un trazo sale igual al exportar al doble (en
+  proporción): el giro cambia de rumbo cada tamaño del pincel, no cada píxel.
+
+## Pincel «Acuarela húmeda» (`wetWatercolor` en `presets.ts`)
+
+- **e2e (móvil):** su borde es liso también en el móvil (la línea mide lo
+  mismo a lo largo). Con el zoom alto, para que la línea tenga píxeles
+  suficientes (sin zoom sale de unos pocos; por eso el e2e es solo de
+  escritorio).
+- **e2e:** el borde no tiene pelusa: fuera de la línea no quedan píxeles
+  sueltos con pintura.
+- **e2e:** al exportar al doble, el borde sigue liso y suave, en proporción.
+- **e2e:** con el dedo o el ratón, un trazo lento sale más grueso que uno
+  rápido (la presión simulada cambia el tamaño, de 0,35 a 1).
+- **e2e:** un toque sin arrastrar deja una mancha redonda, de borde limpio.
+
+## Pincel «Mezclar con agua» (`smudge.ts`, `wetBlender` en `presets.ts`)
+
+- **e2e:** al exportar al doble, lo mezclado se ve igual que en el lienzo, en
+  proporción (el recuadro de la carga y el difuminado crecen con la escala).
+- **e2e:** con colores muy transparentes y muchas pasadas por el mismo sitio,
+  el color no se oscurece ni se aclara poco a poco (el redondeo a 8 bits).
+- **e2e:** un trazo que entra en la pintura desde el papel en blanco la aclara
+  un poco al entrar, y uno que sale de la pintura la lleva al papel.
+- **e2e:** al soltar, lo único que cambia respecto a lo que se veía es el
+  final del trazo (el tramo que el estabilizador alcanza al soltar).
+- **e2e:** el mezclador no cambia el resaltador ni el fondo: solo la capa de
+  pintura.
+- **e2e:** lo mezclado tiene el contorno irregular de la gota de la Acuarela
+  (no es redondo), y su ancho cambia a lo largo del trazo al girar la gota.
+- **e2e:** al pasar del mezclador a otro pincel, «Rellenar» vuelve a estar
+  activo y a rellenar.
+- **e2e (móvil):** al tocar «Rellenar» con el mezclador no pasa nada (sin
+  ratón, el tooltip no sale).
+
+## Pinceles de tinta (`inkEngine.ts`, `roundTip.ts` y `flatTip.ts`)
+
+- **e2e:** un toque con la Pluma deja en el lienzo un punto del tamaño del
+  pincel.
+- **e2e (móvil):** a la misma velocidad del dedo, la Pluma sale igual de
+  gruesa en la pantalla con el zoom lejos que cerca.
+- **e2e:** lo que se ve al arrastrar es idéntico a lo que queda al soltar
+  (Pluma, Resaltador, Caligrafía y Borrador duro, comparando píxeles).
+- **e2e:** al exportar al doble, los bordes del Resaltador y de la Caligrafía
+  salen lisos, sin escalones.
+- **unit:** `rectAround` da null si todo cae fuera del canvas, y se recorta a
+  él si cae a medias.
+- **unit:** `fewestSteps` no se separa de la curva más de lo pedido.
+
+## El trazo llega hasta el puntero (`liveRenderer.ts`, `dabLiveRenderer.ts`)
+
+- **e2e:** también con el Aerógrafo, el Neón, el Lápiz y el Desenfoque, y al
+  soltar no cambia (con un margen de 4 niveles en el Neón y de 2 en el Lápiz y
+  el Aerógrafo por el redondeo a 8 bits).
+- **e2e:** con la estabilización al máximo, girar el puntero alrededor del
+  final del trazo no deja restos de los finales anteriores.
+- **e2e:** con «Mezclar con agua», al soltar se mezcla también el tramo hasta el
+  puntero.
+- **unit:** `strokeSession`: si el puntero se mueve dentro de la cuerda, el
+  trazo no tiene puntos nuevos, pero su final lo sigue.
+
+## Soltar pintura quieto (`buildsUp`, `sprayWhileStill.ts`)
+
+- **e2e:** el Aerógrafo mantenido 2 s deja una mancha más oscura que con 0,3 s,
+  sin aros alrededor.
+- **e2e (móvil):** un pellizco no deja pintura: si el segundo dedo llega antes de
+  300 ms, el trazo se descarta con lo que haya soltado.
+- **e2e:** con la estabilización al máximo, al quedarse quieto el trazo llega
+  hasta el puntero y suelta la pintura ahí.
+- **unit:** `strokeSession`: al soltar o cancelar el trazo, el temporizador se
+  para.
+
+## Salpicaduras del Spray (`spatterTip.ts`)
+
+- **e2e:** al exportar al doble, las gotas caen en el mismo sitio que en el
+  lienzo.
+- **e2e:** deshacer y rehacer un trazo de Spray lo deja igual, píxel a píxel.
+- **unit:** `tipSide` no pasa de 512 px en una salpicadura.
+
+## Neón en dos capas (`dabRenderer.ts`)
+
+- **e2e:** donde el trazo se cruza, el núcleo sigue blanco (no se tiñe con el
+  halo de la segunda pasada).
+- **e2e:** lo que se ve al arrastrar queda igual al soltar (con un margen de 3
+  niveles por el redondeo a 8 bits).
+
+## Asas laterales de un texto (`textSideHandles.ts`, `textWidthLimits.ts`)
+
+- **e2e:** con el asa izquierda, el lado derecho no se mueve; también con el
+  texto girado 90°.
+- **e2e:** con «Contorno», al estrechar y ensanchar del todo, el lado contrario
+  vuelve al mismo sitio (sin desviarse).
+- **e2e:** un texto agrandado con las asas de las esquinas no pasa, con las
+  laterales, del 90 % del ancho del lienzo.
+- **e2e:** una palabra más ancha que el máximo no se parte: el asa no cambia
+  el texto.
+- **e2e:** una palabra con guion se parte después del guion al estrechar.
+
+## Límites del slider de tamaño de texto (`textSizeRange`)
+
+- **e2e:** en una foto grande (p. ej. 4000 × 3000) el máximo del slider es
+  750 px, y en una «Historia» (1080 × 1920), 270 px.
+- **e2e:** un texto de antes más grande que el máximo no encoge con la flecha
+  hacia arriba, y con la de abajo entra en el rango.
+- **e2e:** un texto nuevo con el zoom al máximo empieza en el mínimo del
+  slider (el 2 % del documento entero).
+
+## Audio en la foto y el lienzo
+
+- **unit:** `discardNewText` no se salta un cambio del audio hecho mientras
+  se escribía el texto (lo quita con `removeElement`, como un cambio de la
+  capa de color).
+- **e2e:** `readAudioInfo` de un archivo sin metadatos da título, artista y
+  carátula null, y de uno con carátula, la imagen con su tipo.
+- **e2e:** `readAudioPeaks` deja de leer y devuelve null al abortarla.
+- **e2e:** `renderAudioWindow` de un audio con 6 canales sale en estéreo.
+- **e2e:** «Quitar audio» cierra el panel, y «Deshacer» devuelve el audio
+  con su trozo y su volumen.
+- **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
+  historial.
+- **e2e:** el asa no pasa de 30 s ni del final de la canción; Inicio y Fin
+  la llevan a 15 y a 30 s.
+- **e2e:** el teclado de la onda: Inicio, Fin y Mayús + flecha (10 s).
+- **e2e:** un audio de menos de 15 s sale entero, sin asa ni mapa pequeño,
+  con «Los audios de menos de 15 s se usan enteros.».
+- **e2e:** un archivo sin sonido, uno que no se puede leer y uno de más de
+  20 min dan su aviso y no cambian el documento.
+- **e2e:** con un video abierto, el menú Insertar no tiene «Añadir audio».
+- **e2e:** el volumen: el icono cambia con el nivel y arrastrar el slider es
+  un solo paso del historial.
+- **e2e (móvil):** arrastrar la onda con el dedo y soltarla rápido la
+  desliza un poco más, todo en un solo paso del historial.
+- **e2e:** abrir una foto nueva o «Borrar todo definitivamente» quita el
+  audio y la píldora.
+- **e2e:** la píldora debajo de «Actualizar» cuando hay una versión nueva.
+- **e2e:** ocultar la pestaña para el sonido (de la píldora y del panel).
+- **e2e:** un audio de menos de 15 s: el video dura lo que el audio.
+- **e2e:** un lienzo con un GIF y audio deja elegir los fps y el video dura
+  lo que el trozo.
+- **e2e:** el sonido del video es el del trozo elegido (fuerte al empezar si
+  el trozo empieza en la parte fuerte) y con el volumen a 0, en silencio.
+- **e2e:** con audio, «Imagen» exporta la imagen de siempre.
+- **e2e:** sin AAC ni Opus (simulando `AudioEncoder` sin soporte), el video
+  sale sin sonido con el aviso «El video se exportó sin sonido».
+- **e2e:** exportar para el sonido del panel abierto (en escritorio).
+
+## La tarjeta de la canción
+
+- **e2e:** cada estilo en cada color se pinta como en los bocetos (una
+  captura de cada uno), también sin carátula.
+- **e2e:** un título largo se desliza en el lienzo y en el video exportado.
+- **e2e:** con una Polaroid quieta (título corto), el video va a 30 fps sin
+  preguntar; con un título largo, deja elegir los fps.
+- **e2e:** «Quitar audio» quita la tarjeta y «Deshacer» devuelve las dos.
+- **e2e:** «Sin tarjeta» la quita; «Color» cambia su color en un paso del
+  historial.
+- **e2e:** mientras suena el audio, la barra del Reproductor marca el
+  segundo que se oye.
+- **e2e:** cambiar de estilo una tarjeta girada no mueve su centro.
+- **e2e:** la imagen exportada muestra la tarjeta como se ve.
+- **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
+  dentro del documento.
+- **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.
+
+## El panel de la notificación
+
+- **e2e:** con el panel abierto, la notificación se repite en el lienzo (la
+  cápsula se ve, se va y vuelve) y «Ver de nuevo» la empieza otra vez.
+- **e2e:** «Empieza cargando» muestra el círculo y «Guardando…» antes del
+  mensaje; «Cuánto carga» alarga la barra de «Tiempo».
+- **e2e:** borrar el título avisa «El título es obligatorio.» y, al cerrar
+  el panel (o al elegir otra en la barra), vuelve el de antes.
+- **e2e:** cambiar de tipo cambia los textos que no se tocaron y deja los
+  escritos.
+- **e2e:** cada posición la lleva a su esquina; las de abajo se abren hacia
+  arriba.
+- **e2e:** «Oscuro» y otro tono cambian el color en el lienzo; al cambiar
+  de tipo, el tono se queda en la misma posición (el segundo verde pasa a
+  ser el segundo rojo).
+- **e2e:** «Quitar la 2» quita la del medio sin mover las demás, y el panel
+  pasa a la anterior.
+- **e2e:** con 10 notificaciones, «Añadir notificación» y «Añadir otra
+  después» se desactivan y lo dice el aviso.
+- **e2e:** con un audio de 30 s, «Tiempo que se queda» no pasa de lo que
+  cabe y lo dice («Puede quedarse hasta…»); si no queda sitio para otra,
+  «Añadir otra después» se desactiva.
+- **e2e:** en un video, abrir el panel pausa el video, y al cerrarlo el video
+  salta al momento en que la notificación ya está abierta.
+- **e2e:** el ▶ de su barra (en un lienzo sin audio) las muestra una detrás
+  de otra y se para al final, y al darle otra vez vuelve a empezar; con audio
+  o en un video no sale.
+- **e2e (móvil):** con la hoja abierta, el documento se ajusta encima de
+  ella; al cerrarla vuelve a ocupar la pantalla.
+- **e2e:** tocar la notificación seleccionada abre su panel.
+- **unit:** `placeAfterLast` prueba con lo que se queda y luego con lo
+  mínimo, y da null con 10 o sin sitio.
+- **unit:** `timingBarPercent` va de 0 a 100 por las cuatro partes de la
+  barra y da null después de irse.
+- **unit:** `formatClock` y `formatSeconds` (décimas con coma, «0:09»,
+  «1:10,5»).
+- **e2e:** «Ninguno» pinta el título sin icono, del color del texto, y
+  esconde los tonos; empezar cargando y acabar en Ninguno quita el círculo.
+- **e2e:** «Color de fondo» pinta el fondo del tono (vivo con Claro, intenso
+  con Oscuro) y el texto en negro o blanco; con Ninguno, enseña sus tonos.
+- **unit:** `SwitchRow`: tocar la etiqueta cambia el interruptor.
+- **e2e:** «Mover antes» con el teclado en la 2 la pasa a la 1 y el foco va a
+  «Mover después»; en el móvil, la fila de botones se desliza de lado.
+- **e2e:** al tocar el bloque de otra notificación con el panel abierto, sigue
+  en la misma pestaña (el de exportar lo comprobaba con «Añadir otra
+  después», que ahora vuelve a «Mensaje»).
+- **unit:** `swapWithNeighbor` con audio: mover la última no se sale del
+  trozo, y devuelve null en los extremos.
+
+## La notificación en la exportación
+
+- **e2e:** la imagen exportada de una foto o un lienzo muestra la
+  notificación elegida, abierta (y no las otras).
+- **e2e:** en un video con notificaciones, el MP4 exportado muestra cada una
+  en su segundo del video, y la imagen exportada, la de ese momento.
+- **e2e:** con audio, el video dura lo que el trozo, y una notificación que
+  no cabe entera se corta al final.
+- **e2e:** una notificación que empieza cargando sale con el círculo en el
+  video exportado antes del mensaje.
+- **unit:** `notificationAt` (justo al empezar, justo al terminar y en el
+  hueco entre dos) y `lastNotificationEnd`.
+- **unit:** `animationVideoSeconds` con audio, sin audio con notificaciones
+  y sin nada.
+
+## El sticker de clima
+
+- **e2e:** cada uno de los 8 diseños se pinta en el lienzo (no sale vacío
+  ni del color del diseño sencillo).
+- **unit/e2e:** sin WebGL (o sin GPU) sale el diseño sencillo, con su color
+  y su icono, en el lienzo, en las cards del panel y al exportar.
+- **e2e:** con el clima «Quieto» (y nada más que se mueva), «Exportar» da
+  una imagen sin preguntar, con su momento fijo (en Tormenta, el
+  relámpago).
+- **e2e:** en un video, el clima sigue el tiempo del video: en dos momentos
+  del video exportado la escena es distinta, y con el video en pausa se
+  queda quieto.
+- **e2e:** el «±» cambia el signo sin quitar el foco al campo, y se
+  desactiva con −80 °C (80 °C no se permite).
+- **e2e:** escribir varias cifras seguidas y «Deshacer» vuelve a la
+  temperatura de antes en un solo paso.
+- **unit:** si la GPU pierde el contexto, el pintor crea otro y sigue
+  pintando.
+- **e2e (móvil):** con la hoja abierta, el documento se ajusta encima de
+  ella y el clima nuevo se ve entero; al cerrarla, vuelve a ocupar la
+  pantalla.
+- **e2e (escritorio):** el clima nuevo sale a la izquierda del panel
+  lateral, sin que lo tape.
+- **e2e:** con el panel abierto, el sticker del lienzo no se mueve y la
+  vista previa sí.
+- **e2e:** tocar el clima seleccionado abre su panel, y «Editar el clima»
+  también.
+- **e2e:** «Deshacer» justo después de añadirlo lo quita y cierra el panel.
+- **e2e:** con el campo vacío, la imagen y el video exportados salen sin
+  temperatura, y las cards del panel también; con solo el «−», igual, y al
+  salir del campo se queda vacío.
+- **unit:** con el navegador en `en-US`, empieza a 75 °F.
+- **e2e:** con Nieve y 6 °C (o 42 °F), el sticker sale sin temperatura y la
+  nota dice «hasta 5 °C» («hasta 41 °F»); con 5 °C, la lleva y no hay nota.
+- **e2e:** con 20 °C, la card de Nieve sale sin número y las demás con él; al
+  elegir Nieve sale la nota, y al volver a Soleado se va.
+- **e2e:** la imagen y el video exportados de Soleado a −11 °C salen sin
+  temperatura.
+- **a mano:** el teclado del iPhone con el «±», y el coste de la escena
+  animada en el iPhone y en un Android lento.
+
+## Los paneles «Hora» y «Fecha»
+
+- **e2e:** con el navegador en inglés de Estados Unidos o en español de
+  México, una hora nueva sale en 12 h; en español de España, en 24 h.
+- **e2e:** una segunda hora copia el diseño, el color y el formato de la
+  anterior, y sale movida (no encima); una segunda fecha, igual.
+- **e2e:** en un video, «Insertar» tiene «Añadir hora» y «Añadir fecha», y
+  el sticker se pone y abre su panel.
+- **e2e:** el lápiz de la barra («Editar la hora», «Editar la fecha») abre el
+  panel del sticker seleccionado; con otro elemento no sale.
+- **e2e:** lo escrito seguido en la hora y los minutos se deshace de una vez.
+- **e2e:** con el campo de la hora o de los minutos vacío, al salir vuelve el
+  número del sticker.
+- **e2e:** en el campo de la fecha, escribir el año a mano no cambia el
+  sticker hasta que la fecha es válida, y una fecha fuera de 1900–2100 no se
+  aplica.
+- **e2e:** al cambiar de diseño, el centro del sticker queda en su sitio
+  (también girado).
+- **e2e:** en el móvil, el documento se achica encima de la hoja y el
+  sticker nuevo se ve entero.
+- **unit:** `TimeDatePanel` muestra «Formato» y «Movimiento» solo en la hora,
+  y «a. m. | p. m.» solo en 12 h.
+- **unit:** los nombres de los colores de cada diseño llegan al lector de
+  pantalla y cambian con el diseño.
+
+## La hora y la fecha en la exportación
+
+- **e2e:** en el video exportado, una hora «Animado» sale en su sitio y sus
+  dos puntos parpadean (fotogramas con y sin ellos).
+- **e2e:** en un video abierto, la hora y la fecha salen en el video
+  exportado, en su sitio y a su tamaño.
+- **e2e:** con una hora «Quieto», el diálogo de exportar es «Exportar
+  imagen» (sin elegir video); con una «Animado», deja elegir imagen o video.
+- **e2e:** «Sello», «Neón» y «Agujas» se ven igual en el lienzo y en la
+  imagen exportada (la tinta, el brillo y las sombras, a la resolución de
+  salida).

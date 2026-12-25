@@ -1,8 +1,8 @@
-# Editor de imágenes
+# Lienzi
 
 Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
 
-Producción: https://editoryoc.vercel.app/
+Producción: https://lienzi.vercel.app/
 
 <img width="1264" alt="El editor en el ordenador: un lienzo en blanco con el selector «Dibujar | Texto» arriba y la barra de herramientas abajo" src="docs/captura-editor.png">
 
@@ -53,7 +53,7 @@ Necesitas **Node.js 24 LTS** (la versión está en `.nvmrc`) y **git**. No hace 
 | `npm install`           | Instala las dependencias                                                              |
 | `npm run dev`           | Servidor de desarrollo en http://localhost:5173                                       |
 | `npm run dev -- --host` | Igual, pero accesible desde el móvil en la misma red                                  |
-| `npm run build`         | Build de producción en `build/` (la carpeta que publica Vercel)                       |
+| `npm run build`         | Build de producción en `build/` (la carpeta que se publica)                           |
 | `npm run preview`       | Sirve el build de producción para probarlo                                            |
 | `npm test`              | Tests con Vitest (modo watch; `npx vitest run` para una sola pasada)                  |
 | `npm run lint`          | ESLint                                                                                |
@@ -81,7 +81,7 @@ src/
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
       textEditor/  El editor de un texto mientras se escribe y su barra
-  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, view.
+  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, audio, notification, weather, time-date, view.
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
@@ -110,7 +110,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 
 - **Una feature puede usar** el núcleo (`editor/`), `components/`, `hooks/` y `lib/`. Pero nada de eso puede usar una feature: a las features solo las importa `app/`, y siempre por su `index.ts`.
 - **Por qué:** si el núcleo importara una feature, cada uno dependería del otro. Ya no se podría entender, probar ni cambiar el núcleo por separado, y cambiar una pantalla podría romper el lienzo. Con las dependencias en una sola dirección, borrar o rehacer una feature no toca el núcleo.
-- **Dónde va algo que usa el núcleo:** si el núcleo necesita una función, esa función no puede estar en `features/`. Va en `editor/` si es del editor, o en `lib/` (o `hooks/`, si es un hook) si es genérica. Por ejemplo, la caja de fondo por líneas (`lib/textLineBackground`) la dibuja `editor/elements/nodeConfig.ts`, así que está en `lib/`. Además, como solo depende de Konva, se puede llevar a otro proyecto.
+- **Dónde va algo que usa el núcleo:** si el núcleo necesita una función, esa función no puede estar en `features/`. Va en `editor/` si es del editor, o en `lib/` (o `hooks/`, si es un hook) si es genérica. Por ejemplo, la caja de fondo por líneas (`lib/textLineBackground`) la dibuja `editor/elements/nodeConfig.ts`, así que está en `lib/`. Además, como solo depende de Konva, se puede llevar a otro proyecto. Lo mismo el dibujo y los tiempos de las notificaciones (`lib/canvasToast`), que no importan nada de la app.
 - **`lib/` y `hooks/`** no importan nada de la app. La única excepción son algunos tipos del modelo (`editor/model/types`) en `lib/`.
 - **El núcleo y `components/ui`** se usan entre sí en algún punto concreto (los colores del modelo, el aviso de que un panel está abierto). Ninguno de los dos importa features.
 
@@ -155,17 +155,21 @@ El zoom funciona en modo Dibujar y en modo Texto. En modo Texto, un dedo mueve e
 
 Cómo funciona cada parte, por dentro, en `docs/`:
 
-| Tema                                                | Qué cuenta                                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado |
-| [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                       |
-| [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                 |
-| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, color automático                                |
-| [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                |
-| [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                       |
-| [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                        |
-| [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                        |
-| [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                             |
+| Tema                                                | Qué cuenta                                                                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado                    |
+| [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                                          |
+| [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                    |
+| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, color automático                                                   |
+| [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
+| [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                                          |
+| [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |
+| [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado         |
+| [Clima](docs/clima.md)                              | El sticker de clima: la temperatura a mano, las 8 escenas WebGL, el panel y la exportación                           |
+| [Hora y fecha](docs/hora-fecha.md)                  | Los stickers de hora y fecha: 8 diseños cada uno, la hora a mano, el panel y la exportación                          |
+| [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                                           |
+| [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                                           |
+| [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                                                |
 
 Al cambiar una parte de la app, se actualiza su archivo de `docs/` en el mismo commit.
 

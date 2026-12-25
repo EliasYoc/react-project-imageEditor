@@ -1,6 +1,7 @@
 import { Slider } from "radix-ui";
 import { useEffect, useRef } from "react";
 import { classNames } from "../../../lib/classNames";
+import { handleStepKeys } from "../sliderKeys";
 import styles from "./SliderBar.module.css";
 
 export interface SliderBarProps {
@@ -11,6 +12,12 @@ export interface SliderBarProps {
   max: number;
   step?: number;
   onChange: (value: number) => void;
+  /**
+   * Qué hace un paso del teclado (1 con una flecha, 10 con RePág, y negativos
+   * hacia abajo), si no es mover `step`: p. ej., en una escala que no es
+   * lineal.
+   */
+  onStep?: (steps: number) => void;
   /** Se llama al soltar la barra (el dedo, el ratón o una tecla). */
   onCommit?: () => void;
   /**
@@ -42,6 +49,7 @@ export function SliderBar({
   max,
   step = 1,
   onChange,
+  onStep,
   onCommit,
   onDraggingChange,
   valueText,
@@ -79,6 +87,7 @@ export function SliderBar({
       value={[value]}
       onValueChange={([next]) => onChange(next)}
       onValueCommit={onCommit}
+      onKeyDown={onStep && ((event) => handleStepKeys(event, onStep))}
       // Radix captura el puntero al apretar: el arrastre acaba al soltarlo
       // o al perderlo.
       onPointerDown={() => setDragging(true)}

@@ -11,6 +11,8 @@ export interface SliderProps {
   max: number;
   step?: number;
   onChange: (value: number) => void;
+  /** Qué hace un paso del teclado, si no es mover `step` (ver `SliderBar`). */
+  onStep?: (steps: number) => void;
   /**
    * Al empezar y al terminar de arrastrarlo (ver `SliderBar`). Mientras
    * dura, el slider lleva `data-dragging`: un `Panel` apartado lo deja a la
@@ -39,6 +41,7 @@ export function Slider({
   max,
   step = 1,
   onChange,
+  onStep,
   onDraggingChange,
   valueText,
   description,
@@ -69,6 +72,7 @@ export function Slider({
         valueText={valueText}
         describedBy={description ? descriptionId : undefined}
         onChange={onChange}
+        onStep={onStep}
         // Solo si a alguien le importa: si no, sin pintar de más al arrastrar.
         onDraggingChange={onDraggingChange && changeDragging}
       />

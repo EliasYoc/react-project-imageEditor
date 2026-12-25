@@ -1,6 +1,23 @@
 import { createId } from "../../lib/createId";
 import { readableTextColor } from "../elements/boxTextColor";
 import { DEFAULT_FONT_ID } from "../elements/fonts";
+import { musicCardCorner } from "../elements/musicCard/musicCardLayout";
+import {
+  DEFAULT_LOADING_SECONDS,
+  DEFAULT_LOADING_TEXT,
+  FIRST_NOTIFICATION,
+  NEXT_NOTIFICATION,
+  NOTIFICATION_TEXTS,
+} from "../elements/notification/notificationDefaults";
+import {
+  firstNotificationScale,
+  notificationPlacement,
+} from "../elements/notification/notificationPlacement";
+import {
+  DEFAULT_TEMPERATURE,
+  DEFAULT_WEATHER_DESIGN,
+  WEATHER_SIZE,
+} from "../elements/weather/weatherDefaults";
 import {
   BRUSH_PRESETS,
   BRUSH_PRESET_IDS,
@@ -12,8 +29,15 @@ import type {
   BrushSettings,
   BrushState,
   Backdrop,
+  DateElement,
   ImageElement,
+  MusicCardElement,
+  NewDate,
   NewImage,
+  NewMusicCard,
+  NewTime,
+  NewWeather,
+  NotificationElement,
   Point,
   Rgba,
   Size,
@@ -21,6 +45,8 @@ import type {
   StrokeEntry,
   TextElement,
   TextStyle,
+  TimeElement,
+  WeatherElement,
 } from "./types";
 
 export const DEFAULT_CANVAS_SIZE: Size = { width: 1440, height: 2560 };
@@ -42,7 +68,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   color: readableTextColor(DEFAULT_BOX_COLOR),
   customColor: null,
   align: "center",
-  lineHeight: 1.15,
+  lineHeight: 1.3,
   stroke: {
     isEnabled: false,
     customColor: null,
@@ -57,27 +83,43 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   background: {
     isEnabled: true,
     color: DEFAULT_BOX_COLOR,
-    padding: 0.25,
-    radius: 0.2,
+    padding: 0.3,
+    radius: 0.35,
     isGooey: false,
   },
   gradient: null,
 });
 
-/** Límites del tamaño de texto que ofrece el slider (píxeles del documento). */
-export const TEXT_SIZE_RANGE = { min: 8, max: 600 } as const;
+/**
+ * Límites del tamaño de letra del slider, respecto al lado menor del documento
+ * (como el de un texto nuevo, el 8 %). Con píxeles fijos (eran 8 y 600), en
+ * un lienzo de 1080 los extremos eran exagerados y en una foto de 4000 el
+ * máximo se quedaba corto. Hasta el 25 %, un texto de ancho automático (que
+ * llega al 90 % del ancho) tiene sitio para una letra con los dos márgenes
+ * más grandes de la caja (el 75 % de la letra cada uno); con 600 px en un
+ * lienzo de 1080, no cabía ninguna y el texto no se pintaba.
+ */
+const TEXT_SIZE_RATIO = { min: 0.02, max: 0.25 } as const;
+
+/** Límites del tamaño de letra del slider, en píxeles del documento. */
+export const textSizeRange = ({ width, height }: Size) => {
+  const side = Math.min(width, height);
+  const min = Math.max(1, Math.round(side * TEXT_SIZE_RATIO.min));
+  const max = Math.max(min + 1, Math.round(side * TEXT_SIZE_RATIO.max));
+  return { min, max };
+};
 
 /**
  * Tamaño de letra de un texto nuevo: un 8 % del lado menor de lo que se ve del
  * documento (`visibleDocumentSize`). Así se lee igual en un lienzo pequeño que
  * en una foto de 4000 px, y con zoom no sale enorme (con mucho zoom se queda
- * en el mínimo del slider).
+ * en el mínimo del slider, que depende del documento entero: `canvas`).
  */
-export const defaultFontSize = ({ width, height }: Size) =>
-  Math.min(
-    TEXT_SIZE_RANGE.max,
-    Math.max(TEXT_SIZE_RANGE.min, Math.round(Math.min(width, height) * 0.08))
-  );
+export const defaultFontSize = (visible: Size, canvas: Size) => {
+  const { min, max } = textSizeRange(canvas);
+  const size = Math.round(Math.min(visible.width, visible.height) * 0.08);
+  return Math.min(max, Math.max(min, size));
+};
 /** Límites del tamaño de pincel que ofrece el slider. */
 export const BRUSH_SIZE_RANGE = { min: 1, max: 200 } as const;
 
@@ -181,5 +223,118 @@ export const createImageElement = ({
   y: center.y - height / 2,
   rotation: 0,
   scale: 1,
+  isFlipped: false,
+});
+
+/** La tarjeta de la canción, centrada en `center` y con el color de la carátula. */
+export const createMusicCardElement = ({
+  id,
+  zIndex,
+  style,
+  center,
+  scale,
+}: NewMusicCard & { id: string; zIndex: number }): MusicCardElement => ({
+  whatTask: "musicCard",
+  id,
+  zIndex,
+  style,
+  tone: "cover",
+  ...musicCardCorner(center, style, scale, 0),
+  rotation: 0,
+  scale,
+  isFlipped: false,
+});
+
+/**
+ * Una notificación nueva, en el segundo 0 (la coloca el store). La primera es
+ * de Éxito, arriba en el centro (`firstNotificationScale`). Las siguientes son
+ * de Info y copian de `previous` el sitio, el tamaño y el fondo.
+ */
+export const createNotificationElement = ({
+  id,
+  zIndex,
+  previous,
+  canvasSize,
+}: {
+  id: string;
+  zIndex: number;
+  previous: NotificationElement | null;
+  canvasSize: Size;
+}): NotificationElement => {
+  const { kind, staySeconds } = previous
+    ? NEXT_NOTIFICATION
+    : FIRST_NOTIFICATION;
+  const anchor = previous?.anchor ?? "top-center";
+  const scale = previous?.scale ?? firstNotificationScale(canvasSize);
+  const placement = previous
+    ? { x: previous.x, y: previous.y, rotation: previous.rotation }
+    : notificationPlacement(anchor, canvasSize, scale);
+  return {
+    whatTask: "notification",
+    id,
+    zIndex,
+    ...placement,
+    scale,
+    isFlipped: false,
+    kind,
+    ...NOTIFICATION_TEXTS[kind],
+    isLoading: false,
+    loadingText: DEFAULT_LOADING_TEXT,
+    loadingSeconds: DEFAULT_LOADING_SECONDS,
+    staySeconds,
+    theme: previous?.theme ?? "light",
+    hasColorBackground: previous?.hasColorBackground ?? false,
+    anchor,
+    tone: previous?.tone ?? 0,
+    startSeconds: 0,
+  };
+};
+
+/**
+ * El sticker de clima nuevo, centrado en `center`: Soleado, «Animado» y a
+ * 24 °C (o 75 °F, si empieza en °F).
+ */
+export const createWeatherElement = ({
+  id,
+  zIndex,
+  center,
+  scale,
+  unit,
+}: NewWeather & { id: string; zIndex: number }): WeatherElement => {
+  const half = (WEATHER_SIZE * scale) / 2;
+  return {
+    whatTask: "weather",
+    id,
+    zIndex,
+    x: center.x - half,
+    y: center.y - half,
+    rotation: 0,
+    scale,
+    isFlipped: false,
+    design: DEFAULT_WEATHER_DESIGN,
+    typed: { value: DEFAULT_TEMPERATURE[unit], unit },
+    unit,
+    isAnimated: true,
+  };
+};
+
+/** Un sticker de hora nuevo, sin girar y «Quieto». */
+export const createTimeElement = (
+  newTime: NewTime & { id: string; zIndex: number }
+): TimeElement => ({
+  whatTask: "time",
+  ...newTime,
+  rotation: 0,
+  isFlipped: false,
+  isAnimated: false,
+});
+
+/** Un sticker de fecha nuevo, sin girar. */
+export const createDateElement = (
+  newDate: NewDate & { id: string; zIndex: number }
+): DateElement => ({
+  whatTask: "date",
+  ...newDate,
+  rotation: 0,
   isFlipped: false,
 });

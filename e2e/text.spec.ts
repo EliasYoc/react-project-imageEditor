@@ -156,6 +156,19 @@ const openNewText = async (page: Page) => {
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
 
 /**
+ * Quita la selección con un toque en el fondo, que pasa a Dibujar. Espera
+ * también a la barra: mientras el navegador la cambia, otro toque se pierde, y
+ * una captura de pantalla puede dejar la página parada 4 s.
+ */
+const deselect = async (page: Page, background: Point, touch: boolean) => {
+  await tapAt(page, background, touch);
+  await expect(
+    page.getByRole("toolbar", { name: "Acciones del elemento" })
+  ).toBeHidden();
+  await waitForFooterToolbar(page, "Herramientas de dibujo");
+};
+
+/**
  * Añade un texto con lo escrito y lo deja sin seleccionar, en Dibujar.
  * Devuelve dónde quedó: el sitio donde estaba el editor mientras se escribía
  * (un texto nuevo se queda donde se escribe, no donde se crea).
@@ -167,12 +180,7 @@ const addText = async (page: Page, doc: Rect, touch: boolean) => {
   // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
   await tapAt(page, belowText(doc), touch);
   await expect(editor).toBeHidden();
-  // Otro toque en el fondo quita la selección y pasa a Dibujar.
-  await tapAt(page, belowText(doc), touch);
-  await expect(
-    page.getByRole("toolbar", { name: "Acciones del elemento" })
-  ).toBeHidden();
-  await waitForFooterToolbar(page, "Herramientas de dibujo");
+  await deselect(page, belowText(doc), touch);
   return where;
 };
 
@@ -248,6 +256,28 @@ test.describe("Texto", () => {
         element.selectionEnd,
       ])
     ).toEqual([4, 4]);
+  });
+
+  test("«Agregar texto» de la barra: mientras se escribe solo termina el texto; después, abre otro", async ({
+    page,
+    isMobile,
+  }) => {
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola");
+    const addTextButton = page
+      .getByRole("toolbar", { name: "Herramientas de texto" })
+      .getByRole("button", { name: "Agregar texto" });
+    const press = () =>
+      isMobile ? addTextButton.tap() : addTextButton.click();
+
+    // Como «Texto» de la cabecera: el texto escrito se queda, seleccionado.
+    await press();
+    await expect(editor).toBeHidden();
+    await waitForFooterToolbar(page, "Herramientas de texto");
+
+    await press();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue("");
   });
 
   test("al escribir más en un texto, crece hacia los dos lados y su centro no se mueve", async ({
@@ -363,7 +393,7 @@ test.describe("Texto", () => {
       );
     const sizeBefore = await fontSize();
     const fontBefore = await editorFontOnScreen();
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await slider.press("PageUp");
     await expect.poll(fontSize).toBeGreaterThan(sizeBefore * 1.1);
     const growth = (await fontSize()) / sizeBefore;
     await expect
@@ -465,7 +495,7 @@ test.describe("Texto", () => {
     // sin el marco ni su barra.
     await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
     await expect(editor).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await deselect(page, pointIn(doc, 0.1, 0.97), isMobile);
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
     // caben el texto más grande y el de otra fuente.
@@ -546,13 +576,13 @@ test.describe("Texto", () => {
     const withShortcut = await letters();
     await expectCenterKept(start.center, start.width, 0.015);
 
-    // Tamaño: cada RePág sube un paso del slider (86 → 110 px con dos). Con
-    // más, el texto pasaría del 90 % del lienzo y se repartiría en líneas.
+    // Tamaño: un RePág lo sube de 86 a 99 px (el slider va de 22 a 270). Con
+    // más, el texto podría pasar del 90 % del lienzo y repartirse en líneas.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    for (let press = 0; press < 2; press++) await slider.press("PageUp");
+    await slider.press("PageUp");
     await expect
       .poll(async () => (await letters()).width)
-      .toBeGreaterThan(withShortcut.width * 1.15);
+      .toBeGreaterThan(withShortcut.width * 1.1);
     await expectCenterKept(start.center, start.width);
 
     // Caja de fondo: ensanchar su margen o quitarla cambia la caja, no las
@@ -743,7 +773,7 @@ test.describe("Texto", () => {
     // toque cae sobre ella (aquí desmarcaría el degradado).
     await expect(panel).toBeHidden();
     // Sin selección: el marco azul no cuenta como color del texto.
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isColorful))
@@ -807,7 +837,7 @@ test.describe("Texto", () => {
     await picker.getByLabel("Hex").fill("ffe066");
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
     // blancas, no quedarían píxeles oscuros.
@@ -836,7 +866,7 @@ test.describe("Texto", () => {
     await expect(picker).toBeHidden();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
-    await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
+    await deselect(page, belowText(doc), isMobile);
 
     await expect
       .poll(() => countPixels(page, area, isSwatchBlue))
@@ -1037,10 +1067,11 @@ test.describe("Texto", () => {
 
     const editor = await openNewText(page);
     await page.keyboard.type("Hola");
-    // Se ve poco documento y el texto mide un 8 % de eso: de 8 a 19 px, según
-    // la pantalla. Con el documento ajustado serían 86.
+    // Se ve poco documento y el 8 % de eso (de 8 a 19 px, según la pantalla)
+    // es menos que el mínimo del slider: el 2 % del documento entero, 22 px.
+    // Con el documento ajustado serían 86.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    await expect(slider).toHaveAttribute("aria-valuetext", /^([89]|1\d)\b/);
+    await expect(slider).toHaveAttribute("aria-valuetext", "22 px");
     // La letra en pantalla, la del editor por su escala: antes salía casi del
     // alto de la pantalla.
     const editorFontOnScreen = await editor.evaluate(
@@ -1069,7 +1100,7 @@ test.describe("Texto", () => {
     const original = await textBoxWidth(page, band);
     await tapAt(page, center, isMobile); // lo selecciona
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
-    // Cada RePág sube un paso del slider (86 → 110 px con dos).
+    // De 86 a 99, 113, 129 y 146 px (el slider va de 22 a 270).
     for (let press = 0; press < 4; press++) await slider.press("PageUp");
     await expect
       .poll(() => textBoxWidth(page, band))
@@ -1098,12 +1129,89 @@ test.describe("Texto", () => {
     // Después de `addText` se está en Dibujar: se selecciona para moverlo.
     await selectText(page, start, isMobile);
 
-    const target = pointIn(doc, 0.5, 0.75);
+    // A un lado y a la misma altura: la barra de acciones del elemento se
+    // queda debajo del texto. Más abajo no cabría y subiría encima de él, a
+    // donde estaba el texto (su gris contaría como la caja).
+    const target = pointIn(doc, 0.2, 0.5);
     await drag(page, [start, target], isMobile);
     await expect
       .poll(() => countPixels(page, shifted(where, start, target), isBoxGray))
       .toBeGreaterThan(50);
     expect(await countPixels(page, where, isBoxGray)).toBe(0);
+  });
+
+  test("el asa lateral estrecha y ensancha el texto sin partir palabras ni moverlo", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola mundo bonito");
+    await tapAt(page, belowText(doc), isMobile);
+    await expect(editor).toBeHidden();
+    await deselect(page, belowText(doc), isMobile);
+    // Por encima de la barra del pie: en el escritorio queda dentro del
+    // documento, y su gris contaría como caja.
+    const area = { ...doc, height: doc.height * 0.8 };
+    const oneLine = await boxBounds(page, area);
+    const heightOf = (box: typeof oneLine) => box.bottom - box.top;
+
+    /**
+     * Selecciona el texto, lleva el asa derecha de su marco hasta `x` y quita
+     * la selección para medir la caja sin el marco. El asa está 4 px (el
+     * `padding` del marco) fuera de la caja, a media altura.
+     */
+    const dragRightHandle = async (from: typeof oneLine, x: number) => {
+      const middle = (from.top + from.bottom) / 2;
+      const center = { x: (from.left + from.right) / 2, y: middle };
+      await selectText(page, center, isMobile);
+      const handle = { x: from.right + 4, y: middle };
+      await drag(page, [handle, { x, y: middle }], isMobile);
+      await deselect(page, belowText(doc), isMobile);
+      return boxBounds(page, area);
+    };
+
+    // Hasta más allá del lado izquierdo: queda una palabra por línea, sin
+    // partir ninguna (tres líneas: la caja mide 0,6 + 3 × 1,3 tamaños de letra
+    // de alto, y con una línea 0,6 + 1,3), y el lado izquierdo no se mueve.
+    const narrow = await dragRightHandle(oneLine, oneLine.left - 60);
+    const lines = heightOf(narrow) / heightOf(oneLine);
+    expect(lines).toBeGreaterThan(2.1);
+    expect(lines).toBeLessThan(2.7);
+    expect(Math.abs(narrow.left - oneLine.left)).toBeLessThanOrEqual(2);
+
+    // Hasta el borde del lienzo: vuelve a una línea y se queda en el ancho de
+    // esa línea (más ancho, el texto se centraría en un marco mayor).
+    const wide = await dragRightHandle(narrow, doc.x + doc.width - 2);
+    expect(Math.abs(heightOf(wide) - heightOf(oneLine))).toBeLessThanOrEqual(2);
+    expect(Math.abs(wide.left - oneLine.left)).toBeLessThanOrEqual(2);
+    expect(Math.abs(wide.right - oneLine.right)).toBeLessThanOrEqual(2);
+  });
+
+  test("con el margen de la caja al máximo, la letra al máximo del slider no hace desaparecer el texto", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    await selectText(page, centerOf(where), isMobile);
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await panel.getByRole("slider", { name: "Margen" }).press("End");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    // El máximo es el 25 % del lado menor del documento (1080 × 1080). Con
+    // el de antes (600 px), los dos márgenes (450 px cada uno) no dejaban
+    // sitio para ninguna letra en el 90 % del ancho: Konva no pintaba ninguna
+    // línea y, sin líneas, tampoco la caja.
+    const size = page.getByRole("slider", { name: "Tamaño del texto" });
+    await size.press("End");
+    await expect(size).toHaveAttribute("aria-valuetext", "270 px");
+    const area = { ...doc, height: doc.height * 0.8 };
+    await expect
+      .poll(() => countPixels(page, area, isBoxGray))
+      .toBeGreaterThan(1000);
   });
 
   test("un dedo que se suelta fuera del lienzo al cerrarse el editor no hace que el siguiente arrastre gire el texto", async ({
@@ -1120,7 +1228,8 @@ test.describe("Texto", () => {
     // cierra el editor al apoyar el dedo, no al soltarlo.
     const slider = page.getByRole("slider", { name: "Tamaño del texto" });
     const thumb = centerOf((await slider.boundingBox()) as Rect);
-    await page.touchscreen.tap(thumb.x, thumb.y);
+    // Algo más abajo que su valor: el slider solo recibe el foco si cambia.
+    await page.touchscreen.tap(thumb.x, thumb.y + 10);
     await expect(slider).toBeFocused();
     await expect(editor).toBeVisible();
 
@@ -1515,7 +1624,7 @@ test.describe("Texto con dos dedos", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
-    await tapAt(page, center, true); // lo selecciona
+    await selectText(page, center, true);
     const before = await textBoxWidth(page, centerBand(doc, where));
 
     await pinch(page, center, 40, 120);
@@ -1533,7 +1642,7 @@ test.describe("Texto con dos dedos", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, true);
     const center = centerOf(where);
-    await tapAt(page, center, true); // lo selecciona
+    await selectText(page, center, true);
     // Un texto nuevo sale centrado en horizontal (en vertical, no).
     const before = await boxBounds(page, centerBand(doc, where));
 

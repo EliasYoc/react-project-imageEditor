@@ -17,6 +17,7 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
   - las imágenes: voltear una con la barra de debajo (en pantalla y exportada);
   - los GIFs: que uno insertado se mueve en el lienzo, y que un lienzo con un GIF se exporta como un MP4 de 15 s en el que el GIF se mueve;
   - los stickers: que uno `.json` y uno `.tgs` insertados se mueven en el lienzo, y que un lienzo con un sticker se exporta como un MP4 de 15 s en el que el sticker se mueve;
+  - el audio: que «Añadir audio» abre el panel con el trozo en la parte más fuerte y las flechas lo cambian, la píldora, y que un lienzo con audio se exporta como un MP4 que dura lo que el trozo, con sonido (el WAV se genera en la página);
   - el fondo de color y de degradado, y arrastrar una mancha del degradado de manchas;
   - exportar: el nombre y el tamaño del PNG, y su contenido;
   - el teclado y la PWA sin conexión.

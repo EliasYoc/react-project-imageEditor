@@ -1,4 +1,5 @@
 import { Layer } from "konva/lib/Layer";
+import { Shape } from "konva/lib/Shape";
 import { Image as KonvaImage } from "konva/lib/shapes/Image";
 import { Stage } from "konva/lib/Stage";
 import {
@@ -10,18 +11,59 @@ import { ensureFont } from "../../../editor/elements/fontLoader";
 import { gooeyDrawItems } from "../../../editor/elements/gooeyGroups";
 import { createGooeyShape } from "../../../editor/elements/gooeyShape";
 import { loadImage } from "../../../editor/elements/imageCache";
-import { imageNodeConfig } from "../../../editor/elements/nodeConfig";
+import {
+  ensureMusicCardFonts,
+  loadMusicCardCover,
+} from "../../../editor/elements/musicCard/musicCardAssets";
+import {
+  imageNodeConfig,
+  musicCardNodeConfig,
+  notificationNodeConfig,
+  setNotificationSeconds,
+  timeDateNodeConfig,
+  weatherNodeConfig,
+} from "../../../editor/elements/nodeConfig";
+import {
+  ensureNotificationFonts,
+  notificationLayout,
+} from "../../../editor/elements/notification/notificationPaint";
+import type { NotificationView } from "../../../editor/elements/notification/notificationTimeline";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import { maxTextWidth } from "../../../editor/elements/textWidth";
-import type {
-  EditorElement,
-  ImageElement,
-  Size,
-  TextElement,
+import { ensureTimeDateFonts } from "../../../editor/elements/timeDate/timeDateFonts";
+import { ensureWeatherFonts } from "../../../editor/elements/weather/weatherFonts";
+import {
+  isDateElement,
+  isMusicCardElement,
+  isNotificationElement,
+  isTimeElement,
+  isWeatherElement,
+  type AudioClip,
+  type EditorElement,
+  type ImageElement,
+  type NotificationElement,
+  type Size,
+  type TextElement,
 } from "../../../editor/model/types";
 
+/**
+ * La notificación que se ve en cada `render(seconds)`, y en qué segundo de su
+ * animación (null: ninguna).
+ */
+export type NotificationViewAt = (seconds: number) => NotificationView | null;
+
+/** El audio que muestra la tarjeta de la canción, y su tiempo al exportar. */
+export interface MusicCardExport {
+  audio: AudioClip;
+  /** El segundo del trozo que muestra la tarjeta en `render(seconds)`. */
+  secondsAt: (seconds: number) => number;
+}
+
 export interface ElementsRenderer {
-  /** Hay algún GIF o sticker: lo que se pinta cambia con el tiempo. */
+  /**
+   * Hay algún GIF, sticker, tarjeta de la canción que se mueve,
+   * notificación o clima «Animado»: lo que se pinta cambia con el tiempo.
+   */
   isAnimated: boolean;
   /**
    * Pinta los elementos como se ven en el segundo `seconds`. Devuelve
@@ -33,8 +75,9 @@ export interface ElementsRenderer {
 }
 
 /**
- * Lado mayor, en píxeles, con el que se pinta un sticker al exportar: como
- * mucho este, aunque salga más grande (pintarlo cuesta según sus píxeles).
+ * Lado mayor, en píxeles, con el que se pinta un sticker (o la escena del
+ * clima) al exportar: como mucho este, aunque salga más grande (pintarlo
+ * cuesta según sus píxeles).
  */
 const MAX_STICKER_SIDE = 2048;
 
@@ -119,12 +162,18 @@ const loadImages = async (
  *
  * La escena se crea una vez. Con GIFs, cada `render` solo cambia el
  * fotograma de cada uno y vuelve a pintar la capa en su propio canvas (sin
- * crear otro en cada fotograma de un video).
+ * crear otro en cada fotograma de un video). La tarjeta de la canción se
+ * pinta en cada `render` con su segundo (`musicCard.secondsAt`); de las
+ * notificaciones, solo la que toca, en su segundo (`notificationViewAt`);
+ * y el clima y la hora, en el segundo de `render` (en un video, el del
+ * video, como en el lienzo).
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
   docSize: Size,
-  output: Size
+  output: Size,
+  musicCard: MusicCardExport | null,
+  notificationViewAt: NotificationViewAt
 ): Promise<ElementsRenderer> => {
   const ordered = [...elements].sort((a, b) => a.zIndex - b.zIndex);
   /** Píxeles de salida por píxel del documento. */
@@ -134,7 +183,14 @@ export const createElementsRenderer = async (
   const images = ordered.filter(
     (element): element is ImageElement => element.whatTask === "image"
   );
-  const [{ sources, animations }] = await Promise.all([
+  // Sin audio, la tarjeta no tiene qué mostrar (no debería pasar: se van
+  // juntos).
+  const card = musicCard && ordered.find(isMusicCardElement);
+  const hasNotifications = ordered.some(isNotificationElement);
+  const weather = ordered.find(isWeatherElement);
+  const times = ordered.filter(isTimeElement);
+  const hasDates = ordered.some(isDateElement);
+  const [{ sources, animations }, , cardCover] = await Promise.all([
     loadImages(images, outputScale),
     Promise.all(
       ordered.map((element) =>
@@ -143,6 +199,16 @@ export const createElementsRenderer = async (
           : null
       )
     ),
+    card && musicCard.audio.cover
+      ? loadMusicCardCover(musicCard.audio.cover)
+      : null,
+    card && ensureMusicCardFonts(),
+    // Se miden con su fuente: hay que esperarla antes de crear los nodos.
+    hasNotifications && ensureNotificationFonts(),
+    weather && ensureWeatherFonts(),
+    // Sus cajas se miden con el texto, al crear el nodo.
+    times.length > 0 && ensureTimeDateFonts("time"),
+    hasDates && ensureTimeDateFonts("date"),
   ]);
 
   const stage = new Stage({
@@ -155,6 +221,30 @@ export const createElementsRenderer = async (
   stage.add(layer);
   // La capa se pinta directamente a la resolución de salida.
   layer.getCanvas().setPixelRatio(outputScale);
+
+  /** El segundo del trozo que muestra la tarjeta, y si cambia con el tiempo. */
+  let cardSeconds = 0;
+  let isCardAnimated = false;
+  /** El segundo que pintan el clima y la hora. */
+  let stickerSeconds = 0;
+  /** El nodo de cada notificación: en cada `render` solo se ve una. */
+  const notificationNodes = new Map<string, Shape>();
+  const addNotification = (element: NotificationElement) => {
+    const node = new Shape(
+      notificationNodeConfig(element, notificationLayout(element))
+    );
+    notificationNodes.set(element.id, node);
+    layer.add(node);
+  };
+  const showNotificationAt = (seconds: number) => {
+    if (notificationNodes.size === 0) return;
+    const view = notificationViewAt(seconds);
+    for (const [id, node] of notificationNodes) {
+      const isShown = view?.id === id;
+      node.visible(isShown);
+      if (view && isShown) setNotificationSeconds(node, view.seconds);
+    }
+  };
 
   const addText = (element: TextElement, isBackgroundShared: boolean) =>
     layer.add(
@@ -171,7 +261,35 @@ export const createElementsRenderer = async (
     const { element } = item;
     if (element.whatTask === "text") {
       addText(element, false);
-    } else {
+    } else if (element.whatTask === "musicCard") {
+      if (card && musicCard) {
+        layer.add(
+          new Shape(
+            musicCardNodeConfig(card, {
+              audio: musicCard.audio,
+              cover: cardCover,
+              seconds: () => cardSeconds,
+              onDrawn: (isAnimated) => {
+                isCardAnimated = isAnimated;
+              },
+            })
+          )
+        );
+      }
+    } else if (element.whatTask === "notification") {
+      addNotification(element);
+    } else if (element.whatTask === "weather") {
+      layer.add(
+        new Shape(
+          weatherNodeConfig(element, {
+            seconds: () => stickerSeconds,
+            maxSceneSide: MAX_STICKER_SIDE,
+          })
+        )
+      );
+    } else if (element.whatTask === "time" || element.whatTask === "date") {
+      layer.add(new Shape(timeDateNodeConfig(element, () => stickerSeconds)));
+    } else if (element.whatTask === "image") {
       const image = sources.get(element.id);
       if (image)
         layer.add(new KonvaImage({ ...imageNodeConfig(element), image }));
@@ -193,11 +311,26 @@ export const createElementsRenderer = async (
     previousSeconds = seconds;
   };
 
+  // Si la tarjeta se mueve se sabe al pintarla (un título que no cabe se
+  // desliza, también en la Polaroid): se pinta una vez para saberlo.
+  if (card) {
+    showNotificationAt(0);
+    layer.draw();
+  }
+
   return {
-    isAnimated: animations.length > 0,
+    isAnimated:
+      animations.length > 0 ||
+      isCardAnimated ||
+      notificationNodes.size > 0 ||
+      (weather?.isAnimated ?? false) ||
+      times.some((time) => time.isAnimated),
     render: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
+      if (musicCard) cardSeconds = musicCard.secondsAt(seconds);
+      showNotificationAt(seconds);
+      stickerSeconds = seconds;
       layer.draw();
       return layer.getNativeCanvasElement();
     },

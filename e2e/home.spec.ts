@@ -14,6 +14,7 @@ import {
   stageRect,
   openMenuItem,
 } from "./helpers";
+import { SITE_NAME } from "../src/lib/site";
 
 const BLUE = { r: 0, g: 122, b: 255 };
 
@@ -49,9 +50,7 @@ const expectBlueCanvas = async (page: Page) => {
 test.describe("Inicio", () => {
   test("empieza un lienzo en blanco del tamaño elegido", async ({ page }) => {
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", { name: "Editor de imágenes" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
     // Sin documento no hay nada que seguir editando.
     await expect(
       page.getByRole("button", { name: "Seguir editando" })

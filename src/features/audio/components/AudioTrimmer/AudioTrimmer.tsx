@@ -1,0 +1,323 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
+import { handleStepKeys } from "../../../../components/ui/sliderKeys";
+import {
+  MIN_CLIP_SECONDS,
+  MAX_CLIP_SECONDS,
+  isWholeAudio,
+  moveClip,
+  resizeClip,
+} from "../../../../editor/model/audioClip";
+import type { AudioClip } from "../../../../editor/model/types";
+import { editorStore } from "../../../../editor/store/editorStore";
+import { useResizeObserver } from "../../../../hooks/useResizeObserver";
+import { formatTime } from "../../../../lib/formatTime";
+import {
+  pausePreview,
+  previewPosition,
+  unlockPreview,
+  usePreviewStatus,
+} from "../../utils/audioPreview";
+import {
+  TRIMMER_PX_PER_SECOND,
+  drawTrimmer,
+  readWaveColors,
+  type WaveColors,
+} from "../../utils/waveformDrawing";
+import styles from "./AudioTrimmer.module.css";
+
+/** Dónde empieza la ventana: a la izquierda, con onda a la vista a su lado. */
+const WINDOW_LEFT_RATIO = 0.165;
+/** Ancho del asa que cambia la duración (el área que se toca). */
+const HANDLE_WIDTH = 44;
+/**
+ * Al soltar la onda sigue deslizándose y frena poco a poco, como en
+ * Instagram: recorre `velocidad × GLIDE_MS` y tarda unas 5 veces eso.
+ */
+const GLIDE_MS = 325;
+/** Más despacio que esto (px/ms) al soltar, no se desliza. */
+const MIN_GLIDE_SPEED = 0.1;
+/** Los movimientos del dedo con los que se calcula la velocidad al soltar. */
+const VELOCITY_WINDOW_MS = 80;
+
+const START_MERGE_KEY = "audio-start";
+const LENGTH_MERGE_KEY = "audio-length";
+
+interface Drag {
+  kind: "start" | "length";
+  pointerId: number;
+  x: number;
+  value: number;
+  moves: { time: number; x: number }[];
+}
+
+interface Glide {
+  from: number;
+  to: number;
+  startedAt: number;
+}
+
+const glideProgress = (glide: Glide, now: number) =>
+  1 - Math.exp(-(now - glide.startedAt) / GLIDE_MS);
+
+export interface AudioTrimmerProps {
+  audio: AudioClip;
+  peaks: Float32Array | null;
+  /** Al empezar y al terminar de mover el trozo (mientras tanto, no suena). */
+  onAdjustingChange: (isAdjusting: boolean) => void;
+}
+
+/**
+ * El recortador: una ventana fija con el trozo elegido y la onda del audio
+ * debajo. Se arrastra la onda para elegir dónde empieza el trozo y el asa de
+ * la derecha cambia su duración, de segundo en segundo. Con teclado, son dos
+ * sliders: las flechas mueven 1 s y Mayús o RePág/AvPág, 10 s.
+ *
+ * Se dibuja en un canvas: una canción de 20 min tiene 2400 barras. Un audio
+ * de 15 s o menos se ve entero y no se puede recortar.
+ */
+const AudioTrimmer = ({
+  audio,
+  peaks,
+  onAdjustingChange,
+}: AudioTrimmerProps) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const colorsRef = useRef<WaveColors | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [dragKind, setDragKind] = useState<Drag["kind"] | null>(null);
+  const [glide, setGlide] = useState<Glide | null>(null);
+  const [now, setNow] = useState(0);
+  const status = usePreviewStatus();
+  const isWhole = isWholeAudio(audio.duration);
+
+  useResizeObserver(canvasRef, ({ contentRect }) => {
+    if (canvasRef.current)
+      colorsRef.current = readWaveColors(canvasRef.current);
+    setSize({ width: contentRect.width, height: contentRect.height });
+  });
+
+  const scale = isWhole
+    ? size.width / Math.max(audio.duration, 0.01)
+    : TRIMMER_PX_PER_SECOND;
+  const windowWidth = audio.length * scale;
+  const windowLeft = isWhole
+    ? 0
+    : Math.max(
+        0,
+        Math.min(
+          Math.round(size.width * WINDOW_LEFT_RATIO),
+          size.width - MAX_CLIP_SECONDS * scale - HANDLE_WIDTH / 2
+        )
+      );
+  const shownStart = glide
+    ? glide.from + (glide.to - glide.from) * glideProgress(glide, now)
+    : audio.start;
+  const isAdjusting = dragKind !== null || glide !== null;
+  const isPlaying = status === "playing" && !isAdjusting;
+
+  const draw = () => {
+    const canvas = canvasRef.current;
+    const colors = colorsRef.current;
+    if (!canvas || !colors || size.width === 0) return;
+    drawTrimmer(
+      canvas,
+      colors,
+      { width: size.width, height: size.height, windowLeft, scale },
+      {
+        peaks,
+        duration: audio.duration,
+        start: shownStart,
+        length: audio.length,
+        playhead: isPlaying ? previewPosition() : null,
+      }
+    );
+  };
+  useLayoutEffect(draw);
+
+  // Mientras suena (o se desliza), se redibuja en cada fotograma.
+  useEffect(() => {
+    if (!isPlaying && !glide) return;
+    let frame = requestAnimationFrame(function tick(time) {
+      setNow(time);
+      if (glide && glideProgress(glide, time) > 0.995) {
+        setGlide(null);
+        onAdjustingChange(false);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isPlaying, glide, onAdjustingChange]);
+
+  const setAudio = (next: AudioClip, mergeKey: string) =>
+    editorStore.getState().setAudio(next, mergeKey);
+
+  const startDrag = (
+    event: PointerEvent<HTMLElement>,
+    kind: Drag["kind"],
+    value: number
+  ) => {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    unlockPreview();
+    pausePreview();
+    setGlide(null);
+    dragRef.current = {
+      kind,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      value,
+      moves: [{ time: event.timeStamp, x: event.clientX }],
+    };
+    setDragKind(kind);
+    onAdjustingChange(true);
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const seconds = (event.clientX - drag.x) / scale;
+    drag.moves = [
+      ...drag.moves.filter(
+        ({ time }) => event.timeStamp - time < VELOCITY_WINDOW_MS
+      ),
+      { time: event.timeStamp, x: event.clientX },
+    ];
+    if (drag.kind === "start") {
+      setAudio(moveClip(audio, drag.value - seconds), START_MERGE_KEY);
+    } else {
+      setAudio(
+        resizeClip(audio, Math.round(drag.value + seconds)),
+        LENGTH_MERGE_KEY
+      );
+    }
+  };
+
+  /** La velocidad del dedo al soltar, en px/ms (0 si ya se había parado). */
+  const releaseSpeed = (drag: Drag, releasedAt: number) => {
+    const [first] = drag.moves;
+    const last = drag.moves[drag.moves.length - 1];
+    const time = last.time - first.time;
+    if (releasedAt - last.time > VELOCITY_WINDOW_MS || time <= 0) return 0;
+    return (last.x - first.x) / time;
+  };
+
+  const endDrag = (event: PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragKind(null);
+    const speed =
+      event.type === "pointerup" ? releaseSpeed(drag, event.timeStamp) : 0;
+    if (drag.kind === "start" && Math.abs(speed) > MIN_GLIDE_SPEED) {
+      // El sitio final va ya al documento, en el mismo paso del arrastre
+      // (antes de que el `pointerup` llegue a `window` y lo cierre); la onda
+      // llega a él deslizándose.
+      const target = moveClip(audio, audio.start - (speed * GLIDE_MS) / scale);
+      setAudio(target, START_MERGE_KEY);
+      setGlide({
+        from: audio.start,
+        to: target.start,
+        startedAt: performance.now(),
+      });
+      return;
+    }
+    onAdjustingChange(false);
+  };
+
+  const onStartKeyDown = (event: KeyboardEvent) => {
+    unlockPreview();
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      const start = event.key === "Home" ? 0 : audio.duration;
+      setAudio(moveClip(audio, start), START_MERGE_KEY);
+      return;
+    }
+    handleStepKeys(event, (steps) =>
+      setAudio(moveClip(audio, audio.start + steps), START_MERGE_KEY)
+    );
+  };
+
+  const onLengthKeyDown = (event: KeyboardEvent) => {
+    unlockPreview();
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      const length = event.key === "Home" ? MIN_CLIP_SECONDS : MAX_CLIP_SECONDS;
+      setAudio(resizeClip(audio, length), LENGTH_MERGE_KEY);
+      return;
+    }
+    handleStepKeys(event, (steps) =>
+      setAudio(resizeClip(audio, audio.length + steps), LENGTH_MERGE_KEY)
+    );
+  };
+
+  const end = shownStart + audio.length;
+  const range = `${formatTime(shownStart)} – ${formatTime(end)}`;
+  const seconds = Math.round(audio.length);
+  const maxLength = Math.floor(
+    Math.min(MAX_CLIP_SECONDS, audio.duration - audio.start)
+  );
+
+  return (
+    <div className={styles.trimmer}>
+      <div className={styles.strip}>
+        <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
+        {!isWhole && (
+          <>
+            <div
+              className={styles.wave}
+              role="slider"
+              tabIndex={0}
+              aria-label="Inicio del trozo"
+              aria-orientation="horizontal"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(audio.duration - audio.length)}
+              aria-valuenow={Math.round(audio.start)}
+              aria-valuetext={`De ${formatTime(audio.start)} a ${formatTime(audio.start + audio.length)}`}
+              data-dragging={dragKind === "start" || undefined}
+              onPointerDown={(event) => startDrag(event, "start", audio.start)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onKeyDown={onStartKeyDown}
+            />
+            <div
+              className={styles.handle}
+              style={{ left: windowLeft + windowWidth - HANDLE_WIDTH / 2 }}
+              role="slider"
+              tabIndex={0}
+              aria-label="Duración del trozo"
+              aria-orientation="horizontal"
+              aria-valuemin={MIN_CLIP_SECONDS}
+              aria-valuemax={Math.max(MIN_CLIP_SECONDS, maxLength)}
+              aria-valuenow={seconds}
+              aria-valuetext={`${seconds} segundos`}
+              onPointerDown={(event) =>
+                startDrag(event, "length", audio.length)
+              }
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onKeyDown={onLengthKeyDown}
+            >
+              <span className={styles.grip} aria-hidden="true" />
+            </div>
+          </>
+        )}
+      </div>
+      {/* Con los sliders, el lector ya lee los tiempos en ellos. */}
+      <p className={styles.times} aria-hidden={!isWhole || undefined}>
+        {range} <span className={styles.seconds}>· {seconds} s</span>
+      </p>
+    </div>
+  );
+};
+
+export default AudioTrimmer;

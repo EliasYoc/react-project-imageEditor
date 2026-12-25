@@ -6,6 +6,72 @@ import {
   VITE_LICENSES_FILE,
   licenses,
 } from "./scripts/licenses.js";
+import {
+  SITE_DESCRIPTION,
+  SITE_IMAGE_ALT,
+  SITE_IMAGE_PATH,
+  SITE_NAME,
+  SITE_SHORT_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "./src/lib/site.ts";
+
+// Los %SITE_…% de index.html: cada uno, con la constante del mismo nombre.
+const SITE_PLACEHOLDERS = {
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_DESCRIPTION,
+  SITE_URL,
+  SITE_IMAGE_PATH,
+  SITE_IMAGE_ALT,
+};
+
+const escapeHtml = (text) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+
+// Rellena los %SITE_…% de index.html. Antes que el reemplazo de Vite (`pre`),
+// que deja sin tocar los que no son variables de entorno. Un marcador que no
+// está en la tabla rompe el build, en vez de quedarse escrito en la página.
+const fillSitePlaceholders = () => ({
+  name: "fill-site-placeholders",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) =>
+      html.replace(/%(SITE_\w+)%/g, (_, key) => {
+        if (!Object.hasOwn(SITE_PLACEHOLDERS, key)) {
+          throw new Error(`index.html: %${key}% no está en vite.config.js`);
+        }
+        return escapeHtml(SITE_PLACEHOLDERS[key]);
+      }),
+  },
+});
+
+// Los archivos para los buscadores, con la dirección de la app. Google
+// encuentra el sitemap desde robots.txt; la app es una sola página.
+const SEARCH_ENGINE_FILES = {
+  "robots.txt": `User-agent: *\nDisallow:\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
+  "sitemap.xml": [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    `  <url><loc>${SITE_URL}/</loc></url>`,
+    "</urlset>",
+    "",
+  ].join("\n"),
+};
+
+const emitSearchEngineFiles = () => ({
+  name: "emit-search-engine-files",
+  apply: "build",
+  generateBundle() {
+    for (const [fileName, source] of Object.entries(SEARCH_ENGINE_FILES)) {
+      this.emitFile({ type: "asset", fileName, source });
+    }
+  },
+});
 
 // Los index.ts que solo reexportan: el de cada feature
 // (src/features/<feature>/index.ts) y el de cada componente de la interfaz
@@ -22,6 +88,8 @@ export default defineConfig({
   plugins: [
     react(),
     licenses(),
+    fillSitePlaceholders(),
+    emitSearchEngineFiles(),
     // PWA: se puede instalar y funciona sin conexión.
     VitePWA({
       // La versión nueva se descarga en segundo plano y ESPERA a que la app le
@@ -34,10 +102,9 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "Editor de imágenes",
-        short_name: "Editor",
-        description:
-          "Dibuja, escribe y añade fondos a tus fotos, en el navegador y sin conexión.",
+        name: SITE_NAME,
+        short_name: SITE_SHORT_NAME,
+        description: SITE_DESCRIPTION,
         lang: "es",
         start_url: "/",
         scope: "/",
@@ -71,18 +138,33 @@ export default defineConfig({
               expiration: { maxEntries: 80 },
             },
           },
+          // Los papeles de los pinceles «Realistas» (~155 kB cada uno), igual:
+          // se guardan la primera vez que se abre la biblioteca de pinceles.
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname.endsWith(".webp"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "papeles",
+              expiration: { maxEntries: 10 },
+            },
+          },
         ],
         // Las rutas de la app sin conexión responden con index.html.
         navigateFallback: "/index.html",
-        // Menos las licencias: son un archivo de texto, no una ruta de la app.
-        navigateFallbackDenylist: [new RegExp(`^/${LICENSES_FILE}$`)],
+        // Menos las licencias y los archivos de los buscadores: son archivos
+        // de texto, no rutas de la app.
+        navigateFallbackDenylist: [
+          LICENSES_FILE,
+          ...Object.keys(SEARCH_ENGINE_FILES),
+        ].map((fileName) => new RegExp(`^/${fileName}$`)),
         cleanupOutdatedCaches: true,
       },
     }),
   ],
   build: {
-    // Se publica desde "build/" (igual que con Create React App); vercel.json
-    // le indica a Vercel esta carpeta con "outputDirectory".
+    // Se publica desde "build/" (igual que con Create React App); la carpeta
+    // se indica en vercel.json (Vercel) y en wrangler.jsonc (Cloudflare).
     outDir: "build",
     // Las de las bibliotecas; `licenses()` las junta con las de las fuentes.
     license: { fileName: VITE_LICENSES_FILE },
@@ -94,6 +176,15 @@ export default defineConfig({
         // se carga aparte, bajo demanda). Con components/ui pasa igual:
         // InfoTooltip solo lo usa el editor, pero Tooltip está en el inicio.
         moduleSideEffects: (id) => !REEXPORT_INDEX.test(id),
+      },
+      output: {
+        codeSplitting: {
+          // mediabunny lo cargan bajo demanda el audio (lib/audio) y la
+          // exportación de video: lo que comparten iría a un trozo con un
+          // nombre cualquiera. Con nombre fijo, check-bundle-size.js lo cuenta
+          // en Video y no en Editor.
+          groups: [{ name: "mediabunny", test: /node_modules[\\/]mediabunny/ }],
+        },
       },
     },
   },

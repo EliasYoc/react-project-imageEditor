@@ -1,10 +1,13 @@
 import { createCanvas, get2dContext } from "../../../lib/canvas";
-import type { StrokePoint } from "../../model/types";
 import { blurLayers, revealBlurred } from "./blur";
 import type { BrushStroke } from "./brushStroke";
 import { createDabState, planDabs, type Dab } from "./dabEngine";
-import { createDabRenderState, drawDabs } from "./dabRenderer";
-import { renderInk } from "./inkEngine";
+import { createDabLiveRenderer } from "./dabLiveRenderer";
+import { drawDabs } from "./dabRenderer";
+import { createGrainLiveRenderer, renderGrainStroke } from "./grainRenderer";
+import { createInkLiveRenderer, renderInk } from "./inkEngine";
+import type { LiveRenderer } from "./liveRenderer";
+import { rectAround } from "./pixelRect";
 import {
   brushEffect,
   getBrushPreset,
@@ -12,6 +15,7 @@ import {
   type BrushEffect,
   type DabPreset,
 } from "./presets";
+import { createSmudger } from "./smudge";
 
 /** Modo de fusión con el que se compone el trazo (el del preset). */
 export const strokeBlend = (stroke: Pick<BrushStroke, "brush">): BrushBlend =>
@@ -35,6 +39,16 @@ const renderFill = (ctx: CanvasRenderingContext2D, stroke: BrushStroke) => {
   ctx.restore();
 };
 
+export interface RenderOptions {
+  /**
+   * Es la vista previa de la biblioteca: su trazo es una miniatura del real.
+   * Los pinceles de grano pintan entonces un grano del papel por píxel del
+   * destino, y con el papel que haya sin fijar el del documento (ver
+   * `createGrainStyle`).
+   */
+  isPreview?: boolean;
+}
+
 /**
  * Dibuja la FORMA del trazo con opacidad completa y el modo de fusión que
  * tenga el contexto: el resultado es el "búfer" del trazo. La opacidad del
@@ -46,7 +60,7 @@ const renderFill = (ctx: CanvasRenderingContext2D, stroke: BrushStroke) => {
 export const renderStroke = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  { last = true }: { last?: boolean } = {}
+  { isPreview }: RenderOptions = {}
 ) => {
   if (stroke.isFill) {
     renderFill(ctx, stroke);
@@ -54,7 +68,11 @@ export const renderStroke = (
   }
   const preset = getBrushPreset(stroke.brush);
   if (preset.engine === "ink") {
-    renderInk(ctx, stroke, preset, last);
+    renderInk(ctx, stroke, preset);
+    return;
+  }
+  if (preset.engine === "grain") {
+    renderGrainStroke(ctx, stroke, preset, isPreview);
     return;
   }
   const dabs = planDabs(
@@ -62,7 +80,7 @@ export const renderStroke = (
     preset,
     createDabState(stroke),
     stroke.points,
-    last
+    true
   );
   drawDabs(ctx, stroke, preset, dabs);
 };
@@ -75,37 +93,10 @@ export interface LiveOptions {
   blurred?: HTMLCanvasElement | null;
 }
 
-/** Recuadro (en píxeles enteros, dentro de `limit`) que ocupan unos sellos. */
-const dabBounds = (
-  dabs: readonly Dab[],
-  limit: { width: number; height: number }
-) => {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  for (const dab of dabs) {
-    // Un píxel de margen por el suavizado de los bordes.
-    const reach = dab.size / 2 + 1;
-    left = Math.min(left, dab.x - reach);
-    top = Math.min(top, dab.y - reach);
-    right = Math.max(right, dab.x + reach);
-    bottom = Math.max(bottom, dab.y + reach);
-  }
-  const x = Math.max(0, Math.floor(left));
-  const y = Math.max(0, Math.floor(top));
-  return {
-    x,
-    y,
-    width: Math.min(limit.width, Math.ceil(right)) - x,
-    height: Math.min(limit.height, Math.ceil(bottom)) - y,
-  };
-};
-
 /**
- * Trazo de desenfoque en curso. No desenfoca nada mientras se arrastra (sería
- * caro): estampa los sellos nuevos en un canvas pequeño, cambia su color por
- * el de la copia ya desenfocada y lo pega en el canvas del trazo.
+ * Pinta los sellos de un trazo de desenfoque en curso. No desenfoca nada
+ * mientras se arrastra (sería caro): los estampa en un canvas pequeño, cambia
+ * su color por el de la copia ya desenfocada y lo pega en el canvas del trazo.
  *
  * Los sellos se acumulan igual que con un color: todos los que caen en un
  * píxel le ponen el mismo color (el de la copia), así que el resultado es la
@@ -117,105 +108,123 @@ const createBlurRevealer = (
   preset: DabPreset,
   blurred: HTMLCanvasElement
 ) => {
-  const state = createDabState(stroke);
   const batch = createCanvas({ width: 1, height: 1 });
+  return (dabs: readonly Dab[]) => {
+    const live = ctx.canvas;
+    const box = rectAround(dabs, live, (dab) => dab.size / 2);
+    if (!box) return;
+    // Solo crece: cambiar el tamaño de un canvas lo vacía y cuesta.
+    if (batch.width < box.width) batch.width = box.width;
+    if (batch.height < box.height) batch.height = box.height;
+
+    const buffer = get2dContext(batch);
+    buffer.setTransform(1, 0, 0, 1, 0, 0);
+    buffer.globalCompositeOperation = "source-over";
+    buffer.clearRect(0, 0, box.width, box.height);
+    buffer.translate(-box.x, -box.y);
+    drawDabs(buffer, stroke, preset, dabs);
+
+    // La misma zona de la copia (que es más pequeña que el lienzo).
+    const scaleX = blurred.width / live.width;
+    const scaleY = blurred.height / live.height;
+    buffer.setTransform(1, 0, 0, 1, 0, 0);
+    buffer.globalCompositeOperation = "source-in";
+    buffer.imageSmoothingQuality = "high";
+    buffer.drawImage(
+      blurred,
+      box.x * scaleX,
+      box.y * scaleY,
+      box.width * scaleX,
+      box.height * scaleY,
+      0,
+      0,
+      box.width,
+      box.height
+    );
+    ctx.drawImage(
+      batch,
+      0,
+      0,
+      box.width,
+      box.height,
+      box.x,
+      box.y,
+      box.width,
+      box.height
+    );
+  };
+};
+
+/** El mezclador del trazo; falla si su pincel no mezcla. */
+const smudgerOf = (stroke: BrushStroke, preset: DabPreset) => {
+  if (!preset.smudge) {
+    throw new Error(`El pincel «${preset.name}» no sabe mezclar`);
+  }
+  return createSmudger(stroke, preset, preset.smudge);
+};
+
+/**
+ * Trazo del mezclador en curso: mezcla en el sitio, sobre el canvas del
+ * trazo, que al empezar recibe una copia de la capa de pintura (ver
+ * `strokeSession.ts`). El mezclador conserva lo que lleva cargado de una
+ * tanda de puntos a la siguiente: al soltar, la capa repite la misma mezcla
+ * sobre lo mismo y queda igual que lo que se veía, salvo el tramo hasta el
+ * puntero, que aquí no se adelanta: habría que deshacer también lo cargado.
+ */
+const createSmudgeLiveRenderer = (
+  ctx: CanvasRenderingContext2D,
+  stroke: BrushStroke,
+  preset: DabPreset
+): LiveRenderer => {
+  const state = createDabState(stroke);
+  const smudger = smudgerOf(stroke, preset);
   return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
-      const dabs = planDabs(stroke, preset, state, newPoints, false);
-      if (!dabs.length) return;
-      const live = ctx.canvas;
-      const box = dabBounds(dabs, live);
-      if (box.width <= 0 || box.height <= 0) return;
-      // Solo crece: cambiar el tamaño de un canvas lo vacía y cuesta.
-      if (batch.width < box.width) batch.width = box.width;
-      if (batch.height < box.height) batch.height = box.height;
-
-      const buffer = get2dContext(batch);
-      buffer.setTransform(1, 0, 0, 1, 0, 0);
-      buffer.globalCompositeOperation = "source-over";
-      buffer.clearRect(0, 0, box.width, box.height);
-      buffer.translate(-box.x, -box.y);
-      drawDabs(buffer, stroke, preset, dabs);
-
-      // La misma zona de la copia (que es más pequeña que el lienzo).
-      const scaleX = blurred.width / live.width;
-      const scaleY = blurred.height / live.height;
-      buffer.setTransform(1, 0, 0, 1, 0, 0);
-      buffer.globalCompositeOperation = "source-in";
-      buffer.imageSmoothingQuality = "high";
-      buffer.drawImage(
-        blurred,
-        box.x * scaleX,
-        box.y * scaleY,
-        box.width * scaleX,
-        box.height * scaleY,
-        0,
-        0,
-        box.width,
-        box.height
-      );
-      ctx.drawImage(
-        batch,
-        0,
-        0,
-        box.width,
-        box.height,
-        box.x,
-        box.y,
-        box.width,
-        box.height
-      );
+    update(points) {
+      smudger.apply(ctx, planDabs(stroke, preset, state, points, false));
     },
   };
 };
 
 /**
- * Pinta el trazo en curso en su canvas, a medida que llegan puntos.
+ * El que pinta el trazo en curso en su canvas, según el pincel.
  *
- * - Tinta: el contorno depende de todo el trazo, así que se repinta entero.
- * - Sellos: solo se estampan los sellos nuevos (el estado se conserva).
- * - Desenfoque: los sellos nuevos revelan la copia desenfocada (`blurred`).
+ * - Tinta: los contornos nuevos, y los de cerca de la punta otra vez.
+ * - Sellos: solo se estampan los nuevos y los del final provisional.
+ * - Grano: lo mismo, y solo se pinta la parte del papel que cambia.
+ * - Desenfoque: los sellos revelan la copia desenfocada (`blurred`).
+ * - Mezclador: los sellos nuevos mezclan la copia de la capa que hay en el
+ *   canvas (`createSmudgeLiveRenderer`).
  */
 export const createLiveRenderer = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   { blurred }: LiveOptions = {}
-) => {
+): LiveRenderer => {
   const preset = getBrushPreset(stroke.brush);
-  const clear = () => ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
   if (preset.engine === "ink") {
-    return {
-      update(allPoints: StrokePoint[]) {
-        clear();
-        renderInk(ctx, { ...stroke, points: allPoints }, preset, false);
-      },
-    };
+    return createInkLiveRenderer(ctx, stroke, preset);
+  }
+
+  if (preset.engine === "grain") {
+    return createGrainLiveRenderer(ctx, stroke, preset);
   }
 
   if (preset.effect === "blur") {
     // Sin copia no hay nada que mostrar (el trazo se guarda igual).
-    return blurred
-      ? createBlurRevealer(ctx, stroke, preset, blurred)
-      : { update() {} };
+    if (!blurred) return { update() {} };
+    const revealDabs = createBlurRevealer(ctx, stroke, preset, blurred);
+    return createDabLiveRenderer(ctx, stroke, preset, revealDabs);
   }
 
-  const state = createDabState(stroke);
-  const renderState = createDabRenderState();
-  return {
-    update(_allPoints: StrokePoint[], newPoints: readonly StrokePoint[]) {
-      drawDabs(
-        ctx,
-        stroke,
-        preset,
-        planDabs(stroke, preset, state, newPoints, false),
-        renderState
-      );
-    },
-  };
-};
+  if (preset.effect === "smudge") {
+    return createSmudgeLiveRenderer(ctx, stroke, preset);
+  }
 
-export type LiveRenderer = ReturnType<typeof createLiveRenderer>;
+  return createDabLiveRenderer(ctx, stroke, preset, (dabs) =>
+    drawDabs(ctx, stroke, preset, dabs, true)
+  );
+};
 
 /**
  * Dibuja la forma del trazo, opaca, en `scratch` (el búfer del trazo) con el
@@ -224,7 +233,8 @@ export type LiveRenderer = ReturnType<typeof createLiveRenderer>;
 const renderToBuffer = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  scratch: HTMLCanvasElement
+  scratch: HTMLCanvasElement,
+  options?: RenderOptions
 ) => {
   const { width, height } = target.canvas;
   if (scratch.width !== width || scratch.height !== height) {
@@ -236,7 +246,7 @@ const renderToBuffer = (
   buffer.setTransform(1, 0, 0, 1, 0, 0);
   buffer.clearRect(0, 0, width, height);
   buffer.setTransform(target.getTransform());
-  renderStroke(buffer, stroke);
+  renderStroke(buffer, stroke, options);
   return buffer;
 };
 
@@ -256,7 +266,8 @@ const compositeStroke = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
   scratch: HTMLCanvasElement | null,
-  blend: BrushBlend
+  blend: BrushBlend,
+  options?: RenderOptions
 ) => {
   const canPaintDirectly = stroke.opacity >= 1 && blend !== "multiply";
 
@@ -264,12 +275,12 @@ const compositeStroke = (
     target.save();
     target.globalCompositeOperation = blend;
     if (!canPaintDirectly) target.globalAlpha = stroke.opacity;
-    renderStroke(target, stroke);
+    renderStroke(target, stroke, options);
     target.restore();
     return;
   }
 
-  if (!renderToBuffer(target, stroke, scratch)) return;
+  if (!renderToBuffer(target, stroke, scratch, options)) return;
   target.save();
   target.setTransform(1, 0, 0, 1, 0, 0);
   target.globalAlpha = stroke.opacity;
@@ -320,6 +331,28 @@ const blurInPlace = (
   target.restore();
 };
 
+/**
+ * Trazo del mezclador sobre una capa de trazos: arrastra y mezcla lo que ya
+ * hay pintado en `target`, en el sitio y sello a sello (`smudge.ts`).
+ */
+const smudgeInPlace = (
+  target: CanvasRenderingContext2D,
+  stroke: BrushStroke
+) => {
+  const preset = getBrushPreset(stroke.brush);
+  if (preset.engine !== "dab") {
+    throw new Error(`El pincel «${preset.name}» no sabe mezclar`);
+  }
+  const dabs = planDabs(
+    stroke,
+    preset,
+    createDabState(stroke),
+    stroke.points,
+    true
+  );
+  smudgerOf(stroke, preset).apply(target, dabs);
+};
+
 export interface PaintOptions {
   /**
    * Radio del desenfoque en proporción al lado corto del destino (por
@@ -327,24 +360,31 @@ export interface PaintOptions {
    * pequeñas que el normal no se vería.
    */
   blurAmount?: number;
+  /** Ver `RenderOptions`. */
+  isPreview?: boolean;
 }
 
 /**
  * Pinta un trazo terminado sobre `target` (el raster de una capa de trazos o
  * la imagen exportada): con color (`compositeStroke`) o, si es de
- * desenfoque, desenfocando lo que ya hay en la capa.
+ * desenfoque o del mezclador, desenfocando o mezclando lo que ya hay en la
+ * capa.
  */
 export const paintStroke = (
   target: CanvasRenderingContext2D,
   stroke: BrushStroke,
   scratch: HTMLCanvasElement | null,
-  { blurAmount }: PaintOptions = {}
+  { blurAmount, isPreview }: PaintOptions = {}
 ) => {
   if (strokeEffect(stroke) === "blur") {
     blurInPlace(target, stroke, scratch, blurAmount);
     return;
   }
-  compositeStroke(target, stroke, scratch, strokeBlend(stroke));
+  if (strokeEffect(stroke) === "smudge") {
+    smudgeInPlace(target, stroke);
+    return;
+  }
+  compositeStroke(target, stroke, scratch, strokeBlend(stroke), { isPreview });
 };
 
 /**

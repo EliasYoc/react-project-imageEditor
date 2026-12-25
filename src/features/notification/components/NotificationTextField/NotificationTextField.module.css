@@ -1,0 +1,50 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--color-text-active);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Lo que va entre paréntesis en la etiqueta («opcional»). */
+.label span {
+  color: var(--color-text);
+  font-weight: 400;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-strong);
+  font: inherit;
+  /* 16 px: con menos, Safari de iOS amplía la página al escribir, y el
+     lienzo no deja volver a alejarla con los dedos. */
+  font-size: var(--font-size-md);
+  resize: none;
+}
+
+.input::placeholder {
+  color: var(--color-text);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: #ff6b85;
+}
+
+.error {
+  margin: -2px 0 0;
+  color: #ff6b85;
+  font-size: 12px;
+}

@@ -214,6 +214,10 @@ describe("createDocumentCompositor", () => {
       fakes.elementList,
       DOC,
       OUTPUT,
+      // Sin audio, no hay tarjeta de la canción que pintar.
+      null,
+      // La notificación de cada segundo.
+      expect.any(Function),
     ]);
 
     const result = await compositor.render(paintWhite, 0);

@@ -3,7 +3,10 @@ import type { Layer as KonvaLayer } from "konva/lib/Layer";
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
 import type { Label as KonvaLabel } from "konva/lib/shapes/Label";
 import type { Text as KonvaText } from "konva/lib/shapes/Text";
-import type { Transformer as KonvaTransformer } from "konva/lib/shapes/Transformer";
+import type {
+  Box,
+  Transformer as KonvaTransformer,
+} from "konva/lib/shapes/Transformer";
 import "konva/lib/shapes/Label";
 import "konva/lib/shapes/Line";
 import "konva/lib/shapes/Text";
@@ -34,8 +37,17 @@ import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
 import { applyTextFill } from "../elements/textGradient";
-import { applyTextMaxWidth } from "../elements/textWidth";
-import type { EditorElement, ImageElement, TextElement } from "../model/types";
+import { applyTextMaxWidth, maxTextWidth } from "../elements/textWidth";
+import {
+  measureTextWidthLimits,
+  type TextWidthLimits,
+} from "../elements/textWidthLimits";
+import type {
+  EditorElement,
+  ImageElement,
+  Point,
+  TextElement,
+} from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import { selectElements } from "../store/selectors";
 import {
@@ -45,9 +57,19 @@ import {
   useMaxTextWidth,
 } from "./elementHooks";
 import { useGuidesStore } from "./guidesStore";
+import { MusicCardNode } from "./MusicCardNode";
+import { NotificationNode } from "./NotificationNode";
+import {
+  fitSideHandle,
+  isSideAnchor,
+  sideHandlePosition,
+  type SideAnchor,
+} from "./textSideHandles";
 import { useElementHandlers } from "./useElementHandlers";
 import { useViewTransform } from "./useViewTransform";
 import { useViewStore } from "./viewStore";
+import { TimeDateNode } from "./TimeDateNode";
+import { WeatherNode } from "./WeatherNode";
 
 /** Un arrastre empieza tras moverse unos píxeles: un toque sigue siendo un toque. */
 Konva.dragDistance = 4;
@@ -166,6 +188,36 @@ const GooeyBackground = memo(function GooeyBackground({
   return <Shape listening={false} sceneFunc={sceneFunc} />;
 });
 
+/** Un gesto con un asa lateral de un texto, mientras dura (ver `textSideHandles`). */
+interface TextSideDrag {
+  anchor: SideAnchor;
+  limits: TextWidthLimits;
+  /** Dónde estaba el texto y cuánto medía al empezar el gesto. */
+  start: Point;
+  startWidth: number;
+  /** El ancho que le toca al texto en este paso (lo calcula `boundBox`). */
+  width: number;
+}
+
+/** Empieza un gesto con un asa lateral: sus límites salen del texto de ahora. */
+const startTextSideDrag = (
+  label: KonvaLabel,
+  anchor: SideAnchor
+): TextSideDrag => {
+  const text = label.getText();
+  const { canvasSize } = editorStore.getState();
+  return {
+    anchor,
+    limits: measureTextWidthLimits(
+      text,
+      maxTextWidth(canvasSize) / label.scaleY()
+    ),
+    start: label.position(),
+    startWidth: text.width(),
+    width: text.width(),
+  };
+};
+
 interface ElementsLayerProps {
   /** Modo Texto: los elementos se pueden seleccionar, mover y transformar. */
   isInteractive: boolean;
@@ -194,6 +246,7 @@ const ElementsLayer = ({
   const selectedId = useEditorStore((state) => state.selectedElementId);
   const editingId = useEditorStore((state) => state.editingTextId);
   const layerRef = useRef<KonvaLayer>(null);
+  const sideDragRef = useRef<TextSideDrag | null>(null);
   const guides = useGuidesStore((state) => state);
   const handlers = useElementHandlers();
   useViewTransform(layerRef);
@@ -221,32 +274,66 @@ const ElementsLayer = ({
     transformer.getLayer()?.batchDraw();
   });
 
+  /**
+   * El marco de cada paso de un gesto. Con un asa lateral de un texto, el
+   * ancho no sale de sus límites (`fitSideHandle`); si no, el marco no encoge
+   * de 12 px.
+   */
+  const boundBox = (oldBox: Box, newBox: Box): Box => {
+    const drag = sideDragRef.current;
+    const node = transformerRef.current?.nodes()[0];
+    if (drag && node) {
+      const fit = fitSideHandle(oldBox, newBox, {
+        anchor: drag.anchor,
+        width: drag.width,
+        limits: drag.limits,
+        scale: node.getAbsoluteScale().y,
+      });
+      drag.width = fit.width;
+      return fit.box;
+    }
+    return Math.abs(newBox.width) < 12 || Math.abs(newBox.height) < 12
+      ? oldBox
+      : newBox;
+  };
+
+  // Asas laterales de un texto: Konva lo estiró hasta el marco de
+  // `boundBox`; se le quita el estirado y se le pone el ancho que le toca.
   const onTransform = () => {
-    const transformer = transformerRef.current;
-    const node = transformer?.nodes()[0];
-    if (!transformer || !node || selected?.whatTask !== "text") return;
-    // Asas laterales de un texto: cambian el ancho de ajuste (el texto se
-    // reparte en más o menos líneas) en lugar de estirar las letras.
-    const anchor = transformer.getActiveAnchor();
-    if (anchor !== "middle-left" && anchor !== "middle-right") return;
+    const drag = sideDragRef.current;
+    const node = transformerRef.current?.nodes()[0];
+    if (!drag || !node || selected?.whatTask !== "text") return;
     const label = node as KonvaLabel;
     const text = label.getText();
-    const width = Math.max(
-      selected.fontSize,
-      (text.width() * label.scaleX()) / label.scaleY()
-    );
-    text.width(width);
+    text.width(drag.width);
     label.scaleX(label.scaleY());
+    label.position(
+      sideHandlePosition({
+        anchor: drag.anchor,
+        start: drag.start,
+        startWidth: drag.startWidth,
+        width: drag.width,
+        rotation: label.rotation(),
+        scale: label.scaleY(),
+      })
+    );
     // El texto cambia de forma: el degradado se reparte en la nueva caja.
     applyTextFill(text, selected.gradient);
   };
 
   const onTransformStart = () => {
-    const node = transformerRef.current?.nodes()[0];
-    if (node) startNodeGesture(node);
+    const transformer = transformerRef.current;
+    const node = transformer?.nodes()[0];
+    if (!transformer || !node) return;
+    startNodeGesture(node);
+    const anchor = transformer.getActiveAnchor();
+    if (selected?.whatTask === "text" && isSideAnchor(anchor)) {
+      sideDragRef.current = startTextSideDrag(node as KonvaLabel, anchor);
+    }
   };
 
   const onTransformEnd = () => {
+    sideDragRef.current = null;
     const node = transformerRef.current?.nodes()[0];
     if (!node) return;
     endNodeGesture(node);
@@ -300,6 +387,46 @@ const ElementsLayer = ({
             ];
           }
           const { element } = item;
+          if (element.whatTask === "musicCard") {
+            return (
+              <MusicCardNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "weather") {
+            return (
+              <WeatherNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "notification") {
+            return (
+              <NotificationNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "time" || element.whatTask === "date") {
+            return (
+              <TimeDateNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
           return element.whatTask === "text" ? (
             renderText(element, false)
           ) : (
@@ -353,11 +480,7 @@ const ElementsLayer = ({
           anchorFill="#fff"
           borderStroke={SELECTION_COLOR}
           padding={4}
-          boundBoxFunc={(oldBox, newBox) =>
-            Math.abs(newBox.width) < 12 || Math.abs(newBox.height) < 12
-              ? oldBox
-              : newBox
-          }
+          boundBoxFunc={boundBox}
           onTransformStart={onTransformStart}
           onTransform={onTransform}
           onTransformEnd={onTransformEnd}

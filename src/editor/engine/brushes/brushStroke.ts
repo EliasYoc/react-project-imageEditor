@@ -18,7 +18,10 @@ export interface BrushStroke {
   opacity: number;
   /** Semilla de la variación aleatoria: el trazo se repinta siempre igual. */
   seed: number;
-  /** El trazo se hizo con un lápiz que mide la presión. */
+  /**
+   * Los puntos llevan presión: la de un lápiz o la simulada con la velocidad
+   * (ver `StrokeEntry`). Sin ella, los pinceles usan su presión máxima.
+   */
   hasPressure: boolean;
   /** Figura del pincel de formas (sin ella, círculos). */
   shape?: StampShape;

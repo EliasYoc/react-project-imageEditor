@@ -8,6 +8,8 @@ const strokeBlend = (stroke: Pick<BrushStroke, "brush">) =>
   getBrushPreset(stroke.brush).blend;
 const strokeEffect = (stroke: Pick<BrushStroke, "brush">) =>
   brushEffect(stroke.brush);
+const isHighlighter = (stroke: Pick<BrushStroke, "brush">) =>
+  getBrushPreset(stroke.brush).layer === "highlight";
 
 /** En qué capa(s) se pinta un trazo. */
 export interface StrokeLayers {
@@ -22,10 +24,12 @@ export interface StrokeLayers {
 /**
  * Reparte los trazos en capas:
  *
- * - el resaltador (modo multiplicar) va en su propia capa, entre el fondo y
- *   la pintura, que se multiplica con la foto como un rotulador de verdad
+ * - el resaltador va en su propia capa (`layer: "highlight"`), entre el fondo
+ *   y la pintura, que se multiplica con la foto como un rotulador de verdad
  *   sobre papel impreso. En la capa de pintura solo se multiplicaría con la
- *   pintura (sobre la foto se vería como un color translúcido);
+ *   pintura (sobre la foto se vería como un color translúcido). Es lo que
+ *   hace la acuarela, que también multiplica: oscurece lo ya pintado y
+ *   respeta el orden de los trazos;
  * - el desenfoque va en todas: desenfoca lo que hay pintado en la capa de
  *   pintura y en la del resaltador y, en la máscara del fondo, marca dónde
  *   se ve la foto desenfocada;
@@ -46,26 +50,25 @@ export const strokeLayers = (
       isInBlurLayer: true,
     };
   }
-  switch (strokeBlend(stroke)) {
-    case "multiply":
-      return {
-        isInPaintLayer: false,
-        isInHighlightLayer: true,
-        isInBlurLayer: false,
-      };
-    case "destination-out":
-      return {
-        isInPaintLayer: true,
-        isInHighlightLayer: true,
-        isInBlurLayer: true,
-      };
-    default:
-      return {
-        isInPaintLayer: true,
-        isInHighlightLayer: false,
-        isInBlurLayer: false,
-      };
+  if (strokeBlend(stroke) === "destination-out") {
+    return {
+      isInPaintLayer: true,
+      isInHighlightLayer: true,
+      isInBlurLayer: true,
+    };
   }
+  if (isHighlighter(stroke)) {
+    return {
+      isInPaintLayer: false,
+      isInHighlightLayer: true,
+      isInBlurLayer: false,
+    };
+  }
+  return {
+    isInPaintLayer: true,
+    isInHighlightLayer: false,
+    isInBlurLayer: false,
+  };
 };
 
 /**

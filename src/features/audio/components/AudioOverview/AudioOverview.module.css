@@ -1,0 +1,9 @@
+.overview {
+  /* Los colores de la onda (los lee waveformDrawing). */
+  --wave-color: #6b6b6b;
+  --selected-wave-color: var(--color-text-strong);
+  --window-color: rgba(255, 255, 255, 0.16);
+  display: block;
+  width: 100%;
+  height: 24px;
+}

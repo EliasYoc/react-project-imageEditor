@@ -1,10 +1,33 @@
 import type { Context } from "konva/lib/Context";
 import type { Shape } from "konva/lib/Shape";
+import type { ToastLayout } from "../../lib/canvasToast/toastLayout";
+import { paintToast } from "../../lib/canvasToast/paintToast";
+import { toastFrameAt } from "../../lib/canvasToast/toastFrames";
+import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
-import type { TextStyle } from "../model/types";
+import type {
+  AudioClip,
+  DateElement,
+  MusicCardElement,
+  NotificationElement,
+  TextStyle,
+  TimeElement,
+  WeatherElement,
+} from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
 import { getFont } from "./fonts";
+import type { CardCover } from "./musicCard/cardDrawing";
+import { drawMusicCard } from "./musicCard/drawMusicCard";
+import { MUSIC_CARD_SIZES } from "./musicCard/musicCardSizes";
+import {
+  NOTIFICATION_FONT_FAMILY,
+  notificationColors,
+} from "./notification/notificationPaint";
+import { opensUpward } from "./notification/notificationPlacement";
+import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
+import { drawWeather } from "./weather/drawWeather";
+import { WEATHER_SIZE } from "./weather/weatherDefaults";
 
 /** Margen interior del texto sin caja, respecto a su tamaño (área para tocarlo). */
 const TEXT_PADDING_RATIO = 0.15;
@@ -160,3 +183,161 @@ export const imageNodeConfig = (element: ImageNodeInput) => ({
   height: element.height,
   sceneFunc: sceneFuncFor(element),
 });
+
+/** Lo que pinta la tarjeta de la canción además de su elemento. */
+export interface MusicCardPaint {
+  audio: AudioClip;
+  /** null: sin carátula (o no se pudo abrir). */
+  cover: CardCover | null;
+  /** El segundo del trozo que se pinta, desde su inicio. */
+  seconds: () => number;
+  /** Tras pintarla: si el dibujo cambia con el tiempo (ver `drawMusicCard`). */
+  onDrawn?: (isAnimated: boolean) => void;
+}
+
+/**
+ * Configuración de Konva para la tarjeta de la canción: una forma que la
+ * pinta entera en cada repintado, al segundo de `seconds()` y nítida a
+ * cualquier zoom. Mide la tarjeta sin su sombra: el marco de selección, el
+ * imán y los toques usan solo la caja.
+ */
+export const musicCardNodeConfig = (
+  element: MusicCardElement,
+  paint: MusicCardPaint
+) => {
+  const { width, height } = MUSIC_CARD_SIZES[element.style];
+  return {
+    ...transformConfig(element),
+    width,
+    height,
+    sceneFunc: (context: Context) => {
+      const isAnimated = drawMusicCard(
+        context._context,
+        element,
+        paint.audio,
+        paint.cover,
+        paint.seconds()
+      );
+      paint.onDrawn?.(isAnimated);
+    },
+    hitFunc: (context: Context, shape: Shape) => {
+      context.beginPath();
+      context.rect(0, 0, width, height);
+      context.closePath();
+      context.fillStrokeShape(shape);
+    },
+  };
+};
+
+/** El atributo del nodo de una notificación con el segundo que pinta. */
+const NOTIFICATION_SECONDS = "notificationSeconds";
+
+/** Cambia el segundo de su animación que pinta una notificación (no la repinta). */
+export const setNotificationSeconds = (node: Shape, seconds: number) => {
+  node.setAttr(NOTIFICATION_SECONDS, seconds);
+};
+
+const notificationSecondsOf = (node: Shape) => {
+  const seconds: unknown = node.getAttr(NOTIFICATION_SECONDS);
+  return typeof seconds === "number" ? seconds : 0;
+};
+
+/**
+ * Configuración de Konva para una notificación: una forma que la pinta en el
+ * segundo de su animación que le toca (`setNotificationSeconds`), nítida a
+ * cualquier zoom. Mide su marco abierto, sin la sombra: el marco de
+ * selección, el imán y los toques usan solo ese. Su origen es la esquina del
+ * lado de la cápsula (ver `NotificationElement`): abajo si se abre hacia
+ * arriba.
+ */
+export const notificationNodeConfig = (
+  element: NotificationElement,
+  layout: ToastLayout
+) => {
+  const timing = toastTiming(element);
+  const colors = notificationColors(element);
+  const { width, height } = layout;
+  return {
+    ...transformConfig(element),
+    width,
+    height,
+    offsetY: opensUpward(element.anchor) ? height : 0,
+    sceneFunc: (context: Context, shape: Shape) => {
+      paintToast(context._context, {
+        layout,
+        frame: toastFrameAt(notificationSecondsOf(shape), timing),
+        colors,
+        kind: element.kind,
+        fontFamily: NOTIFICATION_FONT_FAMILY,
+      });
+    },
+    hitFunc: (context: Context, shape: Shape) => {
+      context.beginPath();
+      context.rect(0, 0, width, height);
+      context.closePath();
+      context.fillStrokeShape(shape);
+    },
+  };
+};
+
+/** Cómo se pinta el sticker de clima, además de qué. */
+export interface WeatherPaint {
+  /** El segundo de la escena en cada repintado. */
+  seconds: () => number;
+  /** El lado máximo de la escena, en píxeles (ver `drawWeatherScene`). */
+  maxSceneSide: number;
+}
+
+/**
+ * Configuración de Konva para el sticker de clima: una forma que lo pinta
+ * entero en cada repintado, al segundo de `paint.seconds()` y nítido a
+ * cualquier zoom.
+ */
+export const weatherNodeConfig = (
+  element: WeatherElement,
+  paint: WeatherPaint
+) => ({
+  ...transformConfig(element),
+  width: WEATHER_SIZE,
+  height: WEATHER_SIZE,
+  sceneFunc: (context: Context) => {
+    drawWeather(context._context, element, paint.seconds(), paint.maxSceneSide);
+  },
+  hitFunc: (context: Context, shape: Shape) => {
+    context.beginPath();
+    context.rect(0, 0, WEATHER_SIZE, WEATHER_SIZE);
+    context.closePath();
+    context.fillStrokeShape(shape);
+  },
+});
+
+/** Un rectángulo para tocar el elemento: la caja entera, aunque tenga huecos. */
+const boxHitFunc =
+  (width: number, height: number) => (context: Context, shape: Shape) => {
+    context.beginPath();
+    context.rect(0, 0, width, height);
+    context.closePath();
+    context.fillStrokeShape(shape);
+  };
+
+/**
+ * Configuración de Konva para un sticker de hora o de fecha: una forma que lo
+ * pinta entero en cada repintado, al segundo de `seconds()` y nítido a
+ * cualquier zoom. Mide lo de su diseño con su hora o su fecha
+ * (`timeDateBox`): sus fuentes tienen que estar cargadas.
+ */
+export const timeDateNodeConfig = (
+  element: TimeElement | DateElement,
+  seconds: () => number
+) => {
+  const { width, height } = timeDateBox(element);
+  return {
+    ...transformConfig(element),
+    width,
+    height,
+    sceneFunc: (context: Context) => {
+      drawTimeDate(context._context, element, seconds());
+    },
+    hitFunc: boxHitFunc(width, height),
+  };
+};

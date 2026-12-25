@@ -14,12 +14,15 @@ import type { EditorStore } from "../../../editor/store/editorStore";
 import {
   selectElements,
   selectHasBackground,
+  selectNotifications,
   selectStrokeLayers,
 } from "../../../editor/store/selectors";
+import { notificationAt } from "../../../editor/elements/notification/notificationTimeline";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import {
   createElementsRenderer,
   type ElementsRenderer,
+  type NotificationViewAt,
 } from "./renderElements";
 
 /**
@@ -103,18 +106,31 @@ const drawLayer = (
  * 1. el fondo y encima la capa de color o degradado;
  * 2. ese fondo desenfocado, donde pasó el pincel de desenfoque;
  * 3. el resaltador, MULTIPLICADO con el fondo;
- * 4. la pintura (el resto de trazos) y los textos e imágenes, con Konva.
+ * 4. la pintura (el resto de trazos) y los elementos (textos, imágenes,
+ *    la tarjeta de la canción y las notificaciones), con Konva.
  *
  * Lo que no depende del fondo (el degradado, la máscara del desenfoque,
  * el resaltador, la pintura y los elementos) se pinta UNA vez, aquí. `render`
  * solo repite lo que cambia con el fondo, así que sirve igual para una imagen
- * (una llamada) que para cada fotograma de un video. Con GIFs, los elementos
- * cambian con el tiempo: se vuelven a pintar en cada `render`. Lo mismo la
+ * (una llamada) que para cada fotograma de un video. Con GIFs o
+ * notificaciones, los elementos cambian con el tiempo: se vuelven a pintar
+ * en cada `render`. Lo mismo la
  * capa de color, si es un degradado de manchas animado.
  */
 export const createDocumentCompositor = async (
   state: EditorStore,
-  output: Size
+  output: Size,
+  /**
+   * El segundo del trozo que muestra la tarjeta de la canción en cada
+   * `render(seconds)`. Por omisión, el de un video, que empieza con el
+   * trozo: `seconds`, una vuelta tras otra.
+   */
+  musicCardSecondsAt?: (seconds: number) => number,
+  /**
+   * La notificación que se ve en cada `render(seconds)`. Por omisión, la de
+   * un video: la que sale en ese segundo.
+   */
+  notificationViewAt?: NotificationViewAt
 ): Promise<DocumentCompositor> => {
   const { backdrop, canvasSize } = state;
   const strokes = selectStrokeLayers(state);
@@ -177,7 +193,21 @@ export const createDocumentCompositor = async (
     : null;
   let animatedElements: ElementsRenderer | null = null;
   if (elements.length) {
-    const renderer = await createElementsRenderer(elements, canvasSize, output);
+    const { audio } = state;
+    const renderer = await createElementsRenderer(
+      elements,
+      canvasSize,
+      output,
+      audio
+        ? {
+            audio,
+            secondsAt:
+              musicCardSecondsAt ?? ((seconds) => seconds % audio.length),
+          }
+        : null,
+      notificationViewAt ??
+        ((seconds) => notificationAt(selectNotifications(state), seconds))
+    );
     if (renderer.isAnimated) {
       animatedElements = renderer;
     } else {

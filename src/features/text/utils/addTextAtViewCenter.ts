@@ -11,10 +11,10 @@ import { editorStore } from "../../../editor/store/editorStore";
  * se queda donde estaba el editor (ver `newTextPosition`).
  */
 export const addTextAtViewCenter = () => {
-  const { addText, startTextEditing } = editorStore.getState();
+  const { addText, startTextEditing, canvasSize } = editorStore.getState();
   const id = addText(
     documentPointAtViewCenter(),
-    defaultFontSize(documentSizeInView())
+    defaultFontSize(documentSizeInView(), canvasSize)
   );
   startTextEditing(id);
 };

@@ -34,9 +34,10 @@ export interface LineBackgroundStyle {
    */
   minLineWidth: number;
   /**
-   * Los escalones más cortos que esto (en cada lado) se igualan: la línea
-   * más estrecha toma el ancho de la otra. Con un escalón pequeño, las curvas
-   * casi no caben y parecen una muesca.
+   * Los escalones más cortos que esto (en cada lado) se igualan, aunque las
+   * esquinas sean rectas: la línea más estrecha toma el ancho de la otra.
+   * Con esquinas redondas se igualan también los que no tienen sitio para
+   * sus dos curvas (ver `shortestKeptStep`).
    */
   minStep: number;
 }
@@ -116,6 +117,21 @@ export const equalizeSmallSteps = (
 };
 
 /**
+ * El escalón más corto que se deja sin igualar, en cada lado: el que tiene
+ * sitio para sus dos curvas enteras, la de fuera y la de dentro. En uno más
+ * corto, las curvas se encogerían (`withRadii`) y el borde tendría curvas de
+ * tamaños distintos, con muescas donde son pequeñas.
+ *
+ * Una curva entre dos líneas no pasa de media línea de alto (`withRadii`):
+ * con las esquinas más redondas que eso, basta con sitio para dos de media
+ * línea.
+ */
+const shortestKeptStep = (
+  { lineHeight }: TextLinesLayout,
+  { cornerRadius, minStep }: LineBackgroundStyle
+) => Math.max(minStep, 2 * Math.min(cornerRadius, lineHeight / 2));
+
+/**
  * El rectángulo de cada línea. Se colocan como las letras de Konva: con la
  * alineación dentro del ancho de la caja. A lo alto se tocan, sin huecos; la
  * primera llega arriba de la caja y la última abajo (el margen de arriba y el
@@ -183,8 +199,9 @@ const sideLength = (a: Point, b: Point) =>
 
 /**
  * El radio de cada esquina: como mucho la mitad de cada lado que la toca,
- * para que las curvas de un mismo lado no se pisen (un escalón corto o una
- * línea baja llevan curvas más pequeñas).
+ * para que las curvas de un mismo lado no se pisen (una línea baja lleva
+ * curvas más pequeñas; los escalones cortos ya se igualaron, ver
+ * `shortestKeptStep`).
  */
 const withRadii = (
   points: readonly Point[],
@@ -214,7 +231,7 @@ export const lineBackgroundOutline = (
   const widths = equalizeSmallSteps(
     rowWidths(layout, style),
     layout.align,
-    style.minStep
+    shortestKeptStep(layout, style)
   );
   const points = outlinePoints(rowsOf(layout, widths));
   return withRadii(points, style.cornerRadius);

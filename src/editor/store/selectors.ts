@@ -1,16 +1,29 @@
 import {
   isEditorElement,
   isGooeyLimitReached,
+  isMusicCardElement,
+  isNotificationElement,
   isStroke,
   isTextElement,
+  isTimeDateElement,
+  isTimeElement,
+  isWeatherElement,
   type EditorElement,
   type LogEntry,
+  type NotificationElement,
   type StrokeEntry,
 } from "../model/types";
 import {
   isOnlyInHighlightLayer,
   splitStrokeLayers,
 } from "../engine/brushes/layers";
+import { isMovingMusicCardStyle } from "../elements/musicCard/musicCardSizes";
+import {
+  notificationTimeLimit,
+  placeAfterLast,
+  sortByStart,
+} from "../elements/notification/notificationSequence";
+import { createNotificationElement } from "../model/factories";
 import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import { isAtStackEdge, type StackEdge } from "../model/stacking";
 import type { EditorStore } from "./editorStore";
@@ -126,6 +139,10 @@ export const selectCurrentBrush = (state: EditorStore) =>
 
 export const selectBrushPresetId = (state: EditorStore) => state.brush.presetId;
 
+/** El último pincel de dibujo elegido (sigue aunque ahora se borre). */
+export const selectLastDrawPresetId = (state: EditorStore) =>
+  state.brush.lastDrawPresetId;
+
 export const selectBrushColor = (state: EditorStore) => state.brush.color;
 
 export const selectBrushShape = (state: EditorStore) => state.brush.shape;
@@ -146,17 +163,88 @@ export const selectAreAnimationsPlaying = (state: EditorStore) =>
   state.mode !== "home" && state.status !== "exportingVideo";
 
 /**
- * Hay algún GIF o sticker que se mueve: un lienzo o una foto se pueden
- * exportar como video. En Safari, solo con stickers (los GIFs no se mueven).
+ * Hay algún GIF, sticker, tarjeta de la canción, clima u hora «Animado» que
+ * se mueve: un lienzo o una foto se pueden exportar como video. En Safari,
+ * los GIFs no se mueven. La Polaroid no cuenta: solo se mueve si su título
+ * no cabe.
  */
 export const selectHasAnimatedElements = (state: EditorStore) =>
-  selectElements(state).some(
-    (element) => element.whatTask === "image" && element.animation !== "none"
+  selectElements(state).some((element) =>
+    element.whatTask === "image"
+      ? element.animation !== "none"
+      : element.whatTask === "notification" ||
+        (isMusicCardElement(element) &&
+          isMovingMusicCardStyle(element.style)) ||
+        ((isWeatherElement(element) || isTimeElement(element)) &&
+          element.isAnimated)
   );
 
+/** La tarjeta de la canción, o null si no hay. */
+export const selectMusicCard = (state: EditorStore) =>
+  selectElements(state).find(isMusicCardElement) ?? null;
+
+/** El sticker de clima, o null si no hay. */
+export const selectWeather = (state: EditorStore) =>
+  selectElements(state).find(isWeatherElement) ?? null;
+
+/** El sticker de hora o de fecha cuyo panel está abierto, o null. */
+export const selectEditingTimeDate = (state: EditorStore) => {
+  const element = selectElements(state).find(
+    ({ id }) => id === state.editingTimeDateId
+  );
+  return isTimeDateElement(element) ? element : null;
+};
+
+/** Las notificaciones, en el orden en que salen. */
+export const selectNotifications = memoizeByLog<NotificationElement[]>(
+  (log) => sortByStart(log.filter(isNotificationElement)),
+  hasSameItems
+);
+
 /**
- * Algo del documento se mueve (un GIF, un sticker o unas manchas animadas):
- * un lienzo o una foto se pueden exportar como video.
+ * Hasta qué segundo pueden durar las notificaciones: lo que dura el video o
+ * el trozo de audio (null si no hay ninguno de los dos).
+ */
+export const selectNotificationTimeLimit = (state: EditorStore) =>
+  notificationTimeLimit(state);
+
+/**
+ * Se puede poner otra notificación detrás de la última (`addNotification`):
+ * no hay 10 y cabe en el video o el audio.
+ */
+export const selectCanAddNotification = (state: EditorStore) => {
+  const notifications = selectNotifications(state);
+  const draft = createNotificationElement({
+    id: "",
+    zIndex: 0,
+    previous: notifications.at(-1) ?? null,
+    canvasSize: state.canvasSize,
+  });
+  return (
+    placeAfterLast(notifications, draft, notificationTimeLimit(state)) !== null
+  );
+};
+
+/**
+ * La notificación que se ve en una foto o un lienzo con el panel cerrado, y
+ * la que sale en la imagen exportada: la que se está editando, la última
+ * elegida o, si se quitó, la primera. null sin notificaciones.
+ */
+export const selectShownNotificationId = (state: EditorStore) => {
+  const notifications = selectNotifications(state);
+  const preferred = [state.editingNotificationId, state.shownNotificationId];
+  return (
+    preferred.find((id) =>
+      notifications.some((notification) => notification.id === id)
+    ) ??
+    notifications[0]?.id ??
+    null
+  );
+};
+
+/**
+ * Algo del documento se mueve (un GIF, un sticker, una notificación o unas
+ * manchas animadas): un lienzo o una foto se pueden exportar como video.
  */
 export const selectHasAnimation = (state: EditorStore) =>
   selectHasAnimatedElements(state) || isFillAnimated(state.backdrop.fill);
@@ -168,6 +256,16 @@ export const selectHasPhoto = (state: EditorStore) =>
 /** El documento tiene de fondo un video. */
 export const selectHasVideo = (state: EditorStore) =>
   state.photo.video !== null;
+
+/** El audio del documento (null si no tiene). */
+export const selectAudio = (state: EditorStore) => state.audio;
+
+/**
+ * Un lienzo o una foto que también se puede exportar como video: algo se
+ * mueve (GIFs, stickers, manchas animadas) o tiene audio.
+ */
+export const selectExportsAsVideo = (state: EditorStore) =>
+  selectHasAnimation(state) || state.audio !== null;
 
 /** El documento tiene de fondo una foto o un video (no es un lienzo en blanco). */
 export const selectHasBackground = (state: EditorStore) =>
@@ -182,10 +280,11 @@ export const selectBackgroundImage = (state: EditorStore) =>
 
 /**
  * El documento tiene algo que se perdería al empezar otro: dibujo, textos o
- * imágenes, una foto o un video, o una capa de color.
+ * imágenes, una foto o un video, una capa de color o un audio.
  */
 export const selectHasDocumentContent = (state: EditorStore) =>
   state.log.length > 0 ||
   selectHasBackground(state) ||
-  state.backdrop.fill !== null;
+  state.backdrop.fill !== null ||
+  state.audio !== null;
 export const selectCanRedo = (state: EditorStore) => state.future.length > 0;

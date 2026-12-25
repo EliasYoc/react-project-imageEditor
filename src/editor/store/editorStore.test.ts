@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAudioClip, moveClip } from "../model/audioClip";
 import { createDefaultTextStyle, createStroke } from "../model/factories";
 import {
   MAX_GOOEY_TEXTS,
@@ -19,15 +20,22 @@ import {
   selectCanRedo,
   selectCanUndo,
   selectCurrentBrush,
+  selectEditingTimeDate,
   selectHasDocumentContent,
   selectElements,
+  selectHasAnimation,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
+  selectMusicCard,
+  selectNotifications,
   selectSelectedElement,
   selectSelectedText,
+  selectShownNotificationId,
   selectStrokeLayers,
   selectStrokes,
+  selectWeather,
 } from "./selectors";
+import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { TOUCH_QUERY } from "../../lib/isTouchDevice";
 import { mockMediaQueries } from "../../test/media";
 
@@ -187,6 +195,189 @@ describe("foto y capa de color", () => {
   });
 });
 
+describe("audio", () => {
+  const song = createAudioClip({
+    file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
+    title: "cancion",
+    artist: null,
+    cover: null,
+    duration: 222,
+  });
+
+  it("setAudio pone y quita el audio, y se puede deshacer y rehacer", () => {
+    state().setAudio(song);
+    expect(state().audio).toBe(song);
+    expect(selectHasDocumentContent(state())).toBe(true);
+
+    state().setAudio(null);
+    expect(state().audio).toBeNull();
+    state().undo();
+    expect(state().audio).toBe(song);
+    state().undo();
+    expect(state().audio).toBeNull();
+    state().redo();
+    expect(state().audio).toBe(song);
+  });
+
+  it("deshacer un trazo no cambia el audio que se puso antes", () => {
+    state().setAudio(song);
+    state().addStroke(stroke());
+    state().undo();
+    expect(state().audio).toBe(song);
+    expect(state().log).toHaveLength(0);
+  });
+
+  it("arrastrar el trozo es un solo paso hasta que termina el gesto", () => {
+    state().setAudio(song);
+    const pastBefore = state().past.length;
+    for (const start of [10, 20, 42]) {
+      state().setAudio(moveClip(song, start), "audio-start");
+    }
+    expect(state().past).toHaveLength(pastBefore + 1);
+    expect(state().audio?.start).toBe(42);
+
+    state().endMerge();
+    state().setAudio(moveClip(song, 50), "audio-start");
+    expect(state().past).toHaveLength(pastBefore + 2);
+    state().undo();
+    expect(state().audio?.start).toBe(42);
+    state().undo();
+    expect(state().audio?.start).toBe(0);
+  });
+
+  it("completeAudio cambia el audio en su paso, sin crear otro, y respeta lo que el usuario ya movió", () => {
+    state().setAudio(song);
+    const loudest = moveClip(song, 42);
+    state().completeAudio(song, loudest);
+    expect(state().audio).toBe(loudest);
+    state().undo();
+    expect(state().audio).toBeNull();
+    state().redo();
+    expect(state().audio).toBe(loudest);
+
+    // Si ya lo movió, lo suyo se queda; el paso de antes sí se completa.
+    state().setAudio(song);
+    const moved = moveClip(song, 10);
+    state().setAudio(moved);
+    state().completeAudio(song, loudest);
+    expect(state().audio).toBe(moved);
+    state().undo();
+    expect(state().audio).toBe(loudest);
+  });
+
+  it("addAudioPeaks pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
+    const peaks = new Float32Array([0.2, 0.9]);
+    const other = createAudioClip({
+      ...song,
+      file: new File([""], "otra.mp3"),
+    });
+    state().setAudio(other);
+    state().setAudio(song);
+    const moved = moveClip(song, 10);
+    state().setAudio(moved);
+    state().setAudio(song);
+    state().undo();
+
+    state().addAudioPeaks(song.file, peaks);
+    expect(state().audio).toEqual({ ...moved, peaks });
+    expect(state().future).toHaveLength(1);
+    state().redo();
+    const withPeaks = state().audio;
+    expect(withPeaks).toEqual({ ...song, peaks });
+    // El mismo audio en dos pasos sigue siendo uno solo.
+    state().undo();
+    state().undo();
+    expect(state().audio).toBe(withPeaks);
+    // El audio de otro archivo no cambia.
+    state().undo();
+    expect(state().audio).toBe(other);
+  });
+
+  describe("tarjeta de la canción", () => {
+    const card = {
+      style: "pill" as const,
+      center: { x: 500, y: 300 },
+      scale: 2,
+    };
+    /** El centro de la tarjeta: el de su caja girada. */
+    const cardCenter = () => {
+      const node = selectMusicCard(state())!;
+      const sizes = { pill: [262, 68], vinyl: [230, 204] } as const;
+      const [width, height] = sizes[node.style as keyof typeof sizes];
+      const angle = (node.rotation * Math.PI) / 180;
+      const [halfWidth, halfHeight] = [
+        (width * node.scale) / 2,
+        (height * node.scale) / 2,
+      ];
+      return {
+        x: node.x + halfWidth * Math.cos(angle) - halfHeight * Math.sin(angle),
+        y: node.y + halfWidth * Math.sin(angle) + halfHeight * Math.cos(angle),
+      };
+    };
+
+    it("solo hay una, solo con audio, y no se duplica", () => {
+      expect(state().addMusicCard(card)).toBeNull();
+      state().setAudio(song);
+      const id = state().addMusicCard(card);
+      expect(state().selectedElementId).toBe(id);
+      expect(state().addMusicCard({ ...card, style: "wave" })).toBe(id);
+      expect(state().duplicateElement(id!, { x: 10, y: 10 })).toBeNull();
+      expect(selectElements(state())).toHaveLength(1);
+      expect(selectMusicCard(state())).toMatchObject({
+        style: "pill",
+        tone: "cover",
+      });
+      expect(cardCenter().x).toBeCloseTo(500);
+      expect(cardCenter().y).toBeCloseTo(300);
+    });
+
+    it("cambiar de estilo no mueve su centro, aunque esté girada, y se puede deshacer", () => {
+      state().setAudio(song);
+      const id = state().addMusicCard(card)!;
+      state().editElement(id, { rotation: 30 });
+      const before = cardCenter();
+      state().setMusicCardStyle("vinyl");
+      expect(selectMusicCard(state())?.style).toBe("vinyl");
+      expect(cardCenter().x).toBeCloseTo(before.x);
+      expect(cardCenter().y).toBeCloseTo(before.y);
+      state().undo();
+      expect(selectMusicCard(state())?.style).toBe("pill");
+    });
+
+    it("quitar el audio la quita en el mismo paso; quitarla deja el audio", () => {
+      state().setAudio(song);
+      const id = state().addMusicCard(card)!;
+      state().setAudio(null);
+      expect(selectMusicCard(state())).toBeNull();
+      expect(state().selectedElementId).toBeNull();
+      state().undo();
+      expect(state().audio).toBe(song);
+      expect(selectMusicCard(state())?.id).toBe(id);
+
+      state().removeElement(id);
+      expect(state().audio).toBe(song);
+    });
+  });
+
+  it("una foto nueva, un lienzo nuevo y «Borrar todo» quitan el audio; «Borrar el dibujo», no", () => {
+    state().setAudio(song);
+    state().addStroke(stroke());
+    state().clearLog();
+    expect(state().audio).toBe(song);
+
+    state().resetDrawing();
+    expect(state().audio).toBeNull();
+
+    state().setAudio(song);
+    state().newDocument({ width: 100, height: 100 });
+    expect(state().audio).toBeNull();
+
+    state().setAudio(song);
+    state().loadPhoto({ ...emptyPhoto, size: { width: 10, height: 10 } });
+    expect(state().audio).toBeNull();
+  });
+});
+
 describe("historial", () => {
   it("addStroke agrega trazos en orden", () => {
     state().addStroke(stroke(1));
@@ -211,6 +402,13 @@ describe("historial", () => {
     ]);
     state().undo();
     expect(selectStrokes(state())).toEqual([]);
+  });
+
+  it("fillCanvas no hace nada con «Mezclar con agua» (no pone color)", () => {
+    state().setBrushPreset("wetBlender");
+    state().fillCanvas();
+    expect(selectStrokes(state())).toEqual([]);
+    expect(state().past).toEqual([]);
   });
 
   it("undo quita el último cambio y no falla con el historial vacío", () => {
@@ -888,5 +1086,326 @@ describe("Redux DevTools", () => {
     expect(options.features.jump).toBeFalsy();
     // El store sigue teniendo los puntos: el resumen es solo para DevTools.
     expect(selectStrokes(state())[0].points).toHaveLength(1);
+  });
+});
+
+describe("notificaciones", () => {
+  const song = createAudioClip({
+    file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
+    title: "cancion",
+    artist: null,
+    cover: null,
+    duration: 222,
+  });
+  /** Lo que ocupa cada una: [inicio, fin], en el orden en que salen. */
+  const spans = () =>
+    selectNotifications(state()).map((notification) => [
+      notification.startSeconds,
+      notification.startSeconds + toastTiming(notification).total,
+    ]);
+  const notification = (id: string) =>
+    selectNotifications(state()).find((candidate) => candidate.id === id)!;
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("la primera va arriba en el centro; las siguientes, detrás de la última y en su sitio", () => {
+    const first = state().addNotification()!;
+    expect(state().selectedElementId).toBe(first);
+    expect(selectShownNotificationId(state())).toBe(first);
+    // El 70 % del ancho (el lado más corto), centrada, a un 4 % del borde.
+    expect(notification(first)).toMatchObject({
+      kind: "success",
+      anchor: "top-center",
+      scale: 2.8,
+      x: 150,
+      y: 40,
+      startSeconds: 0,
+    });
+    expect(selectHasAnimation(state())).toBe(true);
+
+    state().editElement(first, { x: 10, y: 20, rotation: 15 });
+    state().editNotification(first, { theme: "dark" });
+    const second = state().addNotification()!;
+    expect(notification(second)).toMatchObject({
+      kind: "info",
+      theme: "dark",
+      x: 10,
+      y: 20,
+      rotation: 15,
+      staySeconds: 5,
+    });
+    // Un segundo después de que termine la primera (8,6 s).
+    expect(spans()).toEqual([
+      [0, expect.closeTo(8.6)],
+      [expect.closeTo(9.6), expect.closeTo(16.2)],
+    ]);
+    state().undo();
+    expect(selectNotifications(state())).toHaveLength(1);
+  });
+
+  it("si una dura más, empuja a las de después sin pasarse del audio", () => {
+    state().setAudio({ ...song, length: 15 });
+    const first = state().addNotification()!;
+    state().editNotification(first, { staySeconds: 5 });
+    const second = state().addNotification()!;
+    // No empieza antes de que termine la anterior.
+    state().editNotification(second, { startSeconds: 0 });
+    expect(notification(second).startSeconds).toBeCloseTo(6.6);
+
+    state().editNotification(first, { staySeconds: 6 });
+    expect(spans()[1][0]).toBeCloseTo(7.6);
+
+    // No caben las dos: la primera se queda menos.
+    state().editNotification(first, { staySeconds: 8 });
+    expect(notification(first).staySeconds).toBeCloseTo(6.8);
+    expect(spans()[1]).toEqual([expect.closeTo(8.4), expect.closeTo(15)]);
+
+    // Ni se sale del audio.
+    state().editNotification(first, { staySeconds: 5 });
+    state().editNotification(second, { startSeconds: 100 });
+    expect(notification(second).startSeconds).toBeCloseTo(8.4);
+  });
+
+  it("mover una la cambia con la de al lado en el mismo tramo, y se puede deshacer", () => {
+    const [first, second, third] = [1, 2, 3].map(() =>
+      state().addNotification()!
+    );
+    // La 1 dura más que la 2: al cambiarlas, cambian sus momentos.
+    state().editNotification(first, { staySeconds: 8 });
+    const before = spans();
+    state().moveNotification(second, -1);
+    const after = spans();
+    expect(selectNotifications(state()).map(({ id }) => id)).toEqual([
+      second,
+      first,
+      third,
+    ]);
+    // La que sube empieza donde la 1; la que baja termina donde la 2.
+    expect(after[0][0]).toBeCloseTo(before[0][0]);
+    expect(after[1][1]).toBeCloseTo(before[1][1]);
+    // El hueco entre las dos se conserva, y la 3 no se mueve.
+    expect(after[1][0] - after[0][1]).toBeCloseTo(before[1][0] - before[0][1]);
+    expect(after[2]).toEqual(before[2]);
+    // Ya es la primera: moverla antes no hace nada ni añade un paso.
+    state().moveNotification(second, -1);
+    expect(spans()).toEqual(after);
+    state().undo();
+    expect(spans()).toEqual(before);
+  });
+
+  it("quitar una no mueve las demás, y se puede deshacer", () => {
+    const [first, second, third] = [1, 2, 3].map(() =>
+      state().addNotification()!
+    );
+    const before = spans();
+    state().startNotificationEditing(second);
+    expect(state().editingNotificationId).toBe(second);
+    state().removeElement(second);
+    expect(state().editingNotificationId).toBeNull();
+    expect(spans()).toEqual([before[0], before[2]]);
+    // La que se veía ya no está: se ve la primera.
+    expect(selectShownNotificationId(state())).toBe(first);
+    state().undo();
+    expect(spans()).toEqual(before);
+    expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
+  });
+
+  it("lo que se queda va de 3 a 7 s, lo que carga de 1,5 a 3, hay 10 como mucho y no se duplican", () => {
+    const first = state().addNotification()!;
+    state().editNotification(first, { staySeconds: 40 });
+    expect(notification(first).staySeconds).toBe(7);
+    state().editNotification(first, { staySeconds: 1 });
+    expect(notification(first).staySeconds).toBe(3);
+    state().editNotification(first, { isLoading: true, loadingSeconds: 10 });
+    expect(notification(first).loadingSeconds).toBe(3);
+    state().editNotification(first, { loadingSeconds: 0.5 });
+    expect(notification(first).loadingSeconds).toBe(1.5);
+    for (let count = 1; count < 10; count++) state().addNotification();
+    expect(state().addNotification()).toBeNull();
+    expect(selectNotifications(state())).toHaveLength(10);
+    expect(state().duplicateElement(first, { x: 10, y: 10 })).toBeNull();
+  });
+
+  it("con un audio corto se queda lo mínimo y, si ni así cabe, no se pone", () => {
+    state().setAudio(createAudioClip({ ...song, duration: 8 }));
+    const first = state().addNotification()!;
+    expect(notification(first).staySeconds).toBe(3);
+    expect(state().addNotification()).toBeNull();
+  });
+});
+
+describe("clima", () => {
+  const newWeather = {
+    center: { x: 500, y: 1000 },
+    scale: 2,
+    unit: "C" as const,
+  };
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("addWeather lo pone centrado, encima de todo y seleccionado, Soleado, animado y a 24 °C", () => {
+    addText();
+    const id = state().addWeather(newWeather);
+    const weather = selectWeather(state())!;
+    expect(weather).toMatchObject({
+      id,
+      x: 300,
+      y: 800,
+      scale: 2,
+      design: "sunny",
+      typed: { value: 24, unit: "C" },
+      unit: "C",
+      isAnimated: true,
+    });
+    expect(weather.zIndex).toBeGreaterThan(selectElements(state())[0].zIndex);
+    expect(state().selectedElementId).toBe(id);
+  });
+
+  it("en °F empieza a 75 °F", () => {
+    state().addWeather({ ...newWeather, unit: "F" });
+    expect(selectWeather(state())).toMatchObject({
+      typed: { value: 75, unit: "F" },
+      unit: "F",
+    });
+  });
+
+  it("solo hay uno: otro addWeather devuelve el que ya está, sin un paso más; no se duplica", () => {
+    const id = state().addWeather(newWeather);
+    const steps = state().past.length;
+    expect(state().addWeather({ ...newWeather, unit: "F" })).toBe(id);
+    expect(state().past).toHaveLength(steps);
+    expect(state().duplicateElement(id, { x: 10, y: 10 })).toBeNull();
+    expect(selectElements(state())).toHaveLength(1);
+  });
+
+  it("escribir la temperatura seguida es un solo paso del historial", () => {
+    const id = state().addWeather(newWeather);
+    const steps = state().past.length;
+    for (const value of [1, 12, 10]) {
+      state().editElement(
+        id,
+        { typed: { value, unit: "C" } },
+        "weather-temperature"
+      );
+    }
+    expect(state().past).toHaveLength(steps + 1);
+    expect(selectWeather(state())!.typed?.value).toBe(10);
+    state().undo();
+    expect(selectWeather(state())!.typed?.value).toBe(24);
+  });
+
+  it("el panel se abre solo con un clima y se cierra si el clima desaparece (deshacer)", () => {
+    state().startWeatherEditing();
+    expect(state().isEditingWeather).toBe(false);
+    state().addWeather(newWeather);
+    state().startWeatherEditing();
+    expect(state().isEditingWeather).toBe(true);
+    state().undo();
+    expect(selectWeather(state())).toBeNull();
+    expect(state().isEditingWeather).toBe(false);
+    state().redo();
+    expect(state().isEditingWeather).toBe(false);
+  });
+
+  it("«Animado» deja exportar como video; «Quieto», no", () => {
+    const id = state().addWeather(newWeather);
+    expect(selectHasAnimation(state())).toBe(true);
+    state().editElement(id, { isAnimated: false });
+    expect(selectHasAnimation(state())).toBe(false);
+  });
+});
+
+describe("hora y fecha", () => {
+  const newTime = {
+    x: 100,
+    y: 200,
+    scale: 2,
+    design: "pill" as const,
+    color: 0 as const,
+    hour: 21,
+    minute: 5,
+    isTwelveHour: true,
+  };
+  const newDate = {
+    x: 300,
+    y: 400,
+    scale: 1.5,
+    design: "calendar" as const,
+    color: 1 as const,
+    year: 2026,
+    month: 12,
+    day: 23,
+  };
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("addTime y addDate los ponen donde se pide, encima de todo y seleccionados; la hora empieza «Quieto»", () => {
+    addText();
+    const time = state().addTime(newTime);
+    expect(state().selectedElementId).toBe(time);
+    const date = state().addDate(newDate);
+    expect(state().selectedElementId).toBe(date);
+    const [text, timeElement, dateElement] = selectElements(state());
+    expect(timeElement).toMatchObject({
+      ...newTime,
+      id: time,
+      whatTask: "time",
+      rotation: 0,
+      isAnimated: false,
+    });
+    expect(dateElement).toMatchObject({
+      ...newDate,
+      id: date,
+      whatTask: "date",
+    });
+    expect(timeElement.zIndex).toBeGreaterThan(text.zIndex);
+    expect(dateElement.zIndex).toBeGreaterThan(timeElement.zIndex);
+    expect(selectHasAnimation(state())).toBe(false);
+  });
+
+  it("puede haber varios, y se duplican con su hora y su estilo", () => {
+    const first = state().addTime(newTime);
+    state().addTime({ ...newTime, hour: 8 });
+    const copy = state().duplicateElement(first, { x: 10, y: 10 });
+    expect(copy).not.toBeNull();
+    expect(selectElements(state())).toHaveLength(3);
+    expect(selectSelectedElement(state())).toMatchObject({
+      whatTask: "time",
+      hour: 21,
+      minute: 5,
+      design: "pill",
+      x: 110,
+      y: 210,
+    });
+  });
+
+  it("el panel se abre solo con una hora o una fecha y se cierra si desaparece", () => {
+    addText();
+    const text = state().selectedElementId!;
+    state().startTimeDateEditing(text);
+    expect(state().editingTimeDateId).toBeNull();
+    const date = state().addDate(newDate);
+    state().startTimeDateEditing(date);
+    expect(selectEditingTimeDate(state())?.id).toBe(date);
+    state().undo();
+    expect(state().editingTimeDateId).toBeNull();
+    state().redo();
+    state().startTimeDateEditing(date);
+    state().removeElement(date);
+    expect(selectEditingTimeDate(state())).toBeNull();
+    state().stopTimeDateEditing();
+    expect(state().editingTimeDateId).toBeNull();
+  });
+
+  it("una hora «Animado» deja exportar como video", () => {
+    const id = state().addTime(newTime);
+    state().editElement(id, { isAnimated: true });
+    expect(selectHasAnimation(state())).toBe(true);
   });
 });

@@ -95,7 +95,7 @@ export const textLineBackgroundCorners = (tag: Shape): OutlineCorner[] => {
   return lineBackgroundOutline(linesLayoutOf(text), {
     cornerRadius,
     minLineWidth: fontSize * MIN_LINE_WIDTH_RATIO,
-    minStep: Math.max(cornerRadius, fontSize * MIN_STEP_RATIO),
+    minStep: fontSize * MIN_STEP_RATIO,
   });
 };
 

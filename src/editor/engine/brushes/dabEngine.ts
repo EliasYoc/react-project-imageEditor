@@ -1,6 +1,7 @@
 import type { StrokePoint } from "../../model/types";
+import { driftAngle } from "./angleDrift";
 import type { BrushStroke } from "./brushStroke";
-import type { DabPreset } from "./presets";
+import type { DabParams } from "./presets";
 import { pressureFactor } from "./pressure";
 import { createRandom, type Random } from "./random";
 import {
@@ -19,6 +20,16 @@ export interface Dab {
   alpha: number;
   /** Giro en radianes. */
   angle: number;
+  /** Presión en ese punto del recorrido (0–1). */
+  pressure: number;
+  /**
+   * Hacia dónde va el recorrido en ese punto, en radianes (0 en el primer
+   * sello y con el pincel quieto). El motor de grano gira la punta con el
+   * trazo.
+   */
+  heading: number;
+  /** Si es el primero del trazo, donde se posa el pincel. */
+  isFirst: boolean;
   /**
    * Semilla propia del sello (las partículas la usan para sus puntos). Así el
    * orden en que se dibujan los sellos no altera la secuencia aleatoria.
@@ -32,13 +43,15 @@ export interface DabState {
   last: StrokePoint | null;
   /** Distancia recorrida desde el último sello. */
   travelled: number;
+  /** Distancia recorrida hasta `last`, desde el principio del trazo. */
+  distance: number;
   /** Distancia hasta el siguiente sello (depende del tamaño del último). */
   next: number;
   random: Random;
 }
 
 /** Espaciado mínimo entre sellos, en píxeles del documento. */
-const MIN_SPACING = 0.5;
+export const MIN_SPACING = 0.5;
 
 export const createDabState = (
   stroke: Pick<BrushStroke, "seed">
@@ -46,16 +59,47 @@ export const createDabState = (
   path: createSmoothPathState(),
   last: null,
   travelled: 0,
+  distance: 0,
   next: 0,
   random: createRandom(stroke.seed),
 });
 
-const baseSize = (stroke: BrushStroke, preset: DabPreset, pressure: number) =>
+/** Copia del estado: seguir por ella no cambia el original. */
+export const forkDabState = (state: DabState): DabState => ({
+  ...state,
+  path: { ...state.path },
+  random: state.random.fork(),
+});
+
+const baseSize = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   stroke.size *
   pressureFactor(pressure, preset.sizePressure, stroke.hasPressure);
 
-const spacingAt = (stroke: BrushStroke, preset: DabPreset, pressure: number) =>
+const spacingAt = (stroke: BrushStroke, preset: DabParams, pressure: number) =>
   Math.max(MIN_SPACING, preset.spacing * baseSize(stroke, preset, pressure));
+
+/** Dónde va un sello en el recorrido. */
+interface DabSpot {
+  point: StrokePoint;
+  /** Hacia dónde va el recorrido ahí (0 en el primer sello o quieto). */
+  heading: number;
+  /** Distancia recorrida desde el principio del trazo. */
+  distance: number;
+  isFirst: boolean;
+}
+
+/** El giro de la punta: el fijo, el que va cambiando poco a poco y el de este sello. */
+const dabAngle = (
+  stroke: BrushStroke,
+  preset: DabParams,
+  distance: number,
+  rAngle: number
+) =>
+  (preset.angle * Math.PI) / 180 +
+  (preset.angleDrift
+    ? driftAngle(preset.angleDrift, stroke.seed, distance, stroke.size)
+    : 0) +
+  preset.jitter.angle * Math.PI * (rAngle * 2 - 1);
 
 /**
  * Crea el sello en un punto del recorrido aplicando presión y variación.
@@ -65,8 +109,8 @@ const spacingAt = (stroke: BrushStroke, preset: DabPreset, pressure: number) =>
  */
 const makeDab = (
   stroke: BrushStroke,
-  preset: DabPreset,
-  point: StrokePoint,
+  preset: DabParams,
+  { point, heading, distance, isFirst }: DabSpot,
   random: Random
 ): Dab => {
   const { jitter } = preset;
@@ -94,9 +138,10 @@ const makeDab = (
     y: point.y + Math.sin(scatterAngle) * scatter,
     size,
     alpha,
-    angle:
-      (preset.angle * Math.PI) / 180 +
-      jitter.angle * Math.PI * (rAngle * 2 - 1),
+    angle: dabAngle(stroke, preset, distance, rAngle),
+    pressure: point.pressure,
+    heading,
+    isFirst,
     seed,
   };
 };
@@ -108,10 +153,12 @@ const makeDab = (
  * incremental: con el mismo estado, procesar los puntos por partes da
  * exactamente los mismos sellos que de una vez (incluida la variación
  * aleatoria, porque el generador avanza sello a sello).
+ *
+ * Con `buildsUp`, un punto repetido es el pincel quieto: un sello más ahí.
  */
 export const planDabs = (
   stroke: BrushStroke,
-  preset: DabPreset,
+  preset: DabParams,
   state: DabState,
   points: readonly StrokePoint[],
   isFinal: boolean
@@ -119,17 +166,24 @@ export const planDabs = (
   const dabs: Dab[] = [];
   for (const point of smoothPath(state.path, points, isFinal)) {
     const last = state.last;
-    if (!last) {
-      dabs.push(makeDab(stroke, preset, point, state.random));
+    const dx = last ? point.x - last.x : 0;
+    const dy = last ? point.y - last.y : 0;
+    const distance = Math.hypot(dx, dy);
+    if (!last || (distance === 0 && preset.buildsUp)) {
+      const spot = {
+        point,
+        heading: 0,
+        distance: state.distance,
+        isFirst: !last,
+      };
+      dabs.push(makeDab(stroke, preset, spot, state.random));
       state.last = point;
       state.next = spacingAt(stroke, preset, point.pressure);
       state.travelled = 0;
       continue;
     }
 
-    const dx = point.x - last.x;
-    const dy = point.y - last.y;
-    const distance = Math.hypot(dx, dy);
+    const heading = Math.atan2(dy, dx);
     let position = 0;
     let need = state.next - state.travelled;
     while (position + need <= distance) {
@@ -140,12 +194,19 @@ export const planDabs = (
         y: last.y + dy * t,
         pressure: last.pressure + (point.pressure - last.pressure) * t,
       };
-      dabs.push(makeDab(stroke, preset, at, state.random));
+      const spot = {
+        point: at,
+        heading,
+        distance: state.distance + position,
+        isFirst: false,
+      };
+      dabs.push(makeDab(stroke, preset, spot, state.random));
       state.next = spacingAt(stroke, preset, at.pressure);
       state.travelled = 0;
       need = state.next;
     }
     state.travelled += distance - position;
+    state.distance += distance;
     state.last = point;
   }
   return dabs;

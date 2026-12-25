@@ -6,7 +6,7 @@ const stroke = (id: string, brush: BrushPresetId) => ({ id, brush });
 const ids = (strokes: readonly { id: string }[]) => strokes.map((s) => s.id);
 
 describe("strokeLayers", () => {
-  it("el resaltador va en su capa, el borrador en todas y el resto en la de pintura", () => {
+  it("el resaltador va en su capa, el borrador en todas y el resto (también la acuarela, que multiplica) en la de pintura", () => {
     expect(strokeLayers({ brush: "highlighter" })).toEqual({
       isInPaintLayer: false,
       isInHighlightLayer: true,
@@ -32,6 +32,11 @@ describe("strokeLayers", () => {
       "calligraphy",
       "neon",
       "shapes",
+      "graphite",
+      "watercolor",
+      "wetWatercolor",
+      // El mezclador solo mezcla la pintura (no el resaltador ni la foto).
+      "wetBlender",
     ] as const) {
       expect(strokeLayers({ brush })).toEqual({
         isInPaintLayer: true,

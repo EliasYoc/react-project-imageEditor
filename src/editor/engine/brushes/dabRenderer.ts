@@ -6,8 +6,8 @@ import {
   type StampFigure,
   type TipShape,
 } from "./presets";
-import { createRandom } from "./random";
-import { getTip, tipBucket } from "./tips";
+import { SPATTER_VARIANTS } from "./spatterTip";
+import { getTip, tipDrawScale, tipSide, type BitmapTip } from "./tips";
 
 /** Escala actual del contexto (1 en pantalla, mayor al exportar). */
 const contextScale = (ctx: CanvasRenderingContext2D) => {
@@ -29,157 +29,118 @@ export const stampFigure = (
     : shape;
 };
 
-/**
- * Lo que el pintado de los sellos recuerda de una llamada a la siguiente
- * mientras se dibuja un trazo (los sellos llegan por partes).
- */
-export interface DabRenderState {
-  /** Neón: los últimos sellos, cuyo núcleo hay que repasar. */
-  tail: Dab[];
-}
+/** Las puntas que se estampan tal cual (el neón estampa dos en cada sello). */
+type StampedTip = Exclude<TipShape, { shape: "glow" }>;
 
-export const createDabRenderState = (): DabRenderState => ({ tail: [] });
+/**
+ * La imagen de la punta para un sello. Si varía de uno a otro, sale de la
+ * semilla del sello: el trazo se repinta siempre igual.
+ */
+const bitmapTipOf = (
+  tip: StampedTip,
+  stroke: BrushStroke,
+  dab: Dab
+): BitmapTip => {
+  if (tip.shape === "stamp") {
+    return { shape: "stamp", figure: stampFigure(stroke, dab) };
+  }
+  if (tip.shape === "spatter") {
+    const variant = dab.seed % SPATTER_VARIANTS;
+    return { shape: "spatter", size: stroke.size, variant };
+  }
+  return tip;
+};
 
 const drawBitmapDabs = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  tipShape: Exclude<TipShape, { shape: "particles" } | { shape: "glow" }>,
+  tipShape: StampedTip,
   dabs: readonly Dab[],
   baseAlpha: number
 ) => {
   const scale = contextScale(ctx);
-  let bucket = 0;
-  let figure: StampFigure | null = null;
-  let tip: HTMLCanvasElement | null = null;
+  const drawScale = tipDrawScale(tipShape);
+  let tip: BitmapTip | null = null;
+  let side = 0;
+  let image: HTMLCanvasElement | null = null;
   for (const dab of dabs) {
-    const needed = tipBucket(dab.size * scale);
-    // Formas: la punta depende además de la figura de este sello.
-    const needsFigure =
-      tipShape.shape === "stamp" ? stampFigure(stroke, dab) : null;
-    if (needed !== bucket || needsFigure !== figure || !tip) {
-      bucket = needed;
-      figure = needsFigure;
-      tip = getTip(
-        tipShape.shape === "stamp"
-          ? { shape: "stamp", figure: stampFigure(stroke, dab) }
-          : tipShape,
-        stroke.color,
-        bucket
-      );
+    const size = dab.size * drawScale;
+    const neededTip = bitmapTipOf(tipShape, stroke, dab);
+    const neededSide = tipSide(tipShape, size * scale);
+    if (!image || neededTip !== tip || neededSide !== side) {
+      tip = neededTip;
+      side = neededSide;
+      image = getTip(tip, stroke.color, side);
     }
-    const half = dab.size / 2;
+    const half = size / 2;
     ctx.globalAlpha = baseAlpha * dab.alpha;
     if (dab.angle) {
       ctx.save();
       ctx.translate(dab.x, dab.y);
       ctx.rotate(dab.angle);
-      ctx.drawImage(tip, -half, -half, dab.size, dab.size);
+      ctx.drawImage(image, -half, -half, size, size);
       ctx.restore();
     } else {
-      ctx.drawImage(tip, dab.x - half, dab.y - half, dab.size, dab.size);
+      ctx.drawImage(image, dab.x - half, dab.y - half, size, size);
     }
-  }
-};
-
-/** Spray: cada sello son puntos repartidos al azar dentro de su radio. */
-const drawParticleDabs = (
-  ctx: CanvasRenderingContext2D,
-  stroke: BrushStroke,
-  tip: { density: number; dotSize: number },
-  dabs: readonly Dab[],
-  baseAlpha: number
-) => {
-  const { r, g, b } = stroke.color;
-  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  for (const dab of dabs) {
-    const random = createRandom(dab.seed);
-    const count = Math.max(3, Math.round(tip.density * dab.size * 0.5));
-    const dot = Math.max(0.4, tip.dotSize * dab.size);
-    ctx.globalAlpha = baseAlpha * dab.alpha;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      // sqrt: reparto uniforme en el círculo (si no, se amontonan en el centro).
-      const distance = (Math.sqrt(random()) * dab.size) / 2;
-      const angle = random() * Math.PI * 2;
-      const x = dab.x + Math.cos(angle) * distance;
-      const y = dab.y + Math.sin(angle) * distance;
-      ctx.moveTo(x + dot, y);
-      ctx.arc(x, y, dot, 0, Math.PI * 2);
-    }
-    ctx.fill();
   }
 };
 
 const WHITE = { r: 255, g: 255, b: 255, a: 1 };
 /** Puntas del neón: el halo se difumina del todo; el núcleo, solo el borde. */
 const GLOW_HALO = { shape: "round", hardness: 0 } as const;
-const GLOW_CORE = { shape: "round", hardness: 0.55 } as const;
+const GLOW_CORE = { shape: "round", hardness: 0.7 } as const;
 
 /**
- * Cuántos sellos anteriores tienen el núcleo al alcance del halo de uno
- * nuevo (los sellos están a `spacing` × tamaño unos de otros).
- */
-export const glowTailLength = (spacing: number, core: number) =>
-  Math.ceil((1 + core) / (2 * spacing));
-
-/**
- * Neón: cada sello pinta su halo (del color del trazo) y su núcleo blanco.
+ * Neón: cada sello es un halo del color del trazo y un núcleo blanco. Los
+ * núcleos van encima de todos los halos: el halo de un sello no tiñe el
+ * núcleo de los anteriores, y donde el trazo se cruza los tubos se funden.
  *
- * El halo de un sello cae encima del núcleo de los anteriores y lo teñiría,
- * así que después de cada halo se repasa el núcleo de los últimos sellos
- * (`state.tail`). Se hace sello a sello, no por tandas: el trazo queda igual
- * se pinte de una vez (al deshacer, al exportar) o por partes (en vivo).
+ * En el trazo en curso, los halos nuevos se pintan por debajo de lo que ya
+ * hay: queda igual que pintado de una vez.
  */
 const drawGlowDabs = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
-  preset: DabPreset,
-  core: number,
+  { core, landing }: { core: number; landing: number },
   dabs: readonly Dab[],
   baseAlpha: number,
-  state: DabRenderState
+  isLive: boolean
 ) => {
-  const scale = contextScale(ctx);
-  const tailLength = glowTailLength(preset.spacing, core);
-  const stamp = (dab: Dab, isCore: boolean) => {
-    const size = isCore ? dab.size * core : dab.size;
-    const tip = getTip(
-      isCore ? GLOW_CORE : GLOW_HALO,
-      isCore ? WHITE : stroke.color,
-      tipBucket(size * scale)
-    );
-    ctx.globalAlpha = isCore ? baseAlpha : baseAlpha * dab.alpha;
-    ctx.drawImage(tip, dab.x - size / 2, dab.y - size / 2, size, size);
-  };
-  for (const dab of dabs) {
-    stamp(dab, false);
-    for (const previous of state.tail) stamp(previous, true);
-    stamp(dab, true);
-    state.tail.push(dab);
-    if (state.tail.length > tailLength) state.tail.shift();
-  }
+  const halos = dabs.map((dab) =>
+    dab.isFirst ? { ...dab, alpha: landing } : dab
+  );
+  ctx.save();
+  if (isLive) ctx.globalCompositeOperation = "destination-over";
+  drawBitmapDabs(ctx, stroke, GLOW_HALO, halos, baseAlpha);
+  ctx.restore();
+  const cores = dabs.map((dab) => ({
+    ...dab,
+    size: dab.size * core,
+    alpha: 1,
+  }));
+  drawBitmapDabs(ctx, { ...stroke, color: WHITE }, GLOW_CORE, cores, baseAlpha);
 };
 
 /**
  * Estampa los sellos con la punta del preset (con el modo de fusión del
- * contexto). `state` se conserva mientras dura un trazo que llega por partes.
+ * contexto). `isLive`: es el trazo en curso, que llega por partes a un canvas
+ * donde no hay nada más.
  */
 export const drawDabs = (
   ctx: CanvasRenderingContext2D,
   stroke: BrushStroke,
   preset: DabPreset,
   dabs: readonly Dab[],
-  state: DabRenderState = createDabRenderState()
+  isLive = false
 ) => {
   if (!dabs.length) return;
   // La opacidad que ya tenga el contexto se respeta (multiplica la del sello).
   const baseAlpha = ctx.globalAlpha;
   const { tip } = preset;
   ctx.save();
-  if (tip.shape === "particles") {
-    drawParticleDabs(ctx, stroke, tip, dabs, baseAlpha);
-  } else if (tip.shape === "glow") {
-    drawGlowDabs(ctx, stroke, preset, tip.core, dabs, baseAlpha, state);
+  if (tip.shape === "glow") {
+    drawGlowDabs(ctx, stroke, tip, dabs, baseAlpha, isLive);
   } else {
     drawBitmapDabs(ctx, stroke, tip, dabs, baseAlpha);
   }

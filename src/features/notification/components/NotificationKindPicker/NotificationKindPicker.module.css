@@ -1,0 +1,68 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kinds {
+  display: flex;
+  gap: 6px;
+}
+
+.kind {
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #3a3a3a;
+}
+
+.tile svg {
+  width: 24px;
+  height: 24px;
+}
+
+.label {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.kind[data-state="on"] .tile {
+  background: var(--color-text-strong);
+}
+
+.kind[data-state="on"] .label {
+  color: var(--color-text-strong);
+}
+
+.kind:focus-visible {
+  outline: none;
+}
+
+.kind:focus-visible .tile {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Lo de «cargando», en una caja. */
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}

@@ -31,6 +31,67 @@ export const MAX_RELEASE_NOTES = 10;
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    date: "2026-12-21",
+    changes: [
+      {
+        kind: "new",
+        text: "El editor estrena nombre: ahora se llama Lienzi. Todo sigue igual y en el mismo sitio, en lienzi.vercel.app; la dirección de antes te trae aquí.",
+      },
+      {
+        kind: "new",
+        text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 30 segundos y expórtalo como video. Está en + (Insertar) → Añadir audio.",
+      },
+      {
+        kind: "new",
+        text: "Pon una tarjeta con la canción en tu foto o lienzo: seis estilos, algunos con movimiento, en tres colores. Está en el panel Audio, en Tarjeta en el lienzo; tócala para cambiar de estilo.",
+      },
+      {
+        kind: "new",
+        text: "Añade notificaciones animadas a tu foto, lienzo o video: aparecen, se quedan el tiempo que elijas y se van, y pueden empezar cargando. Están en + → Añadir notificación.",
+      },
+      {
+        kind: "new",
+        text: "Pon el clima en tu foto, lienzo o video: escribe la temperatura, elige °C o °F y uno de los 8 diseños, quieto o con movimiento. Está en + (Insertar) → Añadir clima.",
+      },
+      {
+        kind: "new",
+        text: "Pon la hora o la fecha en tu foto, lienzo o video, con 8 diseños cada una: reloj de agujas, neón, calendario, sello y más. Puedes cambiarlas a mano o volver a la de ahora. Están en + → Añadir hora y Añadir fecha.",
+      },
+      {
+        kind: "new",
+        text: "Grafito, un lápiz con el grano de un papel de dibujo de verdad: claro y en motas si aprietas poco, y casi sólido si aprietas mucho. En Dibujar, toca el pincel y elige Realistas → Grafito.",
+      },
+      {
+        kind: "new",
+        text: "Acuarela, un pincel de pintura transparente: deja manchas de borde irregular y más oscuro, y se oscurece donde se cruzan los trazos. En Dibujar, toca el pincel y elige Realistas → Acuarela.",
+      },
+      {
+        kind: "new",
+        text: "Acuarela húmeda, para líneas y contornos de acuarela: su borde es nítido, con una línea fina más oscura, como la pintura al secarse. En Dibujar, toca el pincel y elige Realistas → Acuarela húmeda.",
+      },
+      {
+        kind: "new",
+        text: "Mezclar con agua, un pincel que no pinta: arrastra y funde los colores que ya has pintado, como un pincel mojado sobre la acuarela. En Dibujar, toca el pincel y elige Realistas → Mezclar con agua.",
+      },
+      {
+        kind: "improvement",
+        text: "Los pinceles básicos pintan mejor: bordes lisos, un Spray que parece un aerosol, y Lápiz y Tiza con el grano del papel. En Dibujar, toca el pincel y elige Básicos.",
+      },
+      {
+        kind: "improvement",
+        text: "Con el Spray y el Aerógrafo, mantén pulsado y seguirá saliendo pintura.",
+      },
+      {
+        kind: "improvement",
+        text: "Al mover la barra del tamaño, un círculo en el lienzo enseña lo que mide el pincel. En sus ajustes, «Restablecer» lo deja como al principio.",
+      },
+      {
+        kind: "fix",
+        text: "La Pluma ya no sale siempre fina en el móvil, y un toque deja un punto.",
+      },
+    ],
+  },
+  {
     date: "2026-12-17",
     changes: [
       {

@@ -5,10 +5,11 @@
 //   enlaza build/index.html (el resto de la app no hace falta para verla).
 // - Editor: el resto del JS, que se descarga en segundo plano (ver App.tsx).
 // - Video: lo que solo se descarga para exportar un video (el de un video
-//   abierto o el de un lienzo con GIFs): el diálogo (VideoExportDialog-*.js)
-//   y el codificador (encodeVideo-*.js, con mediabunny), que llega al
-//   exportar. Va aparte para que Editor siga midiendo lo que tarda en cargar
-//   el editor cuando no se usa video.
+//   abierto o el de un lienzo con GIFs) o para usar audio: mediabunny
+//   (mediabunny-*.js, con nombre fijo en vite.config.js), el diálogo
+//   (VideoExportDialog-*.js), el codificador (encodeVideo-*.js) y la
+//   lectura del audio (audioFile-*.js). Va aparte para que Editor siga
+//   midiendo lo que tarda en cargar el editor cuando no se usa video.
 // - Stickers: lo que solo se descarga con el primer sticker Lottie: el
 //   sticker del lienzo (lottieSticker-*.js), la lectura del archivo
 //   (lottieFile-*.js) y lottie-web, que va dos veces: en el worker que pinta
@@ -186,14 +187,147 @@
 //   228,4, +1,8): casi todo es el diálogo con los textos de la lista
 //   (ReleaseNotesDialog-*.js, 1,7), que solo se descarga al abrirlo. La
 //   lista tiene 3 publicaciones y crecerá hasta 10. No hay imports nuevos.
+// - 125 / 234 / Video 119 / Stickers 121: el pincel «Grafito» y su motor de
+//   grano (paperGrain, grainCoverage, grainStamp, grainRenderer) y la presión
+//   simulada del dedo y del ratón (simulatedPressure). El editor mide 233,3
+//   (antes 230,8, +2,5): esos módulos miden 2,7 kB solos. No hay imports
+//   nuevos de bibliotecas.
+// - 125 / 236 / Video 119 / Stickers 121: el motor de grano pasa a WebGL
+//   (grainWebGl, grainShaders, grainDabs, grainTip, grainNoise y el papel
+//   nuevo) y sale el de la CPU (grainStamp, grainCoverage). El editor mide
+//   235,5 (antes 233,0, +2,5). El inicio, 124,6 (+0,1): los campos nuevos
+//   del preset, que ya iba en el inicio (sus valores de serie); el motor no.
+// - 125 / 237 / Video 119 / Stickers 121: Grafito usa el relieve de un papel
+//   real (grainPapers, paperImage y useBrushPaper: descargarlo, decidir cuál
+//   usa el documento y repintar la vista previa al llegar). El editor mide
+//   236,1 (antes 235,7, +0,4). El papel es un WebP aparte (~159 kB) que no
+//   cuenta aquí: no es JavaScript y solo se descarga al abrir la biblioteca
+//   de pinceles. El inicio, 124,6 (+0,1): el campo `paper` del preset.
+// - 125 / 238 / Video 119 / Stickers 121: el pincel Acuarela (su paso a
+//   color en watercolorShaders, su acumulación con el pigmento en grainWebGl,
+//   el preset y su icono). El editor mide 237,3 (antes 236,1, +1,2). No hay
+//   imports nuevos de bibliotecas. El inicio, 124,7 (+0,1): el preset nuevo.
+// - 125 / 239 / Video 119 / Stickers 121: la acuarela gana manchas claras y
+//   oscuras (un ruido en su shader, fijo al documento, con el sitio de cada
+//   trazo sacado de su semilla) y fibras del papel (watercolorFibers). El
+//   editor mide 238,7 (antes 237,7, +1,0). No hay imports nuevos de
+//   bibliotecas.
+// - 125 / 240 / Video 119 / Stickers 121: la punta de la acuarela es una gota
+//   (su forma en grainTip, con un segundo canal en su textura y su escala en
+//   grainDabs) y el borde de la mancha ondula (otro ruido en su shader). El
+//   editor mide 239,4 (antes 238,7 con el charco quitado, +0,7). No hay
+//   imports nuevos.
+// - 125 / 242 / Video 119 / Stickers 121: el motor del mezclador
+//   (smudge.ts: arrastra y mezcla lo pintado, sello a sello). El editor mide
+//   240,7 (antes 239,8, +0,9). No hay imports nuevos. Se sube a 242 por el
+//   pincel «Mezclar con agua» que lo usa (preset, icono, vista previa y
+//   trazo en vivo), que va en el commit siguiente. Con el pincel, el editor
+//   mide 241,0 (+0,3) e Inicio 124,94 (+0,1: la tabla de los pinceles,
+//   presets.ts, ya iba en el chunk del inicio).
+// - 125 / 244 / Video 119 / Stickers 121: el motor de tinta pinta también las
+//   puntas planas (flatTip.ts) y el trazo en curso por partes (inkSpine.ts,
+//   roundTip.ts, pixelRect.ts). El editor mide 242,7 (antes 241,7, +1,0). No
+//   hay imports nuevos. Se sube a 244 por las demás mejoras de los pinceles
+//   básicos, que van en los commits siguientes.
+// - 125 / 245 / Video 119 / Stickers 121: el círculo del tamaño del pincel
+//   sale también al arrastrar la barra y con el teclado (brushCursor.ts). El
+//   editor mide 244,1 (antes 243,9, +0,2). No hay imports nuevos.
+// - 126 / 245 / Video 119 / Stickers 121: «Restablecer» en los ajustes del
+//   pincel. Inicio mide 125,01 y ya estaba en 124,96: su chunk lleva el
+//   store, con la acción nueva, y la tabla de los pinceles (presets.ts). El
+//   editor mide 244,3 (+0,2). No hay imports nuevos.
+// - 126 / 246 / Video 119 / Stickers 121: límites del ancho de un texto con
+//   las asas laterales (textWidthLimits.ts, textSideHandles.ts). El editor
+//   mide 245,2 (antes 244,7, +0,5). No hay imports nuevos. Los límites van
+//   aparte de textWidth.ts, que está en el chunk del inicio (lo importa
+//   editTextStyle): ahí, Inicio crecía 0,2.
+// - 126 / 251 / Video 139 / Stickers 121: audio en la foto y el lienzo. Video
+//   mide 132,5 (antes unos 113): mediabunny va ahora en su propio trozo,
+//   compartido con la lectura del audio (lib/audio), y crece unos 16 kB con
+//   lo que lee MP3, WAV, OGG, FLAC y AAC; quien solo exporta un video
+//   también lo descarga. El límite es lo que mide más un 5 %. El editor mide
+//   250,4 (antes 245,2, +5,2): el panel Audio, el recortador y el mapa en
+//   canvas, la escucha (Web Audio) y la onda. El inicio mide 125,2: lleva el
+//   store, con el audio y su historial.
+// - 126 / 257 / Video 139 / Stickers 121: la tarjeta de la canción en el
+//   lienzo. El editor mide 256,4 (antes 250,9, +5,5): los seis estilos
+//   pintados en Canvas 2D (editor/elements/musicCard) y su nodo. No hay
+//   imports nuevos. Inicio mide 125,8 (antes 125,3): el store lleva sus
+//   acciones y las medidas de cada estilo, para recentrarla al cambiarlo.
+//   Cargarla bajo demanda no ayudaría: seguiría contando en Editor.
+// - 126 / 259 / Video 139 / Stickers 121: elegir la tarjeta en el panel
+//   Audio. El editor mide 258,1 (antes 256,4, +1,7): la fila de estilos y el
+//   color (MusicCardPicker), seis iconos de lucide y dos propios, el botón
+//   «Estilo de la tarjeta» y dónde sale una tarjeta nueva. No hay imports
+//   nuevos.
+// - 128 / 263 / Video 139 / Stickers 121: la notificación en el documento y
+//   en el lienzo. El editor mide 262,0 (antes 258,3, +3,7): el dibujo de
+//   lib/canvasToast (silueta, medidas, colores y animación), su nodo y el
+//   reloj que decide cuál se ve. Inicio mide 127,4 (antes 125,8, +1,6): el
+//   store lleva sus acciones (ponerla detrás de la última, empujar a las de
+//   después sin pasar del audio o del video), los textos con que empieza
+//   cada tipo y los tiempos (toastTiming, toastSequence). El dibujo no entra
+//   en el inicio: va en archivos aparte (toastFrames, toastLayout), porque
+//   un archivo que importa el store entra entero en el chunk del inicio.
+//   No hay imports nuevos.
+// - 128 / 269 / Video 139 / Stickers 121: el panel de la notificación. El
+//   editor mide 268,0 (antes 262,0, +6,0): sus seis secciones (las
+//   notificaciones en el tiempo, el tipo, los textos, la posición, los
+//   colores y el tiempo), el botón ▶ y «Editar» de su barra, y el
+//   interruptor de Radix (Switch, que la app no usaba). Inicio mide 127,6
+//   (antes 127,4): saber si cabe otra, para «Añadir notificación».
+// - 128 / 270 / Video 139 / Stickers 121: las correcciones del panel de la
+//   notificación. El editor mide 269,1 (antes 268,0, +1,1): los 4 tonos de
+//   cada tipo, el tipo «Ninguno», el color de fondo, el interruptor común
+//   (SwitchRow), los dos sliders del tiempo en sus componentes y las tres
+//   pestañas (Mensaje, Tiempo y Estilo), con cinco iconos de lucide más.
+//   No hay imports nuevos.
+// - 129 / 270 / Video 139 / Stickers 121: el sticker de clima en el
+//   documento. Inicio mide 128,0 (antes 127,8, +0,2): el tipo del clima y
+//   sus acciones en el store (ponerlo, abrir y cerrar su panel), que el
+//   chunk del inicio lleva enteros. Sus valores de partida van en un archivo
+//   aparte (weatherDefaults), sin la conversión de la temperatura.
+// - 129 / 276 / Video 139 / Stickers 121: el clima en el lienzo. Editor mide
+//   275,8 (antes 269,6, +6,2): el shader de las 8 escenas (unos 4,3 kB,
+//   con sus comentarios, como los demás shaders), su pintor WebGL, el
+//   dibujo en 2D con el diseño sencillo y sus iconos, y el nodo del lienzo.
+//   No hay imports nuevos. El panel (paso siguiente) sumará algo más.
+// - 129 / 278 / Video 139 / Stickers 121: el panel del clima. Editor mide
+//   277,9 (antes 275,8, +2,1): el panel con la vista previa, la
+//   temperatura con «±», la unidad, el movimiento y la rejilla de los 8
+//   diseños (sus cards se pintan al abrirlo, sin imágenes aparte). No hay
+//   imports nuevos.
+// - 129 / 279 / Video 139 / Stickers 121: la temperatura del clima se oculta
+//   si no tiene sentido con el diseño. Editor mide 278,2 (antes 277,9,
+//   +0,3): esta regla y su nota en el panel, y las dos correcciones del
+//   campo de antes (no dejar escribir de más y el campo vacío). No hay
+//   imports nuevos.
+// - 129 / 287 / Video 139 / Stickers 121: la hora y la fecha en el lienzo.
+//   Editor mide 286,4 (antes 278,3, +8,1): los 16 dibujos en 2D (8 de hora
+//   y 8 de fecha, con sus medidas y colores), el texto y el movimiento, los
+//   dígitos de siete segmentos, la tinta del sello y el nodo del lienzo.
+//   Inicio mide 128,2 (antes 128,0): los dos tipos y sus acciones en el
+//   store. No hay imports nuevos. Los paneles (paso siguiente) sumarán algo.
+// - 129 / 290 / Video 139 / Stickers 121: los paneles «Hora» y «Fecha».
+//   Editor mide 289,6 (antes 286,4, +3,2): un panel para los dos, con la
+//   vista previa, la hora a mano (12 h y 24 h, «Ahora»), la fecha con
+//   «Hoy», el formato, el movimiento, los colores y las rejillas de los 16
+//   diseños; poner un sticker nuevo y cambiarlo sin mover su centro. La
+//   colocación junto al panel pasa del clima a placeBesidePanel, que la
+//   comparten. Inicio mide 128,3 (antes 128,2): solo cambia la tabla de los
+//   trozos del editor, sin código nuevo. No hay imports nuevos.
+// - 129 / 291 / Video 139 / Stickers 121: la novedad del nombre nuevo
+//   (Lienzi). Editor mide 290,1 (antes 289,98; pasa justo de 290): solo el
+//   texto de la novedad en la lista. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 125, Editor: 231, Video: 119, Stickers: 121 };
-/** Los trozos que solo se descargan para exportar un video. */
-const VIDEO_CHUNK = /^assets\/(encodeVideo|VideoExportDialog)-/;
+const BUDGETS_KB = { Inicio: 129, Editor: 291, Video: 139, Stickers: 121 };
+/** Los trozos que solo se descargan para exportar un video o usar audio. */
+const VIDEO_CHUNK =
+  /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
 const STICKER_CHUNK =
   /^assets\/(lottieSticker|lottieFile|mainThreadSticker|stickerWorker)-/;

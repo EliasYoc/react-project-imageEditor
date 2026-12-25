@@ -5,6 +5,7 @@ import {
   type Rgba,
   type Size,
 } from "../../model/types";
+import type { PixelRect } from "../webgl/tiles";
 
 /**
  * Alcance de la atracción entre dos cajas (`k` de la unión suave), respecto
@@ -52,14 +53,6 @@ export interface GooeyBoxInput {
   /** Tamaño de letra, en coordenadas de la caja. */
   fontSize: number;
   color: Rgba;
-}
-
-/** Un rectángulo de píxeles enteros del canvas. */
-export interface PixelRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 /**

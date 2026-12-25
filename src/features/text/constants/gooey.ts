@@ -15,3 +15,7 @@ export const gooeyLimitMessage = (limit: number) =>
 /** El aviso al pulsar «Fondo líquido» en un navegador sin WebGL 2. */
 export const GOOEY_UNSUPPORTED_MESSAGE =
   "«Fondo líquido» no funciona en este navegador";
+
+/** El aviso al pulsar «Fondo líquido» en un texto sin caja de fondo. */
+export const GOOEY_NEEDS_BOX_MESSAGE =
+  "El texto debe tener una caja de fondo para activar «Fondo líquido»";

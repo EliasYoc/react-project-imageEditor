@@ -1,12 +1,17 @@
+import { clipWindow } from "../../../editor/model/audioClip";
+import type { AudioClip } from "../../../editor/model/types";
 import { editorStore } from "../../../editor/store/editorStore";
-import { selectVideo } from "../../../editor/store/selectors";
+import {
+  selectNotifications,
+  selectVideo,
+} from "../../../editor/store/selectors";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
-import { ANIMATION_VIDEO_SECONDS } from "../constants/animationVideo";
 import {
   createDocumentCompositor,
   drawStillBackground,
 } from "./documentCompositor";
+import { animationVideoSeconds } from "./animationVideoSeconds";
 import type { EncodeVideoResult } from "./encodeVideo";
 import { estimateVideoBytes } from "./estimateVideoBytes";
 import { withExportFile, type ExportVideoResult } from "./videoExportFile";
@@ -106,10 +111,18 @@ export const exportVideo = async ({
   }
 };
 
+/** El trozo del audio listo para el MP4, con el volumen del documento. */
+const renderClip = async (clip: AudioClip) => {
+  const { renderAudioWindow } = await import("../../../lib/audio/audioFile");
+  return renderAudioWindow(clip.file, clipWindow(clip));
+};
+
 /**
- * Exporta un lienzo o una foto con GIFs, stickers o manchas animadas como
- * video: un MP4 sin sonido de `ANIMATION_VIDEO_SECONDS` segundos con todo
- * moviéndose. Mide lo que el documento, reducido a Full HD si es mayor.
+ * Exporta un lienzo o una foto con GIFs, stickers, manchas animadas,
+ * notificaciones, el clima «Animado» o audio como video: un MP4 con todo moviéndose, que dura lo que el trozo del audio
+ * (con su sonido) o, sin audio, hasta que termina la última notificación o
+ * `ANIMATION_VIDEO_SECONDS` segundos (ver `animationVideoSeconds`). Mide lo
+ * que el documento, reducido a Full HD si es mayor.
  */
 export const exportAnimation = async ({
   onProgress,
@@ -123,20 +136,25 @@ export const exportAnimation = async ({
   const background = createCanvas(size);
   drawStillBackground(state.photo.source)(get2dContext(background), size);
 
-  const [compositor, { encodeFrames }] = await Promise.all([
+  const [compositor, { encodeFrames }, audio] = await Promise.all([
     createDocumentCompositor(state, size),
     import("./encodeVideo"),
+    state.audio ? renderClip(state.audio) : undefined,
   ]);
   try {
     return await withScreenAwake(() =>
       encodeFrames({
         size,
-        duration: ANIMATION_VIDEO_SECONDS,
+        duration: animationVideoSeconds(
+          state.audio,
+          selectNotifications(state)
+        ),
         frameRate,
         renderFrame: (seconds) =>
           compositor.render(drawStillBackground(background), seconds),
         onProgress,
         signal,
+        audio,
       })
     );
   } finally {

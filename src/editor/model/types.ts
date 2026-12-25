@@ -6,6 +6,8 @@
  * exportación no cambian el dibujo.
  */
 
+import type { ToastTone } from "../../lib/canvasToast/toastColors";
+import type { ToastConfig } from "../../lib/canvasToast/toastTypes";
 import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
@@ -49,6 +51,10 @@ export type BrushPresetId =
   | "neon"
   | "shapes"
   | "blur"
+  | "graphite"
+  | "watercolor"
+  | "wetWatercolor"
+  | "wetBlender"
   | "eraserHard"
   | "eraserSoft";
 
@@ -104,7 +110,11 @@ export interface StrokeEntry {
   /** Opacidad del trazo completo, de 0 a 1. */
   opacity: number;
   seed: number;
-  /** Se hizo con un lápiz que mide la presión. */
+  /**
+   * Los puntos llevan presión: la de un lápiz que la mide o, en los pinceles
+   * que la simulan (`simulatedPressure.ts`), la calculada con la velocidad
+   * del dedo o del ratón.
+   */
   hasPressure: boolean;
   /** Figura estampada: solo en los trazos del pincel de formas. */
   shape?: StampShape;
@@ -236,6 +246,38 @@ export interface ImageElement extends BaseElement {
  */
 export type ImageAnimation = "none" | "frames" | "lottie";
 
+/**
+ * Estilo de la tarjeta de la canción: Píldora, Reproductor, Vinilo, Casete,
+ * Polaroid u Onda (ver `editor/elements/musicCard`).
+ */
+export type MusicCardStyle =
+  "pill" | "player" | "vinyl" | "cassette" | "polaroid" | "wave";
+
+/**
+ * Color de la tarjeta de la canción: el de la carátula, claro u oscuro.
+ */
+export type MusicCardTone = "cover" | "light" | "dark";
+
+/**
+ * La tarjeta de la canción: muestra el título, el artista y la carátula del
+ * audio del documento (`audio`), que no se copian aquí. Hay una como mucho,
+ * y solo si hay audio. Mide lo de su estilo (`MUSIC_CARD_SIZES`, en unidades
+ * de tarjeta) por `scale`. No se voltea: el texto saldría al revés.
+ */
+export interface MusicCardElement extends BaseElement {
+  whatTask: "musicCard";
+  style: MusicCardStyle;
+  tone: MusicCardTone;
+}
+
+/** Lo que hace falta para poner la tarjeta: queda centrada en `center`. */
+export interface NewMusicCard {
+  style: MusicCardStyle;
+  center: Point;
+  /** Píxeles del documento por unidad de tarjeta. */
+  scale: number;
+}
+
 /** Lo que hace falta para insertar una imagen: queda centrada en `center`. */
 export interface NewImage {
   src: string;
@@ -245,16 +287,206 @@ export interface NewImage {
   animation: ImageAnimation;
 }
 
-export type EditorElement = TextElement | ImageElement;
+/**
+ * Una notificación animada (ver `src/lib/canvasToast`): aparece en
+ * `startSeconds`, se queda `staySeconds` y se va. Varias van una detrás de
+ * otra, sin cruzarse. Mide `TOAST_WIDTH` unidades de ancho y el alto de su
+ * cápsula y su caja, por `scale`. No se voltea: el texto saldría al revés.
+ *
+ * `x` e `y` son la esquina izquierda del lado de la cápsula: arriba si se
+ * abre hacia abajo y abajo si se abre hacia arriba. Así, si la caja crece con
+ * más texto, la cápsula no se mueve.
+ */
+export interface NotificationElement
+  extends BaseElement, Omit<ToastConfig, "accent"> {
+  whatTask: "notification";
+  /**
+   * Cuál de los tonos de su tipo lleva (`TOAST_KIND_TONES`). Se guarda la
+   * posición: al cambiar de tipo, el segundo verde pasa a ser el segundo rojo.
+   */
+  tone: ToastTone;
+  /** Cuándo aparece, en segundos desde el inicio del video que se exporta. */
+  startSeconds: number;
+}
 
-/** Contenido del documento, en orden: trazos y elementos (texto, imágenes). */
+/**
+ * Diseño del sticker de clima: Soleado, Sol y nubes, Nublado, Lluvia,
+ * Tormenta, Nieve, Niebla o Noche (ver `editor/elements/weather`).
+ */
+export type WeatherDesign =
+  | "sunny"
+  | "partlyCloudy"
+  | "cloudy"
+  | "rain"
+  | "storm"
+  | "snow"
+  | "fog"
+  | "night";
+
+/** Grados Celsius o Fahrenheit. */
+export type TemperatureUnit = "C" | "F";
+
+/** Una temperatura entera en su unidad. */
+export interface Temperature {
+  value: number;
+  unit: TemperatureUnit;
+}
+
+/**
+ * El sticker de clima: una tarjeta cuadrada con una escena del tiempo y la
+ * temperatura que escribe el usuario (sin conexión). Hay uno como mucho.
+ * Mide `WEATHER_SIZE` unidades de lado por `scale`. No se voltea: la
+ * temperatura saldría al revés.
+ */
+export interface WeatherElement extends BaseElement {
+  whatTask: "weather";
+  design: WeatherDesign;
+  /**
+   * La temperatura como la escribió el usuario, en la unidad en que la
+   * escribió. La que se ve se calcula (`shownTemperature`): así, pasar a °F y
+   * volver a °C no la cambia por el redondeo. `null` con el campo vacío: el
+   * sticker sale sin temperatura, solo con su escena.
+   */
+  typed: Temperature | null;
+  /** En qué unidad se muestra. */
+  unit: TemperatureUnit;
+  /** «Animado»; si no, «Quieto»: un momento fijo de su diseño. */
+  isAnimated: boolean;
+}
+
+/** Lo que hace falta para poner el clima: queda centrado en `center`. */
+export interface NewWeather {
+  center: Point;
+  /** Píxeles del documento por unidad del sticker. */
+  scale: number;
+  /** La unidad con que empieza (°F con el navegador en inglés de EE. UU.). */
+  unit: TemperatureUnit;
+}
+
+/**
+ * Diseño del sticker de hora: Grande, Píldora, Agujas, Volteo, Despertador,
+ * Neón, Tarjeta o Píxel (ver `editor/elements/timeDate`).
+ */
+export type TimeDesign =
+  "big" | "pill" | "hands" | "flip" | "alarm" | "neon" | "card" | "pixel";
+
+/**
+ * Diseño del sticker de fecha: Calendario, Mes, Semana, Sello, Cámara,
+ * Elegante, Píldora o Etiqueta (ver `editor/elements/timeDate`).
+ */
+export type DateDesign =
+  | "calendar"
+  | "month"
+  | "week"
+  | "stamp"
+  | "film"
+  | "elegant"
+  | "pill"
+  | "label";
+
+/** Cuál de los tres colores de su diseño lleva un sticker de hora o de fecha. */
+export type StickerColor = 0 | 1 | 2;
+
+/**
+ * El sticker de hora: una hora fija, que el usuario puede cambiar (empieza
+ * con la de ahora). Puede haber varios. Mide lo de su diseño y su formato
+ * por `scale`. No se voltea: el texto saldría al revés.
+ */
+export interface TimeElement extends BaseElement {
+  whatTask: "time";
+  design: TimeDesign;
+  color: StickerColor;
+  /** De 0 a 23, también con el formato de 12 h. */
+  hour: number;
+  minute: number;
+  /** Formato de 12 h (con «a. m.» o «p. m.»); si no, de 24 h. */
+  isTwelveHour: boolean;
+  /** «Animado»; si no, «Quieto»: un momento fijo de su diseño. */
+  isAnimated: boolean;
+}
+
+/**
+ * El sticker de fecha: un día que elige el usuario (empieza con el de hoy).
+ * Puede haber varios. Mide lo de su diseño por `scale`. No se voltea.
+ */
+export interface DateElement extends BaseElement {
+  whatTask: "date";
+  design: DateDesign;
+  color: StickerColor;
+  year: number;
+  /** De 1 a 12. */
+  month: number;
+  day: number;
+}
+
+/**
+ * Lo que hace falta para poner un sticker de hora: su esquina y su escala
+ * (las calcula quien lo pone, que conoce lo que mide cada diseño) y cómo
+ * empieza. Empieza «Quieto».
+ */
+export type NewTime = Pick<
+  TimeElement,
+  "x" | "y" | "scale" | "design" | "color" | "hour" | "minute" | "isTwelveHour"
+>;
+
+/** Lo que hace falta para poner un sticker de fecha (como `NewTime`). */
+export type NewDate = Pick<
+  DateElement,
+  "x" | "y" | "scale" | "design" | "color" | "year" | "month" | "day"
+>;
+
+export type EditorElement =
+  | TextElement
+  | ImageElement
+  | MusicCardElement
+  | NotificationElement
+  | WeatherElement
+  | TimeElement
+  | DateElement;
+
+/**
+ * Contenido del documento, en orden: trazos y elementos (texto, imágenes, la
+ * tarjeta, las notificaciones, el clima, la hora y la fecha).
+ */
 export type LogEntry = StrokeEntry | EditorElement;
 
 export const isStroke = (entry: LogEntry): entry is StrokeEntry =>
   entry.whatTask === "stroke";
 
 export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
-  entry.whatTask === "text" || entry.whatTask === "image";
+  entry.whatTask === "text" ||
+  entry.whatTask === "image" ||
+  entry.whatTask === "musicCard" ||
+  entry.whatTask === "notification" ||
+  entry.whatTask === "weather" ||
+  entry.whatTask === "time" ||
+  entry.whatTask === "date";
+
+export const isTimeElement = (
+  entry: LogEntry | null | undefined
+): entry is TimeElement => entry?.whatTask === "time";
+
+export const isDateElement = (
+  entry: LogEntry | null | undefined
+): entry is DateElement => entry?.whatTask === "date";
+
+/** Un sticker de hora o de fecha: los que tienen su panel por id. */
+export const isTimeDateElement = (
+  entry: LogEntry | null | undefined
+): entry is TimeElement | DateElement =>
+  isTimeElement(entry) || isDateElement(entry);
+
+export const isWeatherElement = (
+  entry: LogEntry | null | undefined
+): entry is WeatherElement => entry?.whatTask === "weather";
+
+export const isMusicCardElement = (
+  entry: LogEntry | null | undefined
+): entry is MusicCardElement => entry?.whatTask === "musicCard";
+
+export const isNotificationElement = (
+  entry: LogEntry | null | undefined
+): entry is NotificationElement => entry?.whatTask === "notification";
 
 export const isTextElement = (
   entry: LogEntry | null | undefined
@@ -303,6 +535,36 @@ export interface VideoSource {
   url: string;
   /** Duración en segundos. */
   duration: number;
+}
+
+/**
+ * El audio de una foto o un lienzo: un trozo de un archivo que suena al
+ * exportar el documento como video. Va en el historial, como la capa de
+ * color. Los límites del trozo y sus fundidos están en `audioClip.ts`.
+ */
+export interface AudioClip {
+  /** El archivo original: se lee por partes, sin cargarlo entero en memoria. */
+  file: File;
+  /** El título de sus metadatos o, si no tiene, el nombre del archivo. */
+  title: string;
+  /** El artista, si los metadatos lo traen. */
+  artist: string | null;
+  /** La carátula, si los metadatos la traen. */
+  cover: Blob | null;
+  /** Lo que dura el archivo, en segundos. */
+  duration: number;
+  /** Dónde empieza el trozo, en segundos del archivo. */
+  start: number;
+  /** Lo que dura el trozo, en segundos. */
+  length: number;
+  /** Volumen, de 0 a 1. */
+  volume: number;
+  /**
+   * La energía del sonido en cada medio segundo del archivo (`PEAK_SECONDS`),
+   * de 0 a 1: la onda del panel y lo que mueve la tarjeta de la canción. Es
+   * null hasta que se termina de leer el archivo (`addAudioPeaks`).
+   */
+  peaks: Float32Array | null;
 }
 
 /**

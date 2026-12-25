@@ -3,6 +3,8 @@ import { usesStampShape } from "../../../../editor/engine/brushes/presets";
 import type { BrushPresetId } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { selectBrushColor } from "../../../../editor/store/selectors";
+import { useBrushPaper } from "../../hooks/useBrushPaper";
+import { queuePaint } from "../../utils/paintQueue";
 import { PREVIEW_SIZE, drawBrushPreview } from "../../utils/previewStroke";
 import styles from "./BrushPreview.module.css";
 
@@ -18,21 +20,25 @@ const BrushPreview = ({ presetId }: { presetId: BrushPresetId }) => {
   const shape = useEditorStore((state) =>
     usesStampShape(presetId) ? state.brush.shape : undefined
   );
+  const paperStatus = useBrushPaper(presetId);
 
   useEffect(
     function paintPreview() {
-      const canvas = canvasRef.current;
-      // jsdom (tests) no tiene canvas 2D: no hay nada que pintar.
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !ctx) return;
-      // Resolución de la pantalla: nítido en pantallas de alta densidad.
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(PREVIEW_SIZE.width * ratio);
-      canvas.height = Math.round(PREVIEW_SIZE.height * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawBrushPreview(ctx, presetId, settings, color, shape);
+      if (paperStatus === "waiting") return;
+      return queuePaint(() => {
+        const canvas = canvasRef.current;
+        // jsdom (tests) no tiene canvas 2D: no hay nada que pintar.
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) return;
+        // Resolución de la pantalla: nítido en pantallas de alta densidad.
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(PREVIEW_SIZE.width * ratio);
+        canvas.height = Math.round(PREVIEW_SIZE.height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawBrushPreview(ctx, presetId, settings, color, shape);
+      });
     },
-    [presetId, settings, color, shape]
+    [presetId, settings, color, shape, paperStatus]
   );
 
   return (

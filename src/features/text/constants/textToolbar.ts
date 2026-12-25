@@ -1,5 +1,22 @@
+import { createLucideIcon } from "lucide-react";
+
 /**
  * Pantalla tan estrecha que la barra del texto no cabe en una fila con el
  * nombre de la fuente: el botón se queda con «Aa».
  */
 export const NARROW_TOOLBAR_QUERY = "(max-width: 26.5rem)";
+
+/** Botón de la barra que agrega otro texto, como «Texto» de la cabecera. */
+export const ADD_TEXT_LABEL = "Agregar texto";
+
+/**
+ * Agregar texto: la «T» de «Texto» con un «+» (lucide no tiene una). No es el
+ * «+» solo para no confundirlo con «Insertar», en la cabecera.
+ */
+export const AddTextIcon = createLucideIcon("text-plus", [
+  ["path", { d: "M3 6V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2", key: "bar" }],
+  ["path", { d: "M10 3v14", key: "stem" }],
+  ["path", { d: "M7.5 17h5", key: "foot" }],
+  ["path", { d: "M19 14v6", key: "plus-vertical" }],
+  ["path", { d: "M16 17h6", key: "plus-horizontal" }],
+]);

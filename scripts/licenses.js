@@ -44,9 +44,30 @@ const SAME_LICENSE_AS = {
   "react-remove-scroll-bar": "react-remove-scroll",
 };
 
-const INTRODUCTION = `Licencias de las fuentes y las bibliotecas de código de esta aplicación.
+/**
+ * Lo que no viene de npm y va dentro de la app: no se añade solo. Las
+ * texturas CC0 no obligan a citarlas, pero se dice de dónde salen.
+ */
+const TEXTURE_NOTICES = [
+  {
+    title:
+      "Textura: el papel de Grafito (src/editor/engine/brushes/papers/graphite-paper.webp)",
+    text: `Sale del relieve de «Paper001», de ambientCG (https://ambientcg.com/view?id=Paper001), publicado con la licencia Creative Commons CC0 1.0 Universal (dominio público): https://creativecommons.org/publicdomain/zero/1.0/
 
-Se incluyen sin modificar. Cada una conserva su autor y su licencia.`;
+Para esta aplicación se recortó, se hizo repetible sin costuras y se ecualizó (scripts/prepare-paper.js).`,
+  },
+  {
+    title:
+      "Textura: el papel de Acuarela (src/editor/engine/brushes/papers/watercolor-paper.webp)",
+    text: `Sale de la foto «Watercolor Paper», de Public Domain Pictures (https://www.publicdomainpictures.net/en/view-image.php?image=72029), publicada con la licencia Creative Commons CC0 1.0 Universal (dominio público): https://creativecommons.org/publicdomain/zero/1.0/
+
+Para esta aplicación se usó su brillo como relieve, se redujo, se hizo repetible sin costuras y se ecualizó (scripts/prepare-paper.js).`,
+  },
+];
+
+const INTRODUCTION = `Licencias de las fuentes, las bibliotecas de código y las texturas de esta aplicación.
+
+Las fuentes y las bibliotecas se incluyen sin modificar. Cada una conserva su autor y su licencia.`;
 
 const SEPARATOR = "=".repeat(78);
 
@@ -102,6 +123,9 @@ const describeLibraries = (libraries) => {
   );
 };
 
+const describeTextures = () =>
+  TEXTURE_NOTICES.map(({ title, text }) => section(title, text));
+
 /** Comprueba que toda biblioteca sin texto esté en `SAME_LICENSE_AS`. */
 const assertLicensesAreKnown = (libraries) => {
   const unknown = libraries.filter(
@@ -135,7 +159,7 @@ export const licenses = () => ({
       this.emitFile({
         type: "asset",
         fileName: LICENSES_FILE,
-        source: `${[INTRODUCTION, ...describeFonts(), ...describeLibraries(libraries)].join("\n\n")}\n`,
+        source: `${[INTRODUCTION, ...describeFonts(), ...describeLibraries(libraries), ...describeTextures()].join("\n\n")}\n`,
       });
     },
   },

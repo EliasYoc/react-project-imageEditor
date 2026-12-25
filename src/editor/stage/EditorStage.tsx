@@ -95,6 +95,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const highlightLayerRef = useRef<KonvaLayer>(null);
   const backgroundLayerRef = useRef<KonvaLayer>(null);
   const liveNodeRef = useRef<KonvaImageNode>(null);
+  const paintRasterNodeRef = useRef<KonvaImageNode>(null);
   const highlightLiveNodeRef = useRef<KonvaImageNode>(null);
   const cursorRef = useRef<KonvaGroup>(null);
   const fillGroupRef = useRef<KonvaGroup>(null);
@@ -264,6 +265,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     liveCanvas,
     liveNodeRef,
     highlightLiveNodeRef,
+    paintRasterNodeRef,
     cursorRef,
     requestDraw,
     liveBlur,
@@ -347,6 +349,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
           )}
           <Layer ref={paintLayerRef} listening={false}>
             <KonvaImage
+              ref={paintRasterNodeRef}
               image={raster.canvas}
               width={canvasSize.width}
               height={canvasSize.height}

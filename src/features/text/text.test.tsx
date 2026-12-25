@@ -17,6 +17,7 @@ import {
 } from "../../editor/store/editorStore";
 import { setTextBoxMeasurer } from "../../editor/stage/editTextStyle";
 import {
+  selectElements,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
   selectSelectedText,
@@ -36,6 +37,7 @@ import { DEFAULT_TEXT_GRADIENT } from "./constants/textGradientPresets";
 import { NARROW_TOOLBAR_QUERY } from "./constants/textToolbar";
 import {
   GOOEY_ENABLED_MESSAGE,
+  GOOEY_NEEDS_BOX_MESSAGE,
   gooeyLimitMessage,
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
@@ -582,6 +584,43 @@ describe("TextToolbar", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 2);
   });
 
+  it("«Agregar texto», al final de la barra, agrega otro texto y abre su editor", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const firstId = text().id;
+    const buttons = screen.getAllByRole("button");
+    const addText = screen.getByRole("button", { name: "Agregar texto" });
+    expect(buttons.at(-1)).toBe(addText);
+
+    await user.click(addText);
+    const elements = selectElements(editorStore.getState());
+    expect(elements).toHaveLength(2);
+    expect(text().id).not.toBe(firstId);
+    expect(editorStore.getState().editingTextId).toBe(text().id);
+  });
+
+  it("mientras se escribe, «Agregar texto» no agrega otro, como «Texto» de la cabecera", async () => {
+    const user = userEvent.setup();
+    editorStore.getState().startTextEditing(text().id);
+    renderInToolbar(<TextToolbar />);
+
+    await user.click(screen.getByRole("button", { name: "Agregar texto" }));
+    expect(selectElements(editorStore.getState())).toHaveLength(1);
+  });
+
+  it("grosor, alineación y contorno van juntos en el grupo «Estilo del texto»", () => {
+    renderInToolbar(<TextToolbar />);
+    const group = screen.getByRole("group", { name: "Estilo del texto" });
+    const names = within(group)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Grosor: Normal",
+      expect.stringMatching(/^Alineación:/),
+      "Contorno",
+    ]);
+  });
+
   it("sin texto seleccionado no muestra ningún botón, como el slider de tamaño", () => {
     editorStore.getState().selectElement(null);
     renderInToolbar(<TextToolbar />);
@@ -726,8 +765,9 @@ describe("ElementActions", () => {
     expect(button("Traer al frente")).toBeNull();
   });
 
-  it("«Fondo líquido» solo sale con un texto; activarlo sin caja también la activa, en un solo paso", async () => {
+  it("«Fondo líquido» solo sale con un texto; sin caja de fondo se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {
     const user = userEvent.setup();
+    act(() => toastStore.setState({ toasts: [] }));
     const { id, background } = text();
     act(() => {
       editorStore.getState().editElement(id, {
@@ -735,17 +775,36 @@ describe("ElementActions", () => {
       });
     });
     render(<ElementActions />);
-    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "false");
+    const gooey = () => button("Fondo líquido") as HTMLElement;
+    expect(gooey()).toHaveAttribute("aria-pressed", "false");
+    expect(gooey()).toHaveAttribute("aria-disabled", "true");
+    const pastBefore = editorStore.getState().past.length;
 
-    await user.click(button("Fondo líquido") as HTMLElement);
-    expect(text().background).toMatchObject({ isEnabled: true, isGooey: true });
-    expect(button("Fondo líquido")).toHaveAttribute("aria-pressed", "true");
+    await user.click(gooey());
+    expect(text().background).toMatchObject({
+      isEnabled: false,
+      isGooey: false,
+    });
+    expect(editorStore.getState().past).toHaveLength(pastBefore);
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({ kind: "error", title: GOOEY_NEEDS_BOX_MESSAGE })
+    );
+
+    // Con la caja, se activa en un solo paso.
+    act(() => {
+      editorStore.getState().editElement(id, {
+        background: { ...text().background, isEnabled: true },
+      });
+    });
+    expect(gooey()).not.toHaveAttribute("aria-disabled");
+    await user.click(gooey());
+    expect(gooey()).toHaveAttribute("aria-pressed", "true");
     expect(toastStore.getState().toasts).toContainEqual(
       expect.objectContaining({ kind: "success", title: GOOEY_ENABLED_MESSAGE })
     );
     act(() => editorStore.getState().undo());
     expect(text().background).toMatchObject({
-      isEnabled: false,
+      isEnabled: true,
       isGooey: false,
     });
 
