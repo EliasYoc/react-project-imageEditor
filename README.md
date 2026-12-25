@@ -53,7 +53,7 @@ Necesitas **Node.js 24 LTS** (la versión está en `.nvmrc`) y **git**. No hace 
 | `npm install`           | Instala las dependencias                                                              |
 | `npm run dev`           | Servidor de desarrollo en http://localhost:5173                                       |
 | `npm run dev -- --host` | Igual, pero accesible desde el móvil en la misma red                                  |
-| `npm run build`         | Build de producción en `build/` (la carpeta que publica Vercel)                       |
+| `npm run build`         | Build de producción en `build/` (la carpeta que se publica)                           |
 | `npm run preview`       | Sirve el build de producción para probarlo                                            |
 | `npm test`              | Tests con Vitest (modo watch; `npx vitest run` para una sola pasada)                  |
 | `npm run lint`          | ESLint                                                                                |

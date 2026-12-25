@@ -1,0 +1,18 @@
+// Cómo publica Cloudflare la app (Workers con archivos estáticos). Los comandos
+// del build se ponen en su panel: ver «Publicar en Cloudflare» en
+// docs/rendimiento.md.
+{
+  "name": "lienzi",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "./build",
+    // Un archivo que no existe da 404, no index.html: la app es una sola
+    // página, y un JS de una versión anterior no debe recibir HTML.
+    "not_found_handling": "none",
+  },
+  // La dirección gratis (workers.dev), para probar antes de tener el dominio.
+  "workers_dev": true,
+  // Cada rama que no es main, con su propia dirección de prueba.
+  "preview_urls": true,
+  "previews": {},
+}
