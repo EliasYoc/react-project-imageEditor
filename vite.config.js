@@ -163,8 +163,8 @@ export default defineConfig({
     }),
   ],
   build: {
-    // Se publica desde "build/" (igual que con Create React App); vercel.json
-    // le indica a Vercel esta carpeta con "outputDirectory".
+    // Se publica desde "build/" (igual que con Create React App); la carpeta
+    // se indica en vercel.json (Vercel) y en wrangler.jsonc (Cloudflare).
     outDir: "build",
     // Las de las bibliotecas; `licenses()` las junta con las de las fuentes.
     license: { fileName: VITE_LICENSES_FILE },
