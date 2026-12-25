@@ -8,7 +8,7 @@
 export const ANNOUNCEMENT = {
   /** La fecha de la entrada de `RELEASE_NOTES` que se anuncia. */
   date: "2026-12-21",
-  // «9 cambios más» con espacios que no se parten: no se separa en dos líneas.
+  // «10 cambios más» con espacios que no se parten: no se separa en dos líneas.
   summary:
-    "Música, notificaciones animadas, el clima, la hora, la fecha y 9\u00a0cambios\u00a0más",
+    "Música, notificaciones animadas, el clima, la hora, la fecha y 10\u00a0cambios\u00a0más",
 };

@@ -2,6 +2,13 @@
 
 Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026). **Ninguna se empieza sin la autorización del dueño del proyecto.** Al hacer un punto, se quita de esta lista.
 
+## Importante
+
+1. **El editor se recarga al salir de la app y volver, y se pierde lo que había** (lo vio el dueño el 24/12/2026, mientras hacía la imagen de la vista previa en Lienzi).
+   - **Causa probable, sin comprobar:** al salir, el móvil cierra la pestaña en segundo plano para ahorrar memoria, y al volver el navegador la carga de nuevo. El dibujo solo vive en la memoria, así que se pierde.
+   - **Lo primero:** saber en qué móvil y navegador pasa, si es con la app instalada o en la web, y cuánto rato pasa fuera. Descartar también que sea la actualización automática: solo debería aplicarse en el inicio y sin documento (`src/features/update`).
+   - **La solución de fondo:** «Guardar el documento en el navegador (IndexedDB)», en «Ideas de funciones nuevas». Es una tarea grande, con su plan y su rama.
+
 ## Mejoras opcionales
 
 1. **Exigir los checks de CI en `dev` y `main`.** Se hace en GitHub: _Settings → Branches_, _Require status checks to pass_.

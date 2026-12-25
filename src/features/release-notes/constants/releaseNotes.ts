@@ -35,6 +35,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
+        text: "El editor estrena nombre: ahora se llama Lienzi. Todo sigue igual y en el mismo sitio, en lienzi.vercel.app; la dirección de antes te trae aquí.",
+      },
+      {
+        kind: "new",
         text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 30 segundos y expórtalo como video. Está en + (Insertar) → Añadir audio.",
       },
       {

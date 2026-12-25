@@ -8,6 +8,8 @@ import {
 } from "./scripts/licenses.js";
 import {
   SITE_DESCRIPTION,
+  SITE_IMAGE_ALT,
+  SITE_IMAGE_PATH,
   SITE_NAME,
   SITE_SHORT_NAME,
   SITE_TITLE,
@@ -20,6 +22,8 @@ const SITE_PLACEHOLDERS = {
   SITE_TITLE,
   SITE_DESCRIPTION,
   SITE_URL,
+  SITE_IMAGE_PATH,
+  SITE_IMAGE_ALT,
 };
 
 const escapeHtml = (text) =>
