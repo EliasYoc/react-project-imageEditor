@@ -17,3 +17,14 @@ export const SITE_TITLE = `${SITE_NAME}: editor de fotos y videos con stickers y
 
 export const SITE_DESCRIPTION =
   "Edita fotos y videos en el navegador con textos, pinceles, stickers animados, filtros y música. Gratis, sin cuenta y sin marca de agua.";
+
+/**
+ * La imagen de la vista previa al compartir: 1200 × 630, en public/. Es JPG
+ * para que pese poco (WhatsApp no muestra las de más de ~300 kB) y para que el
+ * service worker no la guarde: solo precarga png, svg, ico, js, css y html.
+ */
+export const SITE_IMAGE_PATH = "/og-image.jpg";
+
+/** Para los lectores de pantalla, en la vista previa. */
+export const SITE_IMAGE_ALT =
+  "Lienzi: fotos y videos con stickers y música, rodeado de ejemplos de lo que se puede añadir: una canción, el clima, la fecha, la hora y una notificación.";
