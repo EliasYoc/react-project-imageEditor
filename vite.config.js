@@ -95,7 +95,7 @@ export default defineConfig({
       // La versión nueva se descarga en segundo plano y ESPERA a que la app le
       // pida tomar el control: src/features/update la aplica sola si recargar
       // no pierde nada (inicio sin documento) y, si no, muestra "Actualizar"
-      // en la cabecera. El dibujo vive en memoria: nunca se recarga sin más.
+      // en la cabecera, que guarda el dibujo antes de recargar.
       registerType: "prompt",
       // El service worker lo registra la app (registerUpdates, con
       // virtual:pwa-register), no un script aparte.
