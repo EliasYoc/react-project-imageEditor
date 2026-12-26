@@ -81,7 +81,7 @@ src/
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
       textEditor/  El editor de un texto mientras se escribe y su barra
-  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, audio, notification, weather, time-date, view.
+  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, audio, notification, weather, time-date, view, autosave.
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
@@ -167,6 +167,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado         |
 | [Clima](docs/clima.md)                              | El sticker de clima: la temperatura a mano, las 8 escenas WebGL, el panel y la exportación                           |
 | [Hora y fecha](docs/hora-fecha.md)                  | Los stickers de hora y fecha: 8 diseños cada uno, la hora a mano, el panel y la exportación                          |
+| [Guardado automático](docs/guardado-automatico.md)  | Qué se guarda en el navegador, cuándo, cómo se vuelve a abrir y qué hacer al cambiar el documento                    |
 | [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                                           |
 | [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                                           |
 | [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                                                |

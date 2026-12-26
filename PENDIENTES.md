@@ -4,10 +4,9 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 ## Importante
 
-1. **El editor se recarga al salir de la app y volver, y se pierde lo que había** (lo vio el dueño el 24/12/2026, mientras hacía la imagen de la vista previa en Lienzi).
-   - **Causa probable, sin comprobar:** al salir, el móvil cierra la pestaña en segundo plano para ahorrar memoria, y al volver el navegador la carga de nuevo. El dibujo solo vive en la memoria, así que se pierde.
-   - **Lo primero:** saber en qué móvil y navegador pasa, si es con la app instalada o en la web, y cuánto rato pasa fuera. Descartar también que sea la actualización automática: solo debería aplicarse en el inicio y sin documento (`src/features/update`).
-   - **La solución de fondo:** «Guardar el documento en el navegador (IndexedDB)», en «Ideas de funciones nuevas». Es una tarea grande, con su plan y su rama.
+1. **Comprobar en el móvil que el dibujo ya no se pierde al salir de la app y volver** (el dueño lo vio el 24/12/2026). El dibujo se guarda solo desde el 26/12/2026 (ver `docs/guardado-automatico.md`): al volver debería salir «Seguir editando».
+   - **Qué probar,** en un iPhone y en un Android, en la web y con la app instalada: dibujar, usar otras apps un rato y volver; y lo mismo con un video largo, exportándolo después.
+   - **Sin confirmar:** que la causa fuera que el móvil cierra la página en segundo plano para ahorrar memoria.
 
 ## Mejoras opcionales
 
@@ -53,13 +52,8 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 Cada una necesita un plan propio, aprobado antes de empezar:
 
 - capas. Cada capa del usuario no debería ser una `Layer` de Konva (cada una es otro lienzo a pantalla completa): grupos dentro de las capas actuales, o rasters por teselas (ver «Memoria y repintado de los lienzos» en las mejoras opcionales).
-- **Guardar el documento en el navegador (IndexedDB)** (idea del 08/12/2026): que recargar, cerrar la pestaña o salir no pierda el dibujo, también en el móvil. Se descartó a cambio un aviso al recargar (`beforeunload`): el navegador solo muestra su propio diálogo, no se puede personalizar y en el móvil casi no sale.
-  - **Qué se guarda:** el log (trazos como puntos y pincel, textos y elementos), el fondo, el tamaño del lienzo y los archivos (foto, imágenes, GIFs y stickers) como Blobs. Sin el historial de deshacer.
-  - **Cuándo:** un momento después de cada cambio (p. ej. 1 s sin tocar nada) y al salir de la pestaña.
-  - **Al volver:** en el inicio, una opción «Seguir con el dibujo anterior» con miniatura, en vez de restaurar solo. Es un cambio visible: antes, boceto para el dueño.
-  - **A decidir:** el video (puede pesar cientos de MB: guardarlo solo si cabe, con `navigator.storage.estimate()`, y avisar si no) y pedir `navigator.storage.persist()` (Safari borra los datos de un sitio tras 7 días sin usarlo).
-  - **Biblioteca:** `idb-keyval` (~0,6 kB con gzip, Apache-2.0, estable) o la API de IndexedDB a mano (40–60 líneas, menos legibles). La recomendada es `idb-keyval`; instalarla se pregunta antes.
-  - **Tamaño de la tarea:** grande (store, archivos, inicio, video): plan con Opus en un archivo y su propia rama (p. ej. `feat/autosave`).
+- **Abrir más rápido un dibujo guardado con muchos trazos** (26/12/2026): al abrirlo se vuelven a pintar todos. Con 300 de Acuarela o «Mezclar con agua», en un móvil lento, son 10–13 s (medido en `docs/guardado-automatico.md`). Se podría guardar también la pintura como imagen; ocupa más y hay que rehacerla en cada guardado.
+- **Pedir al navegador que no borre los dibujos guardados** (`navigator.storage.persist()`): Safari borra los datos de una web sin instalar tras unos 7 días sin abrirla. Falta comprobar en qué navegadores pregunta al usuario.
 - **Pinceles realistas: mejorar los que hay, no añadir más.** El dueño decidió (19/12/2026) no añadir más pinceles a «Realistas»: el trabajo va a mejorar los que ya están, Grafito, Acuarela, Acuarela húmeda y Mezclar con agua. No se proponen pinceles realistas nuevos.
   - **Lo que hay** (del video de referencia, Procreate «Realistic watercolour»): «Acuarela» (`feat/watercolor-brush`, 19/12/2026) es transparente, con borde oscuro, manchas claras y oscuras, fibras y granulación. Desde `feat/mejoras-watercolor-brush`, su borde ondula y su punta es una gota, que desde `feat/mejoras-watercolor-brush-2` gira poco a poco a lo largo del trazo. «Acuarela húmeda» (`feat/new-watercolor-brushes`) y «Mezclar con agua» (`feat/wet-blender`) también están.
   - **No se vuelve a proponer:** un charco al final del trazo (al soltar) se probó en la Acuarela y el dueño lo quitó.
@@ -138,7 +132,7 @@ Recomendadas por Claude al preguntarle qué funciones faltan. El dueño pidió a
 11. **Quitar el fondo de una foto** (recortar la persona). **Necesita instalar** un modelo de IA para el navegador (`@imgly/background-removal`, con licencia AGPL, o un modelo ONNX con `onnxruntime-web`); el modelo pesa decenas de MB y se descargaría solo al usarlo. Antes, comparar tamaño, mantenimiento y licencia.
 12. **Abrir fotos HEIC del iPhone en Chrome o Windows** (Safari ya las abre). **Necesita instalar** `heic2any` o `libheif-js` (~1 MB, cargado bajo demanda).
 
-Orden recomendado entonces: el guardado en el navegador (en las ideas de arriba), recortar y girar, ajustes y filtros de color, cuentagotas, y formas y flechas. Del video, subir de prioridad «Recortar el inicio y el fin» y «Guardar el fotograma actual como imagen».
+Orden recomendado entonces (el guardado en el navegador, que iba primero, ya está hecho): recortar y girar, ajustes y filtros de color, cuentagotas, y formas y flechas. Del video, subir de prioridad «Recortar el inicio y el fin» y «Guardar el fotograma actual como imagen».
 
 #### Ideas que no tiene ninguna app
 

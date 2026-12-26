@@ -7,12 +7,12 @@
 - **Pantalla de inicio** (`features/home/components/HomeScreen.tsx`):
   - junto a la descripción, un **aviso** (icono de advertencia con `InfoTooltip`): en algunos teléfonos no se puede exportar como video, con los dos motivos posibles explicados para el usuario (el codificador del teléfono no admite ese tamaño, ver `encodeFrames`, o el navegador no tiene WebCodecs) y qué probar (otro navegador, un ordenador o exportar como imagen). El texto del error vive en `lib/messages.ts`, para que el aviso y el error digan lo mismo;
   - el **aviso de novedades**, solo después de actualizar la app (ver [Novedades](#novedades));
-  - **Seguir editando**, si ya hay un documento;
+  - **Seguir editando**, si hay un documento abierto o un dibujo guardado de otra visita (ver [Guardado automático](guardado-automatico.md)): el botón principal, en azul y con una miniatura. Mientras sale, «Abrir una foto» no es azul;
   - **Abrir una foto**, con el botón, arrastrándola a la ventana o pegándola;
   - **Agregar video**, con el botón (ver [Video](video.md));
   - **Lienzo en blanco** en tres tamaños: Pantalla, Historia 1080×1920 y Horizontal 1920×1080.
   - **Lienzos por red social**, una sección cada una (`home/constants/canvasPresets.ts`): Instagram, Facebook, WhatsApp, Telegram, X y YouTube. Cada título lleva el logo de la red (`home/constants/networkIcons.ts`: trazados de simple-icons, licencia CC0, sin instalar nada). Ningún tamaño se repite en el inicio (un test lo vigila): las historias y el estado usan «Historia».
-- **Empezar otro documento** borra el actual y su historial (`newDocument` / `loadPhoto`). Si tenía algo (un dibujo, una foto, un video o un fondo), se pide confirmación antes.
+- **Empezar otro documento** borra el actual y su historial (`newDocument` / `loadPhoto`). Si tenía algo (un dibujo, una foto, un video o un fondo), o si hay un dibujo guardado de otra visita, un diálogo pregunta antes: deja seguir con él o descartarlo, y Escape lo cierra sin hacer nada.
 - **Soltar un archivo** sobre la app nunca hace que el navegador lo abra (y se salga del editor).
 - **Avisos** (`components/ui/Toast`, Radix Toast):
   - `toast.success(…)` y `toast.error(…)` desde cualquier parte;
