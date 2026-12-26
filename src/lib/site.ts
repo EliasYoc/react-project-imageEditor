@@ -11,7 +11,7 @@ export const SITE_NAME = "Lienzi";
 export const SITE_SHORT_NAME = "Lienzi";
 
 /** Sin la barra final. */
-export const SITE_URL = "https://lienzi.vercel.app";
+export const SITE_URL = "https://lienzi.com";
 
 export const SITE_TITLE = `${SITE_NAME}: editor de fotos y videos con stickers y música`;
 
