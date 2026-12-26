@@ -1,13 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITE_NAME } from "../src/lib/site";
 import {
+  chooseBrush,
+  documentRect,
   drag,
+  expectBothColorsAt,
   expectColorAt,
   expectDocumentVisible,
+  GIF_PATH,
+  insertFile,
   isBlue,
   isDark,
   isRed,
   isWhite,
+  openBlankCanvas,
   openMenuItem,
   openPhoto,
   openVideo,
@@ -19,6 +25,9 @@ import {
   type Pixels,
   type Rect,
 } from "./helpers";
+
+/** Un sticker de Telegram de prueba: rojo y azul, como el GIF. */
+const STICKER_PATH = "e2e/fixtures/sticker.tgs";
 
 /** El dibujo guardado en el navegador (null si no hay ninguno). */
 const readSavedDrawing = (page: Page) =>
@@ -121,6 +130,56 @@ test.describe("Guardado automático", () => {
     await expect.poll(() => savedContents(page)).toEqual([]);
     while (await redo.isEnabled()) await redo.click();
     await expect.poll(() => savedContents(page)).toEqual(["stroke", "Hola"]);
+  });
+
+  test("al recargar, los pinceles con papel se ven igual, y el GIF y el sticker siguen animados", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    await chooseBrush(page, "Grafito", "Realistas");
+    await drag(
+      page,
+      [pointIn(doc, 0.2, 0.15), pointIn(doc, 0.8, 0.15)],
+      isMobile
+    );
+    await chooseBrush(page, "Acuarela", "Realistas");
+    await drag(
+      page,
+      [pointIn(doc, 0.2, 0.3), pointIn(doc, 0.8, 0.3)],
+      isMobile
+    );
+    await insertFile(page, GIF_PATH);
+    await insertFile(page, STICKER_PATH);
+    await expect
+      .poll(() => savedContents(page))
+      .toEqual(["stroke", "stroke", "image", "image"]);
+
+    // Los dos trazos, por encima de lo insertado, que está en el centro.
+    const strokes: Rect = {
+      ...pointIn(doc, 0.15, 0.08),
+      width: Math.floor(doc.width * 0.7),
+      height: Math.floor(doc.height * 0.28),
+    };
+    const center = pointIn(doc, 0.5, 0.5);
+    await expectBothColorsAt(page, center);
+    const before = await screenPixels(page, strokes);
+    await page.reload();
+
+    await page.getByRole("button", { name: "Seguir editando" }).click();
+    await expect
+      .poll(async () =>
+        countDifferences(before, await screenPixels(page, strokes))
+      )
+      .toBe(0);
+    // Arriba, el sticker; al deshacerlo se ve el GIF.
+    await expectBothColorsAt(page, center);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect
+      .poll(() => savedContents(page))
+      .toEqual(["stroke", "stroke", "image"]);
+    await expectBothColorsAt(page, center);
   });
 
   test("al recargar, un video se abre en el momento en que estaba, con lo editado", async ({
