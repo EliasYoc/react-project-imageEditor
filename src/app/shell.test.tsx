@@ -20,6 +20,14 @@ const exportImage = vi.hoisted(() =>
 );
 vi.mock("../features/export/utils/exportImage", () => ({ exportImage }));
 
+const site = vi.hoisted(() => ({ kofiUrl: null as string | null }));
+vi.mock("../lib/site", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/site")>()),
+  get KOFI_URL() {
+    return site.kofiUrl;
+  },
+}));
+
 const state = () => editorStore.getState();
 
 const addStroke = () =>
@@ -56,6 +64,26 @@ const openMenuItem = async (
   await user.keyboard("{Enter}");
   await user.click(screen.getByRole("menuitem", { name }));
 };
+
+describe("el café del menú ⋮", () => {
+  it("abre Ko-fi en otra pestaña y el dibujo sigue abierto", async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    site.kofiUrl = "https://ko-fi.com/prueba";
+    addStroke();
+    renderHeader();
+    await openMenuItem(user, "¿Me regalas un café?");
+    site.kofiUrl = null;
+    expect(open).toHaveBeenCalledWith(
+      "https://ko-fi.com/prueba",
+      "_blank",
+      "noopener,noreferrer"
+    );
+    expect(state()).toMatchObject({ mode: "draw" });
+    expect(state().log).toHaveLength(1);
+    open.mockRestore();
+  });
+});
 
 describe("sin espacio para guardar", () => {
   it("el botón ⋮ lo dice y el menú lo explica; al guardarse, se quita sin cerrar el menú", async () => {

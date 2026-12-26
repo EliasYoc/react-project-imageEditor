@@ -13,7 +13,7 @@ import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { toast } from "../../../components/ui/Toast";
 import { InfoTooltip } from "../../../components/ui/Tooltip";
 import { classNames } from "../../../lib/classNames";
-import { KOFI_URL, SITE_NAME } from "../../../lib/site";
+import { KOFI_LABEL, KOFI_URL, SITE_NAME } from "../../../lib/site";
 import {
   IMAGE_OPEN_ERROR_MESSAGE,
   VIDEO_EXPORT_UNSUPPORTED_MESSAGE,
@@ -289,7 +289,7 @@ const HomeScreen = ({
             <Button size="sm" asChild>
               <a href={KOFI_URL} target="_blank" rel="noopener noreferrer">
                 <Coffee aria-hidden="true" />
-                ¿Me regalas un café?
+                {KOFI_LABEL}
               </a>
             </Button>
           )}
