@@ -13,12 +13,12 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
    2. **Ver el régimen.** Entrar con RFC y contraseña en [Genera tu Constancia](https://wwwmat.sat.gob.mx/aplicacion/53027/genera-tu-constancia-de-situacion-fiscal) («Ejecutar en línea» → «Contraseña» → «Generar Constancia»), guardar el PDF y buscar «Regímenes».
    3. **Según lo que diga:**
       - **Tiene actividad empresarial** (también en RESICO): seguir con el paso 4.
-      - **Solo sueldos, sin obligaciones u otro:** no enviar Stripe todavía. Llamar al 55 627 22 728, opción 4, y preguntar: «¿Puedo añadir actividad empresarial solo con la contraseña, sin e.firma vigente? ¿Qué declaraciones tendría que presentar por propinas pequeñas?». Con la respuesta, decidir si compensa. El trámite es el [aviso de actualización de actividades](https://wwwmat.sat.gob.mx/tramites/33758/presenta-el-aviso-de-actualizacion-de-actividades-economicas-y-obligaciones-fiscales-como-persona-fisica).
+      - **Solo sueldos, sin obligaciones u otro:** no enviar Stripe ni cambiar de régimen todavía. Llamar a PRODECON (gratis, 800 611 0190) y preguntar si las propinas son donativos exentos o ingresos, si hay que añadir actividad empresarial y cada cuánto se declara. Con la respuesta, decidir si compensa. Si hay que añadirla, preguntar al SAT (55 627 22 728, opción 4) si basta la contraseña, sin e.firma vigente. El trámite es el [aviso de actualización de actividades](https://wwwmat.sat.gob.mx/tramites/33758/presenta-el-aviso-de-actualizacion-de-actividades-economicas-y-obligaciones-fiscales-como-persona-fisica).
    4. **Enviar Stripe.** Antes, comprobar con «Editar» que la descripción del producto diga «propina» y no «donaciones», y que esté apagado «Publica el número de teléfono en las facturas y recibos». Tener a mano una identificación vigente y un comprobante de domicilio, por si los pide.
    5. **Ajustar Ko-fi** (_Settings → Payment_): confirmar la ubicación; comprobar que ya no salga «Action required» en Stripe; comisión al 0 % (_Advanced → Details → Prefer 0% on tips_) y ver que la dirección de la página no cambió; modo «Coffee metaphor», palabra «Tip», mínimo 3 USD y un mensaje de gracias.
    6. **Presentar Lienzi en la página de Ko-fi:** el «About» en español con el enlace a lienzi.com, y una portada.
    7. **Decidir la dirección definitiva** de la página (`ko-fi.com/eligarc` u otra) y abrirla en una ventana de incógnito: tiene que dejar elegir una cantidad y pagar.
-   8. **El botón «Invítame un café»** en Lienzi: propuesto al final del inicio, junto a «Novedades», oculto hasta que Ko-fi pueda cobrar. Falta que el dueño lo apruebe.
+   8. **El botón «¿Me regalas un café?»** en Lienzi (el texto que pidió el dueño): propuesto al final del inicio, junto a «Novedades», oculto hasta que Ko-fi pueda cobrar. Falta que el dueño lo apruebe.
 
 ## Mejoras opcionales
 
