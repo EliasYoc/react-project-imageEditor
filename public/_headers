@@ -2,3 +2,9 @@
 # Los archivos de /assets llevan hash: si cambian, cambia su nombre.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Las versiones de prueba de cada rama (dev.lienzi.com…) no salen en los
+# buscadores. Cloudflare lo hace solo en workers.dev, no en un dominio propio.
+# No incluye lienzi.com: la regla pide algo delante.
+https://:branch.lienzi.com/*
+  X-Robots-Tag: noindex
