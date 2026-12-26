@@ -1,4 +1,4 @@
-# Cabeceras de Cloudflare; las de Vercel están en vercel.json.
+# Las cabeceras con las que Cloudflare sirve los archivos.
 # Los archivos de /assets llevan hash: si cambian, cambia su nombre.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
