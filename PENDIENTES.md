@@ -18,7 +18,7 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
    5. **Ajustar Ko-fi** (_Settings → Payment_): confirmar la ubicación; comprobar que ya no salga «Action required» en Stripe; comisión al 0 % (_Advanced → Details → Prefer 0% on tips_) y ver que la dirección de la página no cambió; modo «Coffee metaphor», palabra «Tip», mínimo 3 USD y un mensaje de gracias.
    6. **Presentar Lienzi en la página de Ko-fi:** el «About» en español con el enlace a lienzi.com, y una portada.
    7. **Decidir la dirección definitiva** de la página (`ko-fi.com/eligarc` u otra) y abrirla en una ventana de incógnito: tiene que dejar elegir una cantidad y pagar.
-   8. **El botón «¿Me regalas un café?»** en Lienzi (el texto que pidió el dueño): propuesto al final del inicio, junto a «Novedades», oculto hasta que Ko-fi pueda cobrar. Falta que el dueño lo apruebe.
+   8. **Mostrar el botón «¿Me regalas un café?»**, que ya está hecho pero oculto: en `src/lib/site.ts`, cambiar `KOFI_URL: string | null = null` por `KOFI_URL: string | null = "https://ko-fi.com/eligarc"` (o la dirección definitiva). Se puede hacer desde la web de GitHub. Después, proponer su novedad y quitar este punto.
 
 ## Mejoras opcionales
 

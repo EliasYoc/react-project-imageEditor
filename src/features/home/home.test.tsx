@@ -31,6 +31,14 @@ vi.mock("./utils/openVideoFile", async (importOriginal) => ({
   openVideoFile,
 }));
 
+const site = vi.hoisted(() => ({ kofiUrl: null as string | null }));
+vi.mock("../../lib/site", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/site")>()),
+  get KOFI_URL() {
+    return site.kofiUrl;
+  },
+}));
+
 const state = () => editorStore.getState();
 
 const photoFrom = (name: string) => ({
@@ -294,5 +302,18 @@ describe("pantalla de inicio", () => {
       screen.getByRole("alertdialog", { name: "Tienes un dibujo pendiente" })
     ).toBeInTheDocument();
     expect(state().log).toHaveLength(1);
+  });
+
+  it("el botón del café solo sale con la dirección de Ko-fi, y la abre en otra pestaña", () => {
+    const { unmount } = render(<HomeScreen />, { wrapper: TooltipProvider });
+    expect(screen.queryByText("¿Me regalas un café?")).not.toBeInTheDocument();
+    unmount();
+
+    site.kofiUrl = "https://ko-fi.com/prueba";
+    render(<HomeScreen />, { wrapper: TooltipProvider });
+    site.kofiUrl = null;
+    const link = screen.getByRole("link", { name: "¿Me regalas un café?" });
+    expect(link).toHaveAttribute("href", "https://ko-fi.com/prueba");
+    expect(link).toHaveAttribute("target", "_blank");
   });
 });

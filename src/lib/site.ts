@@ -13,6 +13,13 @@ export const SITE_SHORT_NAME = "Lienzi";
 /** Sin la barra final. */
 export const SITE_URL = "https://lienzi.com";
 
+/**
+ * La página de Ko-fi del botón «¿Me regalas un café?» del inicio. Con `null`
+ * el botón no sale. Para mostrarlo, pon la dirección cuando la página ya pueda
+ * cobrar (ver PENDIENTES.md): "https://ko-fi.com/eligarc".
+ */
+export const KOFI_URL: string | null = null;
+
 export const SITE_TITLE = `${SITE_NAME}: editor de fotos y videos con stickers y música`;
 
 export const SITE_DESCRIPTION =
