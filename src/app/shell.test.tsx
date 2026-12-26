@@ -240,6 +240,7 @@ describe("cabecera", () => {
       preview: null,
       mimeType: "image/jpeg",
       fileName: "playa",
+      file: null,
       video: null,
       size: { width: 10, height: 10 },
     });
@@ -297,6 +298,7 @@ describe("atajos globales", () => {
         preview: null,
         mimeType: null,
         fileName: "clip",
+        file: null,
         video: createFakeVideoSource(),
       },
     });

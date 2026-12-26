@@ -580,6 +580,11 @@ export interface Photo {
   mimeType: string | null;
   /** Nombre del archivo original, sin extensión (para sugerir al exportar). */
   fileName: string | null;
+  /**
+   * El archivo de la foto: al recuperar un dibujo guardado se vuelve a abrir
+   * de él. El de un video va en `video`.
+   */
+  file: File | null;
   /** El video, si el fondo es un video. */
   video: VideoSource | null;
 }

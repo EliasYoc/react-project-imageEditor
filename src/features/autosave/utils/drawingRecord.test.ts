@@ -1,0 +1,243 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createAudioClip } from "../../../editor/model/audioClip";
+import { createStroke } from "../../../editor/model/factories";
+import type { SavedEntry } from "./savedDrawing";
+import {
+  createEditorStore,
+  type DocumentSnapshot,
+} from "../../../editor/store/editorStore";
+import * as fakeDatabase from "../../../test/idbKeyval";
+import { insertedFile, reinsertFile } from "../../images";
+import { createDrawingRecorder, type DrawingChanges } from "./drawingRecorder";
+import {
+  entryNumbersIn,
+  fileNumbersIn,
+  restoreDrawing,
+} from "./restoreDrawing";
+
+// Decodificar una foto necesita un navegador: basta con saber qué archivo se
+// abre.
+vi.mock("../../home", () => ({
+  openImageFile: async (file: File) => ({
+    source: document.createElement("canvas"),
+    preview: document.createElement("canvas"),
+    mimeType: file.type,
+    fileName: "playa",
+    file,
+    video: null,
+    size: { width: 1, height: 1 },
+  }),
+  openVideoFile: vi.fn(),
+}));
+
+const photoFile = new File(["foto"], "playa.png", { type: "image/png" });
+const stickerFile = new File(["sticker"], "sol.png", { type: "image/png" });
+const songFile = new File(["canción"], "tema.mp3", { type: "audio/mpeg" });
+const coverFile = new Blob(["carátula"], { type: "image/png" });
+
+let store: ReturnType<typeof createEditorStore>;
+const state = () => store.getState();
+
+const stroke = () => ({
+  ...createStroke({
+    brush: "pen",
+    settings: { size: 10, opacity: 1, stabilizer: 0 },
+    color: { r: 0, g: 0, b: 0, a: 1 },
+  }),
+  points: [{ x: 1, y: 2, pressure: 0.5 }],
+});
+
+const openPhoto = () =>
+  state().loadPhoto({
+    source: document.createElement("canvas"),
+    preview: document.createElement("canvas"),
+    mimeType: "image/png",
+    fileName: "playa",
+    file: photoFile,
+    video: null,
+    size: { width: 640, height: 480 },
+  });
+
+const insertSticker = async () => {
+  const src = await reinsertFile(stickerFile);
+  state().addImages([
+    { src, width: 50, height: 50, center: { x: 9, y: 9 }, animation: "none" },
+  ]);
+};
+
+const addSong = () =>
+  state().setAudio(
+    createAudioClip({
+      file: songFile,
+      title: "Tema",
+      artist: null,
+      cover: coverFile,
+      duration: 60,
+    })
+  );
+
+/** Guarda y vuelve a abrir, pasando por la copia que hace la base de datos. */
+const saveAndReopen = async (
+  { drawing, newEntries, newFiles }: DrawingChanges,
+  { withoutFile }: { withoutFile?: Blob } = {}
+) => {
+  await fakeDatabase.set(["d"], { drawing, entries: [...newEntries] });
+  const saved = (await fakeDatabase.get(["d"])) as {
+    drawing: typeof drawing;
+    entries: [number, SavedEntry][];
+  };
+  const files = new Map(
+    [...newFiles].filter(([, file]) => file !== withoutFile)
+  ) as Map<number, File>;
+  return restoreDrawing(saved.drawing, new Map(saved.entries), files);
+};
+
+/** Un paso del historial, con las imágenes por su archivo y no por su URL. */
+const comparable = ({ log, backdrop, audio }: DocumentSnapshot) => ({
+  log: log.map((entry) =>
+    entry.whatTask === "image"
+      ? { ...entry, src: insertedFile(entry.src)?.name }
+      : entry
+  ),
+  backdrop,
+  audio,
+});
+
+beforeEach(() => {
+  let count = 0;
+  vi.stubGlobal(
+    "URL",
+    Object.assign(URL, {
+      createObjectURL: () => `blob:${++count}`,
+      revokeObjectURL: () => {},
+    })
+  );
+  fakeDatabase.resetFakeDatabase();
+  store = createEditorStore();
+});
+
+describe("guardar y volver a abrir un dibujo", () => {
+  it("vuelve igual: la foto, los trazos, los elementos, el audio, el pincel y todo el historial", async () => {
+    openPhoto();
+    state().addStroke(stroke());
+    const textId = state().addText({ x: 5, y: 6 }, 40);
+    state().editElement(textId, { text: "hola" });
+    state().stopTextEditing();
+    await insertSticker();
+    addSong();
+    state().setBackdrop({
+      fill: { kind: "color", color: { r: 255, g: 0, b: 0, a: 1 } },
+      opacity: 0.5,
+      blend: "multiply",
+    });
+    state().undo();
+    state().setBrushPreset("marker");
+    state().setBrushSize(33);
+    const before = state();
+
+    const { document } = await saveAndReopen(
+      createDrawingRecorder().record(before, null)
+    );
+
+    expect(comparable(document)).toEqual(comparable(before));
+    expect(document.past.map(comparable)).toEqual(before.past.map(comparable));
+    expect(document.future.map(comparable)).toEqual(
+      before.future.map(comparable)
+    );
+    expect(document.photo.file).toBe(photoFile);
+    expect(document.canvasSize).toEqual({ width: 640, height: 480 });
+    expect(document.brush).toEqual(before.brush);
+    expect(document.selectedElementId).toBe(before.selectedElementId);
+    // El historial comparte los objetos, como antes: no ocupa de más.
+    expect(document.past.at(-1)?.log[0]).toBe(document.log[0]);
+    expect(document.future[0].audio).toBe(document.audio);
+  });
+
+  it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {
+    openPhoto();
+    state().addStroke(stroke());
+    await insertSticker();
+    const first = createDrawingRecorder().record(state(), null);
+    expect(first.newEntries.size).toBe(2);
+    expect(first.newFiles.size).toBe(2);
+
+    const { document, recorder } = await saveAndReopen(first);
+    store.getState().restoreDocument({ documentId: "d", ...document });
+    expect(recorder.record(state(), null).newEntries.size).toBe(0);
+
+    const added = stroke();
+    state().addStroke(added);
+    const changes = recorder.record(state(), null);
+    expect([...changes.newEntries.values()]).toEqual([added]);
+    expect(changes.newFiles.size).toBe(0);
+    expect(changes.unusedEntries).toEqual([]);
+    expect(changes.unusedFiles).toEqual([]);
+  });
+
+  it("lo que ya no usan el dibujo ni su historial se puede borrar", async () => {
+    openPhoto();
+    state().addStroke(stroke());
+    await insertSticker();
+    const recorder = createDrawingRecorder();
+    const first = recorder.record(state(), null);
+    for (const number of first.newFiles.keys()) recorder.markFileSaved(number);
+    recorder.markDrawingSaved(first);
+
+    // Deshecho, todavía se puede rehacer: no sobra nada.
+    state().undo();
+    expect(recorder.record(state(), null).unusedFiles).toEqual([]);
+
+    // Con otro cambio, ya no: sobran el sticker y su archivo.
+    state().addStroke(stroke());
+    const changes = recorder.record(state(), null);
+    expect(changes.unusedEntries).toHaveLength(1);
+    expect(changes.unusedFiles).toEqual(
+      [...first.newFiles]
+        .filter(([, file]) => file === stickerFile)
+        .map(([number]) => number)
+    );
+  });
+
+  it("guarda lo que se está escribiendo, y no un texto en el que aún no hay nada", async () => {
+    state().newDocument({ width: 100, height: 100 });
+    const id = state().addText({ x: 5, y: 6 }, 40);
+    const recorder = createDrawingRecorder();
+    expect(recorder.record(state(), null).drawing.current.log).toEqual([]);
+
+    const { document } = await saveAndReopen(
+      recorder.record(state(), { id, text: "a medias" })
+    );
+    expect(document.log).toMatchObject([{ id, text: "a medias" }]);
+  });
+
+  it("si falta el archivo de un sticker, se abre lo demás", async () => {
+    openPhoto();
+    state().addStroke(stroke());
+    await insertSticker();
+    const { document } = await saveAndReopen(
+      createDrawingRecorder().record(state(), null),
+      { withoutFile: stickerFile }
+    );
+    expect(document.log.map((entry) => entry.whatTask)).toEqual(["stroke"]);
+    expect(document.selectedElementId).toBeNull();
+    expect(document.mode).toBe("draw");
+  });
+
+  it("sabe qué entradas y archivos hay que leer para abrirlo", async () => {
+    openPhoto();
+    state().addStroke(stroke());
+    await insertSticker();
+    addSong();
+    state().undo();
+    const { drawing, newEntries, newFiles } = createDrawingRecorder().record(
+      state(),
+      null
+    );
+    expect(entryNumbersIn(drawing).sort()).toEqual(
+      [...newEntries.keys()].sort()
+    );
+    expect(fileNumbersIn(drawing, newEntries).sort()).toEqual(
+      [...newFiles.keys()].sort()
+    );
+  });
+});

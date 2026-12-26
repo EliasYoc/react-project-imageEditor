@@ -79,6 +79,11 @@ export interface DocumentSnapshot {
 }
 
 export interface EditorState {
+  /**
+   * Qué documento es: cambia al abrir una foto o un video y al empezar un
+   * lienzo. Es null hasta que se abre el primero. Con él se guarda el dibujo.
+   */
+  documentId: string | null;
   mode: Mode;
   status: Status;
   canvasSize: Size;
@@ -137,6 +142,23 @@ export type ElementPatch =
   | Partial<Omit<TimeElement, "id" | "whatTask">>
   | Partial<Omit<DateElement, "id" | "whatTask">>;
 
+/** Un documento guardado, listo para seguir editándolo donde se dejó. */
+export type RestoredDocument = Pick<
+  EditorState,
+  | "documentId"
+  | "mode"
+  | "canvasSize"
+  | "photo"
+  | "backdrop"
+  | "audio"
+  | "log"
+  | "past"
+  | "future"
+  | "selectedElementId"
+  | "shownNotificationId"
+  | "brush"
+>;
+
 /** Lo que se cambia de una notificación desde su panel. */
 export type NotificationPatch = Partial<
   Omit<NotificationElement, "id" | "whatTask" | "zIndex" | "isFlipped">
@@ -155,6 +177,8 @@ export interface EditorActions {
    * y sin historial. Abre el editor en modo Dibujar.
    */
   newDocument: (size: Size) => void;
+  /** Vuelve a abrir un documento guardado, con su historial. */
+  restoreDocument: (document: RestoredDocument) => void;
   /**
    * Cambia la capa de color o degradado (un paso del historial). Con
    * `mergeKey`, los cambios seguidos con la misma clave (arrastrar una parada,
@@ -525,11 +549,13 @@ const moveToStackEdge = (state: HistoryState, id: string, edge: StackEdge) => {
   return commit(state, patchElement(state.log, id, { zIndex }));
 };
 
-const EMPTY_PHOTO: Photo = {
+/** Sin foto ni video: el fondo de un lienzo en blanco. */
+export const EMPTY_PHOTO: Photo = {
   source: null,
   preview: null,
   mimeType: null,
   fileName: null,
+  file: null,
   video: null,
 };
 
@@ -554,6 +580,7 @@ const createDocumentReset = () => ({
 });
 
 export const createInitialState = (): EditorState => ({
+  documentId: null,
   mode: "home",
   status: "idle",
   canvasSize: { ...DEFAULT_CANVAS_SIZE },
@@ -635,6 +662,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               {
                 ...createDocumentReset(),
+                documentId: createId(),
                 photo: { ...EMPTY_PHOTO },
                 canvasSize: { ...size },
                 mode: "draw",
@@ -645,9 +673,21 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           loadPhoto: ({ size, ...photo }) =>
             set(
-              { ...createDocumentReset(), photo, canvasSize: size },
+              {
+                ...createDocumentReset(),
+                documentId: createId(),
+                photo,
+                canvasSize: size,
+              },
               false,
               "loadPhoto"
+            ),
+
+          restoreDocument: (document) =>
+            set(
+              { ...createDocumentReset(), ...document },
+              false,
+              "restoreDocument"
             ),
 
           setBackdrop: (backdrop, mergeKey) =>

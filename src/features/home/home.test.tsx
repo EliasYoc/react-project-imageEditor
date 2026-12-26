@@ -31,6 +31,7 @@ const photoFrom = (name: string) => ({
   preview: document.createElement("canvas"),
   mimeType: "image/png",
   fileName: name,
+  file: null,
   video: null,
   size: { width: 640, height: 480 },
 });
@@ -53,6 +54,7 @@ const videoFrom = (name: string) => ({
   preview: null,
   mimeType: null,
   fileName: name,
+  file: null,
   video: createFakeVideoSource(),
   size: { width: 1280, height: 720 },
 });
