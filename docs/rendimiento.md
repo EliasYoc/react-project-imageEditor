@@ -43,7 +43,7 @@
 
 La app se publica en Cloudflare Workers como archivos estáticos, en https://lienzi.com.
 
-- **En el repositorio:** `wrangler.jsonc` (el nombre del proyecto y la carpeta `build/`) y `public/_headers` (la caché de `/assets`).
+- **En el repositorio:** `wrangler.jsonc` (el nombre del proyecto y la carpeta `build/`) y `public/_headers` (la caché de `/assets`, y que las versiones de prueba no salgan en los buscadores).
 - **En el panel de Cloudflare** (_Settings → Build_), porque no se guarda en el repositorio:
 
   | Ajuste                | Valor                          |
@@ -55,8 +55,8 @@ La app se publica en Cloudflare Workers como archivos estáticos, en https://lie
   | Preview command       | `npx wrangler@4.173.1 preview` |
   | Enable Preview Builds | activado                       |
 
-- **Dominio:** `lienzi.com` está conectado en _Domains_, solo para producción.
-- **Ramas:** `main` se publica en producción. Las demás, también `dev`, tienen su propia dirección de prueba en `workers.dev`, que los buscadores no muestran.
+- **Dominio:** `lienzi.com` está conectado en _Domains_ para producción y para las versiones de prueba (_Production and Preview_). `www.lienzi.com` lleva a `lienzi.com` con una regla de _Rules_ y un registro DNS `www`.
+- **Ramas:** `main` se publica en producción. Las demás, también `dev`, tienen su propia dirección de prueba, que los buscadores no muestran: la de `dev` es `dev.lienzi.com`. Los despliegues de cada una están en _Deployments_, eligiendo la rama en el selector _Production_ de arriba.
 - **Wrangler** no está en `package.json`: solo se descarga durante el despliegue, con la versión fija de los comandos.
 - **Al cambiar de dominio:**
   - cambia `SITE_URL` (`src/lib/site.ts`) solo cuando el dominio nuevo ya sirva la app;
