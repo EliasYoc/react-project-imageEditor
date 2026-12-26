@@ -42,6 +42,8 @@ const shapeStyle = (width: number, height: number) => {
 interface HomeScreenProps {
   /** Hay un dibujo guardado que se puede volver a abrir. */
   hasSavedDrawing?: boolean;
+  /** La miniatura del dibujo que se puede seguir, como URL. */
+  thumbnail?: string | null;
   onOpenSavedDrawing?: () => void;
 }
 
@@ -58,6 +60,7 @@ interface HomeScreenProps {
  */
 const HomeScreen = ({
   hasSavedDrawing = false,
+  thumbnail = null,
   onOpenSavedDrawing,
 }: HomeScreenProps) => {
   const isDocumentOpen = useEditorStore(selectHasDocumentContent);
@@ -170,17 +173,32 @@ const HomeScreen = ({
         <ReleaseNotesNotice />
 
         {hasContent && (
-          <Button className={styles.action} onClick={continueEditing}>
+          <Button
+            variant="primary"
+            className={classNames(
+              styles.action,
+              styles.primaryAction,
+              styles.continueAction
+            )}
+            onClick={continueEditing}
+          >
+            <span className={styles.thumbnail}>
+              {thumbnail && <img src={thumbnail} alt="" />}
+            </span>
+            <span className={styles.continueLabel}>Seguir editando</span>
             <ArrowRight aria-hidden="true" />
-            Seguir editando
           </Button>
         )}
 
         <div className={styles.open}>
           {photoPicker.fileInput}
+          {/* Solo un botón azul: con un dibujo pendiente, «Seguir editando». */}
           <Button
-            variant="primary"
-            className={classNames(styles.action, styles.primaryAction)}
+            variant={hasContent ? undefined : "primary"}
+            className={classNames(
+              styles.action,
+              !hasContent && styles.primaryAction
+            )}
             onClick={() => runOrConfirm(photoPicker.openPicker)}
           >
             <ImagePlus aria-hidden="true" />
@@ -277,8 +295,10 @@ const HomeScreen = ({
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
-        title="¿Empezar de nuevo?"
-        description="Se descartará el documento actual y su historial (no se puede deshacer)."
+        title="Tienes un dibujo pendiente"
+        description="¿Quieres seguir con él? Si abres otra cosa, se borrará y no podrás recuperarlo."
+        cancelLabel="Seguir editando"
+        onCancel={continueEditing}
         confirmLabel="Descartar y abrir"
         isDestructive
         onConfirm={() => {

@@ -20,7 +20,7 @@ import type { SavedDrawing, SavedEntry } from "./savedDrawing";
  * - "entry": cada trazo y cada versión de un elemento. No cambian nunca: solo
  *   se escriben los nuevos y se borran los que ya no se usan;
  * - "file": la foto, el video, las imágenes, los GIFs, los stickers y el audio;
- * - "thumbnail": su miniatura.
+ * - "thumbnail": su miniatura, como URL `data:` (pesa unos pocos kB).
  */
 type RecordKey =
   | [drawingId: string, kind: "info" | "drawing" | "thumbnail"]
@@ -160,7 +160,7 @@ export const deleteDrawing = async (id: string) => {
 };
 
 export const readThumbnail = (id: string) =>
-  get<Blob>([id, "thumbnail"], drawings());
+  get<string>([id, "thumbnail"], drawings());
 
-export const writeThumbnail = (id: string, thumbnail: Blob) =>
+export const writeThumbnail = (id: string, thumbnail: string) =>
   set([id, "thumbnail"], thumbnail, drawings());

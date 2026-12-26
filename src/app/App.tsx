@@ -8,6 +8,7 @@ import { selectIsEditorOpen } from "../editor/store/selectors";
 import {
   lookForPendingDrawing,
   openPendingDrawing,
+  useDrawingThumbnail,
   useHasPendingDrawing,
 } from "../features/autosave";
 import { HomeScreen, usePreventFileDropNavigation } from "../features/home";
@@ -68,6 +69,7 @@ const StatusSpinner = () => {
 function App() {
   const isEditorOpen = useEditorStore(selectIsEditorOpen);
   const hasSavedDrawing = useHasPendingDrawing();
+  const drawingThumbnail = useDrawingThumbnail();
   const [EditorShell, setEditorShell] = useState<EditorShellComponent | null>(
     null
   );
@@ -126,6 +128,7 @@ function App() {
         {!isEditorOpen && (
           <HomeScreen
             hasSavedDrawing={hasSavedDrawing}
+            thumbnail={drawingThumbnail}
             onOpenSavedDrawing={() => void openPendingDrawing()}
           />
         )}

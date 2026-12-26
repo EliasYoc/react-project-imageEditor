@@ -11,13 +11,20 @@ const CANNOT_OPEN_MESSAGE = "No se pudo abrir tu dibujo";
 
 const loadSavedDrawings = () => import("./savedDrawings");
 
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 let search: Promise<string | null> | null = null;
 
 const findOnce = async () => {
   let id: string | null = null;
   try {
-    const { findPendingDrawing } = await loadSavedDrawings();
+    const { findPendingDrawing, readThumbnail } = await loadSavedDrawings();
     id = await findPendingDrawing();
+    if (id !== null) {
+      const thumbnail = await readThumbnail(id);
+      pendingDrawingStore.setState({ thumbnail: thumbnail ?? null });
+    }
   } catch (error) {
     // Sin IndexedDB (bloqueada por el usuario) no hay nada guardado.
     console.warn("No se pudo buscar el dibujo guardado", error);
@@ -38,6 +45,10 @@ export const openPendingDrawing = async () => {
     if (id === null) throw new Error("No hay ningún dibujo guardado");
     const { openSavedDrawing } = await loadSavedDrawings();
     await openSavedDrawing(id);
+    // Los trazos se pintan al mostrarse el editor, y muchos pueden tardar: el
+    // indicador de carga sigue hasta entonces, no un lienzo vacío.
+    await nextFrame();
+    await nextFrame();
   } catch (error) {
     console.error(error);
     toast.error(CANNOT_OPEN_MESSAGE);

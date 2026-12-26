@@ -6,6 +6,7 @@ import { Image as KonvaImage, Layer } from "react-konva/lib/ReactKonvaCore";
 import type { Size } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import { selectHasHighlightStrokes } from "../store/selectors";
+import { DOCUMENT_LAYER } from "./documentSnapshot";
 import { useViewTransform } from "./useViewTransform";
 
 interface HighlightLayerProps {
@@ -49,7 +50,7 @@ const HighlightLayer = ({
   );
 
   return (
-    <Layer ref={layerRef} listening={false}>
+    <Layer ref={layerRef} name={DOCUMENT_LAYER} listening={false}>
       <KonvaImage
         image={raster}
         width={canvasSize.width}

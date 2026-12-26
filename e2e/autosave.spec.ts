@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SITE_NAME } from "../src/lib/site";
 import {
   drag,
+  expectColorAt,
+  expectDocumentVisible,
+  isDark,
+  isWhite,
+  openMenuItem,
   openPhoto,
   photoRect,
   pointIn,
@@ -107,5 +113,46 @@ test.describe("Guardado automático", () => {
     await expect.poll(() => savedContents(page)).toEqual([]);
     while (await redo.isEnabled()) await redo.click();
     await expect.poll(() => savedContents(page)).toEqual(["stroke", "Hola"]);
+  });
+
+  test("al recargar, el inicio muestra la miniatura del dibujo, y abrir otra cosa lo borra", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    await drag(
+      page,
+      [pointIn(photo, 0.6, 0.25), pointIn(photo, 0.9, 0.25)],
+      isMobile
+    );
+    await expect.poll(() => savedContents(page)).toEqual(["stroke"]);
+    await openMenuItem(page, "Volver al inicio");
+
+    const continueButton = page.getByRole("button", {
+      name: "Seguir editando",
+    });
+    const thumbnail = continueButton.locator("img");
+    /** Se ve la foto: negra a la izquierda y blanca a la derecha. */
+    const expectPhotoInThumbnail = async () => {
+      await expect(thumbnail).toBeVisible();
+      const box = (await thumbnail.boundingBox()) as Rect;
+      await expectColorAt(page, pointIn(box, 0.2, 0.7), isDark);
+      await expectColorAt(page, pointIn(box, 0.8, 0.7), isWhite);
+    };
+    await expectPhotoInThumbnail();
+    await page.reload();
+    await expectPhotoInThumbnail();
+
+    await page.getByRole("button", { name: /^Historia,/ }).click();
+    await page
+      .getByRole("alertdialog", { name: "Tienes un dibujo pendiente" })
+      .getByRole("button", { name: "Descartar y abrir" })
+      .click();
+    await expectDocumentVisible(page);
+    await expect.poll(() => savedContents(page)).toEqual([]);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
+    await expect(continueButton).toHaveCount(0);
   });
 });

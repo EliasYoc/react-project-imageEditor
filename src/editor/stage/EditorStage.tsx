@@ -40,6 +40,7 @@ import {
 } from "../store/selectors";
 import { holdAnimations } from "./animationClock";
 import { markDeselectingEvent } from "./deselectingEvents";
+import { DOCUMENT_LAYER, setSnapshotStage } from "./documentSnapshot";
 import { elementAtPoint } from "./elementAtPoint";
 import styles from "./EditorStage.module.css";
 import { startElementPinch, type Touch } from "./elementPinch";
@@ -198,11 +199,24 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
       };
       sync();
       return editorStore.subscribe((state, previous) => {
+        // Con otro documento, estos rasters se tiran: los nuevos se pintan al
+        // montarse. Al abrir un dibujo guardado, todos los trazos se pintaban
+        // dos veces.
+        if (state.canvasSize !== canvasSize) return;
         if (state.log !== previous.log) sync();
       });
     },
-    [raster, highlightRaster, backgroundBlur, showBackgroundBlur, requestDraw]
+    [
+      raster,
+      highlightRaster,
+      backgroundBlur,
+      showBackgroundBlur,
+      requestDraw,
+      canvasSize,
+    ]
   );
+
+  useEffect(() => setSnapshotStage(stageRef.current), []);
 
   // Un pellizco suelta el elemento que Konva estuviera arrastrando.
   const stopElementDrags = useCallback(() => {
@@ -299,7 +313,11 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
           listening={isEditingElements}
           onPointerDown={onStagePointerDown}
         >
-          <Layer ref={backgroundLayerRef} listening={false}>
+          <Layer
+            ref={backgroundLayerRef}
+            name={DOCUMENT_LAYER}
+            listening={false}
+          >
             {background ? (
               <KonvaImage
                 image={background}
@@ -347,7 +365,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
               canvasSize={canvasSize}
             />
           )}
-          <Layer ref={paintLayerRef} listening={false}>
+          <Layer ref={paintLayerRef} name={DOCUMENT_LAYER} listening={false}>
             <KonvaImage
               ref={paintRasterNodeRef}
               image={raster.canvas}

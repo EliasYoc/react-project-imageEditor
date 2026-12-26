@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createStroke } from "../../editor/model/factories";
@@ -133,33 +140,59 @@ describe("pantalla de inicio", () => {
     expect(state().log).toHaveLength(1);
   });
 
-  it("con documento: empezar otro pide confirmación y Cancelar no borra nada", async () => {
+  it("con documento: empezar otro pide confirmación; se puede cerrar, seguir editando o descartar", async () => {
     const user = userEvent.setup();
     addStroke();
     render(<HomeScreen />, { wrapper: TooltipProvider });
-    await user.click(
-      screen.getByRole("button", {
-        name: "Publicación de Instagram, 1080 × 1080 píxeles",
-      })
-    );
+    const openOther = () =>
+      user.click(
+        screen.getByRole("button", {
+          name: "Publicación de Instagram, 1080 × 1080 píxeles",
+        })
+      );
+    await openOther();
     const dialog = screen.getByRole("alertdialog", {
-      name: "¿Empezar de nuevo?",
+      name: "Tienes un dibujo pendiente",
     });
     expect(dialog).toHaveAccessibleDescription(
-      "Se descartará el documento actual y su historial (no se puede deshacer)."
+      "¿Quieres seguir con él? Si abres otra cosa, se borrará y no podrás recuperarlo."
     );
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    // Escape lo cierra sin hacer nada.
+    await user.keyboard("{Escape}");
+    expect(dialog).not.toBeInTheDocument();
     expect(state().log).toHaveLength(1);
     expect(state().mode).toBe("home");
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Publicación de Instagram, 1080 × 1080 píxeles",
-      })
-    );
+    await openOther();
+    await user.click(screen.getByRole("button", { name: "Seguir editando" }));
+    expect(state().log).toHaveLength(1);
+    expect(state().mode).toBe("draw");
+
+    act(() => state().setMode("home"));
+    await openOther();
     await user.click(screen.getByRole("button", { name: "Descartar y abrir" }));
     expect(state().log).toHaveLength(0);
     expect(state().canvasSize).toEqual({ width: 1080, height: 1080 });
+  });
+
+  it("con un dibujo guardado de otra visita: seguir editando lo abre, y empezar otro también pregunta", async () => {
+    const user = userEvent.setup();
+    const onOpenSavedDrawing = vi.fn();
+    render(
+      <HomeScreen hasSavedDrawing onOpenSavedDrawing={onOpenSavedDrawing} />,
+      { wrapper: TooltipProvider }
+    );
+    await user.click(screen.getByRole("button", { name: "Seguir editando" }));
+    expect(onOpenSavedDrawing).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole("button", { name: "Abrir una foto" }));
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Tienes un dibujo pendiente",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Seguir editando" })
+    );
+    expect(onOpenSavedDrawing).toHaveBeenCalledTimes(2);
   });
 
   it("soltar una imagen sobre la ventana la abre (y avisa mientras se arrastra)", async () => {
@@ -258,9 +291,8 @@ describe("pantalla de inicio", () => {
     render(<HomeScreen />, { wrapper: TooltipProvider });
     await user.click(screen.getByRole("button", { name: "Agregar video" }));
     expect(
-      screen.getByRole("alertdialog", { name: "¿Empezar de nuevo?" })
+      screen.getByRole("alertdialog", { name: "Tienes un dibujo pendiente" })
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(state().log).toHaveLength(1);
   });
 });

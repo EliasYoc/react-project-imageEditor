@@ -9,11 +9,17 @@ interface PendingDrawingState {
    * sabe al momento; en una pestaña nueva, al terminar de buscarlo.
    */
   isFound: boolean;
+  /** La miniatura del dibujo que ofrece el inicio, sea guardado o abierto. */
+  thumbnail: string | null;
 }
 
 export const pendingDrawingStore = createStore<PendingDrawingState>()(() => ({
   isFound: rememberedTabDrawing() !== null,
+  thumbnail: null,
 }));
+
+export const useDrawingThumbnail = () =>
+  useStore(pendingDrawingStore, (state) => state.thumbnail);
 
 /**
  * Hay un dibujo guardado que se puede seguir editando. Al abrirlo, o al

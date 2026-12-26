@@ -18,6 +18,7 @@ import {
 } from "./drawingStorage";
 import { DRAWING_VERSION } from "./savedDrawing";
 import { heldDrawingId, holdDrawing, releaseDrawing } from "./tabDrawing";
+import { createThumbnailSaver } from "./thumbnailSaver";
 
 /** Cuánto se espera sin más cambios antes de guardar. */
 export const SAVE_DELAY_MS = 500;
@@ -60,6 +61,7 @@ export const createDrawingSaver = (
   let changedAt: number | null = null;
   let failuresInARow = 0;
   let hasWarned = false;
+  const thumbnail = createThumbnailSaver(store.getState);
 
   /** Borra el dibujo guardado de esta pestaña. */
   const discardHeldDrawing = async () => {
@@ -96,6 +98,7 @@ export const createDrawingSaver = (
       entries: changes.newEntries,
     });
     recorder.markDrawingSaved(changes);
+    thumbnail.schedule();
     await deleteRecords(documentId, {
       entries: changes.unusedEntries,
       files: changes.unusedFiles,
@@ -151,6 +154,7 @@ export const createDrawingSaver = (
 
   const onChange = () => {
     isSaved = false;
+    thumbnail.markOutdated();
     schedule();
   };
 
@@ -170,19 +174,25 @@ export const createDrawingSaver = (
     if (store.getState().documentId !== null) onChange();
     const stopWatchingStore = store.subscribe((state, previous) => {
       if (SAVED_KEYS.some((key) => state[key] !== previous[key])) onChange();
+      if (state.documentId !== previous.documentId) thumbnail.reset();
+      // Antes de que se oculte el lienzo: el inicio la muestra enseguida.
+      if (state.mode === "home" && previous.mode !== "home") thumbnail.save();
     });
     const stopWatchingText = onTextDraftChange(onChange);
+    const stopThumbnails = thumbnail.start();
     // El último momento fiable en el móvil: si el navegador cierra después la
     // pestaña, ya no avisa.
     const onVisibilityChange = () => {
       if (document.visibilityState !== "hidden") return;
       // Por dónde va el video no está en el store.
       if (store.getState().photo.video) isSaved = false;
-      void saveNow();
+      // El dibujo primero, por si el navegador no da tiempo a las dos cosas.
+      void saveNow().then(thumbnail.save);
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       clearTimeout(timer);
+      stopThumbnails();
       stopWatchingStore();
       stopWatchingText();
       document.removeEventListener("visibilitychange", onVisibilityChange);
