@@ -324,7 +324,10 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 291, Video: 139, Stickers: 121 };
+// - 129 / 293 / Video 139 / Stickers 121: el dibujo se guarda solo (el editor
+//   mide 292,1; Inicio no cambia). Suman 2,1 kB: convertir el documento en
+//   registros, escribirlos (con idb-keyval, 0,3 kB) y decidir cuándo.
+const BUDGETS_KB = { Inicio: 129, Editor: 293, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

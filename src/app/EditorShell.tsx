@@ -15,6 +15,7 @@ import {
   MusicCardStyleButton,
   useAddAudio,
 } from "../features/audio";
+import { drawingSaver } from "../features/autosave";
 import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
@@ -100,6 +101,9 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   // Los archivos insertados que ya no usa el documento ni su historial se
   // sueltan: su URL y la imagen o la animación que se abrió de ellos.
   useEffect(() => watchUnusedFiles(editorStore), []);
+
+  // El dibujo se guarda solo en el navegador: recargar no lo pierde.
+  useEffect(() => drawingSaver.watch(), []);
 
   // Un arrastre (o un rato con el foco en un control) es un solo paso del
   // historial; el siguiente, otro.

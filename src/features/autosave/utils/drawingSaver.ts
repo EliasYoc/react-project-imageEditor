@@ -1,0 +1,202 @@
+import type { StoreApi } from "zustand/vanilla";
+import { toast } from "../../../components/ui/Toast";
+import {
+  getTextDraft,
+  onTextDraftChange,
+} from "../../../editor/stage/textEditor/textDraftStore";
+import {
+  editorStore,
+  type EditorStore,
+} from "../../../editor/store/editorStore";
+import { selectHasDocumentContent } from "../../../editor/store/selectors";
+import { createDrawingRecorder, type DrawingRecorder } from "./drawingRecorder";
+import {
+  deleteDrawing,
+  deleteRecords,
+  writeDrawing,
+  writeFile,
+} from "./drawingStorage";
+import { DRAWING_VERSION } from "./savedDrawing";
+import { heldDrawingId, holdDrawing, releaseDrawing } from "./tabDrawing";
+
+/** Cuánto se espera sin más cambios antes de guardar. */
+export const SAVE_DELAY_MS = 500;
+/** Si los cambios no paran (arrastrar un slider), se guarda cada tanto. */
+export const MAX_SAVE_DELAY_MS = 3000;
+
+const CANNOT_SAVE_MESSAGE =
+  "Este navegador no puede guardar el dibujo: si recargas la página, se perderá";
+
+/** Lo que se guarda del editor: si cambia algo de esto, hay que guardar. */
+const SAVED_KEYS = [
+  "documentId",
+  "canvasSize",
+  "photo",
+  "log",
+  "past",
+  "future",
+  "backdrop",
+  "audio",
+  "brush",
+  "mode",
+  "selectedElementId",
+  "shownNotificationId",
+] as const satisfies readonly (keyof EditorStore)[];
+
+/**
+ * Guarda el dibujo mientras se edita, para que recargar la página no lo
+ * pierda. La app usa uno solo (`drawingSaver`).
+ */
+export const createDrawingSaver = (
+  store: Pick<StoreApi<EditorStore>, "getState" | "subscribe">
+) => {
+  /** Lo que ya está escrito del documento abierto. */
+  let recorded: { id: string; recorder: DrawingRecorder } | null = null;
+  /** Lo que hay en el editor ya está guardado. */
+  let isSaved = true;
+  let saving: Promise<void> | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Cuándo empezaron los cambios que aún no se han guardado. */
+  let changedAt: number | null = null;
+  let failuresInARow = 0;
+  let hasWarned = false;
+
+  /** Borra el dibujo guardado de esta pestaña. */
+  const discardHeldDrawing = async () => {
+    recorded = null;
+    const id = heldDrawingId();
+    if (id === null) return;
+    await deleteDrawing(id);
+    releaseDrawing();
+  };
+
+  const writeCurrentDrawing = async () => {
+    const state = store.getState();
+    const { documentId } = state;
+    if (documentId === null) return;
+    // Se empezó otro documento (o se vació este): el guardado ya se descartó.
+    if (heldDrawingId() !== documentId || !selectHasDocumentContent(state)) {
+      await discardHeldDrawing();
+    }
+    if (!selectHasDocumentContent(state)) return;
+    await holdDrawing(documentId);
+
+    if (recorded?.id !== documentId) {
+      recorded = { id: documentId, recorder: createDrawingRecorder() };
+    }
+    const { recorder } = recorded;
+    const changes = recorder.record(state, getTextDraft());
+    for (const [number, file] of changes.newFiles) {
+      await writeFile(documentId, number, file);
+      recorder.markFileSaved(number);
+    }
+    await writeDrawing(documentId, {
+      info: { version: DRAWING_VERSION, savedAt: Date.now() },
+      drawing: changes.drawing,
+      entries: changes.newEntries,
+    });
+    recorder.markDrawingSaved(changes);
+    await deleteRecords(documentId, {
+      entries: changes.unusedEntries,
+      files: changes.unusedFiles,
+    });
+    recorder.markUnusedDeleted(changes);
+  };
+
+  /**
+   * Un fallo suelto se reintenta sin decir nada: Safari, por ejemplo, a veces
+   * cierra la base de datos al volver a la app. Si se repite, se avisa una
+   * vez y se vuelve a intentar con el siguiente cambio.
+   */
+  const handleFailure = (error: unknown) => {
+    console.error(error);
+    isSaved = false;
+    failuresInARow++;
+    if (failuresInARow < 2 || hasWarned) return;
+    hasWarned = true;
+    toast.error(CANNOT_SAVE_MESSAGE);
+  };
+
+  /** Guarda lo que hay ahora. Nunca hay dos guardados a la vez. */
+  const saveOnce = () => {
+    clearTimeout(timer);
+    saving ??= (async () => {
+      changedAt = null;
+      isSaved = true;
+      try {
+        await writeCurrentDrawing();
+        failuresInARow = 0;
+      } catch (error) {
+        handleFailure(error);
+      } finally {
+        saving = null;
+      }
+      // Hubo cambios mientras se guardaba, o el primer fallo.
+      if (!isSaved && failuresInARow < 2) schedule();
+    })();
+    return saving;
+  };
+
+  const schedule = () => {
+    // Al terminar el guardado en marcha se mira si queda algo.
+    if (saving) return;
+    const now = Date.now();
+    changedAt ??= now;
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => void saveOnce(),
+      Math.min(SAVE_DELAY_MS, changedAt + MAX_SAVE_DELAY_MS - now)
+    );
+  };
+
+  const onChange = () => {
+    isSaved = false;
+    schedule();
+  };
+
+  /**
+   * Guarda ya lo que falte, sin esperar. Es true si todo queda guardado (sin
+   * documento abierto no hay nada que guardar).
+   */
+  const saveNow = async () => {
+    await saving;
+    // Dos vueltas: la segunda, por si algo cambió durante la primera.
+    for (let attempt = 0; attempt < 2 && !isSaved; attempt++) await saveOnce();
+    return isSaved;
+  };
+
+  /** Empieza a guardar los cambios. Devuelve cómo parar. */
+  const watch = () => {
+    if (store.getState().documentId !== null) onChange();
+    const stopWatchingStore = store.subscribe((state, previous) => {
+      if (SAVED_KEYS.some((key) => state[key] !== previous[key])) onChange();
+    });
+    const stopWatchingText = onTextDraftChange(onChange);
+    // El último momento fiable en el móvil: si el navegador cierra después la
+    // pestaña, ya no avisa.
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "hidden") return;
+      // Por dónde va el video no está en el store.
+      if (store.getState().photo.video) isSaved = false;
+      void saveNow();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearTimeout(timer);
+      stopWatchingStore();
+      stopWatchingText();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  };
+
+  return {
+    watch,
+    saveNow,
+    /** El documento `id` se abrió de un dibujo guardado, que sigue siendo el suyo. */
+    adopt: (id: string, recorder: DrawingRecorder) => {
+      recorded = { id, recorder };
+    },
+  };
+};
+
+export const drawingSaver = createDrawingSaver(editorStore);

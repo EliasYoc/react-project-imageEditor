@@ -1,0 +1,141 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toastStore } from "../../../components/ui/Toast";
+import { createStroke } from "../../../editor/model/factories";
+import { createEditorStore } from "../../../editor/store/editorStore";
+import {
+  clearTextDraft,
+  setTextDraft,
+} from "../../../editor/stage/textEditor/textDraftStore";
+import { failWrites, resetFakeDatabase } from "../../../test/idbKeyval";
+import { listDrawings, readDrawing } from "./drawingStorage";
+import {
+  createDrawingSaver,
+  MAX_SAVE_DELAY_MS,
+  SAVE_DELAY_MS,
+} from "./drawingSaver";
+import { releaseDrawing, rememberedTabDrawing } from "./tabDrawing";
+
+vi.mock("idb-keyval", () => import("../../../test/idbKeyval"));
+vi.mock("../../home", () => ({}));
+
+let store: ReturnType<typeof createEditorStore>;
+let saver: ReturnType<typeof createDrawingSaver>;
+let stop: () => void;
+const state = () => store.getState();
+
+const addStroke = () =>
+  state().addStroke({
+    ...createStroke({
+      brush: "pen",
+      settings: { size: 10, opacity: 1, stabilizer: 0 },
+      color: { r: 0, g: 0, b: 0, a: 1 },
+    }),
+    points: [{ x: 0, y: 0, pressure: 0.5 }],
+  });
+
+/** Cuántas entradas tiene guardadas el documento abierto (null = sin guardar). */
+const savedLogLength = async () => {
+  const saved = await readDrawing(state().documentId ?? "");
+  return saved && saved.drawing.current.log.length;
+};
+
+const hidePage = () => {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  document.dispatchEvent(new Event("visibilitychange"));
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resetFakeDatabase();
+  sessionStorage.clear();
+  toastStore.setState({ toasts: [] });
+  store = createEditorStore();
+  saver = createDrawingSaver(store);
+  stop = saver.watch();
+  state().newDocument({ width: 100, height: 100 });
+});
+
+afterEach(() => {
+  stop();
+  releaseDrawing();
+  clearTextDraft();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("guardar solo", () => {
+  it("guarda un momento después del último cambio, y un lienzo sin tocar no se guarda", async () => {
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(await listDrawings()).toEqual([]);
+    expect(rememberedTabDrawing()).toBeNull();
+
+    addStroke();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS - 1);
+    addStroke();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS - 1);
+    expect(await savedLogLength()).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await savedLogLength()).toBe(2);
+    expect(rememberedTabDrawing()).toBe(state().documentId);
+  });
+
+  it("si los cambios no paran, guarda cada pocos segundos", async () => {
+    const step = SAVE_DELAY_MS / 2;
+    for (let time = 0; time < MAX_SAVE_DELAY_MS; time += step) {
+      expect(await savedLogLength()).toBeNull();
+      addStroke();
+      await vi.advanceTimersByTimeAsync(step);
+    }
+    expect(await savedLogLength()).not.toBeNull();
+  });
+
+  it("al ocultarse la página guarda enseguida, también lo que se está escribiendo", async () => {
+    addStroke();
+    const id = state().addText({ x: 1, y: 1 }, 20);
+    setTextDraft(id, "a medias");
+    hidePage();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await savedLogLength()).toBe(2);
+  });
+
+  it("empezar otro documento, o vaciarlo del todo, borra el guardado", async () => {
+    addStroke();
+    await saver.saveNow();
+    const first = state().documentId;
+
+    state().newDocument({ width: 50, height: 50 });
+    addStroke();
+    expect(await saver.saveNow()).toBe(true);
+    expect((await listDrawings()).map(({ id }) => id)).toEqual([
+      state().documentId,
+    ]);
+    expect(state().documentId).not.toBe(first);
+
+    state().resetDrawing();
+    await saver.saveNow();
+    expect(await listDrawings()).toEqual([]);
+    expect(rememberedTabDrawing()).toBeNull();
+
+    // Y si se sigue dibujando, se guarda entero otra vez.
+    addStroke();
+    await saver.saveNow();
+    expect(await savedLogLength()).toBe(1);
+  });
+
+  it("si no se puede guardar, avisa una sola vez y sigue intentándolo", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    failWrites(new Error("sin espacio"));
+    addStroke();
+    expect(await saver.saveNow()).toBe(false);
+    addStroke();
+    expect(await saver.saveNow()).toBe(false);
+    expect(logError).toHaveBeenCalled();
+    expect(toastStore.getState().toasts).toHaveLength(1);
+
+    failWrites(null);
+    addStroke();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(await savedLogLength()).toBe(3);
+    expect(await saver.saveNow()).toBe(true);
+  });
+});
