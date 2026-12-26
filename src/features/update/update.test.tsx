@@ -36,6 +36,9 @@ vi.mock("virtual:pwa-register", () => ({
   },
 }));
 
+const saveNow = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock("../autosave", () => ({ drawingSaver: { saveNow } }));
+
 const state = () => editorStore.getState();
 
 const addStroke = () =>
@@ -64,6 +67,7 @@ beforeEach(() => {
   updateStore.setState({ isReady: false, canCheck: false, isChecking: false });
   toastStore.setState({ toasts: [] });
   sw.updateSW.mockClear();
+  saveNow.mockReset().mockResolvedValue(true);
   reload.mockClear();
   hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
 });
@@ -177,7 +181,7 @@ describe("UpdateButton", () => {
     expect(sw.updateSW).toHaveBeenCalledTimes(1);
   });
 
-  it("con un dibujo, pide confirmación antes de perderlo", async () => {
+  it("con un dibujo, lo guarda y actualiza sin preguntar", async () => {
     const user = userEvent.setup();
     state().setMode("draw");
     addStroke();
@@ -185,8 +189,31 @@ describe("UpdateButton", () => {
     act(() => sw.options.onNeedRefresh?.());
     render(<UpdateButton />);
 
+    let finishSaving: (isSaved: boolean) => void = () => {};
+    saveNow.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        finishSaving = resolve;
+      })
+    );
     await user.click(button()!);
-    const dialog = screen.getByRole("alertdialog", {
+    // Hasta que no está guardado, no se recarga.
+    expect(sw.updateSW).not.toHaveBeenCalled();
+    await act(async () => finishSaving(true));
+    expect(sw.updateSW).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("si el dibujo no se pudo guardar, pide confirmación antes de perderlo", async () => {
+    const user = userEvent.setup();
+    saveNow.mockResolvedValue(false);
+    state().setMode("draw");
+    addStroke();
+    await start();
+    act(() => sw.options.onNeedRefresh?.());
+    render(<UpdateButton />);
+
+    await user.click(button()!);
+    const dialog = await screen.findByRole("alertdialog", {
       name: "¿Actualizar ahora?",
     });
     expect(dialog).toHaveAccessibleDescription(

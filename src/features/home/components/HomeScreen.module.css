@@ -92,6 +92,34 @@
   font-size: 1.25rem;
 }
 
+/* «Seguir editando»: más alto, con la miniatura delante y la flecha al final. */
+.card .continueAction {
+  min-height: 72px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+}
+
+.continueLabel {
+  flex: 1;
+  text-align: start;
+}
+
+/* Reserva su sitio mientras llega la imagen: el botón no salta. */
+.thumbnail {
+  flex-shrink: 0;
+  width: 44px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .open {
   display: flex;
   flex-direction: column;

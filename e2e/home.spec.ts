@@ -159,15 +159,14 @@ test.describe("Inicio", () => {
 
     const story = page.getByRole("button", { name: /^Historia,/ });
     const confirm = page.getByRole("alertdialog", {
-      name: "¿Empezar de nuevo?",
+      name: "Tienes un dibujo pendiente",
     });
 
-    // Cancelar: el dibujo sigue ahí.
+    // Seguir editando, desde el diálogo: el dibujo sigue ahí.
     await openMenuItem(page, "Volver al inicio");
     await story.click();
-    await confirm.getByRole("button", { name: "Cancelar" }).click();
+    await confirm.getByRole("button", { name: "Seguir editando" }).click();
     await expect(confirm).toBeHidden();
-    await page.getByRole("button", { name: "Seguir editando" }).click();
     await expectColorAt(page, middle, isDark);
 
     // Descartar: lienzo nuevo, sin el dibujo ni su historial.

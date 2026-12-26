@@ -420,6 +420,7 @@ describe("BackdropPanel", () => {
         preview: null,
         mimeType: "image/png",
         fileName: "foto",
+        file: null,
         video: null,
       },
     });
@@ -451,6 +452,7 @@ describe("BackdropPanel", () => {
           preview: document.createElement("canvas"),
           mimeType: "image/png",
           fileName: "foto",
+          file: null,
           video: null,
         },
       });
@@ -496,6 +498,7 @@ describe("BackdropPanel", () => {
         preview: null,
         mimeType: null,
         fileName: "clip",
+        file: null,
         video: createFakeVideoSource(),
       },
     });
@@ -684,6 +687,7 @@ describe("BackdropPanel: filtros", () => {
         preview: document.createElement("canvas"),
         mimeType: "image/png",
         fileName: "foto",
+        file: null,
         video: null,
       },
     });

@@ -31,6 +31,15 @@ export const MAX_RELEASE_NOTES = 10;
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    date: "2026-12-26",
+    changes: [
+      {
+        kind: "new",
+        text: "Tu dibujo se guarda solo en este dispositivo. Si recargas la página o sales de la app, pulsa «Seguir editando» en el inicio y continúa donde lo dejaste.",
+      },
+    ],
+  },
+  {
     date: "2026-12-21",
     changes: [
       {

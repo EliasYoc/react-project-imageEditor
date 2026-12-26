@@ -128,6 +128,7 @@ export const openVideoFile = async (
       preview: null,
       mimeType: null,
       fileName: baseName(file.name),
+      file: null,
       video: { ...video, duration },
       // El documento mide lo que el video, que es también el tamaño al exportar.
       size: fitVideoSize({ width: videoWidth, height: videoHeight }),

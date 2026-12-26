@@ -27,7 +27,7 @@ let applyCurrentUpdate: () => void = () => {};
 let checkCurrentRegistration: () => Promise<UpdateCheckResult> = async () =>
   "failed";
 
-/** Aplica la versión nueva: recarga la página (el documento abierto se pierde). */
+/** Aplica la versión nueva: recarga la página (antes hay que guardar el dibujo). */
 export const applyUpdate = () => applyCurrentUpdate();
 
 /**

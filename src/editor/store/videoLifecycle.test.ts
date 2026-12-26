@@ -17,6 +17,7 @@ const videoPhoto = (): Photo & { size: Size } => ({
   preview: null,
   mimeType: null,
   fileName: "clip",
+  file: null,
   video: createFakeVideoSource(),
   size: SIZE,
 });
@@ -26,6 +27,7 @@ const imagePhoto = (): Photo & { size: Size } => ({
   preview: document.createElement("canvas"),
   mimeType: "image/png",
   fileName: "foto",
+  file: null,
   video: null,
   size: SIZE,
 });

@@ -24,4 +24,11 @@ export const useTextDraft = (id: string) =>
 export const setTextDraft = (id: string, text: string) =>
   useTextDraftStore.setState({ draft: { id, text } });
 
+/** Lo que se está escribiendo ahora, para guardarlo con el dibujo. */
+export const getTextDraft = () => useTextDraftStore.getState().draft;
+
+/** Avisa cada vez que cambia lo escrito. Devuelve cómo dejar de avisar. */
+export const onTextDraftChange = (listener: () => void) =>
+  useTextDraftStore.subscribe(listener);
+
 export const clearTextDraft = () => useTextDraftStore.setState({ draft: null });

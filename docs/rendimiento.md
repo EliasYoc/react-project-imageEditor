@@ -6,7 +6,7 @@
 
 - **El editor se carga bajo demanda** (`src/app/EditorShell.tsx`).
   - **Qué lleva:** todo lo que usa Konva (y el reconciliador de react-konva), en su propio archivo.
-  - **El inicio** solo descarga el JS principal (~115 KB gzip; el motor de pinceles va con el editor) y, cuando el navegador está libre, **precarga el editor** en segundo plano.
+  - **El inicio** solo descarga el JS principal (~130 kB gzip; el motor de pinceles va con el editor) y, cuando el navegador está libre, **precarga el editor** en segundo plano.
   - **Con una red lenta**, si se entra antes de que llegue, se ve "Cargando el editor" un momento.
 - **Caché:** los archivos de `/assets` llevan hash y se sirven con caché de un año (`public/_headers`).
 - **Medido en Edge** con el build de producción y la red limitada a 150 ms / 1,6 Mbps:
@@ -26,9 +26,9 @@
 - **Sin conexión:**
   - toda la app (también el editor y el codificador de video, que se cargan aparte) queda en caché al instalarse el service worker, unos 2 MB (de ellos, unos 440 KB son el codificador de video, y unos 410 KB, las dos copias de lottie-web: la del worker de stickers y la de la página). Así también se puede exportar un video sin conexión;
   - las **fuentes** se guardan la primera vez que se usan, o al abrir el panel «Fuente y estilo», y desde ahí también funcionan sin conexión.
-- **Actualizaciones** (`features/update`): una versión nueva se descarga en segundo plano y se aplica **sin cerrar las pestañas**. El dibujo vive en memoria y recargar lo perdería, así que:
+- **Actualizaciones** (`features/update`): una versión nueva se descarga en segundo plano y se aplica **sin cerrar las pestañas**. Aplicarla recarga la página, así que:
   - si no hay nada que perder (inicio sin documento), la app se recarga sola con la versión nueva; si se está eligiendo una foto, espera a que termine;
-  - si hay algo abierto, aparece **Actualizar**, flotando debajo del selector de modo; con un dibujo, pide confirmación antes de recargar;
+  - si hay algo abierto, aparece **Actualizar**, flotando debajo del selector de modo; al pulsarlo se guarda el dibujo (`features/autosave`) y se recarga, y después «Seguir editando» lo abre. Solo pide confirmación si no se pudo guardar;
   - la app pregunta si hay versión nueva al abrirse, cada hora y al volver a su pestaña;
   - en el editor, **Buscar actualizaciones** (menú ⋮) pregunta en el momento y un aviso dice lo que encontró. Solo aparece con el service worker registrado (no en `npm run dev`).
   - después de actualizar, un aviso en el inicio cuenta lo nuevo (ver [Novedades](interfaz.md#novedades));
