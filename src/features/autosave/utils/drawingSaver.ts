@@ -222,7 +222,7 @@ export const createDrawingSaver = (
       // Si se está reproduciendo, ya va por otro momento.
       if (store.getState().photo.video) isSaved = false;
       // El dibujo primero, por si el navegador no da tiempo a las dos cosas.
-      void saveNow().then(thumbnail.save);
+      void saveNow().then(thumbnail.saveIfEditing);
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {

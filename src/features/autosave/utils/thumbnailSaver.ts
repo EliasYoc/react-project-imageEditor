@@ -33,7 +33,10 @@ export const createThumbnailSaver = (getState: () => EditorStore) => {
     timer = undefined;
   };
 
-  /** Hace la miniatura ahora, si hace falta, y la guarda. */
+  /**
+   * Hace la miniatura ahora, si hace falta, y la guarda. El lienzo tiene que
+   * verse: oculto, en el inicio, no mide nada.
+   */
   const save = () => {
     stop();
     const state = getState();
@@ -50,9 +53,14 @@ export const createThumbnailSaver = (getState: () => EditorStore) => {
     );
   };
 
+  const saveIfEditing = () => {
+    stop();
+    if (getState().mode !== "home") save();
+  };
+
   const saveOnceReleased = () => {
     if (isPressed) timer = setTimeout(saveOnceReleased, PRESSED_RETRY_MS);
-    else save();
+    else saveIfEditing();
   };
 
   /** Está atento a si se aprieta la pantalla. Devuelve cómo parar. */
@@ -71,7 +79,9 @@ export const createThumbnailSaver = (getState: () => EditorStore) => {
 
   return {
     start,
+    /** Al ir al inicio, justo antes de que se oculte el lienzo. */
     save,
+    saveIfEditing,
     markOutdated: () => {
       isOutdated = true;
     },
