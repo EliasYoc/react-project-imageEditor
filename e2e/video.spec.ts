@@ -97,7 +97,7 @@ test.describe("Video", () => {
       .getByRole("button", { name: /^Publicación de Instagram,/ })
       .click();
     const confirm = page.getByRole("alertdialog", {
-      name: "¿Empezar de nuevo?",
+      name: "Tienes un dibujo pendiente",
     });
     await confirm.getByRole("button", { name: "Descartar y abrir" }).click();
     await expectDocumentVisible(page);

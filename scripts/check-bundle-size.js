@@ -319,12 +319,26 @@
 // - 129 / 291 / Video 139 / Stickers 121: la novedad del nombre nuevo
 //   (Lienzi). Editor mide 290,1 (antes 289,98; pasa justo de 290): solo el
 //   texto de la novedad en la lista. No hay imports nuevos.
+// - 129 / 293 / Video 139 / Stickers 121: el dibujo se guarda solo (el editor
+//   mide 292,1; Inicio no cambia). Suman 2,1 kB: convertir el documento en
+//   registros, escribirlos (con idb-keyval, 0,3 kB) y decidir cuándo.
+// - 130 / 296 / Video 139 / Stickers 121: «Seguir editando» después de
+//   recargar. Inicio mide 129,4 (antes 128,3, +1,1): saber si hay un dibujo
+//   guardado y pedir el resto; parte del aumento es que React va ahora en su
+//   propio archivo, que comprime peor. Editor mide 295,1 (antes 292,1, +3,0):
+//   buscar el dibujo, volver a armarlo y borrar los olvidados, en un trozo
+//   aparte (`savedDrawings`) que se descarga con el inicio ya pintado.
+// - 131 / 298 / Video 139 / Stickers 121: la miniatura de «Seguir editando»
+//   y guardar los videos. Inicio mide 130,0 (antes 129,4, +0,6): el botón con
+//   la miniatura, el diálogo y otro archivo común que el empaquetador separa.
+//   Editor mide 296,3 (antes 295,0, +1,3): dibujar la miniatura, mirar si el
+//   video cabe y guardar en qué momento está. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 129, Editor: 291, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 298, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

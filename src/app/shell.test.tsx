@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster, toastStore } from "../components/ui/Toast";
 import { TooltipProvider } from "../components/ui/Tooltip";
 import { createStroke } from "../editor/model/factories";
 import { createInitialState, editorStore } from "../editor/store/editorStore";
+import { saveStatusStore } from "../features/autosave/stores/saveStatusStore";
 import { BackdropButton } from "../features/backdrop";
 import { ModeSwitcher, SizeSlider } from "../features/drawing";
 import { EditorHeader } from "../features/editor-header";
@@ -55,6 +56,31 @@ const openMenuItem = async (
   await user.keyboard("{Enter}");
   await user.click(screen.getByRole("menuitem", { name }));
 };
+
+describe("sin espacio para guardar", () => {
+  it("el botón ⋮ lo dice y el menú lo explica; al guardarse, se quita sin cerrar el menú", async () => {
+    const user = userEvent.setup();
+    saveStatusStore.setState({ isOutOfSpace: true });
+    renderHeader();
+    screen
+      .getByRole("button", { name: "Más opciones. No hay espacio suficiente" })
+      .focus();
+    await user.keyboard("{Enter}");
+    const menu = screen.getByRole("menu");
+    expect(menu).toHaveAccessibleDescription(/^No hay espacio suficiente/);
+    await user.keyboard("{ArrowDown}");
+    const focused = document.activeElement;
+    expect(focused).toHaveAttribute("role", "menuitem");
+
+    act(() => saveStatusStore.setState({ isOutOfSpace: false }));
+    expect(menu).not.toHaveAccessibleDescription();
+    expect(focused).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(
+      screen.getByRole("button", { name: "Más opciones" })
+    ).toBeInTheDocument();
+  });
+});
 
 const exportWithEnter = async () => {
   const user = userEvent.setup();
@@ -240,6 +266,7 @@ describe("cabecera", () => {
       preview: null,
       mimeType: "image/jpeg",
       fileName: "playa",
+      file: null,
       video: null,
       size: { width: 10, height: 10 },
     });
@@ -297,6 +324,7 @@ describe("atajos globales", () => {
         preview: null,
         mimeType: null,
         fileName: "clip",
+        file: null,
         video: createFakeVideoSource(),
       },
     });

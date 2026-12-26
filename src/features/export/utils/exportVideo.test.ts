@@ -34,6 +34,7 @@ const openVideo = () => {
       preview: null,
       mimeType: null,
       fileName: "clip",
+      file: null,
       video,
     },
   });

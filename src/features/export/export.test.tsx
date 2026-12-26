@@ -83,6 +83,7 @@ beforeEach(() => {
       preview: null,
       mimeType: null,
       fileName: "fiesta",
+      file: null,
       video: createFakeVideoSource(),
     },
   });

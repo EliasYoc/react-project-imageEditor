@@ -56,6 +56,7 @@ import {
   useLoadedImage,
   useMaxTextWidth,
 } from "./elementHooks";
+import { DOCUMENT_LAYER } from "./documentSnapshot";
 import { useGuidesStore } from "./guidesStore";
 import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
@@ -359,7 +360,7 @@ const ElementsLayer = ({
 
   return (
     <>
-      <Layer ref={layerRef} listening={isInteractive}>
+      <Layer ref={layerRef} name={DOCUMENT_LAYER} listening={isInteractive}>
         {drawItems.flatMap((item: DrawItem) => {
           const renderText = (
             text: TextElement,

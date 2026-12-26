@@ -130,7 +130,7 @@ test.describe("PWA", () => {
     ).toBeVisible();
   });
 
-  test("con un dibujo, ofrece Actualizar y pide confirmación", async ({
+  test("con un dibujo, ofrece Actualizar, y después se puede seguir editando", async ({
     page,
   }) => {
     await installApp(page);
@@ -159,24 +159,14 @@ test.describe("PWA", () => {
     expect(await isMarked(page)).toBe(true);
     expect(await controllerUrl(page)).not.toContain("version=2");
 
-    // Cancelar no pierde nada.
-    await update.click();
-    const confirm = page.getByRole("alertdialog", {
-      name: "¿Actualizar ahora?",
-    });
-    await confirm.getByRole("button", { name: "Cancelar" }).click();
-    await expect(confirm).toBeHidden();
-    await page.mouse.move(0, 0);
-    await expectColorAt(page, middle, isDark);
-    expect(await isMarked(page)).toBe(true);
-
-    // Confirmar recarga con la versión nueva (el dibujo se pierde).
-    await update.click();
+    // Guarda el dibujo y recarga con la versión nueva, sin preguntar.
     const reloaded = page.waitForEvent("load");
-    await confirm.getByRole("button", { name: "Actualizar" }).click();
+    await update.click();
     await reloaded;
     await expect(page.getByRole("heading", { name: SITE_NAME })).toBeVisible();
     expect(await isMarked(page)).toBe(false);
     expect(await controllerUrl(page)).toContain("version=2");
+    await page.getByRole("button", { name: "Seguir editando" }).click();
+    await expectColorAt(page, middle, isDark);
   });
 });

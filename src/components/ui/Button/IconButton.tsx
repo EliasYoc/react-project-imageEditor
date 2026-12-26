@@ -27,6 +27,11 @@ export interface IconButtonProps extends Omit<
    * `sm`: 32 × 32 px, para barras compactas.
    */
   size?: "sm" | "md";
+  /**
+   * Un aviso pequeño, en ámbar, en la esquina del botón. Solo se ve: lo que
+   * significa tiene que decirlo también `aria-label`.
+   */
+  badge?: IconComponent;
 }
 
 const SIZE_CLASS: Record<NonNullable<IconButtonProps["size"]>, string> = {
@@ -49,6 +54,7 @@ export function IconButton({
   shortcut,
   tooltipSide,
   size = "md",
+  badge: Badge,
   ...props
 }: IconButtonProps) {
   return (
@@ -63,6 +69,11 @@ export function IconButton({
         {...props}
       >
         <Icon aria-hidden="true" />
+        {Badge && (
+          <span className={styles.badge}>
+            <Badge aria-hidden="true" />
+          </span>
+        )}
       </button>
     </Tooltip>
   );

@@ -22,6 +22,8 @@
   --color-text-active: #c4c4c4;
   --color-text-strong: #fff;
   --color-danger: #ff3b60;
+  --color-warning: #ffb86b;
+  --color-warning-text: #2b1a05; /* sobre --color-warning */
   --color-accent-start: #8339e9;
   --color-accent-end: #00adff;
   /* El aviso de novedades: el degradado del icono de la app. El azul va más

@@ -7,13 +7,18 @@ import {
   Megaphone,
   Redo2,
   Trash2,
+  TriangleAlert,
   Undo2,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useUiStore } from "../../../app/uiStore";
 import { IconButton } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
-import { Menu, type MenuItem } from "../../../components/ui/Menu";
+import {
+  Menu,
+  type MenuItem,
+  type MenuNotice,
+} from "../../../components/ui/Menu";
 import { Toolbar, ToolbarButton } from "../../../components/ui/Toolbar";
 import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectCanRedo, selectCanUndo } from "../../../editor/store/selectors";
@@ -23,6 +28,7 @@ import {
   HOVER_QUERY,
   useMediaQuery,
 } from "../../../hooks/useMediaQuery";
+import { useIsOutOfSpace } from "../../autosave";
 import { ExportDialog } from "../../export";
 import { openReleaseNotes } from "../../release-notes";
 import { SHORTCUT_LABELS } from "../../shortcuts";
@@ -32,6 +38,11 @@ import {
   useCheckForUpdatesItem,
 } from "../../update";
 import styles from "./EditorHeader.module.css";
+
+const OUT_OF_SPACE_NOTICE: MenuNotice = {
+  title: "No hay espacio suficiente",
+  text: "Puedes editar, pero si recargas se perderán los cambios, y puede que no puedas exportar. Libera espacio en este dispositivo.",
+};
 
 /**
  * Cabecera del editor. Es transparente y flota sobre el lienzo: cada grupo de
@@ -47,7 +58,9 @@ import styles from "./EditorHeader.module.css";
  *   service worker), las novedades, Exportar (también Ctrl/⌘ + S), volver al inicio (el
  *   documento se conserva), los atajos, borrar el dibujo (se puede deshacer)
  *   y borrar todo definitivamente (también el fondo de color, el audio y el
- *   historial). Al final, la versión de la app (fecha y hora de su build).
+ *   historial). Al final, la versión de la app (fecha y hora de su build). Si
+ *   el dibujo no se puede guardar por falta de espacio, el botón lleva un
+ *   aviso y encima del menú se explica.
  */
 export interface EditorHeaderProps {
   center?: ReactNode;
@@ -88,6 +101,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const [isClearOpen, setIsClearOpen] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
   const checkForUpdatesItem = useCheckForUpdatesItem();
+  const isOutOfSpace = useIsOutOfSpace();
 
   const menuItems: MenuItem[] = [
     ...(checkForUpdatesItem ? [checkForUpdatesItem] : []),
@@ -186,13 +200,20 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
               <ToolbarButton>
                 <IconButton
                   icon={EllipsisVertical}
-                  aria-label="Más opciones"
+                  aria-label={
+                    isOutOfSpace
+                      ? `Más opciones. ${OUT_OF_SPACE_NOTICE.title}`
+                      : "Más opciones"
+                  }
+                  title="Más opciones"
+                  badge={isOutOfSpace ? TriangleAlert : undefined}
                   size={iconSize}
                 />
               </ToolbarButton>
             }
             items={menuItems}
             footer={APP_VERSION_LABEL}
+            notice={isOutOfSpace ? OUT_OF_SPACE_NOTICE : undefined}
           />
         </Toolbar>
       </div>

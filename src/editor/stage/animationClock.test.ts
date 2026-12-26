@@ -23,6 +23,7 @@ const openPlayingVideo = () => {
     preview: null,
     mimeType: null,
     fileName: "clip",
+    file: null,
     video,
     size: { width: 640, height: 360 },
   });

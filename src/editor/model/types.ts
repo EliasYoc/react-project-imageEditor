@@ -17,7 +17,12 @@ export type Mode = "home" | "draw" | "text";
  * tarda: no se tapa la pantalla, el avance se ve en el diálogo de exportar.
  */
 export type Status =
-  "idle" | "loading" | "loadingVideo" | "exporting" | "exportingVideo";
+  | "idle"
+  | "loading"
+  | "loadingVideo"
+  | "loadingDrawing"
+  | "exporting"
+  | "exportingVideo";
 
 export interface Rgba {
   r: number;
@@ -580,6 +585,11 @@ export interface Photo {
   mimeType: string | null;
   /** Nombre del archivo original, sin extensión (para sugerir al exportar). */
   fileName: string | null;
+  /**
+   * El archivo de la foto: al recuperar un dibujo guardado se vuelve a abrir
+   * de él. El de un video va en `video`.
+   */
+  file: File | null;
   /** El video, si el fondo es un video. */
   video: VideoSource | null;
 }

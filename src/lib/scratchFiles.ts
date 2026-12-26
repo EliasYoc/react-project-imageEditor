@@ -96,9 +96,11 @@ export const removeUnusedScratchFiles = async () => {
 
 /**
  * Si caben `bytes` más en el espacio que el navegador da a esta web (una
- * parte del disco libre). Si no lo dice, se supone que sí.
+ * parte del disco libre). Si no lo dice, se supone que sí: `storage` solo
+ * existe con HTTPS o en localhost.
  */
 export const hasFreeSpace = async (bytes: number) => {
+  if (typeof navigator.storage?.estimate !== "function") return true;
   const { quota, usage } = await navigator.storage.estimate();
   if (quota === undefined || usage === undefined) return true;
   return quota - usage >= bytes;

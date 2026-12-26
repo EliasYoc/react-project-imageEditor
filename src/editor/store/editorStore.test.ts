@@ -53,6 +53,7 @@ const emptyPhoto = {
   preview: null,
   mimeType: null,
   fileName: null,
+  file: null,
   video: null,
 };
 
@@ -122,12 +123,27 @@ describe("foto y capa de color", () => {
     expect(selectCanRedo(state())).toBe(false);
   });
 
+  it("cada documento tiene su id, que solo cambia al empezar otro", () => {
+    expect(state().documentId).toBeNull();
+    state().newDocument({ width: 100, height: 100 });
+    const first = state().documentId;
+    expect(first).not.toBeNull();
+
+    state().addStroke(stroke());
+    state().resetDrawing();
+    expect(state().documentId).toBe(first);
+
+    state().loadPhoto({ ...emptyPhoto, size: { width: 10, height: 10 } });
+    expect(state().documentId).not.toBe(first);
+  });
+
   it("newDocument empieza un lienzo en blanco del tamaño pedido, sin foto ni historial", () => {
     state().loadPhoto({
       source: document.createElement("canvas"),
       preview: null,
       mimeType: "image/jpeg",
       fileName: "playa",
+      file: null,
       video: null,
       size: { width: 800, height: 600 },
     });
@@ -156,6 +172,7 @@ describe("foto y capa de color", () => {
       preview: null,
       mimeType: "image/png",
       fileName: null,
+      file: null,
       video: null,
       size: { width: 10, height: 10 },
     });

@@ -1,11 +1,17 @@
 import { releaseImageAnimation } from "../../../editor/elements/imageAnimations";
 import { releaseImage } from "../../../editor/elements/imageCache";
 
+interface InsertedFile {
+  file: File;
+  /** La huella de su contenido (null si no hay huella). */
+  key: string | null;
+}
+
 /**
- * Las URL blob: de los archivos ya insertados, con la huella de su contenido
- * (null si no hay huella). Se sueltan con `releaseUnusedUrls`.
+ * Los archivos ya insertados, por su URL blob:. Se sueltan con
+ * `releaseUnusedUrls`.
  */
-const insertedUrls = new Map<string, string | null>();
+const insertedFiles = new Map<string, InsertedFile>();
 /** Las mismas URL, por la huella de su contenido. */
 const urlsByContent = new Map<string, string>();
 /**
@@ -78,11 +84,21 @@ export const objectUrlFor = async (file: File): Promise<ObjectUrl> => {
   return {
     src,
     keep: () => {
-      insertedUrls.set(src, key);
+      insertedFiles.set(src, { file, key });
       if (key !== null) urlsByContent.set(key, src);
     },
     release: () => releaseUrl(src),
   };
+};
+
+/** El archivo de una imagen insertada, por su URL (para guardarlo). */
+export const insertedFile = (src: string) => insertedFiles.get(src)?.file;
+
+/** La URL de un archivo de un dibujo guardado, que vuelve a estar insertado. */
+export const reinsertFile = async (file: File) => {
+  const url = await objectUrlFor(file);
+  url.keep();
+  return url.src;
 };
 
 /**
@@ -91,9 +107,9 @@ export const objectUrlFor = async (file: File): Promise<ObjectUrl> => {
  * abrió de ellos. Si se vuelve a insertar el mismo archivo, tendrá otra URL.
  */
 export const releaseUnusedUrls = (usedSources: ReadonlySet<string>) => {
-  for (const [src, key] of insertedUrls) {
+  for (const [src, { key }] of insertedFiles) {
     if (usedSources.has(src) || reinsertingCounts.has(src)) continue;
-    insertedUrls.delete(src);
+    insertedFiles.delete(src);
     if (key !== null && urlsByContent.get(key) === src) {
       urlsByContent.delete(key);
     }

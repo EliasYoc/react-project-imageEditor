@@ -89,6 +89,8 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel?: string;
   onConfirm: () => void;
+  /** Al pulsar el botón de cancelar (cerrar con Escape no lo llama). */
+  onCancel?: () => void;
   /** La acción destruye algo (botón rojo). */
   isDestructive?: boolean;
 }
@@ -105,6 +107,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = "Cancelar",
   onConfirm,
+  onCancel,
   isDestructive = false,
 }: ConfirmDialogProps) {
   const returnFocus = useReturnFocus();
@@ -122,7 +125,9 @@ export function ConfirmDialog({
           </AlertDialog.Description>
           <div className={styles.actions}>
             <AlertDialog.Cancel asChild>
-              <Button size="sm">{cancelLabel}</Button>
+              <Button size="sm" onClick={onCancel}>
+                {cancelLabel}
+              </Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
               <Button

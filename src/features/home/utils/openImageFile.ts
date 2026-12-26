@@ -52,6 +52,7 @@ export const openImageFile = async (
     preview,
     mimeType: file.type,
     fileName: baseName(file.name),
+    file,
     video: null,
     size: { width: preview.width, height: preview.height },
   };

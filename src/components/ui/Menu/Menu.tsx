@@ -1,6 +1,7 @@
-import { Check } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { Fragment, type ReactElement } from "react";
+import { Fragment, useId, type ReactElement } from "react";
+import { classNames } from "../../../lib/classNames";
 import type { IconComponent } from "../Button/IconButton";
 import { useCountingOnOpenChange } from "../openOverlays";
 import { OverlayBackdrop } from "../OverlayBackdrop";
@@ -21,6 +22,11 @@ export interface MenuItem {
   hasSeparatorAfter?: boolean;
 }
 
+export interface MenuNotice {
+  title: string;
+  text: string;
+}
+
 export interface MenuProps {
   /** El botón que abre el menú (acepta ref y props, p. ej. un IconButton). */
   trigger: ReactElement;
@@ -29,6 +35,8 @@ export interface MenuProps {
   label?: string;
   /** Texto informativo debajo de las opciones (p. ej. la versión de la app). */
   footer?: string;
+  /** Aviso en ámbar encima del menú, en su propia caja y del mismo ancho. */
+  notice?: MenuNotice;
   align?: "start" | "center" | "end";
   /** Hacia dónde se abre si cabe (si no, Radix lo da la vuelta). */
   side?: "top" | "bottom";
@@ -47,10 +55,12 @@ export function Menu({
   items,
   label,
   footer,
+  notice,
   align = "end",
   side = "bottom",
 }: MenuProps) {
   const [isOpen, onOpenChange] = useCountingOnOpenChange();
+  const noticeId = useId();
   return (
     <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
@@ -62,46 +72,60 @@ export function Menu({
           side={side}
           sideOffset={6}
           collisionPadding={8}
+          aria-describedby={notice && noticeId}
         >
-          {label && (
-            <DropdownMenu.Label className={styles.label}>
-              {label}
-            </DropdownMenu.Label>
+          {notice && (
+            <div id={noticeId} className={styles.notice}>
+              <TriangleAlert aria-hidden="true" />
+              <div>
+                <strong className={styles.noticeTitle}>{notice.title}</strong>{" "}
+                <span>{notice.text}</span>
+              </div>
+            </div>
           )}
-          {items.map((item) => (
-            <Fragment key={item.label}>
-              <DropdownMenu.Item
-                className={styles.item}
-                data-danger={item.isDanger || undefined}
-                disabled={item.disabled}
-                onSelect={(event) => {
-                  if (item.shouldKeepOpen) event.preventDefault();
-                  item.onSelect();
-                }}
-              >
-                {item.icon && <item.icon aria-hidden="true" />}
-                {item.label}
-                {item.shortcut && (
-                  // Solo a la vista: el nombre de la opción no lo incluye
-                  // (los atajos están en la lista de atajos, tecla ?).
-                  <span className={styles.shortcut} aria-hidden="true">
-                    {item.shortcut}
-                  </span>
-                )}
-              </DropdownMenu.Item>
-              {item.hasSeparatorAfter && (
-                <DropdownMenu.Separator className={styles.separator} />
-              )}
-            </Fragment>
-          ))}
-          {footer && (
-            <>
-              <DropdownMenu.Separator className={styles.separator} />
+          {/* Siempre hay caja, también sin aviso: si este se va con el menú
+              abierto, las opciones no se vuelven a montar ni pierden el foco. */}
+          <div className={styles.box}>
+            {label && (
               <DropdownMenu.Label className={styles.label}>
-                {footer}
+                {label}
               </DropdownMenu.Label>
-            </>
-          )}
+            )}
+            {items.map((item) => (
+              <Fragment key={item.label}>
+                <DropdownMenu.Item
+                  className={styles.item}
+                  data-danger={item.isDanger || undefined}
+                  disabled={item.disabled}
+                  onSelect={(event) => {
+                    if (item.shouldKeepOpen) event.preventDefault();
+                    item.onSelect();
+                  }}
+                >
+                  {item.icon && <item.icon aria-hidden="true" />}
+                  {item.label}
+                  {item.shortcut && (
+                    // Solo a la vista: el nombre de la opción no lo incluye
+                    // (los atajos están en la lista de atajos, tecla ?).
+                    <span className={styles.shortcut} aria-hidden="true">
+                      {item.shortcut}
+                    </span>
+                  )}
+                </DropdownMenu.Item>
+                {item.hasSeparatorAfter && (
+                  <DropdownMenu.Separator className={styles.separator} />
+                )}
+              </Fragment>
+            ))}
+            {footer && (
+              <>
+                <DropdownMenu.Separator className={styles.separator} />
+                <DropdownMenu.Label className={styles.label}>
+                  {footer}
+                </DropdownMenu.Label>
+              </>
+            )}
+          </div>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -146,7 +170,7 @@ export function ChoiceMenu<T extends string>({
       <OverlayBackdrop isOpen={isOpen} />
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles.content}
+          className={classNames(styles.content, styles.box)}
           align={align}
           sideOffset={6}
           collisionPadding={8}
