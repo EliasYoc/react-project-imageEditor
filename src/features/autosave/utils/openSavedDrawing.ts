@@ -47,6 +47,10 @@ export const openSavedDrawing = async (id: string) => {
     loadPapers(drawing, entries),
   ]);
 
+  // El lienzo repinta el fotograma al terminar de saltar (ver `videoFrames`).
+  const { video } = document.photo;
+  if (video) video.element.currentTime = drawing.videoSeconds;
+
   drawingSaver.adopt(id, recorder);
   editorStore.getState().restoreDocument({ documentId: id, ...document });
   if (document.audio) void restoreWaveform(document.audio);

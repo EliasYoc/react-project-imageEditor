@@ -63,7 +63,6 @@ export const holdDrawing = async (id: string, waitMs = 0) => {
   if (!release) return false;
   releaseDrawing();
   held = { id, release };
-  rememberTabDrawing(id);
   return true;
 };
 

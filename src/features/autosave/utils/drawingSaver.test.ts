@@ -7,6 +7,7 @@ import {
   setTextDraft,
 } from "../../../editor/stage/textEditor/textDraftStore";
 import { failWrites, resetFakeDatabase } from "../../../test/idbKeyval";
+import { createFakeVideoSource } from "../../../test/video";
 import { listDrawings, readDrawing } from "./drawingStorage";
 import {
   createDrawingSaver,
@@ -61,6 +62,7 @@ afterEach(() => {
   releaseDrawing();
   clearTextDraft();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -121,6 +123,57 @@ describe("guardar solo", () => {
     addStroke();
     await saver.saveNow();
     expect(await savedLogLength()).toBe(1);
+  });
+
+  it("un video que no cabe se avisa una vez y no se vuelve a intentar; otro documento sí se guarda", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const estimate = vi.fn(async () => ({ quota: 100, usage: 99 }));
+    vi.stubGlobal("navigator", { storage: { estimate } });
+    const video = createFakeVideoSource();
+    state().loadPhoto({
+      source: null,
+      preview: null,
+      mimeType: null,
+      fileName: "fiesta",
+      file: null,
+      video: { ...video, file: new File(["demasiado"], "fiesta.mp4") },
+      size: { width: 640, height: 360 },
+    });
+    expect(await saver.saveNow()).toBe(false);
+    addStroke();
+    await vi.advanceTimersByTimeAsync(MAX_SAVE_DELAY_MS);
+    expect(await saver.saveNow()).toBe(false);
+    expect(estimate).toHaveBeenCalledOnce();
+    expect(toastStore.getState().toasts).toMatchObject([
+      {
+        title:
+          "No hay espacio para guardar este video: si recargas la página, se perderá",
+      },
+    ]);
+    expect(rememberedTabDrawing()).toBeNull();
+
+    state().newDocument({ width: 50, height: 50 });
+    addStroke();
+    expect(await saver.saveNow()).toBe(true);
+    expect(await savedLogLength()).toBe(1);
+  });
+
+  it("guarda en qué momento está el video al pararlo o saltar", async () => {
+    const video = createFakeVideoSource();
+    state().loadPhoto({
+      source: null,
+      preview: null,
+      mimeType: null,
+      fileName: "fiesta",
+      file: null,
+      video,
+      size: { width: 640, height: 360 },
+    });
+    await saver.saveNow();
+    video.element.currentTime = 4;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const saved = await readDrawing(state().documentId ?? "");
+    expect(saved?.drawing.videoSeconds).toBe(4);
   });
 
   it("si no se puede guardar, avisa una sola vez y sigue intentándolo", async () => {

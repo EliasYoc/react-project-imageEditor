@@ -1,5 +1,6 @@
 import type { StoreApi } from "zustand/vanilla";
 import { toast } from "../../../components/ui/Toast";
+import type { VideoSource } from "../../../editor/model/types";
 import {
   getTextDraft,
   onTextDraftChange,
@@ -13,9 +14,11 @@ import { createDrawingRecorder, type DrawingRecorder } from "./drawingRecorder";
 import {
   deleteDrawing,
   deleteRecords,
+  NoSpaceError,
   writeDrawing,
   writeFile,
 } from "./drawingStorage";
+import { rememberTabDrawing } from "./rememberedDrawing";
 import { DRAWING_VERSION } from "./savedDrawing";
 import { heldDrawingId, holdDrawing, releaseDrawing } from "./tabDrawing";
 import { createThumbnailSaver } from "./thumbnailSaver";
@@ -27,6 +30,9 @@ export const MAX_SAVE_DELAY_MS = 3000;
 
 const CANNOT_SAVE_MESSAGE =
   "Este navegador no puede guardar el dibujo: si recargas la página, se perderá";
+
+const NO_SPACE_FOR_VIDEO_MESSAGE =
+  "No hay espacio para guardar este video: si recargas la página, se perderá";
 
 /** Lo que se guarda del editor: si cambia algo de esto, hay que guardar. */
 const SAVED_KEYS = [
@@ -61,6 +67,8 @@ export const createDrawingSaver = (
   let changedAt: number | null = null;
   let failuresInARow = 0;
   let hasWarned = false;
+  /** Un documento con un video que no cabe: no se intenta en cada cambio. */
+  let tooBigId: string | null = null;
   const thumbnail = createThumbnailSaver(store.getState);
 
   /** Borra el dibujo guardado de esta pestaña. */
@@ -72,8 +80,7 @@ export const createDrawingSaver = (
     releaseDrawing();
   };
 
-  const writeCurrentDrawing = async () => {
-    const state = store.getState();
+  const writeDocument = async (state: EditorStore) => {
     const { documentId } = state;
     if (documentId === null) return;
     // Se empezó otro documento (o se vació este): el guardado ya se descartó.
@@ -98,6 +105,7 @@ export const createDrawingSaver = (
       entries: changes.newEntries,
     });
     recorder.markDrawingSaved(changes);
+    rememberTabDrawing(documentId);
     thumbnail.schedule();
     await deleteRecords(documentId, {
       entries: changes.unusedEntries,
@@ -111,38 +119,48 @@ export const createDrawingSaver = (
    * cierra la base de datos al volver a la app. Si se repite, se avisa una
    * vez y se vuelve a intentar con el siguiente cambio.
    */
-  const handleFailure = (error: unknown) => {
+  const handleFailure = (error: unknown, failed: EditorStore) => {
     console.error(error);
     isSaved = false;
+    if (error instanceof NoSpaceError && failed.photo.video) {
+      tooBigId = failed.documentId;
+      toast.error(NO_SPACE_FOR_VIDEO_MESSAGE);
+      return;
+    }
     failuresInARow++;
     if (failuresInARow < 2 || hasWarned) return;
     hasWarned = true;
     toast.error(CANNOT_SAVE_MESSAGE);
   };
 
+  const isTooBig = () =>
+    tooBigId !== null && store.getState().documentId === tooBigId;
+
   /** Guarda lo que hay ahora. Nunca hay dos guardados a la vez. */
-  const saveOnce = () => {
+  const saveOnce = async () => {
     clearTimeout(timer);
+    if (isTooBig()) return;
     saving ??= (async () => {
+      const state = store.getState();
       changedAt = null;
       isSaved = true;
       try {
-        await writeCurrentDrawing();
+        await writeDocument(state);
         failuresInARow = 0;
       } catch (error) {
-        handleFailure(error);
+        handleFailure(error, state);
       } finally {
         saving = null;
       }
       // Hubo cambios mientras se guardaba, o el primer fallo.
       if (!isSaved && failuresInARow < 2) schedule();
     })();
-    return saving;
+    await saving;
   };
 
   const schedule = () => {
     // Al terminar el guardado en marcha se mira si queda algo.
-    if (saving) return;
+    if (saving || isTooBig()) return;
     const now = Date.now();
     changedAt ??= now;
     clearTimeout(timer);
@@ -169,12 +187,29 @@ export const createDrawingSaver = (
     return isSaved;
   };
 
+  /** En qué momento está el video no lo dice el store: se escucha aparte. */
+  let stopWatchingVideo = () => {};
+  const watchVideo = (video: VideoSource | null) => {
+    stopWatchingVideo();
+    const listening = new AbortController();
+    stopWatchingVideo = () => listening.abort();
+    for (const type of ["pause", "seeked"]) {
+      video?.element.addEventListener(type, onChange, {
+        signal: listening.signal,
+      });
+    }
+  };
+
   /** Empieza a guardar los cambios. Devuelve cómo parar. */
   const watch = () => {
     if (store.getState().documentId !== null) onChange();
+    watchVideo(store.getState().photo.video);
     const stopWatchingStore = store.subscribe((state, previous) => {
       if (SAVED_KEYS.some((key) => state[key] !== previous[key])) onChange();
       if (state.documentId !== previous.documentId) thumbnail.reset();
+      if (state.photo.video !== previous.photo.video) {
+        watchVideo(state.photo.video);
+      }
       // Antes de que se oculte el lienzo: el inicio la muestra enseguida.
       if (state.mode === "home" && previous.mode !== "home") thumbnail.save();
     });
@@ -184,7 +219,7 @@ export const createDrawingSaver = (
     // pestaña, ya no avisa.
     const onVisibilityChange = () => {
       if (document.visibilityState !== "hidden") return;
-      // Por dónde va el video no está en el store.
+      // Si se está reproduciendo, ya va por otro momento.
       if (store.getState().photo.video) isSaved = false;
       // El dibujo primero, por si el navegador no da tiempo a las dos cosas.
       void saveNow().then(thumbnail.save);
@@ -195,6 +230,7 @@ export const createDrawingSaver = (
       stopThumbnails();
       stopWatchingStore();
       stopWatchingText();
+      stopWatchingVideo();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   };

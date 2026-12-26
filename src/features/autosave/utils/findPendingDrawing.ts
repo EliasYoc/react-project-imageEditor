@@ -5,7 +5,7 @@ import {
   listStoredIds,
   type ListedDrawing,
 } from "./drawingStorage";
-import { rememberedTabDrawing } from "./rememberedDrawing";
+import { rememberTabDrawing, rememberedTabDrawing } from "./rememberedDrawing";
 import { DRAWING_VERSION } from "./savedDrawing";
 import {
   heldDrawingId,
@@ -62,8 +62,12 @@ export const findPendingDrawing = async () => {
       continue;
     }
     // Mientras se esperaba se abrió otra cosa: esa es ya la de esta pestaña.
-    if (isAnythingOpen()) releaseDrawing();
-    else found = id;
+    if (isAnythingOpen()) {
+      releaseDrawing();
+      break;
+    }
+    rememberTabDrawing(id);
+    found = id;
     break;
   }
   // Sin prisa y aparte: el inicio no espera a la limpieza.

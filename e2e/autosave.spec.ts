@@ -4,27 +4,28 @@ import {
   drag,
   expectColorAt,
   expectDocumentVisible,
+  isBlue,
   isDark,
+  isRed,
   isWhite,
   openMenuItem,
   openPhoto,
+  openVideo,
   photoRect,
   pointIn,
   screenPixels,
   tapAt,
+  videoRect,
   type Pixels,
   type Rect,
 } from "./helpers";
 
-/**
- * Lo que hay guardado en el navegador: cada entrada del dibujo, por su tipo
- * (de un texto, lo que dice).
- */
-const savedContents = (page: Page) =>
+/** El dibujo guardado en el navegador (null si no hay ninguno). */
+const readSavedDrawing = (page: Page) =>
   page.evaluate(async () => {
     // Abrir una base de datos que no existe la crearía, vacía.
     const databases = await indexedDB.databases();
-    if (!databases.some(({ name }) => name === "lienzi")) return [];
+    if (!databases.some(({ name }) => name === "lienzi")) return null;
     const result = <T>(request: IDBRequest<T>) =>
       new Promise<T>((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
@@ -34,7 +35,7 @@ const savedContents = (page: Page) =>
     const records = database.transaction("dibujos").objectStore("dibujos");
     const keys = (await result(records.getAllKeys())) as [string, string][];
     const drawingKey = keys.find(([, kind]) => kind === "drawing");
-    if (!drawingKey) return [];
+    if (!drawingKey) return null;
     const drawing = await result(records.get(drawingKey));
     const entries = await Promise.all(
       (drawing.current.log as number[]).map((number) =>
@@ -42,8 +43,15 @@ const savedContents = (page: Page) =>
       )
     );
     database.close();
-    return entries.map(({ whatTask, text }) => text ?? whatTask);
+    return {
+      /** Cada entrada, por su tipo; de un texto, lo que dice. */
+      contents: entries.map(({ whatTask, text }) => text ?? whatTask),
+      videoSeconds: drawing.videoSeconds as number,
+    };
   });
+
+const savedContents = async (page: Page) =>
+  (await readSavedDrawing(page))?.contents ?? [];
 
 /** Cuántos píxeles se ven distintos entre dos capturas del mismo sitio. */
 const countDifferences = (before: Pixels, after: Pixels) => {
@@ -113,6 +121,36 @@ test.describe("Guardado automático", () => {
     await expect.poll(() => savedContents(page)).toEqual([]);
     while (await redo.isEnabled()) await redo.click();
     await expect.poll(() => savedContents(page)).toEqual(["stroke", "Hola"]);
+  });
+
+  test("al recargar, un video se abre en el momento en que estaba, con lo editado", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    const video = await videoRect(page);
+    const strip = pointIn(video, 0.75, 1 / 12);
+    await expectColorAt(page, strip, isRed);
+    // Lo blanco, a la derecha: ahí se ve el trazo.
+    const onWhite = pointIn(video, 0.75, 0.5);
+    await drag(
+      page,
+      [pointIn(video, 0.6, 0.5), pointIn(video, 0.9, 0.5)],
+      isMobile
+    );
+    await expectColorAt(page, onWhite, isDark);
+    // Al final del video, la franja de arriba es azul.
+    await page.getByRole("slider", { name: "Posición del video" }).press("End");
+    await expectColorAt(page, strip, isBlue);
+    await expect
+      .poll(async () => (await readSavedDrawing(page))?.videoSeconds)
+      .toBeGreaterThan(1);
+    expect(await savedContents(page)).toEqual(["stroke"]);
+
+    await page.reload();
+    await page.getByRole("button", { name: "Seguir editando" }).click();
+    await expectColorAt(page, strip, isBlue);
+    await expectColorAt(page, onWhite, isDark);
   });
 
   test("al recargar, el inicio muestra la miniatura del dibujo, y abrir otra cosa lo borra", async ({

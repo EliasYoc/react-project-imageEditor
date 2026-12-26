@@ -9,6 +9,7 @@ import {
   setMany,
   type UseStore,
 } from "idb-keyval";
+import { hasFreeSpace } from "../../../lib/scratchFiles";
 import type { SavedDrawing, SavedEntry } from "./savedDrawing";
 
 /*
@@ -100,9 +101,30 @@ export const readEntries = (id: string, numbers: readonly number[]) =>
 export const readFiles = (id: string, numbers: readonly number[]) =>
   readNumbered<File>(id, "file", numbers);
 
-/** Los archivos van antes que el dibujo que los usa (`writeDrawing`). */
-export const writeFile = (id: string, number: number, file: Blob) =>
-  set([id, "file", number], file, drawings());
+/** El archivo no cabe en el espacio que el navegador da a la app. */
+export class NoSpaceError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("No hay espacio para guardar el archivo", options);
+    this.name = "NoSpaceError";
+  }
+}
+
+const isQuotaError = (error: unknown) =>
+  error instanceof Error && error.name === "QuotaExceededError";
+
+/**
+ * Los archivos van antes que el dibujo que los usa (`writeDrawing`). Falla
+ * con `NoSpaceError` si no cabe; se mira antes para no copiar un video
+ * grande en vano.
+ */
+export const writeFile = async (id: string, number: number, file: Blob) => {
+  if (!(await hasFreeSpace(file.size))) throw new NoSpaceError();
+  try {
+    await set([id, "file", number], file, drawings());
+  } catch (error) {
+    throw isQuotaError(error) ? new NoSpaceError({ cause: error }) : error;
+  }
+};
 
 /**
  * Escribe el dibujo y sus entradas nuevas en una sola transacción: o queda
