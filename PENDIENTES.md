@@ -41,13 +41,12 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 8. **Medir las visitas** (24/12/2026). El dueño lo dejó para más adelante por dudas sobre dónde quedan los datos de las visitas.
    - **Qué se mediría:** las visitas y cuántas personas exportan algo (un evento propio, «exportó», con imagen o video). Lo segundo dice si la app sirve.
-   - **Opciones vistas** (precios de diciembre de 2026, sacados en parte de sitios que comparan precios; confirmarlos antes de elegir). Las tres funcionan sin cookies ni datos personales:
+   - **Opciones vistas** (precios de diciembre de 2026, sacados en parte de sitios que comparan precios; confirmarlos antes de elegir). Las dos funcionan sin cookies ni datos personales:
      - **Umami Cloud** (la recomendada): gratis hasta 100.000 eventos al mes (1 web, datos de 6 meses); el plan Pro cuesta 20 USD al mes por 1 millón. Una etiqueta `<script>`, sin npm. Código MIT.
-     - **Vercel Web Analytics:** gratis hasta 50.000 eventos al mes; al pasarse, deja de medir hasta 7 días. Solo funciona en Vercel.
      - **Plausible:** de pago, desde 9 USD al mes por 10.000 visitas.
    - **Si los datos tienen que quedar en manos del dueño:** Umami alojado por él. El programa es gratis, pero necesita un servidor y una base de datos.
-   - **Sin confirmar:** si los planes gratis de Umami y de Vercel admiten eventos propios, y si Vercel se puede usar sin su paquete de npm (`@vercel/analytics`, MIT).
-   - **Cómo se haría:** el script solo mide en el dominio de producción (`SITE_URL` en `src/lib/site.ts`), no en local, en los e2e ni en las versiones de prueba de Vercel.
+   - **Sin confirmar:** si el plan gratis de Umami admite eventos propios.
+   - **Cómo se haría:** el script solo mide en el dominio de producción (`SITE_URL` en `src/lib/site.ts`), no en local, en los e2e ni en las versiones de prueba de cada rama.
 
 ## Ideas de funciones nuevas
 
