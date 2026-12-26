@@ -39,6 +39,12 @@ const shapeStyle = (width: number, height: number) => {
   return { width: width * scale, height: height * scale };
 };
 
+interface HomeScreenProps {
+  /** Hay un dibujo guardado que se puede volver a abrir. */
+  hasSavedDrawing?: boolean;
+  onOpenSavedDrawing?: () => void;
+}
+
 /**
  * Pantalla de inicio: seguir con el documento abierto, abrir una foto (botón,
  * arrastrar o pegar), abrir un video (botón) o empezar un lienzo en blanco de
@@ -47,10 +53,15 @@ const shapeStyle = (width: number, height: number) => {
  * actualizar la app); al final, un botón que las abre siempre.
  *
  * Empezar otro documento borra el actual y su historial, así que si tiene
- * algo se pide confirmación antes.
+ * algo se pide confirmación antes. Lo mismo con el dibujo guardado de la
+ * visita anterior (`hasSavedDrawing`), que aún no está abierto.
  */
-const HomeScreen = () => {
-  const hasContent = useEditorStore(selectHasDocumentContent);
+const HomeScreen = ({
+  hasSavedDrawing = false,
+  onOpenSavedDrawing,
+}: HomeScreenProps) => {
+  const isDocumentOpen = useEditorStore(selectHasDocumentContent);
+  const hasContent = isDocumentOpen || hasSavedDrawing;
   const setMode = useEditorStore((state) => state.setMode);
   const setStatus = useEditorStore((state) => state.setStatus);
   const loadPhoto = useEditorStore((state) => state.loadPhoto);
@@ -61,6 +72,11 @@ const HomeScreen = () => {
   const videoLimitsId = useId();
   // Lo que se hará al confirmar "Descartar y abrir".
   const [pending, setPending] = useState<(() => void) | null>(null);
+
+  const continueEditing = () => {
+    if (isDocumentOpen) setMode("draw");
+    else onOpenSavedDrawing?.();
+  };
 
   const runOrConfirm = (action: () => void) => {
     if (hasContent) setPending(() => action);
@@ -154,7 +170,7 @@ const HomeScreen = () => {
         <ReleaseNotesNotice />
 
         {hasContent && (
-          <Button className={styles.action} onClick={() => setMode("draw")}>
+          <Button className={styles.action} onClick={continueEditing}>
             <ArrowRight aria-hidden="true" />
             Seguir editando
           </Button>

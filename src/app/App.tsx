@@ -5,6 +5,11 @@ import { TooltipProvider } from "../components/ui/Tooltip";
 import type { Status } from "../editor/model/types";
 import { editorStore, useEditorStore } from "../editor/store/editorStore";
 import { selectIsEditorOpen } from "../editor/store/selectors";
+import {
+  lookForPendingDrawing,
+  openPendingDrawing,
+  useHasPendingDrawing,
+} from "../features/autosave";
 import { HomeScreen, usePreventFileDropNavigation } from "../features/home";
 import { ReleaseNotes } from "../features/release-notes";
 import { useKeyboardShortcuts } from "../features/shortcuts";
@@ -18,6 +23,7 @@ import styles from "./App.module.css";
 const STATUS_LABELS: Partial<Record<Status, string>> = {
   loading: "Abriendo la imagen",
   loadingVideo: "Abriendo el video",
+  loadingDrawing: "Abriendo el dibujo",
   exporting: "Exportando la imagen",
 };
 
@@ -61,11 +67,14 @@ const StatusSpinner = () => {
  */
 function App() {
   const isEditorOpen = useEditorStore(selectIsEditorOpen);
+  const hasSavedDrawing = useHasPendingDrawing();
   const [EditorShell, setEditorShell] = useState<EditorShellComponent | null>(
     null
   );
   useKeyboardShortcuts();
   usePreventFileDropNavigation();
+
+  useEffect(() => void lookForPendingDrawing(), []);
 
   useEffect(function removeLeftoverFiles() {
     // Sin prisa: cuando el navegador esté libre.
@@ -114,7 +123,12 @@ function App() {
       <div className={styles.app}>
         {EditorShell && <EditorShell isOpen={isEditorOpen} />}
         {isEditorOpen && !EditorShell && <Spinner label="Cargando el editor" />}
-        {!isEditorOpen && <HomeScreen />}
+        {!isEditorOpen && (
+          <HomeScreen
+            hasSavedDrawing={hasSavedDrawing}
+            onOpenSavedDrawing={() => void openPendingDrawing()}
+          />
+        )}
 
         <ReleaseNotes />
         <StatusSpinner />

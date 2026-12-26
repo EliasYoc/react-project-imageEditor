@@ -17,7 +17,12 @@ export type Mode = "home" | "draw" | "text";
  * tarda: no se tapa la pantalla, el avance se ve en el diálogo de exportar.
  */
 export type Status =
-  "idle" | "loading" | "loadingVideo" | "exporting" | "exportingVideo";
+  | "idle"
+  | "loading"
+  | "loadingVideo"
+  | "loadingDrawing"
+  | "exporting"
+  | "exportingVideo";
 
 export interface Rgba {
   r: number;

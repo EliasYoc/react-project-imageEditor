@@ -13,7 +13,8 @@ import {
   MAX_SAVE_DELAY_MS,
   SAVE_DELAY_MS,
 } from "./drawingSaver";
-import { releaseDrawing, rememberedTabDrawing } from "./tabDrawing";
+import { rememberedTabDrawing } from "./rememberedDrawing";
+import { releaseDrawing } from "./tabDrawing";
 
 vi.mock("idb-keyval", () => import("../../../test/idbKeyval"));
 vi.mock("../../home", () => ({}));

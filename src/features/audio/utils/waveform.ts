@@ -29,6 +29,10 @@ let loading: {
   controller: AbortController;
 } | null = null;
 
+/** La onda de un audio de un dibujo guardado: no hay que volver a leerla. */
+export const rememberWaveform = (file: File, peaks: Float32Array) =>
+  void finished.set(file, peaks);
+
 /**
  * Lee la onda de un archivo (o la toma de las ya leídas) y la muestra
  * mientras avanza. Leer otro archivo cancela el anterior, que devuelve null.

@@ -1,3 +1,5 @@
+import { rememberTabDrawing } from "./rememberedDrawing";
+
 /*
  * Qué dibujo guardado es el de esta pestaña. Cada pestaña guarda el suyo: con
  * dos abiertas, no se pisan.
@@ -9,28 +11,7 @@
  * HTTPS o en localhost), se da por hecho que no hay otra pestaña.
  */
 
-/** En `sessionStorage`, que es de cada pestaña y sobrevive a recargarla. */
-const TAB_DRAWING_KEY = "editor:dibujo";
-
 const lockName = (id: string) => `dibujo:${id}`;
-
-const rememberTabDrawing = (id: string | null) => {
-  try {
-    if (id === null) sessionStorage.removeItem(TAB_DRAWING_KEY);
-    else sessionStorage.setItem(TAB_DRAWING_KEY, id);
-  } catch {
-    // Sin almacenamiento (bloqueado por el usuario), no se recuerda.
-  }
-};
-
-/** El dibujo que tenía esta pestaña antes de recargarla (null si ninguno). */
-export const rememberedTabDrawing = () => {
-  try {
-    return sessionStorage.getItem(TAB_DRAWING_KEY);
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Toma el candado de un dibujo y devuelve cómo soltarlo, o null si lo tiene
@@ -84,4 +65,15 @@ export const holdDrawing = async (id: string, waitMs = 0) => {
   held = { id, release };
   rememberTabDrawing(id);
   return true;
+};
+
+/** Hace algo con un dibujo solo si no lo tiene ninguna pestaña. */
+export const whileUnheld = async (id: string, action: () => Promise<void>) => {
+  const release = await lockDrawing(id, 0);
+  if (!release) return;
+  try {
+    await action();
+  } finally {
+    release();
+  }
 };

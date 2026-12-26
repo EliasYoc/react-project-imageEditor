@@ -1,0 +1,111 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  drag,
+  openPhoto,
+  photoRect,
+  pointIn,
+  screenPixels,
+  tapAt,
+  type Pixels,
+  type Rect,
+} from "./helpers";
+
+/**
+ * Lo que hay guardado en el navegador: cada entrada del dibujo, por su tipo
+ * (de un texto, lo que dice).
+ */
+const savedContents = (page: Page) =>
+  page.evaluate(async () => {
+    // Abrir una base de datos que no existe la crearía, vacía.
+    const databases = await indexedDB.databases();
+    if (!databases.some(({ name }) => name === "lienzi")) return [];
+    const result = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await result(indexedDB.open("lienzi"));
+    const records = database.transaction("dibujos").objectStore("dibujos");
+    const keys = (await result(records.getAllKeys())) as [string, string][];
+    const drawingKey = keys.find(([, kind]) => kind === "drawing");
+    if (!drawingKey) return [];
+    const drawing = await result(records.get(drawingKey));
+    const entries = await Promise.all(
+      (drawing.current.log as number[]).map((number) =>
+        result(records.get([drawingKey[0], "entry", number]))
+      )
+    );
+    database.close();
+    return entries.map(({ whatTask, text }) => text ?? whatTask);
+  });
+
+/** Cuántos píxeles se ven distintos entre dos capturas del mismo sitio. */
+const countDifferences = (before: Pixels, after: Pixels) => {
+  let count = 0;
+  for (let y = 0; y < before.height; y++) {
+    for (let x = 0; x < before.width; x++) {
+      const a = before.at(x, y);
+      const b = after.at(x, y);
+      const difference =
+        Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+      if (difference > 12) count++;
+    }
+  }
+  return count;
+};
+
+test.describe("Guardado automático", () => {
+  test("al recargar, «Seguir editando» abre la foto con sus trazos, sus textos y su historial", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPhoto(page);
+    const photo = await photoRect(page);
+    await drag(
+      page,
+      [pointIn(photo, 0.6, 0.25), pointIn(photo, 0.9, 0.25)],
+      isMobile
+    );
+    await page.getByRole("radio", { name: "Texto" }).click();
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await expect(editor).toBeFocused();
+    // Hasta que llega la barra de Texto, un toque fuera del editor se pierde.
+    await expect(
+      page.getByRole("toolbar", { name: "Herramientas de texto" })
+    ).toBeVisible();
+    await page.keyboard.type("Hola");
+    // Arriba: abajo, la barra de herramientas flota sobre la foto.
+    await tapAt(page, pointIn(photo, 0.2, 0.15), isMobile);
+    await expect(editor).toBeHidden();
+    await expect.poll(() => savedContents(page)).toEqual(["stroke", "Hola"]);
+
+    // Por dentro del borde de la foto, que puede quedar entre dos píxeles.
+    const corner = pointIn(photo, 0.05, 0.1);
+    const area: Rect = {
+      ...corner,
+      width: Math.floor(photo.width * 0.9),
+      height: Math.floor(photo.height * 0.7),
+    };
+    const before = await screenPixels(page, area);
+    await page.reload();
+
+    await page.getByRole("button", { name: "Seguir editando" }).click();
+    // El texto sigue seleccionado.
+    await expect(
+      page.getByRole("toolbar", { name: "Acciones del elemento" })
+    ).toBeVisible();
+    await expect
+      .poll(async () =>
+        countDifferences(before, await screenPixels(page, area))
+      )
+      .toBe(0);
+
+    // El historial sigue: se deshace hasta la foto sola y se rehace.
+    const undo = page.getByRole("button", { name: "Deshacer" });
+    const redo = page.getByRole("button", { name: "Rehacer" });
+    while (await undo.isEnabled()) await undo.click();
+    await expect.poll(() => savedContents(page)).toEqual([]);
+    while (await redo.isEnabled()) await redo.click();
+    await expect.poll(() => savedContents(page)).toEqual(["stroke", "Hola"]);
+  });
+});

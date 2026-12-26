@@ -42,6 +42,14 @@ let database: UseStore | null = null;
 /** Solo se abre al usarla por primera vez. */
 const drawings = () => (database ??= createStore("lienzi", "dibujos"));
 
+/**
+ * Los ids de todo lo que hay guardado, también de los dibujos que se dejaron
+ * de guardar o de borrar a medias, que no salen en `listDrawings`.
+ */
+export const listStoredIds = async () => [
+  ...new Set((await keys<RecordKey>(drawings())).map(([id]) => id)),
+];
+
 /** Los dibujos guardados, del más reciente al más antiguo. */
 export const listDrawings = async (): Promise<ListedDrawing[]> => {
   const infoKeys = (await keys<RecordKey>(drawings())).filter(
