@@ -10,6 +10,7 @@ import {
   type EditorStore,
 } from "../../../editor/store/editorStore";
 import { selectHasDocumentContent } from "../../../editor/store/selectors";
+import { saveStatusStore } from "../stores/saveStatusStore";
 import { createDrawingRecorder, type DrawingRecorder } from "./drawingRecorder";
 import {
   deleteDrawing,
@@ -72,7 +73,10 @@ export const createDrawingSaver = (
   let changedAt: number | null = null;
   let failuresInARow = 0;
   let hasWarned = false;
-  /** Un documento con un video que no cabe: no se intenta en cada cambio. */
+  /**
+   * Un documento con un video que no cabe: no se intenta en cada cambio, solo
+   * al volver a la app.
+   */
   let tooBigId: string | null = null;
   const thumbnail = createThumbnailSaver(store.getState);
 
@@ -129,6 +133,9 @@ export const createDrawingSaver = (
     isSaved = false;
     const isOutOfSpace = error instanceof NoSpaceError;
     if (isOutOfSpace && error.file && error.file === failed.photo.video?.file) {
+      saveStatusStore.setState({ isOutOfSpace });
+      // En los reintentos ya se sabe: lo recuerda el botón ⋮.
+      if (tooBigId === failed.documentId) return;
       tooBigId = failed.documentId;
       toast.error(NO_SPACE_FOR_VIDEO_MESSAGE, {
         durationMs: WARNING_DURATION_MS,
@@ -136,7 +143,9 @@ export const createDrawingSaver = (
       return;
     }
     failuresInARow++;
-    if (failuresInARow < 2 || hasWarned) return;
+    if (failuresInARow < 2) return;
+    saveStatusStore.setState({ isOutOfSpace });
+    if (hasWarned) return;
     hasWarned = true;
     toast.error(isOutOfSpace ? NO_SPACE_MESSAGE : CANNOT_SAVE_MESSAGE, {
       durationMs: WARNING_DURATION_MS,
@@ -149,7 +158,6 @@ export const createDrawingSaver = (
   /** Guarda lo que hay ahora. Nunca hay dos guardados a la vez. */
   const saveOnce = async () => {
     clearTimeout(timer);
-    if (isTooBig()) return;
     saving ??= (async () => {
       const state = store.getState();
       changedAt = null;
@@ -157,6 +165,8 @@ export const createDrawingSaver = (
       try {
         await writeDocument(state);
         failuresInARow = 0;
+        tooBigId = null;
+        saveStatusStore.setState({ isOutOfSpace: false });
       } catch (error) {
         handleFailure(error, state);
       } finally {
@@ -193,8 +203,19 @@ export const createDrawingSaver = (
   const saveNow = async () => {
     await saving;
     // Dos vueltas: la segunda, por si algo cambió durante la primera.
-    for (let attempt = 0; attempt < 2 && !isSaved; attempt++) await saveOnce();
+    for (let attempt = 0; attempt < 2 && !isSaved; attempt++) {
+      if (isTooBig()) break;
+      await saveOnce();
+    }
     return isSaved;
+  };
+
+  /**
+   * Al volver a la app se prueba otra vez lo que no se pudo guardar: puede
+   * que el usuario haya salido a liberar espacio.
+   */
+  const retryAfterFailure = () => {
+    if (failuresInARow > 0 || isTooBig()) void saveOnce();
   };
 
   /** En qué momento está el video no lo dice el store: se escucha aparte. */
@@ -228,13 +249,18 @@ export const createDrawingSaver = (
     // El último momento fiable en el móvil: si el navegador cierra después la
     // pestaña, ya no avisa.
     const onVisibilityChange = () => {
-      if (document.visibilityState !== "hidden") return;
+      if (document.visibilityState !== "hidden") {
+        retryAfterFailure();
+        return;
+      }
       // Si se está reproduciendo, ya va por otro momento.
       if (store.getState().photo.video) isSaved = false;
       // El dibujo primero, por si el navegador no da tiempo a las dos cosas.
       void saveNow().then(thumbnail.saveIfEditing);
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
+    // En el ordenador se puede ir a otra ventana sin que esta se oculte.
+    window.addEventListener("focus", retryAfterFailure);
     return () => {
       clearTimeout(timer);
       stopThumbnails();
@@ -242,6 +268,7 @@ export const createDrawingSaver = (
       stopWatchingText();
       stopWatchingVideo();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", retryAfterFailure);
     };
   };
 

@@ -1,12 +1,56 @@
 .content {
   z-index: var(--z-popover);
   min-width: 220px;
+  border-radius: var(--radius-md);
+  animation: fadeIn 0.12s ease;
+}
+
+.box {
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-strong);
   box-shadow: var(--shadow-panel);
-  animation: fadeIn 0.12s ease;
+}
+
+/* Con el aviso, en un móvil tumbado no cabe todo: las opciones se desplazan. */
+.content:has(> .notice) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+}
+
+.notice + .box {
+  overflow-y: auto;
+}
+
+/* El ancho lo ponen las opciones: el aviso lo llena, pero no lo estira. */
+.notice {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-warning);
+  color: var(--color-warning-text);
+  box-shadow: var(--shadow-panel);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.notice svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.noticeTitle {
+  display: block;
+  font-size: var(--font-size-sm);
 }
 
 /* Texto informativo encima de las opciones (no se puede elegir). */

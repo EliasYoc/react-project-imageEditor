@@ -212,6 +212,51 @@ test.describe("Guardado automático", () => {
     await expectColorAt(page, onWhite, isDark);
   });
 
+  test("sin espacio, el botón ⋮ lleva un aviso que se explica encima del menú; al liberar espacio y volver, se guarda", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const devtools = await page.context().newCDPSession(page);
+    const { origin } = new URL(page.url());
+    await devtools.send("Storage.overrideQuotaForOrigin", {
+      origin,
+      quotaSize: 1,
+    });
+    await openVideo(page);
+    await expect(
+      page.getByText(/^No hay espacio para guardar este video/)
+    ).toBeVisible();
+    const menuButton = page
+      .getByRole("banner")
+      .getByRole("button", { name: /^Más opciones/ });
+    await expect(menuButton).toHaveAccessibleName(
+      "Más opciones. No hay espacio suficiente"
+    );
+
+    await menuButton.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toHaveAccessibleDescription(
+      /puede que no puedas exportar/
+    );
+    const notice = (await menu
+      .locator(":scope > div")
+      .first()
+      .boundingBox()) as Rect;
+    const options = (await menu
+      .locator(":scope > div")
+      .last()
+      .boundingBox()) as Rect;
+    expect(notice.width).toBeCloseTo(options.width, 0);
+    expect(notice.y + notice.height).toBeLessThan(options.y);
+    await page.keyboard.press("Escape");
+
+    // Sin `quotaSize`, la cuota vuelve a ser la de siempre.
+    await devtools.send("Storage.overrideQuotaForOrigin", { origin });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(menuButton).toHaveAccessibleName("Más opciones");
+    expect(await readSavedDrawing(page)).not.toBeNull();
+  });
+
   test("al recargar, el inicio muestra la miniatura del dibujo, y abrir otra cosa lo borra", async ({
     page,
     isMobile,

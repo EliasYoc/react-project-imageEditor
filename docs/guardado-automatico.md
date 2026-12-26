@@ -56,8 +56,12 @@ Sale de las capas del lienzo que ya están en pantalla (`editor/stage/documentSn
 
 ## Si no se puede guardar
 
-- **Un video que no cabe:** se mira el espacio antes de copiarlo. Sale un aviso y ese documento no se vuelve a intentar.
+La prueba es guardar de verdad, no preguntar cuánto espacio queda: Chrome responde siempre «lo que ya usas + 10 GB», aunque el disco esté lleno.
+
+- **Un video que no cabe:** sale un aviso y no se vuelve a copiar con cada cambio, solo al volver a la app.
 - **Falta espacio para lo demás** (una foto, un sticker, los trazos) **o el navegador no lo permite:** un aviso por visita, que dice cuál de las dos cosas es, y se vuelve a intentar con cada cambio.
+- **Mientras falte espacio** (`stores/saveStatusStore.ts`), el botón ⋮ lleva un aviso ámbar y encima de su menú se explica qué pasa y qué hacer. Se quita solo en cuanto algo se guarda.
+- **Al volver a la app** (la página se ve otra vez o la ventana recibe el foco) se reintenta lo que falló: el usuario puede haber salido a liberar espacio.
 - **Estos avisos duran 10 s,** más que los demás (4 s): dicen que se puede perder el trabajo.
 - **«Actualizar»** solo pide confirmación en estos casos.
 

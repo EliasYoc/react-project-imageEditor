@@ -1749,6 +1749,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** dos pestañas con un dibujo cada una: al recargar, cada una ofrece
   el suyo.
 - **e2e:** un video recargado se puede exportar, con su sonido.
+- **e2e:** sin espacio y con el móvil tumbado, el aviso y el menú ⋮ caben en
+  la pantalla y las opciones se desplazan.
+- **e2e:** sin espacio, un sticker que no cabe pone el aviso en ⋮, y al
+  borrarlo se quita.
 - **unit:** `openPendingDrawing` avisa si el dibujo no se puede abrir, y
   «Seguir editando» sigue ahí.
 - **unit:** un dibujo guardado sin un pincel que se añadió después se abre

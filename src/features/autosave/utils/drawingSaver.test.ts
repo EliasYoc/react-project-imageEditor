@@ -8,6 +8,7 @@ import {
 } from "../../../editor/stage/textEditor/textDraftStore";
 import { failWrites, resetFakeDatabase } from "../../../test/idbKeyval";
 import { createFakeVideoSource } from "../../../test/video";
+import { saveStatusStore } from "../stores/saveStatusStore";
 import { listDrawings, readDrawing } from "./drawingStorage";
 import {
   createDrawingSaver,
@@ -41,16 +42,19 @@ const savedLogLength = async () => {
   return saved && saved.drawing.current.log.length;
 };
 
-const hidePage = () => {
-  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+const setPageVisibility = (visibility: DocumentVisibilityState) => {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
   document.dispatchEvent(new Event("visibilitychange"));
 };
+
+const isOutOfSpace = () => saveStatusStore.getState().isOutOfSpace;
 
 beforeEach(() => {
   vi.useFakeTimers();
   resetFakeDatabase();
   sessionStorage.clear();
   toastStore.setState({ toasts: [] });
+  saveStatusStore.setState({ isOutOfSpace: false });
   store = createEditorStore();
   saver = createDrawingSaver(store);
   stop = saver.watch();
@@ -96,7 +100,7 @@ describe("guardar solo", () => {
     addStroke();
     const id = state().addText({ x: 1, y: 1 }, 20);
     setTextDraft(id, "a medias");
-    hidePage();
+    setPageVisibility("hidden");
     await vi.advanceTimersByTimeAsync(0);
     expect(await savedLogLength()).toBe(2);
   });
@@ -125,9 +129,10 @@ describe("guardar solo", () => {
     expect(await savedLogLength()).toBe(1);
   });
 
-  it("un video que no cabe se avisa una vez y no se vuelve a intentar; otro documento sí se guarda", async () => {
+  it("un video que no cabe se avisa una vez y solo se reintenta al volver a la app; otro documento sí se guarda", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const estimate = vi.fn(async () => ({ quota: 100, usage: 99 }));
+    let quota = 100;
+    const estimate = vi.fn(async () => ({ quota, usage: 99 }));
     vi.stubGlobal("navigator", { storage: { estimate } });
     const video = createFakeVideoSource();
     state().loadPhoto({
@@ -144,6 +149,14 @@ describe("guardar solo", () => {
     await vi.advanceTimersByTimeAsync(MAX_SAVE_DELAY_MS);
     expect(await saver.saveNow()).toBe(false);
     expect(estimate).toHaveBeenCalledOnce();
+    expect(isOutOfSpace()).toBe(true);
+
+    // Vuelve sin haber liberado espacio: se intenta, pero no se avisa otra vez.
+    setPageVisibility("hidden");
+    setPageVisibility("visible");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(estimate).toHaveBeenCalledTimes(2);
+    expect(isOutOfSpace()).toBe(true);
     expect(toastStore.getState().toasts).toMatchObject([
       {
         title:
@@ -156,6 +169,28 @@ describe("guardar solo", () => {
     addStroke();
     expect(await saver.saveNow()).toBe(true);
     expect(await savedLogLength()).toBe(1);
+    expect(isOutOfSpace()).toBe(false);
+
+    // Con espacio, el video se guarda al volver, y después con cada cambio.
+    state().loadPhoto({
+      source: null,
+      preview: null,
+      mimeType: null,
+      fileName: "fiesta",
+      file: null,
+      video: { ...video, file: new File(["demasiado"], "fiesta.mp4") },
+      size: { width: 640, height: 360 },
+    });
+    addStroke();
+    expect(await saver.saveNow()).toBe(false);
+    quota = 1000;
+    window.dispatchEvent(new Event("focus"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await savedLogLength()).toBe(1);
+    expect(isOutOfSpace()).toBe(false);
+    addStroke();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(await savedLogLength()).toBe(2);
   });
 
   it("guarda en qué momento está el video al pararlo o saltar", async () => {
@@ -185,6 +220,8 @@ describe("guardar solo", () => {
     expect(await saver.saveNow()).toBe(false);
     expect(logError).toHaveBeenCalled();
     expect(toastStore.getState().toasts).toHaveLength(1);
+    // Falla por otra cosa: no se dice que falte espacio.
+    expect(isOutOfSpace()).toBe(false);
 
     failWrites(null);
     addStroke();
@@ -205,5 +242,13 @@ describe("guardar solo", () => {
         durationMs: 10_000,
       },
     ]);
+    expect(isOutOfSpace()).toBe(true);
+
+    // Al volver a la app con espacio se guarda, sin tener que cambiar nada.
+    failWrites(null);
+    setPageVisibility("visible");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await savedLogLength()).toBe(1);
+    expect(isOutOfSpace()).toBe(false);
   });
 });

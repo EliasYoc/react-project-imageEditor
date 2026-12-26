@@ -118,5 +118,5 @@
 }
 
 .warning {
-  color: #ffb86b;
+  color: var(--color-warning);
 }

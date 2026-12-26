@@ -3,6 +3,7 @@ export {
   useDrawingThumbnail,
   useHasPendingDrawing,
 } from "./stores/pendingDrawingStore";
+export { useIsOutOfSpace } from "./stores/saveStatusStore";
 export { drawingSaver } from "./utils/drawingSaver";
 export {
   lookForPendingDrawing,
