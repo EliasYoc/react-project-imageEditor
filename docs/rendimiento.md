@@ -8,7 +8,7 @@
   - **Qué lleva:** todo lo que usa Konva (y el reconciliador de react-konva), en su propio archivo.
   - **El inicio** solo descarga el JS principal (~115 KB gzip; el motor de pinceles va con el editor) y, cuando el navegador está libre, **precarga el editor** en segundo plano.
   - **Con una red lenta**, si se entra antes de que llegue, se ve "Cargando el editor" un momento.
-- **Caché:** los archivos de `/assets` llevan hash y se sirven con caché de un año (`headers` en `vercel.json` para Vercel y `public/_headers` para Cloudflare).
+- **Caché:** los archivos de `/assets` llevan hash y se sirven con caché de un año (`public/_headers`).
 - **Medido en Edge** con el build de producción y la red limitada a 150 ms / 1,6 Mbps:
 
   |                      | Antes (un solo JS) | Después |
@@ -41,7 +41,7 @@
 
 ## Publicar en Cloudflare
 
-La app se publica en Cloudflare Workers como archivos estáticos, en https://lienzi.com. El proyecto de Vercel (`lienzi.vercel.app`, configurado en `vercel.json`) se va a eliminar; al hacerlo, se quitan también `vercel.json` y lo que lo menciona.
+La app se publica en Cloudflare Workers como archivos estáticos, en https://lienzi.com.
 
 - **En el repositorio:** `wrangler.jsonc` (el nombre del proyecto y la carpeta `build/`) y `public/_headers` (la caché de `/assets`).
 - **En el panel de Cloudflare** (_Settings → Build_), porque no se guarda en el repositorio:
