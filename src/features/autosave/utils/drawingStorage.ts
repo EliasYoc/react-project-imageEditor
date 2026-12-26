@@ -101,16 +101,20 @@ export const readEntries = (id: string, numbers: readonly number[]) =>
 export const readFiles = (id: string, numbers: readonly number[]) =>
   readNumbered<File>(id, "file", numbers);
 
-/** El archivo no cabe en el espacio que el navegador da a la app. */
+/** Lo que se quería guardar no cabe en el espacio que el navegador da a la app. */
 export class NoSpaceError extends Error {
-  constructor(options?: ErrorOptions) {
-    super("No hay espacio para guardar el archivo", options);
+  constructor(
+    /** El archivo que no cabe (null: lo demás del dibujo). */
+    readonly file: Blob | null,
+    options?: ErrorOptions
+  ) {
+    super("No hay espacio para guardar el dibujo", options);
     this.name = "NoSpaceError";
   }
 }
 
 const isQuotaError = (error: unknown) =>
-  error instanceof Error && error.name === "QuotaExceededError";
+  error instanceof DOMException && error.name === "QuotaExceededError";
 
 /**
  * Los archivos van antes que el dibujo que los usa (`writeDrawing`). Falla
@@ -118,19 +122,22 @@ const isQuotaError = (error: unknown) =>
  * grande en vano.
  */
 export const writeFile = async (id: string, number: number, file: Blob) => {
-  if (!(await hasFreeSpace(file.size))) throw new NoSpaceError();
+  if (!(await hasFreeSpace(file.size))) throw new NoSpaceError(file);
   try {
     await set([id, "file", number], file, drawings());
   } catch (error) {
-    throw isQuotaError(error) ? new NoSpaceError({ cause: error }) : error;
+    throw isQuotaError(error)
+      ? new NoSpaceError(file, { cause: error })
+      : error;
   }
 };
 
 /**
  * Escribe el dibujo y sus entradas nuevas en una sola transacción: o queda
- * todo o no cambia nada, así que nunca hay un dibujo a medias.
+ * todo o no cambia nada, así que nunca hay un dibujo a medias. Falla con
+ * `NoSpaceError` si no cabe.
  */
-export const writeDrawing = (
+export const writeDrawing = async (
   id: string,
   {
     info,
@@ -141,18 +148,25 @@ export const writeDrawing = (
     drawing: SavedDrawing;
     entries: ReadonlyMap<number, SavedEntry>;
   }
-) =>
-  setMany(
-    [
-      ...[...entries].map(([number, entry]): [RecordKey, unknown] => [
-        [id, "entry", number],
-        entry,
-      ]),
-      [[id, "drawing"], drawing],
-      [[id, "info"], info],
-    ],
-    drawings()
-  );
+) => {
+  try {
+    await setMany(
+      [
+        ...[...entries].map(([number, entry]): [RecordKey, unknown] => [
+          [id, "entry", number],
+          entry,
+        ]),
+        [[id, "drawing"], drawing],
+        [[id, "info"], info],
+      ],
+      drawings()
+    );
+  } catch (error) {
+    throw isQuotaError(error)
+      ? new NoSpaceError(null, { cause: error })
+      : error;
+  }
+};
 
 /** Borra lo que el dibujo ya no usa. */
 export const deleteRecords = async (

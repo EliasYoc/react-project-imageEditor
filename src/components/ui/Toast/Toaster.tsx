@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import styles from "./Toast.module.css";
 import { toastStore } from "./toastStore";
 
-/** Cuánto se ve cada aviso. */
+/** Cuánto se ve cada aviso, si no pide otra cosa (`durationMs`). */
 const DURATION_MS = 4000;
 
 /**
@@ -19,13 +19,14 @@ export function Toaster() {
 
   return (
     <Toast.Provider duration={DURATION_MS} swipeDirection="down" label="Aviso">
-      {toasts.map(({ id, kind, title }) => {
+      {toasts.map(({ id, kind, title, durationMs }) => {
         const Icon = kind === "error" ? CircleAlert : CircleCheck;
         return (
           <Toast.Root
             key={id}
             className={styles.toast}
             data-kind={kind}
+            duration={durationMs}
             // Los errores interrumpen al lector de pantalla; el resto, no.
             type={kind === "error" ? "foreground" : "background"}
             onOpenChange={(open) => !open && dismiss(id)}

@@ -34,6 +34,11 @@ const CANNOT_SAVE_MESSAGE =
 const NO_SPACE_FOR_VIDEO_MESSAGE =
   "No hay espacio para guardar este video: si recargas la página, se perderá";
 
+const NO_SPACE_MESSAGE =
+  "No hay espacio para guardar el dibujo: si recargas la página, se perderá";
+/** Más que un aviso normal: dicen que se puede perder el trabajo. */
+const WARNING_DURATION_MS = 10_000;
+
 /** Lo que se guarda del editor: si cambia algo de esto, hay que guardar. */
 const SAVED_KEYS = [
   "documentId",
@@ -122,15 +127,20 @@ export const createDrawingSaver = (
   const handleFailure = (error: unknown, failed: EditorStore) => {
     console.error(error);
     isSaved = false;
-    if (error instanceof NoSpaceError && failed.photo.video) {
+    const isOutOfSpace = error instanceof NoSpaceError;
+    if (isOutOfSpace && error.file && error.file === failed.photo.video?.file) {
       tooBigId = failed.documentId;
-      toast.error(NO_SPACE_FOR_VIDEO_MESSAGE);
+      toast.error(NO_SPACE_FOR_VIDEO_MESSAGE, {
+        durationMs: WARNING_DURATION_MS,
+      });
       return;
     }
     failuresInARow++;
     if (failuresInARow < 2 || hasWarned) return;
     hasWarned = true;
-    toast.error(CANNOT_SAVE_MESSAGE);
+    toast.error(isOutOfSpace ? NO_SPACE_MESSAGE : CANNOT_SAVE_MESSAGE, {
+      durationMs: WARNING_DURATION_MS,
+    });
   };
 
   const isTooBig = () =>

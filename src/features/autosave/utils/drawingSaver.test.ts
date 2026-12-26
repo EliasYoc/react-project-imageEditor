@@ -192,4 +192,18 @@ describe("guardar solo", () => {
     expect(await savedLogLength()).toBe(3);
     expect(await saver.saveNow()).toBe(true);
   });
+
+  it("si lo que falta es espacio, el aviso lo dice, y dura más que uno normal", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    failWrites(new DOMException("lleno", "QuotaExceededError"));
+    addStroke();
+    expect(await saver.saveNow()).toBe(false);
+    expect(toastStore.getState().toasts).toMatchObject([
+      {
+        title:
+          "No hay espacio para guardar el dibujo: si recargas la página, se perderá",
+        durationMs: 10_000,
+      },
+    ]);
+  });
 });

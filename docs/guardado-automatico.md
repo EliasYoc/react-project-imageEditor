@@ -57,8 +57,9 @@ Sale de las capas del lienzo que ya están en pantalla (`editor/stage/documentSn
 ## Si no se puede guardar
 
 - **Un video que no cabe:** se mira el espacio antes de copiarlo. Sale un aviso y ese documento no se vuelve a intentar.
-- **El navegador no lo permite:** un aviso por visita, y se vuelve a intentar con cada cambio.
-- **«Actualizar»** solo pide confirmación en estos dos casos.
+- **Falta espacio para lo demás** (una foto, un sticker, los trazos) **o el navegador no lo permite:** un aviso por visita, que dice cuál de las dos cosas es, y se vuelve a intentar con cada cambio.
+- **Estos avisos duran 10 s,** más que los demás (4 s): dicen que se puede perder el trabajo.
+- **«Actualizar»** solo pide confirmación en estos casos.
 
 Lo que no se puede asegurar:
 
