@@ -34,17 +34,16 @@
   - después de actualizar, un aviso en el inicio cuenta lo nuevo (ver [Novedades](interfaz.md#novedades));
   - al final del menú ⋮ se ve la versión que se está usando: la fecha y la hora de su build (`__BUILD_TIME__`, que pone `vite.config.js`).
 - **Licencias:** el build publica en `/licencias.txt` las de las fuentes y las bibliotecas que lleva la app (`scripts/licenses.js`), porque casi todas piden que su texto acompañe a lo que se distribuye. Las de las bibliotecas las recoge Vite (`build.license`); el script añade las fuentes y Workbox, que Vite no ve. Si una biblioteca nueva no trae el texto, el build falla y dice cuál. El service worker no la guarda para usarla sin conexión.
-- **Hosting (Vercel, configurado en `vercel.json`):**
-  - hace falta **HTTPS** (en `localhost` funciona sin él); Vercel lo da siempre;
-  - `sw.js` e `index.html` **no** deben tener caché larga, porque si no las versiones nuevas tardan en llegar. Vercel ya los sirve así por defecto (`max-age=0, must-revalidate`), por eso `vercel.json` solo cambia la caché de `/assets`;
-  - `outputDirectory: "build"` hace falta porque Vercel busca `dist/` en los proyectos de Vite;
-  - en otro hosting la app funciona igual, pero hay que repetir estas dos cosas en su configuración.
+- **Hosting (Cloudflare; ver [Publicar en Cloudflare](#publicar-en-cloudflare)):**
+  - hace falta **HTTPS** (en `localhost` funciona sin él); Cloudflare da el certificado, pero para que `http://` lleve a `https://` hay que activar _Always Use HTTPS_ en el dominio (_SSL/TLS → Edge Certificates_);
+  - `sw.js` e `index.html` **no** deben tener caché larga, porque si no las versiones nuevas tardan en llegar. Cloudflare ya los sirve así por defecto (`max-age=0, must-revalidate`), por eso `public/_headers` solo cambia la caché de `/assets`;
+  - en otro hosting la app funciona igual, pero hay que repetir la caché en su configuración e indicarle la carpeta `build/`.
 
 ## Publicar en Cloudflare
 
-La app está preparada para publicarse en Cloudflare Workers como archivos estáticos. Producción sigue en Vercel hasta que el dominio nuevo funcione.
+La app se publica en Cloudflare Workers como archivos estáticos, en https://lienzi.com. El proyecto de Vercel (`lienzi.vercel.app`, configurado en `vercel.json`) se va a eliminar; al hacerlo, se quitan también `vercel.json` y lo que lo menciona.
 
-- **En el repositorio:** `wrangler.jsonc` (el nombre del proyecto y la carpeta `build/`) y `public/_headers` (la caché de `/assets`). `sw.js` e `index.html` ya se sirven sin caché larga por defecto.
+- **En el repositorio:** `wrangler.jsonc` (el nombre del proyecto y la carpeta `build/`) y `public/_headers` (la caché de `/assets`).
 - **En el panel de Cloudflare** (_Settings → Build_), porque no se guarda en el repositorio:
 
   | Ajuste                | Valor                          |
@@ -56,6 +55,7 @@ La app está preparada para publicarse en Cloudflare Workers como archivos está
   | Preview command       | `npx wrangler@4.173.1 preview` |
   | Enable Preview Builds | activado                       |
 
+- **Dominio:** `lienzi.com` está conectado en _Domains_, solo para producción.
 - **Ramas:** `main` se publica en producción. Las demás, también `dev`, tienen su propia dirección de prueba en `workers.dev`, que los buscadores no muestran.
 - **Wrangler** no está en `package.json`: solo se descarga durante el despliegue, con la versión fija de los comandos.
 - **Al cambiar de dominio:**
