@@ -35,7 +35,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
-        text: "El editor estrena nombre: ahora se llama Lienzi. Todo sigue igual y en el mismo sitio, en lienzi.vercel.app; la dirección de antes te trae aquí.",
+        text: "El editor estrena nombre y dirección: ahora se llama Lienzi y está en lienzi.com.",
       },
       {
         kind: "new",
