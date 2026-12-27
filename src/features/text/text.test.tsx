@@ -659,6 +659,90 @@ describe("TextToolbar", () => {
     ).toBeVisible();
   });
 
+  it("«Restablecer» del panel pregunta y deja la fuente y el estilo como en un texto nuevo, en un solo paso; lo que no está en el panel no cambia", async () => {
+    const user = userEvent.setup();
+    const { editElement, undo } = editorStore.getState();
+    const start = text();
+    renderInToolbar(<TextToolbar />);
+    await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
+    const panel = await screen.findByRole("dialog", {
+      name: "Fuente y estilo",
+    });
+    const resetButton = within(panel).getByRole("button", {
+      name: "Restablecer",
+    });
+    const reset = async (answer: "Cancelar" | "Restablecer") => {
+      await user.click(resetButton);
+      const confirm = screen.getByRole("alertdialog", {
+        name: "¿Restablecer la fuente y el estilo?",
+      });
+      await user.click(within(confirm).getByRole("button", { name: answer }));
+    };
+    expect(resetButton).toBeDisabled();
+
+    // El grosor, la alineación, el tamaño y «Fondo líquido» no están en el
+    // panel: con ellos cambiados sigue sin haber nada que restablecer.
+    const keptStyle = {
+      fontWeight: 900,
+      align: "left",
+      fontSize: 60,
+    } as const;
+    act(() => {
+      editElement(text().id, {
+        ...keptStyle,
+        background: { ...start.background, isGooey: true },
+      });
+    });
+    expect(resetButton).toBeDisabled();
+
+    act(() => {
+      editElement(text().id, {
+        fontId: "pacifico",
+        lineHeight: 1.8,
+        letterSpacing: 0.2,
+        gradient: {
+          ...DEFAULT_TEXT_GRADIENT,
+          stops: [...DEFAULT_TEXT_GRADIENT.stops].reverse(),
+        },
+        stroke: { ...start.stroke, isEnabled: true, width: 0.2 },
+        shadow: { ...start.shadow, isEnabled: true },
+        // Caja blanca: el texto automático pasa a negro.
+        background: {
+          ...text().background,
+          color: { r: 255, g: 255, b: 255, a: 1 },
+          padding: 0.6,
+        },
+      });
+    });
+    const changed = text();
+    const pastBefore = editorStore.getState().past.length;
+    await reset("Cancelar");
+    expect(text()).toBe(changed);
+
+    await reset("Restablecer");
+    expect(text()).toEqual({
+      ...start,
+      ...keptStyle,
+      background: { ...start.background, isGooey: true },
+      x: expect.any(Number) as number,
+      y: expect.any(Number) as number,
+    });
+    expect(resetButton).toBeDisabled();
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    // El panel olvida el degradado de antes: vuelve a salir el de partida.
+    await user.click(
+      within(panel).getByRole("checkbox", { name: "Degradado" })
+    );
+    expect(text().gradient).toEqual(DEFAULT_TEXT_GRADIENT);
+
+    act(() => {
+      undo();
+      undo();
+    });
+    expect(text()).toEqual(changed);
+  });
+
   it("«Fuente» abre y cierra la fila de fuentes, y pulsar una la elige", async () => {
     const user = userEvent.setup();
     renderWithTooltips(

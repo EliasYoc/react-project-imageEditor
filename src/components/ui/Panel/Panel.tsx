@@ -90,8 +90,12 @@ export function Panel({
 
   const onDragStart = (event: PointerEvent<HTMLDivElement>) => {
     if (isDesktop || event.button !== 0) return;
+    const target = event.target as HTMLElement;
     // Desde el asa o el título; los botones de la cabecera hacen lo suyo.
-    if ((event.target as HTMLElement).closest("button")) return;
+    if (target.closest("button")) return;
+    // Lo que abre un botón de la cabecera (un menú, «¿Restablecer…?») está en
+    // otra parte de la página, pero React le pasa sus eventos: no arrastran.
+    if (!event.currentTarget.contains(target)) return;
     dragRef.current = { startY: event.clientY, pointerId: event.pointerId };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };

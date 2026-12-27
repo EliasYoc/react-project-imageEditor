@@ -28,6 +28,7 @@ import FontButton from "../FontButton/FontButton";
 import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
 import TextGradientControl from "../TextGradientControl/TextGradientControl";
 import TextPanel from "../TextPanel/TextPanel";
+import TextResetButton from "../TextResetButton/TextResetButton";
 import styles from "./TextToolbar.module.css";
 
 /**
@@ -56,6 +57,9 @@ const TextToolbar = () => {
   const selectedText = useToolbarText();
   const editElement = useEditorStore((state) => state.editElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
+  // El panel recuerda los últimos colores elegidos. Al restablecer se vuelve a
+  // montar (`key`): así los olvida y la lista de fuentes vuelve a la elegida.
+  const [resetCount, setResetCount] = useState(0);
 
   if (!selectedText) return null;
 
@@ -143,8 +147,14 @@ const TextToolbar = () => {
         open={isTextPanelOpen}
         onOpenChange={setIsTextPanelOpen}
         title={TEXT_PANEL_LABEL}
+        headerAction={
+          <TextResetButton
+            text={selectedText}
+            onReset={() => setResetCount(resetCount + 1)}
+          />
+        }
       >
-        <TextPanel text={selectedText} />
+        <TextPanel key={resetCount} text={selectedText} />
       </Panel>
     </TextEditingControls>
   );

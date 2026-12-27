@@ -95,6 +95,39 @@ describe("Panel", () => {
     expect(screen.getByRole("dialog", { name: "Clima" })).toBeInTheDocument();
   });
 
+  it("en el móvil, la hoja se arrastra desde la cabecera, pero no desde lo que abre un botón de ella", async () => {
+    render(
+      <Panel
+        open
+        onOpenChange={vi.fn()}
+        title="Fondo"
+        headerAction={
+          <ConfirmDialog
+            open
+            onOpenChange={vi.fn()}
+            title="¿Restablecer?"
+            description="Volverá a como empieza."
+            confirmLabel="Restablecer"
+            onConfirm={vi.fn()}
+          />
+        }
+      >
+        Ajustes
+      </Panel>
+    );
+    // Oculta a los lectores de pantalla mientras la pregunta está abierta.
+    const sheet = screen.getByRole("dialog", { hidden: true });
+    const dragDown = (from: HTMLElement) => {
+      fireEvent.pointerDown(from, { clientY: 10, pointerId: 1 });
+      fireEvent.pointerMove(from, { clientY: 60, pointerId: 1 });
+      const offset = sheet.style.translate;
+      fireEvent.pointerUp(from, { clientY: 60, pointerId: 1 });
+      return offset;
+    };
+    expect(dragDown(screen.getByText("Volverá a como empieza."))).toBe("");
+    expect(dragDown(screen.getByText("Fondo"))).toBe("0px 50px");
+  });
+
   it("en el móvil es un diálogo modal: Escape lo cierra y el foco vuelve", async () => {
     const user = userEvent.setup();
     render(<PanelHarness />);

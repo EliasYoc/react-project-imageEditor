@@ -652,6 +652,39 @@ test.describe("Texto", () => {
     expect(top.left - bottom.left).toBeLessThan(-20);
   });
 
+  test("«Restablecer» de «Fuente y estilo», mientras se escribe: el texto vuelve a como estaba, en su sitio, y se sigue escribiendo", async ({
+    page,
+  }) => {
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola mundo");
+    const start = (await editor.boundingBox()) as Rect;
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
+    const resetButton = panel.getByRole("button", { name: "Restablecer" });
+    await expect(resetButton).toBeDisabled();
+    await panel.getByRole("radio", { name: "Pacifico" }).click();
+    await panel.getByRole("slider", { name: "Interlineado" }).press("End");
+    await panel.getByRole("slider", { name: "Margen" }).press("End");
+
+    await resetButton.click();
+    await page
+      .getByRole("alertdialog", { name: "¿Restablecer la fuente y el estilo?" })
+      .getByRole("button", { name: "Restablecer" })
+      .click();
+    await expect(resetButton).toBeDisabled();
+    await expect(panel.getByRole("radio", { name: "Sistema" })).toBeChecked();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+
+    const end = (await editor.boundingBox()) as Rect;
+    for (const side of ["x", "y", "width", "height"] as const) {
+      expect(Math.abs(end[side] - start[side])).toBeLessThan(2);
+    }
+    await editor.press("End");
+    await page.keyboard.type("!");
+    await expect(editor).toHaveValue("Hola mundo!");
+  });
+
   test("al cambiar la fuente, el grosor, el tamaño y la caja de fondo, el centro del texto no se mueve", async ({
     page,
     isMobile,

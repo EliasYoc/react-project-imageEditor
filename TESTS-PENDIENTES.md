@@ -1838,5 +1838,5 @@ panel con la fila abierta.
   ve igual que el lienzo, también volteado.
 - **e2e:** al escribir, el cursor cae entre las letras dibujadas (textarea y dibujo
   coinciden), con interletrado positivo y negativo.
-- **manual (iPhone):** el slider separa las letras y el cursor cae en su sitio;
-  probar también en uno con iOS anterior al 18.4.
+- **manual (iPhone con iOS anterior al 18.4):** el slider separa las letras y el
+  cursor cae en su sitio.
