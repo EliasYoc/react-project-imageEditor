@@ -26,6 +26,8 @@ import {
   selectCanRedo,
   selectCanUndo,
   selectHasEdits,
+  selectHasPhoto,
+  selectHasVideo,
 } from "../../../editor/store/selectors";
 import { classNames } from "../../../lib/classNames";
 import { KOFI_LABEL, KOFI_URL } from "../../../lib/site";
@@ -92,6 +94,10 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const clearLog = useEditorStore((state) => state.clearLog);
   const resetDrawing = useEditorStore((state) => state.resetDrawing);
   const hasAnythingToReset = useEditorStore(selectHasEdits);
+  const keptBackgroundText = useEditorStore((state) => {
+    if (selectHasVideo(state)) return " El video se queda.";
+    return selectHasPhoto(state) ? " La foto se queda." : "";
+  });
 
   const isExportOpen = useUiStore((state) => state.dialog === "export");
   const openDialog = useUiStore((state) => state.openDialog);
@@ -238,7 +244,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
         open={isClearOpen}
         onOpenChange={setIsClearOpen}
         title="¿Borrar el dibujo?"
-        description="Se borrará lo que hayas hecho con las barras de dibujo y de texto. Podrás recuperarlo con Deshacer."
+        description="Se borrarán los trazos, los textos y todo lo que hayas insertado. Podrás recuperarlo con Deshacer."
         confirmLabel="Borrar"
         isDestructive
         onConfirm={clearLog}
@@ -247,7 +253,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
         open={isResetOpen}
         onOpenChange={setIsResetOpen}
         title="¿Borrar todo definitivamente?"
-        description="Se borrará toda la edición, también el fondo de color y el audio. No podrás recuperar nada."
+        description={`Se borrará toda la edición, también el fondo de color y el audio. No podrás recuperar nada.${keptBackgroundText}`}
         confirmLabel="Borrar todo"
         isDestructive
         onConfirm={resetDrawing}

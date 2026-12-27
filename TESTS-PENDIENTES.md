@@ -1757,3 +1757,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   «Seguir editando» sigue ahí.
 - **unit:** un dibujo guardado sin un pincel que se añadió después se abre
   con los ajustes de partida de ese pincel.
+
+## Borrar el dibujo y borrar todo
+
+- **e2e:** en escritorio, con el panel de una notificación (o del clima, la
+  hora o la fecha) abierto, «Borrar el dibujo» lo cierra y Deshacer trae el
+  elemento sin reabrir el panel.
+- **unit:** con un video, «Borrar todo definitivamente» dice «El video se
+  queda.», y en un lienzo en blanco no dice nada de eso.
