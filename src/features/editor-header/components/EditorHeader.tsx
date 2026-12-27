@@ -60,10 +60,10 @@ const openInNewTab = (url: string | null) => {
  *   menú "Insertar") y, flotando debajo sin ocupar sitio en la cabecera,
  *   "Actualizar" (solo si hay una versión nueva de la app) y lo que pase el
  *   shell en `below` (la píldora del audio);
- * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay
- *   service worker), las novedades, Exportar (también Ctrl/⌘ + S), volver al inicio (el
- *   documento se conserva), los atajos, dejar una propina en Ko-fi (en otra
- *   pestaña; solo si hay `KOFI_URL`), borrar el dibujo (se puede deshacer)
+ * - a la derecha, el menú ⋮, con volver al inicio (el documento se conserva),
+ *   buscar una versión nueva de la app (si hay service worker), las novedades,
+ *   Exportar (también Ctrl/⌘ + S), los atajos, dejar una propina en Ko-fi (en
+ *   otra pestaña; solo si hay `KOFI_URL`), borrar el dibujo (se puede deshacer)
  *   y borrar todo definitivamente (también el fondo de color, el audio y el
  *   historial). Al final, la versión de la app (fecha y hora de su build). Si
  *   el dibujo no se puede guardar por falta de espacio, el botón lleva un
@@ -111,6 +111,11 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const isOutOfSpace = useIsOutOfSpace();
 
   const menuItems: MenuItem[] = [
+    {
+      label: "Volver al inicio",
+      icon: House,
+      onSelect: () => setMode("home"),
+    },
     ...(checkForUpdatesItem ? [checkForUpdatesItem] : []),
     {
       label: "Novedades",
@@ -122,11 +127,6 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
       icon: Download,
       disabled: isExporting,
       onSelect: () => openDialog("export"),
-    },
-    {
-      label: "Volver al inicio",
-      icon: House,
-      onSelect: () => setMode("home"),
     },
     ...(hasKeyboard
       ? [
