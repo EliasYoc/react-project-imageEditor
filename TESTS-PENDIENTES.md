@@ -499,8 +499,10 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
   el botón dice «Negrita»).
 - **e2e:** cambiar la alineación de un texto girado o con ancho fijado con las
   asas; y deshacer tras cambiarla.
-- **e2e (móvil de 375 px o menos):** la barra pasa a dos filas sin romperse
-  (con «Aa» cabe en una fila desde unos 362 px de ancho; a 360 px le faltan 2).
+- **e2e (escritorio, ventana de 330 px):** con degradado, las flechas del
+  teclado y Mayús + rueda deslizan la barra hasta su último botón.
+- **e2e (móvil de 360 px, con degradado):** deslizar la barra mientras se
+  escribe no termina la edición.
 - **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
 
 ## Fuente, grosor y tamaño conservan el centro (`editTextStyle`)
@@ -721,8 +723,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** mientras se escribe, mantener apretado «Dibujar» un momento
   antes de soltar: la barra de dibujo ya está durante el toque y solo hay un
   cambio de tamaño (sin salir y volver a entrar).
-- **e2e (móvil estrecho):** con la barra de texto en dos filas, la cápsula
-  cambia también de alto.
 - **e2e:** con una imagen seleccionada en Texto (sin barra), solo sale la barra
   de dibujo; al seleccionar un texto, solo entra la de texto.
 - **e2e:** con «reducir movimiento» (`reducedMotion: "reduce"`), las barras

@@ -1446,6 +1446,43 @@ test.describe("Texto", () => {
       ]);
   });
 
+  test("en un móvil estrecho, la barra sigue en una fila y se desliza con el dedo hasta su último botón", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Solo en pantallas estrechas");
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openNewText(page);
+    await page.keyboard.type("Hola");
+    const bar = page.getByRole("toolbar", { name: "Herramientas de texto" });
+    const addTextButton = page.getByRole("button", { name: "Agregar texto" });
+    const boxColor = bar.getByRole("button", { name: "Color de la caja" });
+    const boxOf = async (locator: Locator) =>
+      (await locator.boundingBox()) as Rect;
+    const rightOf = ({ x, width }: Rect) => x + width;
+
+    const barBox = await boxOf(bar);
+    const addTextBox = await boxOf(addTextButton);
+    // Una fila: tan alta como el botón redondo (que aquí va sin su borde).
+    expect(Math.abs(barBox.height - addTextBox.height)).toBeLessThan(3);
+    expect(rightOf(await boxOf(boxColor))).toBeGreaterThan(rightOf(barBox));
+
+    // El dedo sale de un botón: desliza la barra y no lo pulsa.
+    const start = centerOf(
+      await boxOf(bar.getByRole("button", { name: /^Alineación/ }))
+    );
+    await drag(page, [start, { x: start.x - 90, y: start.y }], true);
+    await expect
+      .poll(async () => rightOf(await boxOf(boxColor)))
+      .toBeLessThan(rightOf(barBox));
+    await expect(
+      bar.getByRole("button", { name: "Alineación: centrado" })
+    ).toBeVisible();
+    expect(await boxOf(addTextButton)).toEqual(addTextBox);
+    // Sigue escribiendo.
+    await expect(page.getByRole("textbox", { name: "Texto" })).toBeFocused();
+  });
+
   test("lo escrito mientras se prepara la transición de la barra se guarda", async ({
     page,
     isMobile,

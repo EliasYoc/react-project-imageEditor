@@ -130,7 +130,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       const stage = stageRef.current;
       const footer = footerRef.current;
       if (!stage || !footer) return;
-      // Su altura cambia con el modo y si la barra pasa a dos filas.
+      // Su altura cambia con el modo y con la barra de reproducción.
       const update = () =>
         stage.style.setProperty(
           "--footer-height",

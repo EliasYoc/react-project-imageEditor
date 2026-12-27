@@ -12,18 +12,24 @@
   display: none;
 }
 
-/* Barra de herramientas: si no cabe, pasa a dos filas sin salirse. */
+/*
+ * Barra de herramientas, siempre en una fila: si no cabe, se desliza de lado
+ * (con el dedo, el panel táctil, Mayús + rueda o las flechas del teclado). Sin
+ * `justify-content: center`: con él, no se llegaría a lo que sobra por la
+ * izquierda.
+ */
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: 2px;
   max-width: 100%;
   padding: 2px var(--space-2);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-/* Un círculo tan alto como la barra en una fila: un botón con su margen
+/* Un círculo tan alto como la barra: un botón con su margen
    (0,2rem arriba y abajo), más el relleno (2px) y el borde (1px) de la barra. */
 .sideButton {
   flex: none;
