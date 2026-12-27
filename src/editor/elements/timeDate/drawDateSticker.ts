@@ -310,10 +310,15 @@ const week: DatePainter = {
 
 const STAMP_SCALE = 100 / 130;
 const STAMP_SIZE: Size = { width: 100, height: 100 * STAMP_SCALE };
-const STAMP_RING: TextStyle = { font: "rubik", weight: 700, size: 7 };
-const STAMP_RING_RADIUS = 34.5;
+const STAMP_RING: TextStyle = { font: "rubik", weight: 700, size: 8 };
+const STAMP_RING_RADIUS = 34.1;
 /** El largo del texto del anillo (`textLength` del boceto), algo menos que la vuelta entera. */
-const STAMP_RING_LENGTH = 212;
+const STAMP_RING_LENGTH = 209.5;
+/**
+ * El anillo lleva la tinta menos gastada que lo demás: sus líneas son tan
+ * finas como los huecos del ruido, y con la misma tinta no se leía.
+ */
+const STAMP_RING_EXTRA_OPACITY = 0.4;
 const STAMP_DAY: TextStyle = { font: "rubik", weight: 700, size: 24 };
 const STAMP_MONTH: TextStyle = {
   font: "rubik",
@@ -386,8 +391,15 @@ const stamp: DatePainter = {
     }
     // Los textos se escriben 10 veces más pequeños (`TEXT_SCALE`): el ruido,
     // 10 veces más grande, para que sea el mismo.
-    ctx.fillStyle = inkPattern(ctx, accent, STAMP_INK_PIXEL * TEXT_SCALE);
+    const textInkPixel = STAMP_INK_PIXEL * TEXT_SCALE;
+    ctx.fillStyle = inkPattern(
+      ctx,
+      accent,
+      textInkPixel,
+      STAMP_RING_EXTRA_OPACITY
+    );
     drawStampRing(ctx, stampRingText(date));
+    ctx.fillStyle = inkPattern(ctx, accent, textInkPixel);
     drawCenteredLine(
       ctx,
       String(date.day),
