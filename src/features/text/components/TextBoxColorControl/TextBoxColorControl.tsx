@@ -57,7 +57,7 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
       label={BOX_COLOR_LABEL}
       isToolbarItem
       size="sm"
-      // Cuadrado: se distingue del círculo del degradado, que puede ir al lado.
+      // Cuadrado, como la caja: no parece el color de las letras.
       shape="roundedSquare"
       color={background.color}
       hasAlpha

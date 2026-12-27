@@ -93,8 +93,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
 - **unit:** con dos paradas la papelera está desactivada; con tres quita la
   elegida.
-- **e2e (móvil):** en el globo de «Color del texto», la barra y la papelera
-  caben en una línea.
+- **e2e (móvil):** en «Fuente y estilo», la barra y la papelera caben en una
+  línea.
 
 ## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
 
@@ -499,9 +499,9 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
   el botón dice «Negrita»).
 - **e2e:** cambiar la alineación de un texto girado o con ancho fijado con las
   asas; y deshacer tras cambiarla.
-- **e2e (escritorio, ventana de 330 px):** con degradado, las flechas del
+- **e2e (escritorio, ventana de 330 px):** las flechas del
   teclado y Mayús + rueda deslizan la barra hasta su último botón.
-- **e2e (móvil de 360 px, con degradado):** deslizar la barra mientras se
+- **e2e (móvil de 360 px):** deslizar la barra mientras se
   escribe no termina la edición.
 - **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
 
@@ -611,17 +611,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   `aria-haspopup="dialog"` en los dos.
 - **e2e:** en escritorio, un contenido más alto que el hueco sobre el botón se
   desplaza dentro del globo sin salirse de la ventana.
-
-## El degradado en «Color del texto» (`TextColorControl`)
-
-- **e2e:** arrastrar una parada o el dial desde el botón de color es un solo
-  paso del historial (Ctrl+Z lo deshace de una vez).
-- **e2e:** en escritorio, con "Fuente y estilo" abierto, cambiar el degradado
-  desde el botón de color se ve a la vez en la sección «Degradado».
-- **unit:** el círculo del botón muestra el degradado (`gradientCss`) y, sin
-  él, el color del texto.
-- **e2e:** en el móvil, la hoja «Color del texto» con el degradado y el color
-  de la parada abierto se desplaza hasta los presets.
 
 ## En modo Texto, sin selección se vuelve a Dibujar (`modeForSelection`, `deselectingEvents`)
 
@@ -1129,8 +1118,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   un solo paso del historial, y se junta con el mismo ajuste del panel.
 - **e2e:** elegir un color en la barra mientras se escribe el texto no
   termina la edición.
-- **e2e (móvil):** con degradado, la barra cabe en una fila a 320 px (se
-  midió a mano: 247 px).
 
 ## Casilla «Caja de fondo» en el selector de la barra
 
@@ -1152,7 +1139,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** `activeTextFill` da el degradado si un texto tuviera los dos.
 - **unit:** pasar de «Degradado» a «Color propio» recupera el último color
-  propio, y al volver, el último degradado (también el editado desde la barra).
+  propio, y al volver, el último degradado.
 - **e2e (móvil):** el grupo cabe en la hoja y se usa con el dedo.
 
 ## Color de la parada en un globo (degradado del texto)
@@ -1228,8 +1215,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   contorno junto a una letra) y al pulsarlo otra vez desaparece.
 - **unit:** activarlo desde la barra se refleja en el interruptor «Contorno»
   de «Fuente y estilo», y al revés.
-- **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
-  sola fila.
 
 ## Botón «Sombra» en la barra del texto
 

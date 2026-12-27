@@ -12,13 +12,11 @@ export interface ColorButtonProps extends Omit<
   label: string;
   /** null: no hay nada a lo que darle color (el botón se ve vacío). */
   color: Rgba | null;
-  /** Un degradado en CSS: si lo hay, el círculo lo muestra en vez del color. */
-  gradientCss?: string;
   /** "sm": del tamaño de un IconButton "sm", para barras compactas. */
   size?: "sm" | "md";
   /**
-   * "roundedSquare": cuadrado con las esquinas redondeadas, para distinguirlo
-   * de un círculo de al lado (p. ej. el color de una caja frente al del texto).
+   * "roundedSquare": cuadrado con las esquinas redondeadas (p. ej. el color de
+   * una caja, para que no parezca el del texto).
    */
   shape?: "circle" | "roundedSquare";
 }
@@ -31,13 +29,12 @@ export interface ColorButtonProps extends Omit<
 export function ColorButton({
   label,
   color,
-  gradientCss,
   size = "md",
   shape = "circle",
   className,
   ...props
 }: ColorButtonProps) {
-  const swatch = gradientCss ?? (color ? rgbaToCss(color) : "transparent");
+  const swatch = color ? rgbaToCss(color) : "transparent";
 
   return (
     <Tooltip label={label}>

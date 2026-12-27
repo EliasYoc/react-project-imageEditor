@@ -26,7 +26,6 @@ import {
 import { nextTextAlign } from "../../utils/textAlign";
 import FontButton from "../FontButton/FontButton";
 import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
-import TextGradientControl from "../TextGradientControl/TextGradientControl";
 import TextPanel from "../TextPanel/TextPanel";
 import TextResetButton from "../TextResetButton/TextResetButton";
 import styles from "./TextToolbar.module.css";
@@ -34,8 +33,8 @@ import styles from "./TextToolbar.module.css";
 /**
  * Barra del modo Texto: «Fuente», que abre y cierra la fila de fuentes
  * (`FontRow`); grosor, alineación, contorno, sombra y color de la caja de fondo
- * (`TextBoxColorControl`) del texto seleccionado; si tiene degradado, su círculo
- * (`TextGradientControl`); y, al final, el engranaje que abre «Fuente y estilo».
+ * (`TextBoxColorControl`) del texto seleccionado; y, al final, el engranaje que
+ * abre «Fuente y estilo», donde está lo demás (también el degradado).
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
  * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
@@ -131,12 +130,6 @@ const TextToolbar = () => {
         </ToolbarButton>
       </div>
       <TextBoxColorControl text={selectedText} />
-      {selectedText.gradient && (
-        <TextGradientControl
-          text={selectedText}
-          gradient={selectedText.gradient}
-        />
-      )}
       <ToolbarButton>
         <IconButton
           icon={Settings}

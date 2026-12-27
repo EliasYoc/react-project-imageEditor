@@ -7,9 +7,8 @@ export const TEXT_PANEL_LABEL = "Fuente y estilo";
 export const FONT_LABEL = "Fuente";
 
 /**
- * Pantalla tan estrecha (528 px) que, con el nombre de la fuente y un texto con
- * degradado, no caben la barra y «Agregar texto»: el botón de la fuente se
- * queda con «Aa».
+ * Pantalla estrecha (528 px): con el nombre de la fuente, la barra y «Agregar
+ * texto» no caben o van muy justos. El botón de la fuente se queda con «Aa».
  */
 export const NARROW_TOOLBAR_QUERY = "(max-width: 33rem)";
 

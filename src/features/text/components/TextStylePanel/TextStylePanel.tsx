@@ -47,8 +47,8 @@ const percent = (value: number) => `${Math.round(value)} %`;
 const TextStylePanel = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
   // El degradado que había al desactivarlo: al volver a activarlo no se pierde.
-  // Se guarda al desactivarlo, no en cada cambio, porque también se edita
-  // desde el botón de color de la barra (`TextGradientControl`).
+  // Se guarda al desactivarlo, no en cada cambio, porque Deshacer también lo
+  // cambia.
   const [lastGradient, setLastGradient] = useState<Gradient>(
     text.gradient ?? DEFAULT_TEXT_GRADIENT
   );
