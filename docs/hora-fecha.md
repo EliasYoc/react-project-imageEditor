@@ -15,7 +15,7 @@ Los stickers de hora y de fecha son elementos del lienzo. Cada uno tiene 8 dise�
   - **Si ya hay otro del mismo tipo,** el nuevo copia su diseño, su color y (en la hora) su formato. El movimiento empieza siempre en Animado.
   - Antes de ponerlo se cargan sus fuentes: su caja se mide con el texto.
 - **El panel «Hora» o «Fecha»** (`TimeDatePanel`, uno para los dos, con el `Panel` de siempre e `isCompactSheet`):
-  - **La vista previa** (`TimeDatePreview`, 132 px, con el fondo gris del boceto): el sticker como queda. Una hora Animado se mueve con su propio reloj (`requestAnimationFrame`) y solo se repinta cuando cambia lo que se ve (`timeMotionKey`).
+  - **La vista previa** (`TimeDatePreview`, 132 px, con el fondo gris del boceto): el sticker como queda. Una hora Animado se mueve con su propio reloj (`onPageFrame`) y solo se repinta cuando cambia lo que se ve (`timeMotionKey`).
   - **«Hora»** (`TimeField`): la hora, los minutos, «Ahora» y, en 12 h, «a. m. | p. m.».
     - Solo deja escribir números válidos: de 1 a 12 o de 0 a 23 según el formato, y de 0 a 59 (`isAllowedFieldText`; en 24 h, el 5 de «25» no entra). Un 0 en 12 h es el principio de «01» y todavía no cambia el sticker. En 12 h, la hora sigue en la mañana o la tarde que tenía.
     - Lo escrito se queda en el campo mientras se escribe («9» no pasa a «09» a medio escribir). Al salir del campo, vuelve lo que muestra el sticker; vacío, el último número.

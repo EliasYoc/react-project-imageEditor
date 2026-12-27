@@ -2,7 +2,10 @@ import { useEffect, useRef } from "react";
 import { whileAnyOverlayOpen } from "../components/ui/openOverlays";
 import { measureTextBox } from "../editor/elements/textMeasure";
 import { NO_INSETS } from "../editor/engine/viewport";
-import { pauseAnimationsForOverlays } from "../editor/stage/animationClock";
+import {
+  pauseAnimations,
+  pauseAnimationsForOverlays,
+} from "../editor/stage/animationClock";
 import EditorStage from "../editor/stage/EditorStage";
 import { setTextBoxMeasurer } from "../editor/stage/editTextStyle";
 import { viewStore } from "../editor/stage/viewStore";
@@ -47,6 +50,7 @@ import {
   WeatherPanel,
 } from "../features/weather";
 import { DESKTOP_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
+import { whilePageAway } from "../lib/whilePageAway";
 import styles from "./EditorShell.module.css";
 import FooterToolbar from "./FooterToolbar";
 import { useUiStore } from "./uiStore";
@@ -97,6 +101,9 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
   // un menú o un globo abierto, se pausan (y el video con ellos).
   useEffect(() => whileAnyOverlayOpen(pauseAnimationsForOverlays), []);
+  // En otra pestaña o ventana, todo lo que se mueve en el lienzo se para. El
+  // audio se pausa aparte (`audioPreview`), y exportar sigue.
+  useEffect(() => whilePageAway(pauseAnimations), []);
 
   // Los archivos insertados que ya no usa el documento ni su historial se
   // sueltan: su URL y la imagen o la animación que se abrió de ellos.

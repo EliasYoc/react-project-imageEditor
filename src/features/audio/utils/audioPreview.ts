@@ -4,6 +4,7 @@ import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
 import { followAudioPlayback } from "../../../editor/stage/audioPlaybackClock";
 import { editorStore } from "../../../editor/store/editorStore";
+import { whilePageAway } from "../../../lib/whilePageAway";
 
 /*
  * La escucha del trozo elegido, con Web Audio: un único contexto para toda
@@ -34,17 +35,48 @@ let startedAt = 0;
 let loopSeconds = 0;
 /** Sube con cada petición: un trozo que termina de prepararse tarde no suena. */
 let request = 0;
+/** Mientras el usuario está en otra pestaña o ventana, nada suena. */
+let isAway = false;
+
+/** Lo que se espera a que el contexto vuelva a sonar solo, en ms. */
+const RESUME_TIMEOUT_MS = 1000;
+let silenceCheck: ReturnType<typeof setTimeout> | undefined;
+
+/** El contexto se despierta, salvo si el usuario está fuera de la página. */
+const resumeContext = () => {
+  if (!isAway) void context?.resume();
+};
+
+/** Si el contexto no volvió a sonar, el botón vuelve a ser ▶. */
+const stopIfSilent = () => {
+  const isPlaying = previewStore.getState().status === "playing";
+  if (isPlaying && context?.state !== "running") stopPreview();
+};
+
+/**
+ * El usuario deja la página (`whilePageAway`): el contexto se suspende, y con
+ * él se para su reloj. Al volver, lo que sonaba sigue donde se quedó, si el
+ * navegador deja que suene sin un toque.
+ */
+const pauseWhileAway = () => {
+  const wasRunning = context?.state === "running";
+  isAway = true;
+  clearTimeout(silenceCheck);
+  void context?.suspend();
+  return () => {
+    isAway = false;
+    if (!wasRunning && previewStore.getState().status === "stopped") return;
+    resumeContext();
+    silenceCheck = setTimeout(stopIfSilent, RESUME_TIMEOUT_MS);
+  };
+};
 
 const audioOutput = () => {
   if (!context || !output) {
     context = new AudioContext();
     output = context.createGain();
     output.connect(context.destination);
-    // Con la pestaña oculta no sigue sonando (suene desde el panel o desde
-    // la píldora). Al volver, se vuelve a pulsar ▶.
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopPreview();
-    });
+    whilePageAway(pauseWhileAway);
     // Ni mientras se exporta un video: el sonido va al archivo.
     editorStore.subscribe((state) => {
       if (state.status === "exportingVideo") stopPreview();
@@ -65,7 +97,8 @@ const audioOutput = () => {
 export const unlockPreview = () => {
   const session = (navigator as NavigatorWithAudioSession).audioSession;
   if (session) session.type = "playback";
-  void audioOutput().context.resume();
+  audioOutput();
+  resumeContext();
 };
 
 const stopSource = () => {
@@ -109,7 +142,7 @@ export const playClip = async (clip: AudioClip) => {
     });
     if (id !== request) return;
     const audio = audioOutput();
-    void audio.context.resume();
+    resumeContext();
     audio.output.gain.value = clip.volume;
     source = audio.context.createBufferSource();
     source.buffer = buffer;

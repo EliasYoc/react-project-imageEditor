@@ -1575,7 +1575,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** abrir una foto nueva o «Borrar todo definitivamente» quita el
   audio y la píldora.
 - **e2e:** la píldora debajo de «Actualizar» cuando hay una versión nueva.
-- **e2e:** ocultar la pestaña para el sonido (de la píldora y del panel).
+- **e2e:** en otra pestaña el sonido se pausa (de la píldora y del panel) y al
+  volver sigue donde estaba; volver e irse enseguida no lo para.
+- **e2e:** si el navegador no deja reanudar el sonido al volver, el botón pasa
+  a ▶ en 1 s, y tocarlo lo hace sonar.
+- **e2e:** en otra ventana, el clima se para en el lienzo y en su panel;
+  exportar un video termina aunque se esté fuera.
 - **e2e:** un audio de menos de 15 s: el video dura lo que el audio.
 - **e2e:** un lienzo con un GIF y audio deja elegir los fps y el video dura
   lo que el trozo.
