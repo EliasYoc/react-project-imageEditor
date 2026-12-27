@@ -30,7 +30,7 @@ import {
   Text,
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
-import { ROTATION_SNAP_TOLERANCE, ROTATION_SNAPS } from "../elements/angles";
+import { gripRotation } from "../elements/angles";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
@@ -60,6 +60,7 @@ import { DOCUMENT_LAYER } from "./documentSnapshot";
 import { useGuidesStore } from "./guidesStore";
 import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
+import { fitRotateHandle } from "./rotateHandle";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -248,6 +249,8 @@ const ElementsLayer = ({
   const editingId = useEditorStore((state) => state.editingTextId);
   const layerRef = useRef<KonvaLayer>(null);
   const sideDragRef = useRef<TextSideDrag | null>(null);
+  /** Lo que da `gripRotation` mientras se usa el asa de girar; si no, null. */
+  const rotateGripRef = useRef<number | null>(null);
   const guides = useGuidesStore((state) => state);
   const handlers = useElementHandlers();
   useViewTransform(layerRef);
@@ -277,8 +280,8 @@ const ElementsLayer = ({
 
   /**
    * El marco de cada paso de un gesto. Con un asa lateral de un texto, el
-   * ancho no sale de sus límites (`fitSideHandle`); si no, el marco no encoge
-   * de 12 px.
+   * ancho no sale de sus límites (`fitSideHandle`); con la de girar, los ángulos
+   * rectos lo atraen (`fitRotateHandle`); si no, el marco no encoge de 12 px.
    */
   const boundBox = (oldBox: Box, newBox: Box): Box => {
     const drag = sideDragRef.current;
@@ -292,6 +295,9 @@ const ElementsLayer = ({
       });
       drag.width = fit.width;
       return fit.box;
+    }
+    if (rotateGripRef.current !== null) {
+      return fitRotateHandle(newBox, rotateGripRef.current);
     }
     return Math.abs(newBox.width) < 12 || Math.abs(newBox.height) < 12
       ? oldBox
@@ -331,10 +337,14 @@ const ElementsLayer = ({
     if (selected?.whatTask === "text" && isSideAnchor(anchor)) {
       sideDragRef.current = startTextSideDrag(node as KonvaLabel, anchor);
     }
+    if (anchor === "rotater") {
+      rotateGripRef.current = gripRotation(node.rotation());
+    }
   };
 
   const onTransformEnd = () => {
     sideDragRef.current = null;
+    rotateGripRef.current = null;
     const node = transformerRef.current?.nodes()[0];
     if (!node) return;
     endNodeGesture(node);
@@ -472,8 +482,6 @@ const ElementsLayer = ({
           }
           keepRatio
           flipEnabled={false}
-          rotationSnaps={ROTATION_SNAPS}
-          rotationSnapTolerance={ROTATION_SNAP_TOLERANCE}
           rotateAnchorOffset={28}
           anchorSize={14}
           anchorCornerRadius={7}

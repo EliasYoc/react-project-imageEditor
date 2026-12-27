@@ -68,19 +68,13 @@ describe("transformByPinch", () => {
     expect(result.y).toBeCloseTo(120);
   });
 
-  it("encaja a menos de 5° de un ángulo recto, y lejos no", () => {
-    const result = transformByPinch(
-      { ...start, rotation: 80 },
-      fingers,
-      fingers
-    );
-    expect(result.rotation).toBeCloseTo(80);
-    const nearZero = transformByPinch(
-      { ...start, rotation: -4 },
-      fingers,
-      fingers
-    );
-    expect(nearZero.rotation).toBe(0);
+  it("apoyar los dedos en un elemento un poco inclinado no lo endereza", () => {
+    for (const rotation of [80, -4]) {
+      const result = transformByPinch({ ...start, rotation }, fingers, fingers);
+      expect(result.rotation).toBeCloseTo(rotation);
+      expect(result.x).toBeCloseTo(start.x);
+      expect(result.y).toBeCloseTo(start.y);
+    }
   });
 
   it("la escala no pasa de sus límites, y la posición sigue a la escala real", () => {

@@ -1201,8 +1201,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## El pellizco encaja el giro y se pega al lienzo como el arrastre
 
-- **unit:** `snapRotation` cerca de 180° (y de -180°) da 180, y a 5° justos
-  no encaja (el margen es estricto, como en Konva).
+- **e2e:** con el asa de girar, un elemento puede quedar a 3°; con Mayús va de
+  15 en 15 grados.
 - **e2e (móvil):** el pellizco pega el texto al centro en vertical, y cerca
   de un borde del lienzo no lo pega (el arrastre con un dedo, sí).
 - **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al

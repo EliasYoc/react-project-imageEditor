@@ -1,5 +1,5 @@
 import type { Point } from "../model/types";
-import { snapRotation } from "./angles";
+import { gripRotation, snapRotation } from "./angles";
 import type { ElementTransform } from "./nodeConfig";
 
 /**
@@ -21,8 +21,8 @@ const clamp = (value: number, min: number, max: number) =>
 
 /**
  * Transformación de un elemento mientras se pellizca: los dos dedos lo
- * mueven, lo escalan y lo giran como si estuviera pegado a ellos. Cerca de
- * 0°, 90°, 180° o 270°, el giro se ajusta a ese ángulo, como con el asa.
+ * mueven, lo escalan y lo giran como si estuviera pegado a ellos. Los
+ * ángulos rectos atraen el giro, como con el asa (`snapRotation`).
  *
  * Es una semejanza (desplazar + girar + escalar) que lleva los dedos de su
  * posición inicial a la actual. Aplicada a la posición del nodo, funciona
@@ -50,7 +50,11 @@ export const transformByPinch = (
     Math.atan2(b1.y - a1.y, b1.x - a1.x) - Math.atan2(b0.y - a0.y, b0.x - a0.x);
   // El ajuste cambia el giro antes de calcular la posición: así el elemento
   // sigue girando alrededor del punto medio de los dedos y no salta al encajar.
-  const rotation = snapRotation(start.rotation + (fingersTurn * 180) / Math.PI);
+  const rotation = snapRotation(
+    start.rotation +
+      gripRotation(start.rotation) +
+      (fingersTurn * 180) / Math.PI
+  );
   const turn = ((rotation - start.rotation) * Math.PI) / 180;
 
   const startMid = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };

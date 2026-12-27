@@ -1,3 +1,5 @@
+import { gestureDistance, pulledDistance, type Magnet } from "./magnet";
+
 /**
  * Lleva un ángulo en grados al intervalo (-180, 180]: así un giro de 350°
  * es uno de -10°, y una animación hasta 0° va por el camino corto.
@@ -8,22 +10,37 @@ export const normalizeDegrees = (degrees: number) => {
 };
 
 /**
- * Ángulos a los que se ajusta un elemento al girarlo, con el asa del marco o
- * con el pellizco, para que sea fácil dejarlo recto en horizontal o vertical.
+ * El imán de los ángulos rectos (0°, 90°, 180° y 270°), en grados, al girar un
+ * elemento con el asa del marco o con el pellizco. Con menos `hold`, agrandar
+ * un elemento con dos dedos lo inclinaría sin querer.
  */
-export const ROTATION_SNAPS = [0, 90, 180, 270];
+const ROTATION_MAGNET: Magnet = { hold: 5, reach: 15 };
 
-/** A cuántos grados o menos de uno de esos ángulos se ajusta (como Konva). */
-export const ROTATION_SNAP_TOLERANCE = 5;
+/** El ángulo recto más cercano y cuánto se inclina el elemento respecto a él. */
+const splitTilt = (degrees: number) => {
+  const straight = Math.round(degrees / 90) * 90;
+  return { straight, tilt: degrees - straight };
+};
 
 /**
- * Lleva el giro al ángulo de `ROTATION_SNAPS` más cercano si está a menos de
- * `ROTATION_SNAP_TOLERANCE` grados; si no, lo deja como está (normalizado).
+ * El giro que toma un elemento cuando el gesto lo lleva a `degrees`: cerca de
+ * un ángulo recto se queda en él, y alrededor se acerca o se suelta poco a
+ * poco (ver `Magnet`). Normalizado.
  */
 export const snapRotation = (degrees: number) => {
-  const snap = ROTATION_SNAPS.find(
-    (angle) =>
-      Math.abs(normalizeDegrees(degrees - angle)) < ROTATION_SNAP_TOLERANCE
+  const { straight, tilt } = splitTilt(degrees);
+  const pulled = pulledDistance(Math.abs(tilt), ROTATION_MAGNET);
+  return normalizeDegrees(straight + Math.sign(tilt) * pulled);
+};
+
+/**
+ * Lo que hay que sumar al giro que pide el gesto, desde que empieza, para que
+ * un elemento un poco inclinado no se enderece al agarrarlo.
+ */
+export const gripRotation = (degrees: number) => {
+  const { tilt } = splitTilt(degrees);
+  const distance = Math.abs(tilt);
+  return (
+    Math.sign(tilt) * (gestureDistance(distance, ROTATION_MAGNET) - distance)
   );
-  return normalizeDegrees(snap ?? degrees);
 };
