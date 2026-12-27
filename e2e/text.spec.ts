@@ -229,6 +229,46 @@ const expectNoZoom = async (page: Page, doc: Rect) => {
   );
 };
 
+/**
+ * Arrastra con un dedo el texto que está en `where` y comprueba que solo se
+ * mueve. Si otro dedo, ya levantado, siguiera contando como apoyado, este
+ * sería el segundo de un pellizco, y el texto crecería y giraría.
+ */
+const expectFingerOnlyMovesText = async (
+  page: Page,
+  doc: Rect,
+  where: Rect
+) => {
+  // Una franja de lado a lado del documento con todo el texto y aire por
+  // arriba, sin llegar a la barra de acciones (debajo del texto): el texto se
+  // arrastra hacia la derecha, sin salir de ella.
+  const center = centerOf(where);
+  const band = {
+    x: doc.x,
+    width: doc.width,
+    y: where.y - where.height,
+    height: where.height * 2,
+  };
+  const boxSize = async () => {
+    const bounds = await boxBounds(page, band);
+    return {
+      left: bounds.left,
+      width: bounds.right - bounds.left,
+      height: bounds.bottom - bounds.top,
+    };
+  };
+  await expect.poll(() => textBoxWidth(page, band)).toBeGreaterThan(0);
+  const before = await boxSize();
+
+  await drag(page, [center, { x: center.x + 100, y: center.y }], true);
+  await expect
+    .poll(async () => (await boxSize()).left)
+    .toBeGreaterThan(before.left + 70);
+  const after = await boxSize();
+  expect(Math.abs(after.width - before.width)).toBeLessThan(3);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(3);
+};
+
 test.describe("Texto", () => {
   test.beforeEach(async ({ page }) => {
     await openBlankCanvas(page);
@@ -1249,37 +1289,42 @@ test.describe("Texto", () => {
     await touchEvent("touchEnd", []);
     await cdp.detach();
 
-    // Una franja de lado a lado del documento con todo el texto y aire por
-    // arriba, sin llegar a la barra de acciones (debajo del texto): el texto
-    // se arrastra hacia la derecha, sin salir de ella.
-    const center = centerOf(where);
-    const band = {
-      x: doc.x,
-      width: doc.width,
-      y: where.y - where.height,
-      height: where.height * 2,
-    };
-    const boxSize = async () => {
-      const bounds = await boxBounds(page, band);
-      return {
-        left: bounds.left,
-        width: bounds.right - bounds.left,
-        height: bounds.bottom - bounds.top,
-      };
-    };
-    await expect.poll(() => textBoxWidth(page, band)).toBeGreaterThan(0);
-    const before = await boxSize();
+    await expectFingerOnlyMovesText(page, doc, where);
+  });
 
-    // Arrastrarlo con un dedo solo lo mueve: antes, el dedo que se soltó
-    // fuera seguía contando como apoyado, este era el segundo de un
-    // pellizco y el texto crecía y giraba.
-    await drag(page, [center, { x: center.x + 100, y: center.y }], true);
-    await expect
-      .poll(async () => (await boxSize()).left)
-      .toBeGreaterThan(before.left + 70);
-    const after = await boxSize();
-    expect(Math.abs(after.width - before.width)).toBeLessThan(3);
-    expect(Math.abs(after.height - before.height)).toBeLessThan(3);
+  test("en un iPhone, tras seleccionar lo escrito, la barra del texto vuelve a salir y un dedo solo lo mueve", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Solo con dedos");
+    const doc = await documentRect(page);
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola");
+    const where = (await editor.boundingBox()) as Rect;
+
+    // Safari no avisa de que se levantó el dedo que seleccionó texto en un
+    // campo (ni `pointerup` ni `pointercancel`): aquí, esos avisos se tiran.
+    await editor.evaluate((textarea: HTMLElement) => {
+      const lostPointers = new Set<number>();
+      textarea.addEventListener("pointerdown", ({ pointerId }) =>
+        lostPointers.add(pointerId)
+      );
+      const drop = (event: PointerEvent) => {
+        if (lostPointers.has(event.pointerId)) event.stopImmediatePropagation();
+      };
+      window.addEventListener("pointerup", drop, true);
+      window.addEventListener("pointercancel", drop, true);
+    });
+    const center = centerOf(where);
+    await page.touchscreen.tap(center.x, center.y);
+
+    // Ocultar el teclado termina la edición sin volver a tocar el lienzo.
+    await editor.evaluate((textarea) => textarea.blur());
+    await expect(editor).toBeHidden();
+    await expect(
+      page.getByRole("toolbar", { name: "Acciones del elemento" })
+    ).toBeVisible();
+    await expectFingerOnlyMovesText(page, doc, where);
   });
 
   test("al terminar de escribir tocando fuera, se sigue en modo Texto", async ({

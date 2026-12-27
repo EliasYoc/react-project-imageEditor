@@ -1763,6 +1763,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en escritorio, con «Clima» abierto, tocar la tarjeta de la canción
   abre Audio y suena; tocar el clima vuelve a «Clima» y se para.
 
+## Un dedo que Safari no avisa de que se soltó (`whilePressed`)
+
+- **e2e:** tras seleccionar lo escrito (con los avisos de soltar tirados, como
+  en el e2e de la barra), un sticker animado vuelve a moverse al terminar.
+
 ## La copia de «Sello»
 
 - **e2e:** arrastrar una fecha «Sello» no escribe letras en el lienzo
