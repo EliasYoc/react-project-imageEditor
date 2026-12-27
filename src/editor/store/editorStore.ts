@@ -848,12 +848,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) =>
                 state.log.length
-                  ? {
-                      ...commit(state, []),
-                      mode: modeForSelection(state.mode, null),
-                      selectedElementId: null,
-                      editingTextId: null,
-                    }
+                  ? { ...commit(state, []), ...keepElementUi([], state) }
                   : {},
               false,
               "clearLog"

@@ -1242,6 +1242,14 @@ describe("notificaciones", () => {
     expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
   });
 
+  it("borrar el dibujo cierra el panel, y deshacerlo no lo vuelve a abrir", () => {
+    state().startNotificationEditing(state().addNotification()!);
+    state().clearLog();
+    state().undo();
+    expect(spans()).toHaveLength(1);
+    expect(state().editingNotificationId).toBeNull();
+  });
+
   it("lo que se queda va de 3 a 7 s, lo que carga de 1,5 a 3, hay 10 como mucho y no se duplican", () => {
     const first = state().addNotification()!;
     state().editNotification(first, { staySeconds: 40 });
@@ -1341,6 +1349,16 @@ describe("clima", () => {
     expect(state().isEditingWeather).toBe(false);
   });
 
+  it("borrar el dibujo cierra el panel, y deshacerlo no lo vuelve a abrir", () => {
+    state().addWeather(newWeather);
+    state().startWeatherEditing();
+    state().clearLog();
+    expect(state().isEditingWeather).toBe(false);
+    state().undo();
+    expect(selectWeather(state())).not.toBeNull();
+    expect(state().isEditingWeather).toBe(false);
+  });
+
   it("«Animado» deja exportar como video; «Quieto», no", () => {
     const id = state().addWeather(newWeather);
     expect(selectHasAnimation(state())).toBe(true);
@@ -1430,6 +1448,14 @@ describe("hora y fecha", () => {
     state().removeElement(date);
     expect(selectEditingTimeDate(state())).toBeNull();
     state().stopTimeDateEditing();
+    expect(state().editingTimeDateId).toBeNull();
+  });
+
+  it("borrar el dibujo cierra el panel, y deshacerlo no lo vuelve a abrir", () => {
+    state().startTimeDateEditing(state().addTime(newTime));
+    state().clearLog();
+    state().undo();
+    expect(selectElements(state())).toHaveLength(1);
     expect(state().editingTimeDateId).toBeNull();
   });
 
