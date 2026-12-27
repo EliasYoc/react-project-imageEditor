@@ -956,26 +956,27 @@ test.describe("Texto", () => {
     await expect(colorButton).toHaveCount(0);
   });
 
-  test("con degradado y sombra, ninguna línea se pinta con los dos a la vez: Safari pondría la sombra en otro sitio", async ({
+  test("con degradado, Safari no movería la sombra (no va con él en una misma línea) ni pintaría los emojis (van aparte)", async ({
     page,
     isMobile,
   }) => {
     const doc = await documentRect(page);
-    // Cuenta las líneas que Safari pintaría mal, y todas las del degradado.
+    // Cuenta lo que Safari pintaría mal, y todo lo pintado con el degradado.
     await page.evaluate(() => {
-      const counts = { gradient: 0, withShadow: 0 };
+      const counts = { gradient: 0, withShadow: 0, withEmoji: 0 };
       Object.assign(window, { gradientLines: counts });
       const { fillText } = CanvasRenderingContext2D.prototype;
       CanvasRenderingContext2D.prototype.fillText = function (...args) {
         if (this.fillStyle instanceof CanvasGradient) {
           counts.gradient++;
           if (this.shadowColor !== "rgba(0, 0, 0, 0)") counts.withShadow++;
+          if (args[0].includes("😀")) counts.withEmoji++;
         }
         fillText.apply(this, args);
       };
     });
     const editor = await openNewText(page);
-    await page.keyboard.type("Hola");
+    await page.keyboard.type("Hola 😀");
     await page.getByRole("button", { name: "Sombra" }).click();
     await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
@@ -991,12 +992,15 @@ test.describe("Texto", () => {
         () =>
           (
             window as unknown as {
-              gradientLines: { gradient: number; withShadow: number };
+              gradientLines: Record<
+                "gradient" | "withShadow" | "withEmoji",
+                number
+              >;
             }
           ).gradientLines
       );
     await expect.poll(async () => (await lines()).gradient).toBeGreaterThan(0);
-    expect((await lines()).withShadow).toBe(0);
+    expect(await lines()).toMatchObject({ withShadow: 0, withEmoji: 0 });
   });
 
   test("sin botón de color del texto: con una caja clara (desde la barra), el texto pasa a negro", async ({

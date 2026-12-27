@@ -16,6 +16,7 @@ import type {
   WeatherElement,
 } from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
+import { drawTextKeepingEmojis } from "./emojiFill";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
 import { drawMusicCard } from "./musicCard/drawMusicCard";
@@ -100,11 +101,19 @@ const drawMirrored = mirrored((context, shape) =>
   (shape as SelfDrawingShape)._sceneFunc(context)
 );
 
+const drawMirroredKeepingEmojis = mirrored(drawTextKeepingEmojis);
+
 const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 
 /** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
 const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
   isFlipped ? drawMirrored : undefined;
+
+/** El dibujo de un texto: con degradado, sus emojis van aparte. */
+const textSceneFuncFor = (element: TextNodeInput) => {
+  if (!element.gradient) return sceneFuncFor(element);
+  return element.isFlipped ? drawMirroredKeepingEmojis : drawTextKeepingEmojis;
+};
 
 /**
  * El dibujo de la caja de fondo de un texto: un fondo por línea. Si el texto
@@ -198,7 +207,7 @@ export const textNodeConfig = (
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
-      sceneFunc: sceneFuncFor(element),
+      sceneFunc: textSceneFuncFor(element),
     },
   };
 };
