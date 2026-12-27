@@ -76,11 +76,11 @@ export function Menu({
         >
           {notice && (
             <div id={noticeId} className={styles.notice}>
-              <TriangleAlert aria-hidden="true" />
-              <div>
-                <strong className={styles.noticeTitle}>{notice.title}</strong>{" "}
-                <span>{notice.text}</span>
-              </div>
+              <strong className={styles.noticeTitle}>
+                <TriangleAlert aria-hidden="true" />
+                {notice.title}
+              </strong>{" "}
+              <span>{notice.text}</span>
             </div>
           )}
           {/* Siempre hay caja, también sin aviso: si este se va con el menú
