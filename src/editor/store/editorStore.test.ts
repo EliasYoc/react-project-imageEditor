@@ -1459,6 +1459,27 @@ describe("hora y fecha", () => {
     expect(state().editingTimeDateId).toBeNull();
   });
 
+  it("con el panel de un sticker abierto, elegir otro abre el suyo; con todos cerrados o elegir uno sin panel, no", () => {
+    const time = state().addTime(newTime);
+    const date = state().addDate(newDate);
+    const notification = state().addNotification()!;
+    state().selectElement(time);
+    expect(state().editingTimeDateId).toBeNull();
+
+    state().startTimeDateEditing(time);
+    state().selectElement(date);
+    expect(state().editingTimeDateId).toBe(date);
+    addText();
+    state().selectElement(state().selectedElementId);
+    expect(state().editingTimeDateId).toBe(date);
+    state().selectElement(null);
+    expect(state().editingTimeDateId).toBe(date);
+    const copy = state().duplicateElement(date, { x: 10, y: 10 });
+    expect(state().editingTimeDateId).toBe(copy);
+    state().selectElement(notification);
+    expect(state().editingNotificationId).toBe(notification);
+  });
+
   it("una hora «Animado» deja exportar como video", () => {
     const id = state().addTime(newTime);
     state().editElement(id, { isAnimated: true });

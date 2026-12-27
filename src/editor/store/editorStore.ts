@@ -316,7 +316,8 @@ export interface EditorActions {
    */
   discardNewText: (id: string) => void;
   /**
-   * Selecciona un elemento (null deselecciona). No cambia el orden: para eso
+   * Selecciona un elemento (null deselecciona). Si está abierto el panel de
+   * un sticker, abre el del elegido, si tiene. No cambia el orden: para eso
    * están `bringElementToFront` y `sendElementToBack`.
    */
   selectElement: (id: string | null) => void;
@@ -492,6 +493,36 @@ const findElement = (log: LogEntry[], id: string) =>
   log.find(
     (entry): entry is EditorElement => isEditorElement(entry) && entry.id === id
   );
+
+/** Lo que abre el panel de `element` (nada si no tiene: un texto, una imagen…). */
+const openStickerPanel = (
+  element: EditorElement | undefined
+): Partial<EditorState> => {
+  if (isNotificationElement(element)) {
+    return {
+      editingNotificationId: element.id,
+      shownNotificationId: element.id,
+    };
+  }
+  if (isWeatherElement(element)) return { isEditingWeather: true };
+  if (isTimeDateElement(element)) return { editingTimeDateId: element.id };
+  return {};
+};
+
+/**
+ * Con el panel de un sticker abierto, al elegir otro se abre el suyo (y el
+ * `Panel` cierra el anterior): se sigue editando sin pulsar «Editar».
+ */
+const keepStickerPanelOpen = (
+  state: EditorState,
+  element: EditorElement | undefined
+) => {
+  const isPanelOpen =
+    state.editingNotificationId !== null ||
+    state.isEditingWeather ||
+    state.editingTimeDateId !== null;
+  return isPanelOpen ? openStickerPanel(element) : {};
+};
 
 const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
   log.map((entry) =>
@@ -1061,10 +1092,12 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           startNotificationEditing: (id) =>
             set(
-              (state) =>
-                isNotificationElement(findElement(state.log, id))
-                  ? { editingNotificationId: id, shownNotificationId: id }
-                  : {},
+              (state) => {
+                const element = findElement(state.log, id);
+                return isNotificationElement(element)
+                  ? openStickerPanel(element)
+                  : {};
+              },
               false,
               "startNotificationEditing"
             ),
@@ -1100,10 +1133,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           startWeatherEditing: () =>
             set(
-              (state) =>
-                state.log.some(isWeatherElement)
-                  ? { isEditingWeather: true }
-                  : {},
+              (state) => openStickerPanel(state.log.find(isWeatherElement)),
               false,
               "startWeatherEditing"
             ),
@@ -1149,10 +1179,12 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           startTimeDateEditing: (id) =>
             set(
-              (state) =>
-                isTimeDateElement(findElement(state.log, id))
-                  ? { editingTimeDateId: id }
-                  : {},
+              (state) => {
+                const element = findElement(state.log, id);
+                return isTimeDateElement(element)
+                  ? openStickerPanel(element)
+                  : {};
+              },
               false,
               "startTimeDateEditing"
             ),
@@ -1190,6 +1222,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   )
                 ),
                 selectedElementId: copyId,
+                ...keepStickerPanelOpen(state, { ...original, id: copyId }),
               }),
               false,
               "duplicateElement"
@@ -1252,15 +1285,19 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           selectElement: (id) =>
             set(
-              ({ mode, log, shownNotificationId }) => ({
-                mode: modeForSelection(mode, id),
-                selectedElementId: id,
-                // Elegir una notificación la deja a la vista en el lienzo.
-                shownNotificationId:
-                  id !== null && isNotificationElement(findElement(log, id))
-                    ? id
-                    : shownNotificationId,
-              }),
+              (state) => {
+                const element =
+                  id === null ? undefined : findElement(state.log, id);
+                return {
+                  mode: modeForSelection(state.mode, id),
+                  selectedElementId: id,
+                  // Elegir una notificación la deja a la vista en el lienzo.
+                  shownNotificationId: isNotificationElement(element)
+                    ? element.id
+                    : state.shownNotificationId,
+                  ...keepStickerPanelOpen(state, element),
+                };
+              },
               false,
               "selectElement"
             ),

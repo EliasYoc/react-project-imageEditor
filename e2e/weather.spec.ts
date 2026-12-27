@@ -2,12 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   countPixels,
   documentRect,
+  drag,
   exportVideo,
   fakeShareSheet,
   isWhite,
   openBlankCanvas,
+  pointIn,
   readVideo,
   screenPixels,
+  tapAt,
   type Rect,
   type Rgba,
 } from "./helpers";
@@ -63,22 +66,51 @@ async function addWeather(page: Page) {
 }
 
 test.describe("Clima", () => {
-  test("en escritorio solo hay un panel abierto: el de la hora cierra el del clima, y se puede volver a él", async ({
+  test("en escritorio solo hay un panel abierto, y tocar otro sticker abre el suyo", async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, "En el móvil la hoja es modal: no se llega a otro");
     await openBlankCanvas(page);
+    const doc = await documentRect(page);
     const weatherPanel = await addWeather(page);
+    // Se mueve con el panel abierto, para que no lo tape la hora. Se busca
+    // fuera del panel, que cubre parte del documento y también lo muestra.
+    const panelBox = (await weatherPanel.boundingBox()) as Rect;
+    const besidePanel = { ...doc, width: Math.floor(panelBox.x - doc.x) - 20 };
+    await expect
+      .poll(() => countPixels(page, besidePanel, isSunnyOrange))
+      .toBeGreaterThan(500);
+    const center = pointIn(await sunnyBox(page, besidePanel), 0.5, 0.5);
+    // Arriba y a la izquierda: su barra de botones tampoco tapa la hora.
+    const corner = { x: center.x - 130, y: center.y - 150 };
+    await drag(page, [center, corner], isMobile);
+    const aroundCorner = {
+      x: corner.x - 40,
+      y: corner.y - 40,
+      width: 80,
+      height: 80,
+    };
+    await expect
+      .poll(() => countPixels(page, aroundCorner, isSunnyOrange))
+      .toBeGreaterThan(500);
+
     await page.getByRole("button", { name: "Insertar", exact: true }).click();
     await page.getByRole("menuitem", { name: "Añadir hora" }).click();
     const timePanel = page.getByRole("dialog", { name: "Hora" });
     await expect(timePanel).toBeVisible();
     await expect(weatherPanel).toBeHidden();
 
-    await addWeather(page);
+    await tapAt(page, corner, isMobile);
     await expect(timePanel).toBeHidden();
     await expect(weatherPanel.getByLabel("Temperatura")).toHaveValue("24");
+    // Con los paneles cerrados, tocar uno solo lo selecciona.
+    await weatherPanel.getByRole("button", { name: "Cerrar" }).click();
+    await tapAt(page, center, isMobile);
+    await expect(
+      page.getByRole("button", { name: "Editar la hora" })
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
