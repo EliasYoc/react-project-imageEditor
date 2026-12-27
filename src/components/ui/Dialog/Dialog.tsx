@@ -4,6 +4,7 @@ import { Button, type IconComponent } from "../Button";
 import { useCountOpenOverlay } from "../openOverlays";
 import { useReturnFocus } from "../useReturnFocus";
 import styles from "./Dialog.module.css";
+import { useFitVisibleArea } from "./useFitVisibleArea";
 
 export interface DialogProps {
   open: boolean;
@@ -25,7 +26,8 @@ export interface DialogProps {
 
 /**
  * Diálogo modal centrado (p. ej. exportar): foco atrapado, Escape y tocar
- * fuera lo cierran, y el foco vuelve al botón que lo abrió.
+ * fuera lo cierran, y el foco vuelve al botón que lo abrió. El teclado del
+ * móvil no lo tapa.
  */
 export function Dialog({
   open,
@@ -37,6 +39,7 @@ export function Dialog({
   children,
 }: DialogProps) {
   const returnFocus = useReturnFocus();
+  const visibleArea = useFitVisibleArea();
   useCountOpenOverlay(open);
   const heading = (
     <RadixDialog.Title className={styles.title}>
@@ -52,6 +55,7 @@ export function Dialog({
           className={styles.content}
           {...(!description && { "aria-describedby": undefined })}
           {...returnFocus}
+          {...visibleArea}
         >
           {titleAside ? (
             <div className={styles.titleRow}>

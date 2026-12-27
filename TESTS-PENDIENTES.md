@@ -1818,3 +1818,11 @@ panel con la fila abierta.
   última no vuelve a la primera.
 - **unit (`useFontRow`):** si una fuente tarda en descargarse y se elige otra, la
   primera no se aplica al llegar.
+
+## El teclado del móvil no tapa los diálogos
+
+- **e2e (móvil):** lo mismo en «Exportar video» (más alto, con los fps) y con el
+  móvil en horizontal, donde el diálogo no cabe ni sin teclado.
+- **e2e (móvil):** si el navegador además mueve la vista (`offsetTop` mayor que
+  0), el diálogo sigue centrado en lo que se ve.
+- **manual (iPhone):** al cerrar el teclado, el diálogo vuelve al centro.

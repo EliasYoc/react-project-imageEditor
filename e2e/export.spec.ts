@@ -5,6 +5,7 @@ import {
   drag,
   expectColorAt,
   exportImage,
+  fakeKeyboard,
   fakeShareSheet,
   isDark,
   isWhite,
@@ -13,6 +14,7 @@ import {
   pngSize,
   pointIn,
   readPng,
+  setKeyboardHeight,
   openMenuItem,
 } from "./helpers";
 
@@ -85,5 +87,37 @@ test.describe("Exportar", () => {
 
     const { name } = await exportImage(page, isMobile, "mi dibujo");
     expect(name).toBe("mi dibujo.png");
+  });
+
+  test("el teclado del móvil no tapa el diálogo ni el campo del nombre", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "El teclado virtual es del móvil");
+    await fakeKeyboard(page);
+    await openBlankCanvas(page);
+    await openMenuItem(page, "Exportar");
+    const dialog = page.getByRole("dialog", { name: "Exportar imagen" });
+    const field = dialog.getByRole("textbox", { name: "Nombre del archivo" });
+    // Al abrirse crece un poco: se mide cuando ya terminó.
+    await expect
+      .poll(() => dialog.evaluate((node) => node.getAnimations().length))
+      .toBe(0);
+    const withoutKeyboard = await dialog.boundingBox();
+
+    // Con el segundo alto, el diálogo no cabe: se desplaza por dentro.
+    for (const visibleHeight of [360, 130]) {
+      await field.focus();
+      const windowHeight = await setKeyboardHeight(page, 0);
+      await setKeyboardHeight(page, windowHeight - visibleHeight);
+      for (const part of [dialog, field]) {
+        const box = await part.boundingBox();
+        expect(box?.y).toBeGreaterThanOrEqual(0);
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(visibleHeight);
+      }
+    }
+
+    await setKeyboardHeight(page, 0);
+    expect(await dialog.boundingBox()).toEqual(withoutKeyboard);
   });
 });

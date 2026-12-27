@@ -558,6 +558,7 @@ interface SharedFile {
 declare global {
   interface Window {
     __shared?: SharedFile;
+    __setKeyboardHeight?: (height: number) => void;
   }
 }
 
@@ -587,6 +588,36 @@ export async function fakeShareSheet(page: Page) {
     };
   });
 }
+
+/**
+ * Un teclado del móvil falso (Playwright no abre ninguno): un `visualViewport`
+ * que se encoge y avisa con `resize`, como el del navegador. Va antes de abrir
+ * la página; el alto se cambia con `setKeyboardHeight`.
+ */
+export const fakeKeyboard = (page: Page) =>
+  page.addInitScript(() => {
+    const viewport = new EventTarget();
+    let keyboardHeight = 0;
+    Object.defineProperties(viewport, {
+      offsetTop: { get: () => 0 },
+      offsetLeft: { get: () => 0 },
+      width: { get: () => window.innerWidth },
+      height: { get: () => window.innerHeight - keyboardHeight },
+      scale: { get: () => 1 },
+    });
+    Object.defineProperty(window, "visualViewport", { value: viewport });
+    window.__setKeyboardHeight = (height) => {
+      keyboardHeight = height;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+  });
+
+/** Abre el teclado falso (0 = lo cierra). Devuelve dónde empieza. */
+export const setKeyboardHeight = (page: Page, height: number) =>
+  page.evaluate((keyboardHeight) => {
+    window.__setKeyboardHeight?.(keyboardHeight);
+    return window.innerHeight - keyboardHeight;
+  }, height);
 
 /**
  * Exporta con el diálogo (con otro nombre si se pasa `fileName`) y devuelve

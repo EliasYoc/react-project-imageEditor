@@ -3,6 +3,7 @@ import {
   countPixels,
   documentRect,
   drag,
+  fakeKeyboard,
   isColorful,
   isDark,
   isWhite,
@@ -11,6 +12,7 @@ import {
   pointIn,
   screenColor,
   screenPixels,
+  setKeyboardHeight,
   stageRect,
   tapAt,
   zoomToMax,
@@ -2094,26 +2096,7 @@ test.describe("Texto con el teclado del móvil", () => {
 
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(!isMobile, "El teclado virtual es del móvil");
-    // Playwright no abre teclado: un visualViewport falso que se encoge al
-    // "abrirlo" y avisa con resize, como el del navegador.
-    await page.addInitScript(() => {
-      const viewport = new EventTarget();
-      let keyboardHeight = 0;
-      Object.defineProperties(viewport, {
-        offsetTop: { get: () => 0 },
-        offsetLeft: { get: () => 0 },
-        width: { get: () => window.innerWidth },
-        height: { get: () => window.innerHeight - keyboardHeight },
-        scale: { get: () => 1 },
-      });
-      Object.defineProperty(window, "visualViewport", { value: viewport });
-      Object.defineProperty(window, "openFakeKeyboard", {
-        value: (height: number) => {
-          keyboardHeight = height;
-          viewport.dispatchEvent(new Event("resize"));
-        },
-      });
-    });
+    await fakeKeyboard(page);
     await openBlankCanvas(page);
   });
 
@@ -2121,13 +2104,7 @@ test.describe("Texto con el teclado del móvil", () => {
     page,
   }) => {
     const editor = await openNewText(page);
-    await page.evaluate((height) => {
-      (
-        window as unknown as { openFakeKeyboard: (height: number) => void }
-      ).openFakeKeyboard(height);
-    }, KEYBOARD_HEIGHT);
-    const keyboardTop =
-      (await page.evaluate(() => window.innerHeight)) - KEYBOARD_HEIGHT;
+    const keyboardTop = await setKeyboardHeight(page, KEYBOARD_HEIGHT);
     const editorBox = async () => (await editor.boundingBox()) as Rect;
 
     // Unas líneas: el editor sube para que la última se vea.
