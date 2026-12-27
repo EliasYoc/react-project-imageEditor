@@ -23,7 +23,8 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
   - **«Movimiento»:** Quieto | Animado. Quieto muestra un momento fijo de cada escena (`stillSeconds`; en Tormenta, el relámpago).
   - **«Diseño»** (`WeatherDesignPicker`): Soleado, Sol y nubes, Nublado, Lluvia, Tormenta, Nieve, Niebla y Noche, en una rejilla de 4 × 2 (`ToggleGroup` de Radix: las flechas pasan de uno a otro). Cada card (`WeatherThumbnail`) es la escena quieta con la temperatura encima. La escena se pinta una vez, con el mismo shader (`weatherThumbnailScene`, que la guarda por diseño y tamaño), y al cambiar la temperatura solo se vuelve a escribir el número. Así las cards siempre coinciden con el sticker, sin imágenes aparte.
 - **Con el panel abierto**, el sticker del lienzo se queda quieto, como todo con un panel abierto (no usa `keepAnimationsRunning`); se mueve la vista previa. En el móvil, el documento se ajusta encima de la hoja (`editor/stage/useSheetInset.ts`, como en las notificaciones).
-- **Su barra** (`ElementActions`): «Editar el clima» (lápiz, `WeatherEditButton`), «Traer al frente», «Enviar atrás» y «Eliminar». No se voltea (la temperatura saldría al revés) ni se duplica (solo hay uno). Tocarlo ya seleccionado, o hacer doble clic, también abre el panel.
+- **Su barra** (`ElementActions`): «Editar el clima» (lápiz, `WeatherEditButton`), «Traer al frente», «Enviar atrás» y «Eliminar». No se voltea (la temperatura saldría al revés) ni se duplica (solo hay uno). El panel se abre con el lápiz.
+- **Tocarlo ya seleccionado** pasa al siguiente diseño, en el orden del panel (`changeStickerLook`, en `editor/stage`), también con el panel abierto. Si la temperatura no cuadra con el diseño nuevo, se oculta, como al elegirlo en el panel.
 
 ## Las escenas (`editor/elements/weather/`)
 

@@ -26,7 +26,7 @@ import { cascadeOffset } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectElements } from "../../../editor/store/selectors";
 import { TIME_DATE_TEXTS } from "../constants/timeDateTexts";
-import { stickerCenter } from "./editTimeDate";
+import { stickerCenter } from "../../../editor/stage/editTimeDate";
 import { dateToday, timeNow } from "./timeDateFields";
 
 /** Cuántas veces se mueve, como mucho, un sticker nuevo que cae encima de otro. */

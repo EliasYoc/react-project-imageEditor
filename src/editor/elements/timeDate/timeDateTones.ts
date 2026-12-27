@@ -115,3 +115,7 @@ export const DATE_SWATCHES: Record<DateDesign, Three<string>> = {
 
 /** Los tres colores, en el orden en que salen en «Color». */
 export const STICKER_COLORS: readonly StickerColor[] = [0, 1, 2];
+
+/** Los diseños en el orden del panel; tocar el sticker pasa al siguiente. */
+export const TIME_DESIGNS = Object.keys(TIME_SWATCHES) as TimeDesign[];
+export const DATE_DESIGNS = Object.keys(DATE_SWATCHES) as DateDesign[];

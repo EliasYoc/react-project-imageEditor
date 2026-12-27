@@ -113,6 +113,33 @@ test.describe("Clima", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
+  test("tocarlo ya seleccionado pasa al siguiente diseño, y su panel se abre con el lápiz", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const panel = await addWeather(page);
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect
+      .poll(() => countPixels(page, doc, isSunnyOrange))
+      .toBeGreaterThan(500);
+
+    const center = pointIn(await sunnyBox(page, doc), 0.5, 0.5);
+    const orangeBefore = await countPixels(page, doc, isSunnyOrange);
+    await tapAt(page, center, isMobile);
+    // «Sol y nubes» es azul: solo le queda naranja en el sol.
+    await expect
+      .poll(() => countPixels(page, doc, isSunnyOrange))
+      .toBeLessThan(orangeBefore / 3);
+    await expect(panel).toBeHidden();
+    await page.getByRole("button", { name: "Editar el clima" }).click();
+    await expect(
+      panel.getByRole("radio", { name: "Sol y nubes" })
+    ).toBeChecked();
+  });
+
   test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
     page,
   }) => {

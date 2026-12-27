@@ -129,6 +129,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                  |
 | Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado   |
 | Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado          |
+| Diseño de un sticker         | Clic en uno ya seleccionado (en la notificación, Claro u Oscuro)                      | Tocar uno ya seleccionado (ídem)        |
 | Eliminar un elemento         | Supr / Retroceso, o la papelera de debajo del elemento (modo Texto)                   | La papelera de debajo del elemento      |
 | Duplicar un elemento         | Ctrl/⌘ + D, o el botón «Duplicar» de debajo del elemento (modo Texto)                 | Botón «Duplicar» de debajo del elemento |
 | Voltear un elemento (espejo) | Botón «Voltear» de debajo del elemento (modo Texto)                                   | Igual                                   |

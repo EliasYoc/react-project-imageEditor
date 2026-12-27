@@ -15,7 +15,7 @@ import {
   TIME_FORMAT_ITEMS,
   TIME_MOVEMENT_ITEMS,
 } from "../../constants/timeDateTexts";
-import { editTimeDate } from "../../utils/editTimeDate";
+import { editTimeDate } from "../../../../editor/stage/editTimeDate";
 import DateField from "../DateField/DateField";
 import StickerColorPicker from "../StickerColorPicker/StickerColorPicker";
 import StickerDesignPicker from "../StickerDesignPicker/StickerDesignPicker";

@@ -27,7 +27,8 @@ Los stickers de hora y de fecha son elementos del lienzo. Cada uno tiene 8 dise�
   - **«Diseño»** (`StickerDesignPicker`): los 8 diseños en una rejilla de 4 × 2 (`ToggleGroup` de Radix: las flechas pasan de uno a otro). Cada card (`TimeDateThumbnail`) es el sticker con ese diseño, su primer color, quieto y con la hora o la fecha del que se edita.
 - **Al cambiar el diseño, la hora o la fecha, el centro del sticker queda en su sitio** (`editTimeDate`, con `cornerKeepingCenter`): cada diseño mide distinto, y una hora o una fecha más larga, también. El giro es alrededor de la esquina, así que con el sticker girado la esquina se mueve en diagonal.
 - **Con el panel abierto**, el sticker del lienzo se queda quieto, como todo con un panel abierto; se mueve la vista previa. En el móvil, el documento se ajusta encima de la hoja (`useSheetInset`).
-- **Su barra** (`ElementActions`): «Editar la hora» o «Editar la fecha» (lápiz, `TimeDateEditButton`), «Traer al frente», «Enviar atrás», «Duplicar» y «Eliminar». No se voltea: el texto saldría al revés. Tocarlo ya seleccionado, o hacer doble clic, también abre el panel.
+- **Su barra** (`ElementActions`): «Editar la hora» o «Editar la fecha» (lápiz, `TimeDateEditButton`), «Traer al frente», «Enviar atrás», «Duplicar» y «Eliminar». No se voltea: el texto saldría al revés. El panel se abre con el lápiz.
+- **Tocarlo ya seleccionado** pasa al siguiente diseño, en el orden del panel (`changeStickerLook`, en `editor/stage`), sin mover su centro y también con el panel abierto. Conserva la posición del color (el primero, el segundo o el tercero), que en cada diseño es otro.
 
 ## Los diseños (`editor/elements/timeDate/`)
 
@@ -57,7 +58,8 @@ Los stickers de hora y de fecha son elementos del lienzo. Cada uno tiene 8 dise�
 
 - `timeDateFormat.test.ts`: 12 h y 24 h, medianoche y mediodía, los dígitos de Despertador, los saludos, las agujas, la cuadrícula del mes y la semana entre dos meses.
 - `timeDateMotion.test.ts`: el parpadeo, el segundero y la clave que solo cambia con lo que se ve.
-- `editTimeDate.test.ts`: el centro queda en su sitio al cambiar la caja, también girado.
+- `editTimeDate.test.ts` (`editor/stage`): el centro queda en su sitio al cambiar la caja, también girado.
+- `changeStickerLook.test.ts` (`editor/stage`): tocar la hora recorre sus 8 diseños sin mover el centro; la fecha, el clima y la notificación.
 - `timeDateFields.test.ts`: lo que se puede escribir en la hora, los minutos y la fecha.
 - `editorStore.test.ts` («hora y fecha»): añadirlos, varios y duplicados, el panel al deshacer y que la hora Animado deja exportar como video.
 - `e2e/time-date.spec.ts`: la hora escrita a mano, 12 h y 24 h, «Ahora», la fecha y «Hoy», y la imagen exportada con los dos.

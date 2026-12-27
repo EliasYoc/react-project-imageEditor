@@ -1,17 +1,17 @@
 import type { KonvaEventObject } from "konva/lib/Node";
 import { useMemo, useRef } from "react";
-import { nextMusicCardStyle } from "../elements/musicCard/musicCardLayout";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import type { EditorElement } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { changeStickerLook } from "./changeStickerLook";
 import { hideGuides, snapNodeToDocument } from "./guidesStore";
 
 /**
  * Eventos de los elementos (solo en modo Texto): seleccionar, editar el texto
- * o abrir el panel de la notificación o del clima (tocar uno ya seleccionado
- * o doble clic), cambiar el estilo de la tarjeta de la canción (tocarla ya
- * seleccionada), arrastrar con imán a los bordes y al centro del documento,
- * y guardar en el historial al soltar.
+ * (tocar uno ya seleccionado o doble clic), cambiar el diseño de un sticker
+ * (tocarlo ya seleccionado; su panel se abre con el lápiz de su barra),
+ * arrastrar con imán a los bordes y al centro del documento, y guardar en el
+ * historial al soltar.
  *
  * Devuelve siempre el mismo objeto (la escala de la vista se lee al arrastrar,
  * no al renderizar): así los nodos no se vuelven a renderizar en cada render
@@ -19,36 +19,22 @@ import { hideGuides, snapNodeToDocument } from "./guidesStore";
  */
 export const useElementHandlers = () => {
   // ¿El elemento ya estaba seleccionado al apoyar el dedo? (tocar otra vez =
-  // editarlo o cambiar el estilo de la tarjeta)
+  // editar el texto o cambiar el diseño del sticker)
   const wasSelectedRef = useRef(false);
 
   return useMemo(
     () => ({
       forElement: (element: EditorElement) => {
         const { id } = element;
-        const edit = () => {
+        const editText = () => {
           if (element.whatTask === "text") {
             editorStore.getState().startTextEditing(id);
-          } else if (element.whatTask === "notification") {
-            editorStore.getState().startNotificationEditing(id);
-          } else if (element.whatTask === "weather") {
-            editorStore.getState().startWeatherEditing();
-          } else if (
-            element.whatTask === "time" ||
-            element.whatTask === "date"
-          ) {
-            editorStore.getState().startTimeDateEditing(id);
           }
         };
         const tapSelected = () => {
           if (!wasSelectedRef.current) return;
-          if (element.whatTask === "musicCard") {
-            editorStore
-              .getState()
-              .setMusicCardStyle(nextMusicCardStyle(element.style));
-          } else {
-            edit();
-          }
+          if (element.whatTask === "text") editText();
+          else changeStickerLook(element);
         };
         return {
           onPointerDown: (event: KonvaEventObject<PointerEvent>) => {
@@ -61,8 +47,8 @@ export const useElementHandlers = () => {
           },
           onClick: tapSelected,
           onTap: tapSelected,
-          onDblClick: edit,
-          onDblTap: edit,
+          onDblClick: editText,
+          onDblTap: editText,
           onDragStart: (event: KonvaEventObject<DragEvent>) => {
             startNodeGesture(event.target);
           },

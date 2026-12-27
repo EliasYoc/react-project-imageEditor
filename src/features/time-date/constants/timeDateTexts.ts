@@ -46,10 +46,6 @@ export const DATE_DESIGN_LABELS: Record<DateDesign, string> = {
   label: "Etiqueta",
 };
 
-/** Los diseños en el orden de la rejilla de «Diseño». */
-export const TIME_DESIGNS = Object.keys(TIME_DESIGN_LABELS) as TimeDesign[];
-export const DATE_DESIGNS = Object.keys(DATE_DESIGN_LABELS) as DateDesign[];
-
 type Three<T> = readonly [T, T, T];
 
 /** El nombre de cada color de «Color» para el lector de pantalla. */

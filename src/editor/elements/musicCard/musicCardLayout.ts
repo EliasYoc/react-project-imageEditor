@@ -15,12 +15,6 @@ export const MUSIC_CARD_STYLES: readonly MusicCardStyle[] = [
   "wave",
 ];
 
-/** El estilo que sigue a `style` (tras el último, el primero). */
-export const nextMusicCardStyle = (style: MusicCardStyle) =>
-  MUSIC_CARD_STYLES[
-    (MUSIC_CARD_STYLES.indexOf(style) + 1) % MUSIC_CARD_STYLES.length
-  ];
-
 /** Media caja de la tarjeta, girada: de su esquina a su centro. */
 const halfDiagonal = (
   style: MusicCardStyle,

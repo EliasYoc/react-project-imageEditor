@@ -4,7 +4,7 @@ import {
   TIME_DATE_FIELD_MERGE_KEY,
   TIME_DATE_TEXTS,
 } from "../../constants/timeDateTexts";
-import { editTimeDate } from "../../utils/editTimeDate";
+import { editTimeDate } from "../../../../editor/stage/editTimeDate";
 import {
   MAX_YEAR,
   MIN_YEAR,

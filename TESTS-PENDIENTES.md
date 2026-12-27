@@ -1763,6 +1763,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en escritorio, con «Clima» abierto, tocar la tarjeta de la canción
   abre Audio y suena; tocar el clima vuelve a «Clima» y se para.
 
+## Tocar un sticker cambia su diseño
+
+- **e2e:** tocar la hora y la fecha ya seleccionadas cambia su diseño, y la
+  notificación pasa a Oscuro, sin abrir su panel (el clima ya se prueba).
+- **e2e:** en escritorio, con el panel abierto, tocar el sticker marca el
+  diseño nuevo en el panel.
+- **e2e:** arrastrar un sticker ya seleccionado lo mueve sin cambiar su
+  diseño.
+
 ## Borrar el dibujo y borrar todo
 
 - **e2e:** en escritorio, con el panel de una notificación (o del clima, la
