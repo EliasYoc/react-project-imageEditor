@@ -26,6 +26,7 @@ import {
 } from "./notification/notificationPaint";
 import { opensUpward } from "./notification/notificationPlacement";
 import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
+import { forgetRaster, paintWithRaster } from "./timeDate/stickerRaster";
 import { drawWeather } from "./weather/drawWeather";
 import { WEATHER_SIZE } from "./weather/weatherDefaults";
 
@@ -325,6 +326,9 @@ const boxHitFunc =
  * pinta entero en cada repintado, al segundo de `seconds()` y nítido a
  * cualquier zoom. Mide lo de su diseño con su hora o su fecha
  * (`timeDateBox`): sus fuentes tienen que estar cargadas.
+ *
+ * Sello se copia ya pintado: son unas 45 letras sueltas con la textura de la
+ * tinta, y pintarlas en cada paso de un arrastre iba a tirones en el móvil.
  */
 export const timeDateNodeConfig = (
   element: TimeElement | DateElement,
@@ -335,8 +339,20 @@ export const timeDateNodeConfig = (
     ...transformConfig(element),
     width,
     height,
-    sceneFunc: (context: Context) => {
-      drawTimeDate(context._context, element, seconds());
+    sceneFunc: (context: Context, shape: Shape) => {
+      const draw = (ctx: CanvasRenderingContext2D) =>
+        drawTimeDate(ctx, element, seconds());
+      if (element.whatTask === "date" && element.design === "stamp") {
+        const { year, month, day, color } = element;
+        paintWithRaster(context._context, shape, {
+          key: [year, month, day, color].join(),
+          box: { width, height },
+          draw,
+        });
+      } else {
+        forgetRaster(shape);
+        draw(context._context);
+      }
     },
     hitFunc: boxHitFunc(width, height),
   };

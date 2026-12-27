@@ -1763,6 +1763,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en escritorio, con «Clima» abierto, tocar la tarjeta de la canción
   abre Audio y suena; tocar el clima vuelve a «Clima» y se para.
 
+## La copia de «Sello»
+
+- **e2e:** arrastrar una fecha «Sello» no escribe letras en el lienzo
+  (contando las llamadas a `fillText`), y al agrandarla, girarla o hacer zoom
+  acaba igual que pintada directamente.
+- **e2e:** la miniatura de «Seguir editando» lleva el «Sello» nítido.
+
 ## Tocar un sticker cambia su diseño
 
 - **e2e:** tocar la hora y la fecha ya seleccionadas cambia su diseño, y la

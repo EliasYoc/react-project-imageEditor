@@ -38,6 +38,10 @@ Los stickers de hora y de fecha son elementos del lienzo. Cada uno tiene 8 dise�
 - **`stickerCanvas.ts`:** el texto se dibuja a 10 veces su tamaño con el contexto encogido (`TEXT_SCALE`), para que el navegador no redondee las letras pequeñas; se coloca en su línea como en CSS (`fontBoundingBoxAscent`), y el espaciado se dibuja letra a letra. Las sombras pasan a píxeles del dispositivo con la escala del contexto. Los iconos son los de lucide, con `Path2D`.
 - **`sevenSegment.ts`:** los dígitos de siete segmentos de Despertador y Cámara. En Despertador, los segmentos apagados se ven un poco, como en uno de verdad.
 - **`inkTexture.ts`:** la tinta gastada de Sello, un patrón de ruido que se repite (siempre el mismo, con semilla), en unidades del sticker: sale igual a cualquier resolución.
+- **`stickerRaster.ts`:** Sello, guardado ya pintado para copiarlo en cada repintado de su capa. Arrastrarlo iba a tirones en el móvil del dueño: son unas 45 letras sueltas con la textura de la tinta, y se pintaban en cada paso. Medido en Edge, a 4 píxeles por unidad: 1,19 ms por pintado (los demás diseños, de 0,03 a 0,40) y 0,03 ms copiándolo.
+  - La copia lleva el giro y la escala de la pantalla y se coloca en píxeles enteros: se ve igual que pintándolo.
+  - **Al cambiar de tamaño, de giro o de zoom** se estira la que hay, y sale nítido 120 ms después de parar (o antes, si se estira más de 1,5 veces).
+  - **Muy ampliado,** si ocuparía más píxeles que el lienzo, se pinta directo, para no gastar memoria. La miniatura del guardado también.
 - **`timeDateFormat.ts`:** los textos (12 h sin cero delante y 24 h con él, «a. m.» y «p. m.», el saludo de Tarjeta, los nombres de los días y los meses con `Intl` en español), la cuadrícula del mes y la semana desde el lunes.
 - **`timeDateMotion.ts`:** lo que se mueve en una hora Animado, todo a partir del segundo y sin estado: los dos puntos parpadean una vez por segundo (también en Tarjeta); Grande, además, «respira» (crece un 3 % y vuelve cada 2 s, desde su centro y sin cambiar su caja); el tubo de Neón se apaga de golpe, dos veces rápido y una con un tartamudeo (ciclo de 3 s): pierde todo el brillo y queda el vidrio pálido (con transparencia en cada capa de brillo no se notaba, porque las 5 capas juntas seguían casi igual de brillantes); el segundero de Agujas da una vuelta por minuto; el sol de Tarjeta gira (8 s por vuelta) y su luna se apaga hasta el 25 % y vuelve mientras se mece (6 s). En Grande, Neón y Tarjeta, el movimiento del boceto apenas se notaba, y el dueño pidió reforzarlo. Quieto muestra un momento fijo.
 - **`timeDateFonts.ts`:** las fuentes de cada tipo: Rubik en casi todos, Comfortaa en Neón y Press Start 2P en Píxel; Dancing Script y Cinzel en Elegante, y Source Code Pro en Etiqueta.
@@ -60,6 +64,7 @@ Los stickers de hora y de fecha son elementos del lienzo. Cada uno tiene 8 dise�
 - `timeDateMotion.test.ts`: el parpadeo, el segundero y la clave que solo cambia con lo que se ve.
 - `editTimeDate.test.ts` (`editor/stage`): el centro queda en su sitio al cambiar la caja, también girado.
 - `changeStickerLook.test.ts` (`editor/stage`): tocar la hora recorre sus 8 diseños sin mover el centro; la fecha, el clima y la notificación.
+- `stickerRaster.test.ts`: al mover Sello solo se copia, al cambiar de tamaño acaba nítido, y cuándo se pinta sin copia.
 - `timeDateFields.test.ts`: lo que se puede escribir en la hora, los minutos y la fecha.
 - `editorStore.test.ts` («hora y fecha»): añadirlos, varios y duplicados, el panel al deshacer y que la hora Animado deja exportar como video.
 - `e2e/time-date.spec.ts`: la hora escrita a mano, 12 h y 24 h, «Ahora», la fecha y «Hoy», y la imagen exportada con los dos.
