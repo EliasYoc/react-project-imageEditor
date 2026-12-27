@@ -23,6 +23,7 @@ import { useMaxTextWidth } from "../elementHooks";
 import { useViewStore } from "../viewStore";
 import { editingBackdropColor } from "./editingBackdrop";
 import styles from "./TextEditor.module.css";
+import { saveNewText } from "./saveNewText";
 import { isTextEditingControlsEvent } from "./textEditingControlsEvents";
 import { clearTextDraft, setTextDraft, useTextDraft } from "./textDraftStore";
 import { useEditingBox } from "./useEditingBox";
@@ -143,12 +144,6 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     [element.id]
   );
 
-  // Si se cierra sin terminar (p. ej. al deshacer hasta antes de crear el
-  // texto), lo escrito no se queda para la próxima vez.
-  useEffect(function clearDraftOnClose() {
-    return clearTextDraft;
-  }, []);
-
   // Pintar stickers y GIFs ralentiza la escritura: se pausan mientras el
   // editor está abierto (también mientras vuelve al lienzo).
   useEffect(function pauseAnimationsWhileTyping() {
@@ -189,7 +184,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
       setMode(mode);
       return;
     }
-    if (text !== element.text) {
+    if (isNewText) {
+      saveNewText(element, text, savedTextPosition());
+    } else if (text !== element.text) {
       // La posición va en el mismo cambio: no añade un paso al historial.
       editElement(element.id, { text, ...savedTextPosition() });
     }
@@ -209,6 +206,21 @@ const TextEditor = ({ element }: { element: TextElement }) => {
           initialSize ?? contentSize,
           contentSize
         );
+
+  // Con el foco en un control, Ctrl + Z puede deshacer hasta antes de crear el
+  // texto, y el editor se cierra sin terminar: lo escrito se guarda en lo que
+  // se puede rehacer, para que rehacer no traiga una caja vacía.
+  const keepTextForRedo = useEffectEvent(() => {
+    if (!isNewText || isFinishedRef.current || !draft.trim()) return;
+    saveNewText(element, draft, savedTextPosition());
+  });
+
+  useEffect(function clearDraftOnClose() {
+    return () => {
+      keepTextForRedo();
+      clearTextDraft();
+    };
+  }, []);
 
   /** Vuelve al texto (ya guardado) en el lienzo y, al llegar, termina la edición. */
   const returnToCanvas = () => {

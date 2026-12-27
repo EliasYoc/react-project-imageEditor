@@ -60,13 +60,21 @@ const createNumbering = <T extends object>(known: ReadonlyMap<number, T>) => {
 
 /**
  * El contenido con lo que se está escribiendo ya puesto en su texto, y sin el
- * texto recién creado en el que aún no se ha escrito nada.
+ * texto recién creado en el que aún no se ha escrito nada. En las versiones del
+ * historial (`isPastVersion`) solo cambia donde estaba vacío: un texto que ya
+ * existía conserva lo que decía.
  */
-const withTextDraft = (log: LogEntry[], draft: TextDraft | null) => {
+const withTextDraft = (
+  log: LogEntry[],
+  draft: TextDraft | null,
+  isPastVersion = false
+) => {
   let hasChanged = false;
   const next = log.flatMap((entry): LogEntry[] => {
     if (!isTextElement(entry)) return [entry];
-    const text = entry.id === draft?.id ? draft.text : entry.text;
+    const isDraftOfEntry =
+      entry.id === draft?.id && !(isPastVersion && entry.text);
+    const text = isDraftOfEntry ? draft.text : entry.text;
     if (text.trim() && text === entry.text) return [entry];
     hasChanged = true;
     return text.trim() ? [{ ...entry, text }] : [];
@@ -152,6 +160,12 @@ export const createDrawingRecorder = (
       audio: audio && saveAudio(audio),
     });
 
+    const saveVersion = (version: DocumentSnapshot) =>
+      saveSnapshot({
+        ...version,
+        log: withTextDraft(version.log, draft, true),
+      });
+
     const { photo } = state;
     const backgroundFile = photo.video?.file ?? photo.file;
     const drawing: SavedDrawing = {
@@ -162,8 +176,8 @@ export const createDrawingRecorder = (
       },
       videoSeconds: photo.video?.element.currentTime ?? 0,
       current: saveSnapshot({ ...state, log: withTextDraft(state.log, draft) }),
-      past: state.past.map(saveSnapshot),
-      future: state.future.map(saveSnapshot),
+      past: state.past.map(saveVersion),
+      future: state.future.map(saveVersion),
       brush: state.brush,
       // En el inicio, el documento sigue abierto detrás: se vuelve a Dibujar,
       // como con «Seguir editando».

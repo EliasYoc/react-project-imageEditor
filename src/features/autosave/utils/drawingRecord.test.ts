@@ -121,7 +121,7 @@ describe("guardar y volver a abrir un dibujo", () => {
     openPhoto();
     state().addStroke(stroke());
     const textId = state().addText({ x: 5, y: 6 }, 40);
-    state().editElement(textId, { text: "hola" });
+    state().fillNewText(textId, () => ({ text: "hola", x: 5, y: 6 }));
     state().stopTextEditing();
     await insertSticker();
     addSong();
@@ -204,10 +204,13 @@ describe("guardar y volver a abrir un dibujo", () => {
     const recorder = createDrawingRecorder();
     expect(recorder.record(state(), null).drawing.current.log).toEqual([]);
 
+    state().editElement(id, { fontWeight: 700 });
     const { document } = await saveAndReopen(
       recorder.record(state(), { id, text: "a medias" })
     );
     expect(document.log).toMatchObject([{ id, text: "a medias" }]);
+    // Al deshacer la negrita, el texto no se queda vacío.
+    expect(document.past.at(-1)?.log).toMatchObject([{ id, text: "a medias" }]);
   });
 
   it("si falta el archivo de un sticker, se abre lo demás", async () => {

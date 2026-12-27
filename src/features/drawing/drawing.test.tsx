@@ -32,6 +32,10 @@ import {
 
 // Konva no puede crear un lienzo en jsdom: el editor de texto se prueba sin el
 // dibujo del texto (lo que dibuja se comprueba en el e2e).
+vi.mock("../../editor/elements/textMeasure", async () => {
+  const { fakeMeasureTextBox } = await import("../../test/fakeTextMeasure");
+  return { measureTextBox: fakeMeasureTextBox };
+});
 vi.mock("../../editor/stage/textEditor/useTextEditorPaint", () => ({
   useTextEditorPaint: () => 0,
 }));

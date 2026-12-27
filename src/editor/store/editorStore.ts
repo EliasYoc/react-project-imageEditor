@@ -326,6 +326,15 @@ export interface EditorActions {
    */
   discardNewText: (id: string) => void;
   /**
+   * Escribe en un texto recién creado, que hasta ahora estaba vacío en todas
+   * las versiones del historial: `contentOf` da lo escrito y su sitio para
+   * cada una. No es otro paso: «Deshacer» quita el texto, no lo deja vacío.
+   */
+  fillNewText: (
+    id: string,
+    contentOf: (version: TextElement) => Pick<TextElement, "text" | "x" | "y">
+  ) => void;
+  /**
    * Selecciona un elemento (null deselecciona). Si está abierto el panel de
    * un sticker, abre el del elegido, si tiene. No cambia el orden: para eso
    * están `bringElementToFront` y `sendElementToBack`.
@@ -1297,6 +1306,28 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "discardNewText"
             );
           },
+
+          fillNewText: (id, contentOf) =>
+            set(
+              (state) => {
+                const fill = (snapshot: DocumentSnapshot) => {
+                  const version = findElement(snapshot.log, id);
+                  if (!version || !isTextElement(version)) return snapshot;
+                  return {
+                    ...snapshot,
+                    log: patchElement(snapshot.log, id, contentOf(version)),
+                  };
+                };
+                return {
+                  ...fill(snapshotOf(state)),
+                  past: state.past.map(fill),
+                  future: state.future.map(fill),
+                  lastMergeKey: null,
+                };
+              },
+              false,
+              "fillNewText"
+            ),
 
           startTextEditing: (id) =>
             set(

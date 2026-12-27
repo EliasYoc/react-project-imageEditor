@@ -399,6 +399,33 @@ test.describe("Texto", () => {
     await expect(editor).toBeFocused();
   });
 
+  test("deshacer un texto nuevo quita su estilo y luego el texto, sin dejar una caja vacía", async ({
+    page,
+  }) => {
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola");
+    await waitForEditorAtRest(editor);
+    // La franja del editor, con sitio a los lados para la negrita.
+    const box = (await editor.boundingBox()) as Rect;
+    const band = { ...box, x: box.x - 40, width: box.width + 80 };
+    const weight = page.getByRole("button", { name: /^Grosor/ });
+    await weight.click();
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await expect(editor).toBeHidden();
+    await expect.poll(() => textBoxWidth(page, band)).toBeGreaterThan(0);
+
+    const undo = page.getByRole("button", { name: "Deshacer" });
+    await undo.click();
+    await expect(weight).toHaveAccessibleName("Grosor: Normal");
+    // Vacía, la caja mide solo sus dos márgenes: menos de lo que tiene de alto.
+    expect(await textBoxWidth(page, band)).toBeGreaterThan(band.height);
+
+    await undo.click();
+    // Ya no hay caja que medir.
+    await expect.poll(() => textBoxWidth(page, band)).toBeLessThan(0);
+    await expect(undo).toBeDisabled();
+  });
+
   test("al escribir más en un texto, crece hacia los dos lados y su centro no se mueve", async ({
     page,
     isMobile,
