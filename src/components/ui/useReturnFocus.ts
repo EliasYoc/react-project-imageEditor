@@ -6,8 +6,8 @@ import { useRef } from "react";
  * Radix lo hace solo si el diálogo se abre con su `Trigger`; aquí los paneles
  * y diálogos se abren desde botones normales (el estado vive fuera), así que
  * se guarda el elemento con foco al abrir y se le devuelve al cerrar. Si ya
- * no está en la página (p. ej. una opción de un menú que se cerró), el foco
- * se queda donde lo deje el navegador.
+ * no está en la página, el foco se queda donde lo deje el navegador. Abierto
+ * desde un menú, es el botón del menú (`Menu` le da el foco antes).
  *
  * Radix lo pide al terminar la animación de salida. Si mientras tanto el
  * usuario ya puso el foco en otro control (p. ej. abrió el selector de color

@@ -17,7 +17,7 @@ import { mockMediaQueries } from "../../test/media";
 import { IconButton } from "./Button";
 import { ColorControl } from "./ColorControl";
 import { ColorPicker } from "./ColorPicker";
-import { ConfirmDialog } from "./Dialog";
+import { ConfirmDialog, Dialog } from "./Dialog";
 import { ChoiceMenu, Menu } from "./Menu";
 import { whileAnyOverlayOpen } from "./openOverlays";
 import { Panel } from "./Panel";
@@ -271,6 +271,37 @@ describe("ChoiceMenu", () => {
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     expect(onChange).toHaveBeenCalledWith("star");
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+const DialogFromMenuHarness = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <Menu
+        trigger={<IconButton icon={Trash2} aria-label="Opciones" />}
+        items={[{ label: "Ayuda", onSelect: () => setIsOpen(true) }]}
+      />
+      <Dialog open={isOpen} onOpenChange={setIsOpen} title="Ayuda">
+        Texto
+      </Dialog>
+    </>
+  );
+};
+
+describe("Dialog", () => {
+  it("abierto desde una opción de un menú, al cerrarse el foco vuelve al botón del menú", async () => {
+    const user = userEvent.setup();
+    render(<DialogFromMenuHarness />);
+    await user.click(screen.getByRole("button", { name: "Opciones" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ayuda" }));
+    expect(screen.getByRole("dialog", { name: "Ayuda" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Opciones" })).toHaveFocus()
+    );
   });
 });
 

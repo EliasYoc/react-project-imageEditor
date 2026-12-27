@@ -393,6 +393,8 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 
 - **e2e (móvil, 320 × 568):** con «Archivos» abierto, la ayuda se desliza
   hasta «Hora»; al abrirla se ve entera, y un toque fuera cierra la ayuda.
+- **e2e (escritorio):** añadir una segunda fecha desde el menú deja el foco en
+  su panel y, al cerrarlo, vuelve a «Insertar».
 - **unitario:** con el teclado, las flechas, Inicio y Fin pasan de un título a
   otro del acordeón, y Enter lo abre y lo cierra.
 - **unitario:** con el teclado, el separador no recibe foco (las flechas
