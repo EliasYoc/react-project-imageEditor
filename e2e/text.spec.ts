@@ -384,6 +384,39 @@ test.describe("Texto", () => {
     await expect(row).toBeHidden();
   });
 
+  test("en escritorio, un nombre largo se ve entero en «Fuente», que no cambia de tamaño", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "En el móvil, el botón muestra «Aa»");
+    await openNewText(page);
+    await page.keyboard.type("Hola");
+    const button = page.getByRole("button", { name: /^Fuente:/ });
+    const size = async () => {
+      const { width, height } = (await button.boundingBox()) as Rect;
+      return { width, height };
+    };
+    const systemSize = await size();
+
+    const row = await openFontRow(page);
+    await row.getByRole("radio", { name: "Press Start 2P" }).click();
+    await expect(button).toHaveAccessibleName("Fuente: Press Start 2P");
+    // Lo que sobresale del botón (al descargarse la fuente, se ajusta).
+    await expect
+      .poll(() =>
+        button.evaluate((node) => {
+          const name = document.createRange();
+          name.selectNodeContents(node);
+          const text = name.getBoundingClientRect();
+          const box = node.getBoundingClientRect();
+          return Math.max(box.left - text.left, text.bottom - box.bottom);
+        })
+      )
+      .toBeLessThanOrEqual(0);
+    await expect(button).toHaveText("Press Start 2P");
+    expect(await size()).toEqual(systemSize);
+  });
+
   test("la fila de fuentes cambia el texto mientras se escribe, sin cerrar el editor", async ({
     page,
     isMobile,

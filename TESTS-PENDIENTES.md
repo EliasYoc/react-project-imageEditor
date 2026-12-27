@@ -1826,3 +1826,8 @@ panel con la fila abierta.
 - **e2e (móvil):** si el navegador además mueve la vista (`offsetTop` mayor que
   0), el diálogo sigue centrado en lo que se ve.
 - **manual (iPhone):** al cerrar el teclado, el diálogo vuelve al centro.
+
+## El nombre de la fuente en el botón «Fuente»
+
+- **e2e (escritorio):** ninguna de las fuentes de la lista sobresale del botón ni
+  acaba en «…» (avisa al añadir una con un nombre muy largo).

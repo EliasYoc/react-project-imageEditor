@@ -337,12 +337,16 @@
 //   mide 298,1 (antes 296,3, +1,8): la copia ya pintada de «Sello», tocar un
 //   sticker para cambiar su diseño, las pestañas pegadas de «Notificación» y
 //   cambiar de panel al elegir otro sticker. No hay imports nuevos.
+// - 131 / 302 / Video 139 / Stickers 121: más correcciones del editor. Editor
+//   mide 300,2 (antes 298,1, +2,1): la fila de fuentes, los emojis de un texto
+//   con degradado en Safari y el nombre de la fuente en dos líneas. Tampoco
+//   hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 300, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 302, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

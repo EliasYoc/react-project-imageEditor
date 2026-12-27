@@ -1,8 +1,23 @@
-/* La fuente del texto, escrita en su tipo. */
+/* La fuente del texto, escrita en su tipo. El alto es el de los demás botones,
+   aunque el nombre vaya en dos líneas. */
+.long {
+  height: calc(1.2 * var(--font-size-sm) + 2 * var(--space-2));
+  padding-block: 0;
+}
+
+/* En dos líneas, parecidas de largo. */
 .name {
-  width: 96px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* No cabe en dos líneas: acaba en «…». Solo entonces se recorta; si no, se
+   comería los rabos de letras como la «f» de Pacifico. */
+.cut {
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   text-overflow: ellipsis;
 }
 
