@@ -22,6 +22,7 @@ import {
   type NotificationTab,
 } from "../../constants/notificationOptions";
 import { useRestoreEmptyTitle } from "../../hooks/useRestoreEmptyTitle";
+import { useStickyTabs } from "../../hooks/useStickyTabs";
 import NotificationAnchorPicker from "../NotificationAnchorPicker/NotificationAnchorPicker";
 import NotificationColors from "../NotificationColors/NotificationColors";
 import NotificationKindPicker from "../NotificationKindPicker/NotificationKindPicker";
@@ -73,6 +74,7 @@ const NotificationPanel = () => {
   }
   useRestoreEmptyTitle(notification?.id ?? null);
   useSheetInset(isDesktop ? null : body);
+  const { sectionRef, barRef } = useStickyTabs(body, tab);
 
   // Antes de que el panel cuente como capa abierta (lo hace en un
   // `useEffect`): así la pausa de las capas no para el video para luego
@@ -111,35 +113,41 @@ const NotificationPanel = () => {
       {notification && (
         <div ref={setBody} className={styles.body}>
           <NotificationSequence index={index} onAdd={addAndShowMessage} />
-          <Segmented
-            label="Qué editar"
-            size="sm"
-            value={tab}
-            onChange={setTab}
-            items={NOTIFICATION_TABS}
-          />
-          {tab === "message" && (
-            <>
-              <NotificationKindPicker
-                notification={notification}
-                index={index}
+          <div ref={sectionRef} className={styles.tabbed}>
+            <div ref={barRef} className={styles.tabs}>
+              <Segmented
+                label="Qué editar"
+                size="sm"
+                value={tab}
+                onChange={setTab}
+                items={NOTIFICATION_TABS}
               />
-              <NotificationTexts notification={notification} />
-            </>
-          )}
-          {tab === "timing" && (
-            <>
-              <NotificationStartSlider index={index} />
-              <NotificationStaySlider index={index} />
-              <NotificationTiming notification={notification} />
-            </>
-          )}
-          {tab === "style" && (
-            <>
-              <NotificationAnchorPicker notification={notification} />
-              <NotificationColors notification={notification} />
-            </>
-          )}
+            </div>
+            <div className={styles.content}>
+              {tab === "message" && (
+                <>
+                  <NotificationKindPicker
+                    notification={notification}
+                    index={index}
+                  />
+                  <NotificationTexts notification={notification} />
+                </>
+              )}
+              {tab === "timing" && (
+                <>
+                  <NotificationStartSlider index={index} />
+                  <NotificationStaySlider index={index} />
+                  <NotificationTiming notification={notification} />
+                </>
+              )}
+              {tab === "style" && (
+                <>
+                  <NotificationAnchorPicker notification={notification} />
+                  <NotificationColors notification={notification} />
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </Panel>

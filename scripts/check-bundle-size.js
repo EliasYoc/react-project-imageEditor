@@ -333,12 +333,16 @@
 //   la miniatura, el diálogo y otro archivo común que el empaquetador separa.
 //   Editor mide 296,3 (antes 295,0, +1,3): dibujar la miniatura, mirar si el
 //   video cabe y guardar en qué momento está. No hay imports nuevos.
+// - 131 / 300 / Video 139 / Stickers 121: las correcciones del editor. Editor
+//   mide 298,1 (antes 296,3, +1,8): la copia ya pintada de «Sello», tocar un
+//   sticker para cambiar su diseño, las pestañas pegadas de «Notificación» y
+//   cambiar de panel al elegir otro sticker. No hay imports nuevos.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 298, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 300, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

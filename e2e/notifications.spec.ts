@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   colorDistance,
   countPixels,
@@ -146,6 +146,44 @@ test.describe("Notificaciones", () => {
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Éxito" })).toBeChecked();
     await expect(moveAfter).toBeDisabled();
+  });
+
+  test("al deslizar el panel, las pestañas se quedan pegadas arriba y no se mueven al cambiar de una a otra", async ({
+    page,
+    isMobile,
+  }) => {
+    // Bajo, para que lo de cada pestaña no quepa entero (también en escritorio).
+    await page.setViewportSize({ width: isMobile ? 393 : 1100, height: 540 });
+    await openBlankCanvas(page);
+    const panel = await addNotification(page);
+    // El panel entra deslizándose: se mide cuando ya está en su sitio.
+    await expect
+      .poll(() => panel.evaluate((element) => element.getAnimations().length))
+      .toBe(0);
+    const topOf = async (locator: Locator) =>
+      (await locator.boundingBox())?.y ?? 0;
+    const tabs = panel.getByLabel("Qué editar");
+    const close = panel.getByRole("button", { name: "Cerrar" });
+
+    // Hasta abajo del todo.
+    await tabs.evaluate((element) => {
+      let scroller = element.parentElement;
+      while (scroller && getComputedStyle(scroller).overflowY !== "auto") {
+        scroller = scroller.parentElement;
+      }
+      scroller?.scrollTo(0, scroller.scrollHeight);
+    });
+    const stuckTop = await topOf(tabs);
+    const underTitle = stuckTop - (await topOf(close));
+    expect(underTitle).toBeGreaterThan(30);
+    expect(underTitle).toBeLessThan(80);
+
+    // «Tiempo» es más corta: se ve desde su principio y la barra no baja.
+    await panel.getByRole("radio", { name: "Tiempo" }).click();
+    const firstLabel = panel.getByText("Aparece en");
+    await expect(firstLabel).toBeVisible();
+    expect(await topOf(firstLabel)).toBeGreaterThan(stuckTop + 38);
+    expect(Math.abs((await topOf(tabs)) - stuckTop)).toBeLessThanOrEqual(1);
   });
 
   test("en el video exportado, cada una sale en su momento y el video dura hasta que termina la última", async ({
