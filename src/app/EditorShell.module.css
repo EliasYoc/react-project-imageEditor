@@ -12,6 +12,10 @@
 .canvas {
   position: absolute;
   inset: 0;
+  /* La barra del elemento seleccionado, al crecer (p. ej. con ‹ y ›), se sale
+     un instante por la derecha antes de volver a centrarse. En el móvil eso
+     ensanchaba la página, y los paneles salían cortados. */
+  overflow: clip;
 }
 
 .canvas[hidden] {

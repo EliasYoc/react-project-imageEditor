@@ -28,6 +28,13 @@ async function addNotification(page: Page) {
   return panel;
 }
 
+/** El panel entra deslizándose: espera a que ya esté en su sitio. */
+async function waitUntilStill(panel: Locator) {
+  await expect
+    .poll(() => panel.evaluate((element) => element.getAnimations().length))
+    .toBe(0);
+}
+
 /** La franja de arriba del documento, donde sale la primera notificación. */
 const topBand = (doc: Rect): Rect => ({
   x: Math.round(doc.x),
@@ -85,6 +92,8 @@ test.describe("Notificaciones", () => {
       panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:08,6" })
     ).toBeVisible();
 
+    await waitUntilStill(panel);
+
     // Desde otra pestaña, añadir vuelve a «Mensaje», con el título de la nueva.
     await panel.getByRole("radio", { name: "Tiempo" }).click();
     await panel.getByRole("button", { name: "Añadir otra después" }).click();
@@ -105,6 +114,22 @@ test.describe("Notificaciones", () => {
       })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Info" })).toBeChecked();
+
+    // La barra de debajo de la notificación crece con ‹ y ›: no ensancha la
+    // página, que en el móvil cortaba el panel por la derecha.
+    await expect(
+      page.getByRole("button", {
+        name: "Notificación anterior",
+        includeHidden: true,
+      })
+    ).toBeVisible();
+    const pageWidth = await page.evaluate(async () => {
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return window.innerWidth;
+    });
+    expect(pageWidth).toBe(page.viewportSize()?.width);
 
     // En la barra del lienzo, ‹ y › pasan de una a otra.
     await panel.getByRole("button", { name: "Cerrar" }).click();
@@ -156,10 +181,7 @@ test.describe("Notificaciones", () => {
     await page.setViewportSize({ width: isMobile ? 393 : 1100, height: 540 });
     await openBlankCanvas(page);
     const panel = await addNotification(page);
-    // El panel entra deslizándose: se mide cuando ya está en su sitio.
-    await expect
-      .poll(() => panel.evaluate((element) => element.getAnimations().length))
-      .toBe(0);
+    await waitUntilStill(panel);
     const topOf = async (locator: Locator) =>
       (await locator.boundingBox())?.y ?? 0;
     const tabs = panel.getByLabel("Qué editar");
