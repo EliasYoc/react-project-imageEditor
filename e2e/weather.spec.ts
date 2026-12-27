@@ -63,6 +63,24 @@ async function addWeather(page: Page) {
 }
 
 test.describe("Clima", () => {
+  test("en escritorio solo hay un panel abierto: el de la hora cierra el del clima, y se puede volver a él", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "En el móvil la hoja es modal: no se llega a otro");
+    await openBlankCanvas(page);
+    const weatherPanel = await addWeather(page);
+    await page.getByRole("button", { name: "Insertar", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Añadir hora" }).click();
+    const timePanel = page.getByRole("dialog", { name: "Hora" });
+    await expect(timePanel).toBeVisible();
+    await expect(weatherPanel).toBeHidden();
+
+    await addWeather(page);
+    await expect(timePanel).toBeHidden();
+    await expect(weatherPanel.getByLabel("Temperatura")).toHaveValue("24");
+  });
+
   test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
     page,
   }) => {

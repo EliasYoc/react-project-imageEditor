@@ -12,6 +12,7 @@ import { IconButton, type IconComponent } from "../Button";
 import { useCountOpenOverlay } from "../openOverlays";
 import { useReturnFocus } from "../useReturnFocus";
 import styles from "./Panel.module.css";
+import { useOnlyOpenPanel } from "./useOnlyOpenPanel";
 
 /** Arrastrar la hoja hacia abajo más de esto (en px) la cierra. */
 const CLOSE_DISTANCE = 80;
@@ -51,6 +52,7 @@ export interface PanelProps {
  * - **Escritorio:** panel lateral NO modal: el lienzo sigue a la vista y se
  *   puede seguir dibujando o elegir otro texto con el panel abierto. Se
  *   cierra con ✕ o Escape (tocar fuera no lo cierra: sería al dibujar).
+ *   Solo hay uno a la vez: abrir otro cierra el anterior.
  *
  * Mientras se arrastra un ajuste que se ve en el lienzo (la opacidad o el
  * grano del fondo), desaparece para dejarlo ver entero: solo queda a la
@@ -76,6 +78,8 @@ export function Panel({
   const isAdjusting = useIsAdjusting();
   const returnFocus = useReturnFocus();
   useCountOpenOverlay(open);
+  // En el móvil no: una hoja se puede abrir encima de otra (p. ej. un color).
+  useOnlyOpenPanel(isDesktop && open, () => onOpenChange(false));
   const contentRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startY: number; pointerId: number } | null>(null);
 

@@ -48,7 +48,53 @@ const PanelHarness = () => {
   );
 };
 
+/** Dos paneles que se pueden pedir en cualquier orden, como los stickers. */
+const TwoPanelsHarness = () => {
+  const [isWeatherOpen, setIsWeatherOpen] = useState(false);
+  const [isTimeOpen, setIsTimeOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsWeatherOpen(true)}>
+        Editar el clima
+      </button>
+      <Panel open={isWeatherOpen} onOpenChange={setIsWeatherOpen} title="Clima">
+        <button type="button" onClick={() => setIsTimeOpen(true)}>
+          Editar la hora
+        </button>
+      </Panel>
+      <Panel open={isTimeOpen} onOpenChange={setIsTimeOpen} title="Hora">
+        Hora
+      </Panel>
+    </>
+  );
+};
+
 describe("Panel", () => {
+  it("en escritorio solo hay uno abierto: abrir otro cierra el anterior, y se puede volver a él", async () => {
+    asDesktop();
+    const user = userEvent.setup();
+    render(<TwoPanelsHarness />);
+    const openTitles = () =>
+      screen
+        .queryAllByRole("dialog")
+        .map((panel) => within(panel).getByRole("heading").textContent);
+    await user.click(screen.getByRole("button", { name: "Editar el clima" }));
+    await user.click(screen.getByRole("button", { name: "Editar la hora" }));
+    expect(openTitles()).toEqual(["Hora"]);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Editar el clima" }));
+    expect(openTitles()).toEqual(["Clima"]);
+  });
+
+  it("en el móvil, una hoja que se abre desde otra no la cierra", async () => {
+    const user = userEvent.setup();
+    render(<TwoPanelsHarness />);
+    await user.click(screen.getByRole("button", { name: "Editar el clima" }));
+    await user.click(screen.getByRole("button", { name: "Editar la hora" }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Clima" })).toBeInTheDocument();
+  });
+
   it("en el móvil es un diálogo modal: Escape lo cierra y el foco vuelve", async () => {
     const user = userEvent.setup();
     render(<PanelHarness />);
