@@ -38,6 +38,7 @@ const NotificationStepButton = ({ direction }: NotificationStepButtonProps) => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={icon}
         aria-label={label}
         disabled={target === null}

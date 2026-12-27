@@ -22,6 +22,7 @@ const MusicCardStyleButton = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={Palette}
         aria-label={MUSIC_CARD_TEXTS.styleButton}
         onClick={() => editorStore.getState().startAudioEditing()}

@@ -21,6 +21,7 @@ const NotificationEditButton = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={Pencil}
         aria-label="Editar la notificación"
         onClick={() =>
