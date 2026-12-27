@@ -8,6 +8,8 @@ import type {
 export const WEATHER_TEXTS = {
   add: "Añadir clima",
   title: "Clima",
+  description:
+    "No es el clima real: lo eliges tú. Por ahora, la app funciona sin conexión y no recopila ningún dato.",
   edit: "Editar el clima",
   temperature: "Temperatura",
   /** El nombre del botón «±» para el lector de pantalla (no se ve). */

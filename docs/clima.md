@@ -13,6 +13,7 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
   - **Cómo empieza:** Soleado, Animado y a 24 °C; con el navegador en inglés de Estados Unidos (`en-US`), a 75 °F. Antes se carga su fuente, Rubik (700 y 600), para que la temperatura salga bien desde el principio.
   - **Solo hay uno:** con uno puesto, «Añadir clima» lo selecciona y abre su panel.
 - **El panel «Clima»** (`WeatherPanel`, el `Panel` de siempre, con `isCompactSheet`):
+  - **La nota bajo el título** dice que no es el clima real y por qué: la app funciona sin conexión y no recopila datos. Si algún día se añaden estadísticas de uso o el clima real, hay que cambiarla (`WEATHER_TEXTS.description`).
   - **La vista previa** (`WeatherPreview`, 132 px): el sticker como queda, moviéndose si es Animado. Lleva su propio reloj (`requestAnimationFrame`): el del lienzo está en pausa con el panel abierto.
   - **«Temperatura»** (`TemperatureField`): «±», el campo y «°C | °F».
     - Enteros de −90 a 60 °C (de −130 a 140 °F): el campo no deja escribir otra cosa, ni letras ni decimales ni un número fuera del rango (`isAllowedTemperatureText`; con 7 escrito, el 0 de «70» no entra). El sticker muestra lo escrito mientras se escribe. **Vacío, el sticker sale sin temperatura** (ni el número ni la unidad), solo con su escena, y también las cards; con solo el signo, igual, y al salir del campo el signo se borra. Lo escrito seguido es un solo paso del historial (`TEMPERATURE_MERGE_KEY`).
