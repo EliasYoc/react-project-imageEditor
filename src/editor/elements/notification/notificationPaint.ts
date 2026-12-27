@@ -58,6 +58,16 @@ type ToneFields = Pick<
 >;
 
 /**
+ * Si su tono se ve en algún sitio. «Ninguno» no tiene icono y su título va del
+ * color del texto: solo tiene color si va en el fondo.
+ */
+export const hasVisibleTone = ({
+  kind,
+  hasColorBackground,
+}: Pick<ToneFields, "kind" | "hasColorBackground">) =>
+  kind !== "none" || hasColorBackground;
+
+/**
  * El color de su tono que se ve: el del icono y el título o, con color de
  * fondo, el del fondo (ver `toneVariant`).
  */
