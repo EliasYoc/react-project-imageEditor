@@ -1,3 +1,17 @@
+/* La barra y, a su derecha, su botón redondo: los dos juntos, en el centro. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+/* Sin barra no ocupa sitio, ni su separación con la de reproducción. */
+.row:empty {
+  display: none;
+}
+
 /* Barra de herramientas: si no cabe, pasa a dos filas sin salirse. */
 .toolbar {
   display: flex;
@@ -9,13 +23,29 @@
   padding: 2px var(--space-2);
 }
 
+/* Un círculo tan alto como la barra en una fila: un botón con su margen
+   (0,2rem arriba y abajo), más el relleno (2px) y el borde (1px) de la barra. */
+.sideButton {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--size-touch) + 0.4rem + 6px);
+  aspect-ratio: 1;
+}
+
+.sideButton > button {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
 /*
- * La cápsula: la de la barra y, durante una transición, la de su grupo
- * (`::view-transition-group`), que la dibuja mientras cambia de ancho y alto.
- * React pone a la barra las clases `morph`, `enter` o `exit`
- * (`view-transition-class`) según el cambio.
+ * La cápsula: la de la barra (y la del botón redondo) y, durante una
+ * transición, la de su grupo (`::view-transition-group`), que la dibuja
+ * mientras cambia de ancho y alto. React les pone las clases `morph`, `enter`
+ * o `exit` (`view-transition-class`) según el cambio.
  */
 .toolbar,
+.sideButton,
 ::view-transition-group(.morph),
 ::view-transition-group(.enter),
 ::view-transition-group(.exit) {
@@ -25,11 +55,12 @@
 }
 
 /*
- * Mientras dura una transición, la barra se captura sin su cápsula, solo con
- * lo de dentro: la cápsula la pone el grupo. Si fuera en la imagen, al cambiar
- * de tamaño se estiraría o se le cortarían los extremos redondos.
+ * Mientras dura una transición, se capturan sin su cápsula, solo con lo de
+ * dentro: la cápsula la pone el grupo. Si fuera en la imagen, al cambiar de
+ * tamaño se estiraría o se le cortarían los extremos redondos.
  */
-:root:active-view-transition .toolbar {
+:root:active-view-transition .toolbar,
+:root:active-view-transition .sideButton {
   border-color: transparent;
   background: none;
 }

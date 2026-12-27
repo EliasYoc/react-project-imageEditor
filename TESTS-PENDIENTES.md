@@ -1280,13 +1280,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil, 320 px):** el diálogo cabe en la pantalla y la lista se
   desplaza.
 
-## «Agregar texto» en la barra del texto
+## «Agregar texto», al lado de la barra del texto
 
 - **e2e:** con el teclado (Tab hasta el botón y Enter) se agrega un texto y
   su editor recibe el foco.
 - **e2e:** pulsar «Agregar texto» con un texto nuevo vacío en edición lo
   quita y no agrega otro.
 - **unit:** «Deshacer» después de «Agregar texto» quita el texto nuevo.
+- **e2e (390 px y escritorio):** el botón redondo queda a 8 px de la barra y
+  mide lo mismo de alto; los dos juntos van centrados.
+- **e2e:** con un video abierto y sin texto seleccionado, la barra de
+  reproducción no se mueve (la fila vacía no ocupa sitio).
 
 ## «Fondo líquido» desactivado sin caja de fondo
 

@@ -298,15 +298,13 @@ test.describe("Texto", () => {
     ).toEqual([4, 4]);
   });
 
-  test("«Agregar texto» de la barra: mientras se escribe solo termina el texto; después, abre otro", async ({
+  test("«Agregar texto», al lado de la barra: mientras se escribe solo termina el texto; después, abre otro", async ({
     page,
     isMobile,
   }) => {
     const editor = await openNewText(page);
     await page.keyboard.type("Hola");
-    const addTextButton = page
-      .getByRole("toolbar", { name: "Herramientas de texto" })
-      .getByRole("button", { name: "Agregar texto" });
+    const addTextButton = page.getByRole("button", { name: "Agregar texto" });
     const press = () =>
       isMobile ? addTextButton.tap() : addTextButton.click();
 
@@ -1385,7 +1383,11 @@ test.describe("Texto", () => {
             document.documentElement,
             "::view-transition-group(footer-toolbar)"
           );
-          transitions.push({ animated, startWidth: parseFloat(group.width) });
+          // Ordenadas: el navegador no las da siempre en el mismo orden.
+          transitions.push({
+            animated: animated.sort(),
+            startWidth: parseFloat(group.width),
+          });
         });
         return transition;
       };
@@ -1408,9 +1410,15 @@ test.describe("Texto", () => {
     const widthOf = async (toolbar: Locator) =>
       (await toolbar.boundingBox())?.width ?? 0;
     // Las dos barras se llaman igual: son una sola cápsula, y su grupo pasa
-    // del tamaño de una al de la otra. Lo de dentro no se anima.
-    const resizeFrom = (width: number) => ({
+    // del tamaño de una al de la otra. Lo de dentro no se anima. El botón
+    // redondo («Agregar texto») entra o sale a la vez.
+    const resizeFrom = (width: number, sideButton: "arrive" | "leave") => ({
       animated: [
+        expect.stringMatching(
+          new RegExp(
+            `^::view-transition-group\\(footer-side-button\\) \\S*${sideButton}`
+          )
+        ),
         "::view-transition-group(footer-toolbar) -ua-view-transition-group-anim-footer-toolbar",
       ],
       startWidth: expect.closeTo(width, 0),
@@ -1423,7 +1431,7 @@ test.describe("Texto", () => {
     const drawWidth = await widthOf(drawTools);
     await textButton(page).click();
     await expect(textTools).toBeVisible();
-    await expect.poll(transitions).toEqual([resizeFrom(drawWidth)]);
+    await expect.poll(transitions).toEqual([resizeFrom(drawWidth, "arrive")]);
     // Con «Rellenar», en el móvil las dos barras miden lo mismo: basta con
     // que la de texto no sea la cápsula vacía de unos pocos píxeles.
     const textWidth = await widthOf(textTools);
@@ -1432,7 +1440,10 @@ test.describe("Texto", () => {
     await expect(drawTools).toBeVisible();
     await expect
       .poll(transitions)
-      .toEqual([resizeFrom(drawWidth), resizeFrom(textWidth)]);
+      .toEqual([
+        resizeFrom(drawWidth, "arrive"),
+        resizeFrom(textWidth, "leave"),
+      ]);
   });
 
   test("lo escrito mientras se prepara la transición de la barra se guarda", async ({

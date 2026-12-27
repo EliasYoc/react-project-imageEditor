@@ -28,6 +28,7 @@ import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
+import AddTextButton from "./components/AddTextButton/AddTextButton";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -584,15 +585,12 @@ describe("TextToolbar", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 2);
   });
 
-  it("«Agregar texto», al final de la barra, agrega otro texto y abre su editor", async () => {
+  it("«Agregar texto» agrega otro texto y abre su editor", async () => {
     const user = userEvent.setup();
-    renderInToolbar(<TextToolbar />);
+    renderWithTooltips(<AddTextButton />);
     const firstId = text().id;
-    const buttons = screen.getAllByRole("button");
-    const addText = screen.getByRole("button", { name: "Agregar texto" });
-    expect(buttons.at(-1)).toBe(addText);
 
-    await user.click(addText);
+    await user.click(screen.getByRole("button", { name: "Agregar texto" }));
     const elements = selectElements(editorStore.getState());
     expect(elements).toHaveLength(2);
     expect(text().id).not.toBe(firstId);
@@ -602,7 +600,7 @@ describe("TextToolbar", () => {
   it("mientras se escribe, «Agregar texto» no agrega otro, como «Texto» de la cabecera", async () => {
     const user = userEvent.setup();
     editorStore.getState().startTextEditing(text().id);
-    renderInToolbar(<TextToolbar />);
+    renderWithTooltips(<AddTextButton />);
 
     await user.click(screen.getByRole("button", { name: "Agregar texto" }));
     expect(selectElements(editorStore.getState())).toHaveLength(1);
