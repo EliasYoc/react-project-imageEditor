@@ -8,6 +8,11 @@ import {
   type MouseEvent,
 } from "react";
 import { getFont } from "../../elements/fonts";
+import {
+  isKerningOffWhenSpaced,
+  letterSpacingPx,
+  letterSpacingShift,
+} from "../../elements/letterSpacing";
 import { textPadding } from "../../elements/nodeConfig";
 import {
   editedTextPosition,
@@ -30,6 +35,10 @@ import { useEditingBox } from "./useEditingBox";
 import { useEditorMotion } from "./useEditorMotion";
 import { useFitTextarea } from "./useFitTextarea";
 import { useTextEditorPaint } from "./useTextEditorPaint";
+
+/** El margen del textarea, con el texto movido `shift` a la derecha. */
+const shiftedPadding = (padding: number, shift: number) =>
+  `${padding}px ${Math.max(0, padding - shift)}px ${padding}px ${padding + shift}px`;
 
 /**
  * Textarea para escribir un texto. Lo que se ve es un dibujo de Konva debajo
@@ -93,11 +102,13 @@ const TextEditor = ({ element }: { element: TextElement }) => {
   // tamaño mientras se escribe lo devolvería a `normal` (lo hace el `font` de
   // CSS) y React no lo volvería a poner, porque no ha cambiado.
   const font = `${element.fontWeight} ${element.fontSize}px/${element.lineHeight} ${getFont(element.fontId).family}`;
+  const letterSpacing = letterSpacingPx(element);
   const { contentSize, initialSize } = useFitTextarea(textareaRef, {
     draft,
     fixedWidth: element.width,
     fontSize: element.fontSize,
     font,
+    letterSpacing,
     padding,
     maxWidth,
   });
@@ -329,14 +340,18 @@ const TextEditor = ({ element }: { element: TextElement }) => {
           defaultValue={element.text}
           readOnly={isClosing}
           wrap={element.width === null ? "off" : "soft"}
+          data-no-kerning={
+            (letterSpacing !== 0 && isKerningOffWhenSpaced()) || undefined
+          }
           spellCheck={false}
           style={{
             maxHeight,
             // Solo si no cabe: el resto se desplaza dentro del editor.
             overflowY: maxHeight === undefined ? undefined : "auto",
             width: element.width ?? undefined,
-            padding,
+            padding: shiftedPadding(padding, letterSpacingShift(letterSpacing)),
             font,
+            letterSpacing: `${letterSpacing}px`,
             textAlign: element.align,
             // El borde sigue las esquinas de la caja de fondo.
             ...(element.background.isEnabled && {

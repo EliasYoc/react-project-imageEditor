@@ -69,6 +69,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   customColor: null,
   align: "center",
   lineHeight: 1.3,
+  letterSpacing: 0,
   stroke: {
     isEnabled: false,
     customColor: null,

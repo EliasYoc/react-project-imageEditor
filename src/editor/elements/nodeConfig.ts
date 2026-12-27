@@ -17,6 +17,7 @@ import type {
 } from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
 import { drawTextKeepingEmojis } from "./emojiFill";
+import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
 import { drawMusicCard } from "./musicCard/drawMusicCard";
@@ -95,13 +96,20 @@ const mirrored =
     draw(context, shape);
   };
 
-// Con `sceneFunc`, Konva no llama al dibujo propio de la forma: se llama
-// aquí, ya en espejo.
-const drawMirrored = mirrored((context, shape) =>
-  (shape as SelfDrawingShape)._sceneFunc(context)
-);
+/**
+ * El dibujo propio de la forma. Con `sceneFunc`, Konva no lo llama: se llama
+ * desde aquí.
+ */
+const drawOwn: SceneFunc = (context, shape) =>
+  (shape as SelfDrawingShape)._sceneFunc(context);
 
-const drawMirroredKeepingEmojis = mirrored(drawTextKeepingEmojis);
+const drawMirrored = mirrored(drawOwn);
+
+const drawSpacedText = withLetterSpacing(drawOwn);
+const drawMirroredText = mirrored(drawSpacedText);
+
+const drawGradientText = withLetterSpacing(drawTextKeepingEmojis);
+const drawMirroredGradientText = mirrored(drawGradientText);
 
 const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 
@@ -109,10 +117,15 @@ const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
   isFlipped ? drawMirrored : undefined;
 
-/** El dibujo de un texto: con degradado, sus emojis van aparte. */
+/**
+ * El dibujo de un texto: con su interletrado y, con degradado, con los emojis
+ * aparte. Sin nada de eso, el de Konva.
+ */
 const textSceneFuncFor = (element: TextNodeInput) => {
-  if (!element.gradient) return sceneFuncFor(element);
-  return element.isFlipped ? drawMirroredKeepingEmojis : drawTextKeepingEmojis;
+  const { gradient, letterSpacing, isFlipped } = element;
+  if (gradient) return isFlipped ? drawMirroredGradientText : drawGradientText;
+  if (letterSpacing) return isFlipped ? drawMirroredText : drawSpacedText;
+  return sceneFuncFor(element);
 };
 
 /**
@@ -196,6 +209,7 @@ export const textNodeConfig = (
       wrap: "word",
       align: element.align,
       lineHeight: element.lineHeight,
+      letterSpacing: letterSpacingPx(element),
       padding: textPadding(element),
       // Contorno POR FUERA: se pinta primero y el relleno tapa su mitad
       // interior (si no, el contorno se come la letra).

@@ -760,6 +760,21 @@ test.describe("Texto", () => {
       .toBeGreaterThan(withShortcut.width * 1.1);
     await expectCenterKept(start.center, start.width);
 
+    // Interletrado: las letras se separan hacia los dos lados. Un 5 %: con
+    // más, tampoco cabría en una línea.
+    const withSize = await letters();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
+    const letterSpacing = panel.getByRole("slider", { name: "Interletrado" });
+    for (let step = 0; step < 5; step++)
+      await letterSpacing.press("ArrowRight");
+    await expect(letterSpacing).toHaveAttribute("aria-valuetext", "5 %");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect
+      .poll(async () => (await letters()).width)
+      .toBeGreaterThan(withSize.width * 1.04);
+    await expectCenterKept(start.center, start.width);
+
     // Caja de fondo: ensanchar su margen o quitarla cambia la caja, no las
     // letras, que se quedan donde están. Cada paso por separado (si no, uno
     // compensaría al otro) y con el panel cerrado.
@@ -1408,6 +1423,30 @@ test.describe("Texto", () => {
     expect(Math.abs(heightOf(wide) - heightOf(oneLine))).toBeLessThanOrEqual(2);
     expect(Math.abs(wide.left - oneLine.left)).toBeLessThanOrEqual(2);
     expect(Math.abs(wide.right - oneLine.right)).toBeLessThanOrEqual(2);
+
+    // Con interletrado, las palabras ocupan más: tampoco se parten.
+    const center = {
+      x: (wide.left + wide.right) / 2,
+      y: (wide.top + wide.bottom) / 2,
+    };
+    await selectText(page, center, isMobile);
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("slider", { name: "Interletrado" }).press("End");
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await deselect(page, belowText(doc), isMobile);
+    // Ya no cabe en una línea, pero su marco mide lo mismo: el asa está donde
+    // estaba, a media altura de la caja nueva.
+    const { top, bottom } = await boxBounds(page, area);
+    const spacedNarrow = await dragRightHandle(
+      { ...wide, top, bottom },
+      wide.left - 60
+    );
+    expect(heightOf(spacedNarrow) / heightOf(narrow)).toBeCloseTo(1, 1);
+    expect(spacedNarrow.right - spacedNarrow.left).toBeGreaterThan(
+      (narrow.right - narrow.left) * 1.2
+    );
   });
 
   test("con el margen de la caja al máximo, la letra al máximo del slider no hace desaparecer el texto", async ({

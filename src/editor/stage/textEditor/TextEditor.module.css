@@ -53,6 +53,12 @@
   overflow-wrap: break-word;
 }
 
+/* Con interletrado, como en el dibujo (`isKerningOffWhenSpaced`). Con
+   `!important`: el `font` de su `style` lo devuelve a `auto`. */
+.text[data-no-kerning] {
+  font-kerning: none !important;
+}
+
 /* Safari antes de la 18.2 no entiende scrollbar-width. */
 .text::-webkit-scrollbar {
   display: none;

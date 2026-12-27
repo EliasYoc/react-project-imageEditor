@@ -133,9 +133,11 @@ describe("TextPanel", () => {
     expect(screen.queryByRole("radiogroup", { name: "Grosor" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Alineación" })).toBeNull();
     const style = screen.getByRole("region", { name: "Estilo" });
-    expect(
-      within(style).getByRole("slider", { name: "Interlineado" })
-    ).toBeVisible();
+    for (const spacing of ["Interlineado", "Interletrado"]) {
+      expect(
+        within(style).getByRole("slider", { name: spacing })
+      ).toBeVisible();
+    }
     for (const effect of [
       "Color propio",
       "Degradado",

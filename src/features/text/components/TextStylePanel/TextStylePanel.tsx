@@ -37,8 +37,8 @@ import { activeTextFill, type TextFill } from "../../utils/textFill";
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
- * Sección «Estilo» del texto seleccionado: interlineado, color propio o
- * degradado, contorno, sombra y caja de fondo. Las medidas van en % del
+ * Sección «Estilo» del texto seleccionado: interlineado, interletrado, color
+ * propio o degradado, contorno, sombra y caja de fondo. Las medidas van en % del
  * tamaño de letra.
  *
  * Arrastrar un slider o un selector de color crea un solo paso del historial
@@ -110,6 +110,20 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         value={Math.round(text.lineHeight * 100)}
         valueText={text.lineHeight.toFixed(2)}
         onChange={(value) => edit({ lineHeight: value / 100 }, "lineHeight")}
+      />
+      <Slider
+        label="Interletrado"
+        min={-10}
+        max={30}
+        value={Math.round(text.letterSpacing * 100)}
+        valueText={percent(text.letterSpacing * 100)}
+        onChange={(value) =>
+          editTextStyle(
+            text.id,
+            { letterSpacing: value / 100 },
+            `letterSpacing:${text.id}`
+          )
+        }
       />
 
       <ToggleSectionGroup

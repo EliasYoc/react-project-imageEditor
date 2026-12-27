@@ -1,8 +1,12 @@
-import { createInitialBrushState } from "../../../editor/model/factories";
+import {
+  createDefaultTextStyle,
+  createInitialBrushState,
+} from "../../../editor/model/factories";
 import type {
   AudioClip,
   BrushState,
   LogEntry,
+  TextElement,
 } from "../../../editor/model/types";
 import {
   EMPTY_PHOTO,
@@ -39,7 +43,19 @@ export const fileNumbersIn = (
   return [...numbers].filter((number) => number !== null);
 };
 
-/** Las imágenes, GIFs y stickers del dibujo, con una URL nueva cada archivo. */
+/**
+ * Un texto guardado. A uno de una versión anterior le faltan los ajustes que
+ * se añadieron después: van con su valor de partida.
+ */
+const restoreText = (text: TextElement): TextElement => ({
+  ...createDefaultTextStyle(),
+  ...text,
+});
+
+/**
+ * Las entradas del dibujo: las imágenes, GIFs y stickers, con una URL nueva
+ * cada archivo.
+ */
 const restoreEntries = async (
   saved: ReadonlyMap<number, SavedEntry>,
   files: ReadonlyMap<number, File>
@@ -53,7 +69,10 @@ const restoreEntries = async (
   const entries = new Map<number, LogEntry>();
   for (const [number, entry] of saved) {
     if (entry.whatTask !== "image") {
-      entries.set(number, entry);
+      entries.set(
+        number,
+        entry.whatTask === "text" ? restoreText(entry) : entry
+      );
       continue;
     }
     const { file: fileNumber, ...image } = entry;

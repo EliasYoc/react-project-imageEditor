@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAudioClip } from "../../../editor/model/audioClip";
 import { createStroke } from "../../../editor/model/factories";
+import type { TextElement } from "../../../editor/model/types";
 import type { SavedEntry } from "./savedDrawing";
 import {
   createEditorStore,
@@ -151,6 +152,25 @@ describe("guardar y volver a abrir un dibujo", () => {
     // El historial comparte los objetos, como antes: no ocupa de más.
     expect(document.past.at(-1)?.log[0]).toBe(document.log[0]);
     expect(document.future[0].audio).toBe(document.audio);
+  });
+
+  it("a un texto guardado antes de haber interletrado le pone el normal", async () => {
+    const textId = state().addText({ x: 5, y: 6 }, 40);
+    state().fillNewText(textId, () => ({ text: "hola", x: 5, y: 6 }));
+    state().stopTextEditing();
+    const changes = createDrawingRecorder().record(state(), null);
+    const oldEntries = [...changes.newEntries].map(([number, entry]) => {
+      const old: Partial<TextElement> = { ...(entry as TextElement) };
+      delete old.letterSpacing;
+      return [number, old] as [number, SavedEntry];
+    });
+
+    const { document } = await saveAndReopen({
+      ...changes,
+      newEntries: new Map(oldEntries),
+    });
+    expect(document.log[0]).toEqual(state().log[0]);
+    expect(document.log[0]).toHaveProperty("letterSpacing", 0);
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {

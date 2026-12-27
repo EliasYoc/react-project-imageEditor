@@ -1831,3 +1831,12 @@ panel con la fila abierta.
 
 - **e2e (escritorio):** ninguna de las fuentes de la lista sobresale del botón ni
   acaba en «…» (avisa al añadir una con un nombre muy largo).
+
+## Interletrado
+
+- **e2e:** la imagen exportada de un texto con interletrado, sombra y degradado se
+  ve igual que el lienzo, también volteado.
+- **e2e:** al escribir, el cursor cae entre las letras dibujadas (textarea y dibujo
+  coinciden), con interletrado positivo y negativo.
+- **manual (iPhone):** el slider separa las letras y el cursor cae en su sitio;
+  probar también en uno con iOS anterior al 18.4.

@@ -35,7 +35,10 @@ export const setTextBoxMeasurer = (measurer: TextBoxMeasurer | null) => {
  * (el color y las esquinas no cambian el tamaño).
  */
 export type TextSizeStylePatch = Partial<
-  Pick<TextStyle, "fontId" | "fontWeight" | "fontSize" | "background">
+  Pick<
+    TextStyle,
+    "fontId" | "fontWeight" | "fontSize" | "letterSpacing" | "background"
+  >
 >;
 
 const findText = (id: string): TextElement | undefined => {
@@ -70,9 +73,10 @@ const applyKeepingCenter = (
 };
 
 /**
- * Cambia la fuente, el grosor, el tamaño de letra o el margen de la caja de
- * fondo de un texto sin que su centro se mueva: su caja crece o encoge hacia los dos lados en lugar de
- * hacerlo solo hacia la derecha y hacia abajo (ver `editedTextPosition`).
+ * Cambia la fuente, el grosor, el tamaño de letra, el interletrado o el margen
+ * de la caja de fondo de un texto sin que su centro se mueva: su caja crece o
+ * encoge hacia los dos lados en lugar de hacerlo solo hacia la derecha y hacia
+ * abajo (ver `editedTextPosition`).
  *
  * Si la fuente nueva aún no está cargada, espera a que lo esté: medir antes
  * daría el tamaño de la fuente de reserva. Si ya lo está (lo normal, y siempre

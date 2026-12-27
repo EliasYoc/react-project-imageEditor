@@ -213,6 +213,11 @@ export interface TextStyle {
   align: TextAlign;
   /** Interlineado (1 = líneas pegadas). */
   lineHeight: number;
+  /**
+   * Interletrado: espacio de más entre las letras, respecto al tamaño de
+   * letra (0 = el normal de la fuente; negativo, más juntas).
+   */
+  letterSpacing: number;
   stroke: TextStroke;
   shadow: TextShadow;
   background: TextBackground;
