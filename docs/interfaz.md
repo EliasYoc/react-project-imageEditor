@@ -13,7 +13,7 @@
   - **Lienzo en blanco** en tres tamaños: Pantalla, Historia 1080×1920 y Horizontal 1920×1080.
   - **Lienzos por red social**, una sección cada una (`home/constants/canvasPresets.ts`): Instagram, Facebook, WhatsApp, Telegram, X y YouTube. Cada título lleva el logo de la red (`home/constants/networkIcons.ts`: trazados de simple-icons, licencia CC0, sin instalar nada). Ningún tamaño se repite en el inicio (un test lo vigila): las historias y el estado usan «Historia».
   - al final, **Novedades** y **¿Me regalas un café?**, un enlace a Ko-fi que se abre en otra pestaña y que también está en el menú ⋮ del editor. Está oculto mientras `KOFI_URL` (`src/lib/site.ts`) sea `null`.
-- **Empezar otro documento** borra el actual y su historial (`newDocument` / `loadPhoto`). Si tenía algo (un dibujo, una foto, un video o un fondo), o si hay un dibujo guardado de otra visita, un diálogo pregunta antes: deja seguir con él o descartarlo, y Escape lo cierra sin hacer nada.
+- **Empezar otro documento** borra el actual y su historial (`newDocument` / `loadPhoto`). Si tenía algo (un dibujo, una foto, un video, un fondo o pasos por deshacer o rehacer), o si hay un dibujo guardado de otra visita, un diálogo pregunta antes: deja seguir con él o descartarlo, y Escape lo cierra sin hacer nada.
 - **Soltar un archivo** sobre la app nunca hace que el navegador lo abra (y se salga del editor).
 - **Avisos** (`components/ui/Toast`, Radix Toast):
   - `toast.success(…)` y `toast.error(…)` desde cualquier parte;

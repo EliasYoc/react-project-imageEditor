@@ -22,7 +22,11 @@ import {
 } from "../../../components/ui/Menu";
 import { Toolbar, ToolbarButton } from "../../../components/ui/Toolbar";
 import { useEditorStore } from "../../../editor/store/editorStore";
-import { selectCanRedo, selectCanUndo } from "../../../editor/store/selectors";
+import {
+  selectCanRedo,
+  selectCanUndo,
+  selectHasEdits,
+} from "../../../editor/store/selectors";
 import { classNames } from "../../../lib/classNames";
 import { KOFI_LABEL, KOFI_URL } from "../../../lib/site";
 import {
@@ -87,15 +91,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const redo = useEditorStore((state) => state.redo);
   const clearLog = useEditorStore((state) => state.clearLog);
   const resetDrawing = useEditorStore((state) => state.resetDrawing);
-  // Algo que borrar para siempre: dibujo, capa de color, audio o historial.
-  const hasAnythingToReset = useEditorStore(
-    (state) =>
-      state.log.length > 0 ||
-      state.backdrop.fill !== null ||
-      state.audio !== null ||
-      state.past.length > 0 ||
-      state.future.length > 0
-  );
+  const hasAnythingToReset = useEditorStore(selectHasEdits);
 
   const isExportOpen = useUiStore((state) => state.dialog === "export");
   const openDialog = useUiStore((state) => state.openDialog);

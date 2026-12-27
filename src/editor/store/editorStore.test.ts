@@ -179,6 +179,19 @@ describe("foto y capa de color", () => {
     expect(selectHasDocumentContent(state())).toBe(true);
   });
 
+  it("un lienzo vacío con pasos por deshacer o rehacer tiene contenido que perder", () => {
+    state().newDocument({ width: 100, height: 100 });
+    state().addStroke(stroke());
+    state().clearLog();
+    expect(selectHasDocumentContent(state())).toBe(true);
+    state().undo();
+    state().undo(); // solo queda algo en `future`
+    expect(state().log).toEqual([]);
+    expect(selectHasDocumentContent(state())).toBe(true);
+    state().resetDrawing();
+    expect(selectHasDocumentContent(state())).toBe(false);
+  });
+
   it("setBackdrop conserva el dibujo y se puede deshacer y rehacer", () => {
     state().addStroke(stroke());
     state().setBackdrop(red);

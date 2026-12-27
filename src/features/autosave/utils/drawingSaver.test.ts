@@ -129,6 +129,15 @@ describe("guardar solo", () => {
     expect(await savedLogLength()).toBe(1);
   });
 
+  it("un lienzo que se borró con «Borrar el dibujo» sigue guardado, para poder deshacerlo", async () => {
+    addStroke();
+    state().clearLog();
+    await saver.saveNow();
+    const saved = await readDrawing(state().documentId ?? "");
+    expect(saved?.drawing.current.log).toEqual([]);
+    expect(saved?.drawing.past.map(({ log }) => log.length)).toEqual([0, 1]);
+  });
+
   it("un video que no cabe se avisa una vez y solo se reintenta al volver a la app; otro documento sí se guarda", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     let quota = 100;
