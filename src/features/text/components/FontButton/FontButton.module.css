@@ -1,0 +1,12 @@
+/* La fuente del texto, escrita en su tipo. */
+.name {
+  width: 96px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* En pantallas estrechas se resume en «Aa» (en su tipo). */
+.short {
+  width: var(--size-touch);
+}

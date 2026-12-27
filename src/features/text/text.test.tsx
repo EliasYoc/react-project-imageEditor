@@ -29,6 +29,7 @@ import { Toolbar } from "../../components/ui/Toolbar";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
 import AddTextButton from "./components/AddTextButton/AddTextButton";
+import FontButton from "./components/FontButton/FontButton";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -644,15 +645,29 @@ describe("TextToolbar", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("el botón de fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {
-    const { unmount } = renderInToolbar(<TextToolbar />);
+  it("el engranaje va al final y abre «Fuente y estilo»; el botón de la fuente está oculto", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    expect(screen.queryByRole("button", { name: /^Fuente:/ })).toBeNull();
+    const settings = screen.getByRole("button", { name: "Fuente y estilo" });
+    expect(screen.getAllByRole("button").at(-1)).toBe(settings);
+
+    await user.click(settings);
+    expect(
+      await screen.findByRole("dialog", { name: "Fuente y estilo" })
+    ).toBeVisible();
+  });
+
+  it("el botón de fuente (oculto en la barra) muestra su nombre y, en pantallas estrechas, «Aa»", () => {
+    const fontButton = <FontButton fontId={text().fontId} onClick={vi.fn()} />;
+    const { unmount } = renderInToolbar(fontButton);
     expect(screen.getByRole("button", { name: /^Fuente:/ })).toHaveTextContent(
       "Sistema"
     );
     unmount();
 
     mockMediaQueries((query) => query === NARROW_TOOLBAR_QUERY);
-    renderInToolbar(<TextToolbar />);
+    renderInToolbar(fontButton);
     const font = screen.getByRole("button", { name: /^Fuente:/ });
     expect(font).toHaveTextContent("Aa");
     // El nombre accesible sigue diciendo qué fuente es.
@@ -747,7 +762,7 @@ describe("TextToolbar", () => {
       screen.queryByRole("button", { name: "Estilo del texto" })
     ).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /^Fuente:/ }));
+    await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
     const panel = await screen.findByRole("dialog", {
       name: "Fuente y estilo",
     });

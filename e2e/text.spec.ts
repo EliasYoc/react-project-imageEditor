@@ -389,17 +389,11 @@ test.describe("Texto", () => {
       )
       .toBeLessThan(3);
 
-    // Con todos los botones, la barra sigue en una sola fila (en el móvil, el
-    // botón de fuente se resume en «Aa» para que quepa).
+    // Con todos los botones, la barra sigue en una sola fila.
     const toolbar = page.getByRole("toolbar", {
       name: "Herramientas de texto",
     });
     expect(((await toolbar.boundingBox()) as Rect).height).toBeLessThan(80);
-    if (isMobile) {
-      await expect(page.getByRole("button", { name: /^Fuente:/ })).toHaveText(
-        "Aa"
-      );
-    }
   });
 
   test("mientras se escribe, la barra y el slider de tamaño cambian el estilo sin terminar la edición", async ({
@@ -574,7 +568,7 @@ test.describe("Texto", () => {
 
     // Las letras se pintan de azul («Color propio»): son blancas y, al quitar
     // la caja de fondo (al final), se perderían sobre el lienzo blanco.
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Color propio" }).check();
     await panel.getByRole("button", { name: "Color del texto" }).click();
@@ -589,7 +583,7 @@ test.describe("Texto", () => {
 
     // Fuente: Cinzel es un 20 % más ancha que la del sistema. Se mide con el
     // panel ya cerrado: tapa parte de la franja.
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     await panel.getByRole("radio", { name: "Cinzel" }).click();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
@@ -632,13 +626,13 @@ test.describe("Texto", () => {
       expect(Math.abs(center.x - beforeBox.center.x)).toBeLessThan(3);
       expect(Math.abs(center.y - beforeBox.center.y)).toBeLessThan(3);
     };
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     await panel.getByRole("slider", { name: "Margen" }).press("End");
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
     await expectLettersStill();
 
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     await panel.getByRole("checkbox", { name: "Caja de fondo" }).uncheck();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
@@ -803,7 +797,7 @@ test.describe("Texto", () => {
     expect(await countPixels(page, area, isColorful)).toBeLessThan(10);
 
     await tapAt(page, centerOf(area), isMobile);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Degradado" }).check();
     await panel.getByRole("button", { name: "Cerrar" }).click();
@@ -826,7 +820,7 @@ test.describe("Texto", () => {
     const area = await addText(page, doc, isMobile);
     await tapAt(page, centerOf(area), isMobile);
     const colorButton = page.getByRole("button", { name: "Color del texto" });
-    const fontButton = page.getByRole("button", { name: /^Fuente:/ });
+    const fontButton = page.getByRole("button", { name: "Fuente y estilo" });
     const stylePanel = page.getByRole("dialog", { name: "Fuente y estilo" });
     const colorMenu = page.getByRole("dialog", { name: "Color del texto" });
     const setGradient = async (isEnabled: boolean) => {
@@ -875,7 +869,7 @@ test.describe("Texto", () => {
     const editor = await openNewText(page);
     await page.keyboard.type("Hola");
     await page.getByRole("button", { name: "Sombra" }).click();
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Degradado" }).check();
     await panel.getByRole("button", { name: "Cerrar" }).click();
@@ -934,7 +928,7 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const area = await addText(page, doc, isMobile);
     await tapAt(page, centerOf(area), isMobile);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await expect(
       panel.getByRole("button", { name: "Sobre Color propio" })
@@ -961,7 +955,7 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     await tapAt(page, centerOf(where), isMobile);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Contorno" }).check();
 
@@ -1011,7 +1005,7 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     await tapAt(page, centerOf(where), isMobile);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Contorno" }).check();
     const button = panel.getByRole("button", {
@@ -1055,7 +1049,7 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     await tapAt(page, centerOf(where), isMobile);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Contorno" }).check();
     const button = panel.getByRole("button", {
@@ -1103,7 +1097,7 @@ test.describe("Texto", () => {
     const doc = await documentRect(page);
     const where = await addText(page, doc, isMobile);
     await tapAt(page, centerOf(where), isMobile);
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     const preview = panel.getByRole("img", { name: "Vista previa del texto" });
     const previewRect = async () => (await preview.boundingBox()) as Rect;
@@ -1277,7 +1271,7 @@ test.describe("Texto", () => {
     const where = await addText(page, doc, isMobile);
     await selectText(page, centerOf(where), isMobile);
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
-    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await page.getByRole("button", { name: "Fuente y estilo" }).click();
     await panel.getByRole("slider", { name: "Margen" }).press("End");
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
@@ -1892,7 +1886,7 @@ test("mientras se escribe, el editor dibuja el texto como el lienzo: con degrada
 
   // Sin caja, con degradado y con el contorno, que es negro (el de un texto
   // nuevo, blanco sobre su caja negra; quitar la caja no lo cambia).
-  await page.getByRole("button", { name: /^Fuente:/ }).click();
+  await page.getByRole("button", { name: "Fuente y estilo" }).click();
   const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
   await panel.getByRole("checkbox", { name: "Caja de fondo" }).uncheck();
   await panel.getByRole("checkbox", { name: "Degradado" }).check();

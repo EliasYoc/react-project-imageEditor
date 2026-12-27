@@ -1,10 +1,7 @@
-import { Bold } from "lucide-react";
+import { Bold, Settings } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { Button, IconButton } from "../../../../components/ui/Button";
+import { IconButton } from "../../../../components/ui/Button";
 import { Panel } from "../../../../components/ui/Panel";
-import { Tooltip } from "../../../../components/ui/Tooltip";
-import { getFont } from "../../../../editor/elements/fonts";
-import { useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
 import { useEditorStore } from "../../../../editor/store/editorStore";
@@ -20,22 +17,27 @@ import {
   SHADOW_TOGGLE_LABEL,
   TextShadowIcon,
 } from "../../constants/textShadow";
-import { NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
+import {
+  IS_FONT_BUTTON_SHOWN,
+  TEXT_PANEL_LABEL,
+} from "../../constants/textToolbar";
 import {
   fontWeightLabel,
   isBold,
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import FontButton from "../FontButton/FontButton";
 import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
 import TextGradientControl from "../TextGradientControl/TextGradientControl";
 import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: fuente y estilo, grosor, alineación, contorno, sombra
- * y color de la caja de fondo (`TextBoxColorControl`) del texto seleccionado y,
- * si tiene degradado, su círculo (`TextGradientControl`).
+ * Barra del modo Texto: grosor, alineación, contorno, sombra y color de la caja
+ * de fondo (`TextBoxColorControl`) del texto seleccionado; si tiene degradado,
+ * su círculo (`TextGradientControl`); y, al final, el engranaje que abre
+ * «Fuente y estilo».
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
  * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
@@ -63,31 +65,19 @@ const TextToolbar = () => {
   const selectedText = currentText ?? previousText;
   const editElement = useEditorStore((state) => state.editElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
-  const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
 
   if (!selectedText) return null;
 
-  const font = getFont(selectedText.fontId);
   const { fontWeight, align, stroke, shadow } = selectedText;
   const weightLabel = fontWeightLabel({ fontWeight });
   const alignment = TEXT_ALIGN_OPTIONS[align];
+  const openTextPanel = () => setIsTextPanelOpen(true);
 
   return (
     <TextEditingControls>
-      <Tooltip label="Fuente y estilo">
-        <ToolbarButton>
-          <Button
-            size="sm"
-            className={isNarrow ? styles.fontButtonShort : styles.fontButton}
-            style={{ fontFamily: font.family }}
-            aria-haspopup="dialog"
-            aria-label={`Fuente: ${font.label}`}
-            onClick={() => setIsTextPanelOpen(true)}
-          >
-            {isNarrow ? "Aa" : font.label}
-          </Button>
-        </ToolbarButton>
-      </Tooltip>
+      {IS_FONT_BUTTON_SHOWN && (
+        <FontButton fontId={selectedText.fontId} onClick={openTextPanel} />
+      )}
       <div
         role="group"
         aria-label="Estilo del texto"
@@ -153,10 +143,18 @@ const TextToolbar = () => {
           gradient={selectedText.gradient}
         />
       )}
+      <ToolbarButton>
+        <IconButton
+          icon={Settings}
+          aria-label={TEXT_PANEL_LABEL}
+          aria-haspopup="dialog"
+          onClick={openTextPanel}
+        />
+      </ToolbarButton>
       <Panel
         open={isTextPanelOpen}
         onOpenChange={setIsTextPanelOpen}
-        title="Fuente y estilo"
+        title={TEXT_PANEL_LABEL}
       >
         <TextPanel text={selectedText} />
       </Panel>
