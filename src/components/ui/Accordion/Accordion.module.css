@@ -1,0 +1,88 @@
+.item:not(:last-child) {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Por dentro: la lista recorta lo que se sale al deslizarse. */
+.trigger:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.trigger svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--color-text-active);
+  transition: rotate 0.2s ease;
+}
+
+.trigger[data-state="open"] svg {
+  rotate: 180deg;
+}
+
+.content {
+  overflow: hidden;
+}
+
+.content[data-state="open"] {
+  animation: open 0.2s ease;
+}
+
+.content[data-state="closed"] {
+  animation: close 0.2s ease;
+}
+
+/* El relleno va aquí: en `.content` no dejaría cerrar hasta 0. */
+.body {
+  padding-bottom: var(--space-3);
+}
+
+@keyframes open {
+  from {
+    height: 0;
+  }
+
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes close {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+
+  to {
+    height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content[data-state] {
+    animation: none;
+  }
+
+  .trigger svg {
+    transition: none;
+  }
+}

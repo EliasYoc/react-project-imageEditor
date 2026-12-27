@@ -24,7 +24,7 @@ describe("InsertMenu", () => {
     expect(openPicker).toHaveBeenCalledOnce();
   });
 
-  it("«¿Qué puedo insertar?», encima de «Insertar archivos», explica los tipos de archivo", async () => {
+  it("«¿Qué puedo insertar?», encima de «Insertar archivos», explica en un acordeón cada cosa que se puede insertar", async () => {
     const user = userEvent.setup();
     render(<InsertMenu />);
     await user.click(screen.getByRole("button", { name: "Insertar" }));
@@ -40,17 +40,37 @@ describe("InsertMenu", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "¿Qué puedo insertar?",
     });
+    // Empieza con todo cerrado.
+    const sections = within(dialog).getAllByRole("button");
+    expect(sections.map((section) => section.textContent)).toEqual([
+      "Archivos",
+      "Notificaciones",
+      "Audio",
+      "Clima",
+      "Fecha",
+      "Hora",
+    ]);
+    expect(within(dialog).queryByRole("region")).toBeNull();
+
+    await user.click(within(dialog).getByRole("button", { name: "Archivos" }));
     for (const kind of [
       /^Imágenes/,
       /^GIFs/,
       /^Stickers Lottie/,
       /^Stickers de Telegram/,
     ]) {
-      expect(within(dialog).getByRole("region", { name: kind })).toBeVisible();
+      expect(within(dialog).getByRole("heading", { name: kind })).toBeVisible();
     }
     // Las webs para conseguir stickers se abren en otra pestaña.
     expect(
       within(dialog).getByRole("link", { name: "LottieFiles" })
     ).toHaveAttribute("target", "_blank");
+
+    // Abrir una cierra la anterior.
+    await user.click(within(dialog).getByRole("button", { name: "Clima" }));
+    expect(within(dialog).getByRole("region", { name: "Clima" })).toBeVisible();
+    expect(
+      within(dialog).queryByRole("region", { name: "Archivos" })
+    ).toBeNull();
   });
 });

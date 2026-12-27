@@ -341,12 +341,15 @@
 //   mide 300,2 (antes 298,1, +2,1): la fila de fuentes, los emojis de un texto
 //   con degradado en Safari y el nombre de la fuente en dos líneas. Tampoco
 //   hay imports nuevos.
+// - 131 / 305 / Video 139 / Stickers 121: «¿Qué puedo insertar?» en un
+//   acordeón. Editor mide 303,6 (antes 301,3, +2,3): el `Accordion` de Radix,
+//   que la app no usaba, y los textos de cada elemento.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 302, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 305, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

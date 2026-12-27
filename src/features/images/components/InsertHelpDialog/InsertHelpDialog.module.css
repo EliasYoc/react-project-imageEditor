@@ -1,17 +1,21 @@
-/* Como la lista de atajos: secciones con título, con scroll si no caben. */
+/* Con scroll si no caben, como la lista de atajos. */
 .sections {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   max-height: min(70dvh, 600px);
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
-.section {
+.fileTypes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-3);
+}
+
+.fileTitle {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-active);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }
 
 .text {

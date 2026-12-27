@@ -391,8 +391,10 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 
 ## «¿Qué puedo insertar?» en el menú de la barra de Texto
 
-- **e2e (móvil):** la ayuda se abre desde el menú, se lee entera (con scroll
-  si no cabe) y se cierra con un toque fuera; el foco vuelve al menú.
+- **e2e (móvil, 320 × 568):** con «Archivos» abierto, la ayuda se desliza
+  hasta «Hora»; al abrirla se ve entera, y un toque fuera cierra la ayuda.
+- **unitario:** con el teclado, las flechas, Inicio y Fin pasan de un título a
+  otro del acordeón, y Enter lo abre y lo cierra.
 - **unitario:** con el teclado, el separador no recibe foco (las flechas
   pasan de «¿Qué puedo insertar?» a «Insertar archivos»).
 
