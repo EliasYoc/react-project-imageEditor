@@ -1844,7 +1844,14 @@ test.describe("Texto", () => {
 
     // La copia sale un poco más abajo y a la derecha, seleccionada y encima:
     // se puede arrastrar a otro sitio.
-    await actions.getByRole("button", { name: "Duplicar" }).click();
+    const duplicate = actions.getByRole("button", { name: "Duplicar" });
+    if (isMobile) {
+      // Con el dedo, responde también un poco fuera del botón.
+      const { x, y } = (await duplicate.boundingBox()) as Rect;
+      await page.touchscreen.tap(x - 3, y - 4);
+    } else {
+      await duplicate.click();
+    }
     const copyStart = { x: start.x + 24, y: start.y + 24 };
     const target = pointIn(doc, 0.5, 0.75);
     if (isMobile) {
