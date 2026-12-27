@@ -18,6 +18,7 @@ if (proto) {
   proto.setPointerCapture ??= () => {};
   proto.releasePointerCapture ??= () => {};
   proto.scrollIntoView ??= () => {};
+  proto.scrollTo ??= () => {};
 }
 
 // Por defecto, "móvil sin ratón": ninguna media query coincide. Cada test

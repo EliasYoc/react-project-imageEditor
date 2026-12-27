@@ -1,11 +1,10 @@
 import { Bold, Settings } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import { Panel } from "../../../../components/ui/Panel";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import TextEditingControls from "../../../../editor/stage/textEditor/TextEditingControls";
 import { useEditorStore } from "../../../../editor/store/editorStore";
-import { selectSelectedText } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { TEXT_ALIGN_OPTIONS } from "../../constants/textAlign";
@@ -17,10 +16,8 @@ import {
   SHADOW_TOGGLE_LABEL,
   TextShadowIcon,
 } from "../../constants/textShadow";
-import {
-  IS_FONT_BUTTON_SHOWN,
-  TEXT_PANEL_LABEL,
-} from "../../constants/textToolbar";
+import { TEXT_PANEL_LABEL } from "../../constants/textToolbar";
+import { useToolbarText } from "../../hooks/useToolbarText";
 import {
   fontWeightLabel,
   isBold,
@@ -34,10 +31,10 @@ import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: grosor, alineación, contorno, sombra y color de la caja
- * de fondo (`TextBoxColorControl`) del texto seleccionado; si tiene degradado,
- * su círculo (`TextGradientControl`); y, al final, el engranaje que abre
- * «Fuente y estilo».
+ * Barra del modo Texto: «Fuente», que abre y cierra la fila de fuentes
+ * (`FontRow`); grosor, alineación, contorno, sombra y color de la caja de fondo
+ * (`TextBoxColorControl`) del texto seleccionado; si tiene degradado, su círculo
+ * (`TextGradientControl`); y, al final, el engranaje que abre «Fuente y estilo».
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
  * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
@@ -56,13 +53,7 @@ import styles from "./TextToolbar.module.css";
  * (`TextEditingControls`).
  */
 const TextToolbar = () => {
-  const currentText = useEditorStore(selectSelectedText);
-  // Si el texto desaparece (p. ej. uno nuevo vacío, al apretar «Dibujar»), la
-  // barra sigue un momento, hasta que `FooterToolbar` pone la otra: mientras
-  // tanto muestra el último texto. Vacía, la transición entre las barras
-  // partiría de una cápsula diminuta.
-  const previousText = useDeferredValue(currentText);
-  const selectedText = currentText ?? previousText;
+  const selectedText = useToolbarText();
   const editElement = useEditorStore((state) => state.editElement);
   const [isTextPanelOpen, setIsTextPanelOpen] = useState(false);
 
@@ -71,13 +62,10 @@ const TextToolbar = () => {
   const { fontWeight, align, stroke, shadow } = selectedText;
   const weightLabel = fontWeightLabel({ fontWeight });
   const alignment = TEXT_ALIGN_OPTIONS[align];
-  const openTextPanel = () => setIsTextPanelOpen(true);
 
   return (
     <TextEditingControls>
-      {IS_FONT_BUTTON_SHOWN && (
-        <FontButton fontId={selectedText.fontId} onClick={openTextPanel} />
-      )}
+      <FontButton fontId={selectedText.fontId} />
       <div
         role="group"
         aria-label="Estilo del texto"
@@ -148,7 +136,7 @@ const TextToolbar = () => {
           icon={Settings}
           aria-label={TEXT_PANEL_LABEL}
           aria-haspopup="dialog"
-          onClick={openTextPanel}
+          onClick={() => setIsTextPanelOpen(true)}
         />
       </ToolbarButton>
       <Panel

@@ -1804,3 +1804,16 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   elemento sin reabrir el panel.
 - **unit:** con un video, «Borrar todo definitivamente» dice «El video se
   queda.», y en un lienzo en blanco no dice nada de eso.
+
+## La fila de fuentes (`FontRow`)
+
+Comprobado a mano en Edge (390 y 1280 px de ancho) con un script de Playwright:
+pulsar una fuente, la rueda, las flechas, los dos extremos y elegirla en el
+panel con la fila abierta.
+
+- **e2e:** elegir otro texto con la fila abierta la lleva a su fuente, sin
+  cambiar la del texto; y al girar el móvil, la elegida sigue en el centro.
+- **e2e (escritorio):** cada flecha pasa a la fuente de al lado, y desde la
+  última no vuelve a la primera.
+- **unit (`useFontRow`):** si una fuente tarda en descargarse y se elige otra, la
+  primera no se aplica al llegar.

@@ -3,7 +3,7 @@ import { Toolbar } from "../components/ui/Toolbar";
 import { useEditorStore, type EditorStore } from "../editor/store/editorStore";
 import { selectSelectedText } from "../editor/store/selectors";
 import { DrawingTools } from "../features/drawing";
-import { AddTextButton, TextToolbar } from "../features/text";
+import { AddTextButton, FontRow, TextToolbar } from "../features/text";
 import styles from "./FooterToolbar.module.css";
 
 type ToolbarKind = "draw" | "text";
@@ -12,6 +12,8 @@ interface ToolbarContent {
   /** El nombre de la barra, para los lectores de pantalla. */
   label: string;
   Tools: ComponentType;
+  /** Una fila que se abre encima de la barra. */
+  TopRow?: ComponentType;
   /** Un botón redondo aparte, a la derecha de la barra. */
   SideButton?: ComponentType;
 }
@@ -21,6 +23,7 @@ const TOOLBARS: Record<ToolbarKind, ToolbarContent> = {
   text: {
     label: "Herramientas de texto",
     Tools: TextToolbar,
+    TopRow: FontRow,
     SideButton: AddTextButton,
   },
 };
@@ -52,43 +55,46 @@ const FooterToolbar = () => {
   const toolbar = kind && TOOLBARS[kind];
 
   return (
-    // La fila está siempre, aunque quede vacía: React no anima la entrada ni
-    // la salida de lo que llega o se va dentro de otro elemento.
-    <div className={styles.row}>
-      {toolbar && (
-        // Con `key`, cambiar de barra quita una y pone otra. Con el mismo
-        // `name`, el navegador las toma por la misma cápsula, que cambia de
-        // tamaño (`share`). Si solo hay una, entra (`enter`) o sale (`exit`).
-        // Los cambios dentro de una barra (negrita, color…) no se animan
-        // (`update="none"`): `TextToolbar` se vuelve a pintar en una
-        // transición con cada cambio del texto, y React animaría la barra
-        // entera cada vez.
-        <ViewTransition
-          key={kind}
-          name="footer-toolbar"
-          share={styles.morph}
-          enter={styles.enter}
-          exit={styles.exit}
-          update="none"
-        >
-          <Toolbar className={styles.toolbar} label={toolbar.label}>
-            <toolbar.Tools />
-          </Toolbar>
-        </ViewTransition>
-      )}
-      {toolbar?.SideButton && (
-        <ViewTransition
-          name="footer-side-button"
-          enter={styles.enter}
-          exit={styles.exit}
-          update="none"
-        >
-          <div className={styles.sideButton}>
-            <toolbar.SideButton />
-          </div>
-        </ViewTransition>
-      )}
-    </div>
+    <>
+      {toolbar?.TopRow && <toolbar.TopRow />}
+      {/* La fila está siempre, aunque quede vacía: React no anima la entrada ni
+        la salida de lo que llega o se va dentro de otro elemento. */}
+      <div className={styles.row}>
+        {toolbar && (
+          // Con `key`, cambiar de barra quita una y pone otra. Con el mismo
+          // `name`, el navegador las toma por la misma cápsula, que cambia de
+          // tamaño (`share`). Si solo hay una, entra (`enter`) o sale (`exit`).
+          // Los cambios dentro de una barra (negrita, color…) no se animan
+          // (`update="none"`): `TextToolbar` se vuelve a pintar en una
+          // transición con cada cambio del texto, y React animaría la barra
+          // entera cada vez.
+          <ViewTransition
+            key={kind}
+            name="footer-toolbar"
+            share={styles.morph}
+            enter={styles.enter}
+            exit={styles.exit}
+            update="none"
+          >
+            <Toolbar className={styles.toolbar} label={toolbar.label}>
+              <toolbar.Tools />
+            </Toolbar>
+          </ViewTransition>
+        )}
+        {toolbar?.SideButton && (
+          <ViewTransition
+            name="footer-side-button"
+            enter={styles.enter}
+            exit={styles.exit}
+            update="none"
+          >
+            <div className={styles.sideButton}>
+              <toolbar.SideButton />
+            </div>
+          </ViewTransition>
+        )}
+      </div>
+    </>
   );
 };
 

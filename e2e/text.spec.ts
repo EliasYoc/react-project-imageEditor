@@ -152,6 +152,44 @@ const openNewText = async (page: Page) => {
   return editor;
 };
 
+const openFontRow = async (page: Page) => {
+  await page.getByRole("button", { name: /^Fuente:/ }).click();
+  const row = page.getByRole("radiogroup", { name: "Fuente", exact: true });
+  await expect(row).toBeVisible();
+  return row;
+};
+
+/** Desliza la fila de fuentes con el dedo o con la rueda del ratón. */
+const scrollFontRow = async (page: Page, row: Locator, touch: boolean) => {
+  const center = centerOf((await row.boundingBox()) as Rect);
+  if (touch) {
+    await drag(page, [center, { x: center.x - 170, y: center.y }], true);
+    return;
+  }
+  await page.mouse.move(center.x, center.y);
+  for (let notch = 0; notch < 3; notch++) await page.mouse.wheel(0, 100);
+};
+
+/** La fuente que está más cerca del centro de la fila. */
+const centeredFont = (row: Locator) =>
+  row.evaluate((list) => {
+    const { left, width } = list.getBoundingClientRect();
+    const distance = (item: Element) => {
+      const box = item.getBoundingClientRect();
+      return Math.abs(box.left + box.width / 2 - (left + width / 2));
+    };
+    const [nearest] = [...list.children].sort(
+      (a, b) => distance(a) - distance(b)
+    );
+    return distance(nearest) < 2 ? nearest.textContent : null;
+  });
+
+const expectChosenFontCentered = (row: Locator) =>
+  expect(async () => {
+    const chosen = await row.getByRole("radio", { checked: true }).innerText();
+    expect(await centeredFont(row)).toBe(chosen);
+  }).toPass();
+
 /** El fondo, debajo del texto que se agrega en el centro. */
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
 
@@ -316,6 +354,49 @@ test.describe("Texto", () => {
     await press();
     await expect(editor).toBeFocused();
     await expect(editor).toHaveValue("");
+  });
+
+  test("la fila de fuentes: deslizarla elige la que queda en el centro, y es un solo paso de «Deshacer»", async ({
+    page,
+    isMobile,
+  }) => {
+    await openNewText(page);
+    await page.keyboard.type("Hola");
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await waitForFooterToolbar(page, "Herramientas de texto");
+
+    const row = await openFontRow(page);
+    await expect.poll(() => centeredFont(row)).toBe("Sistema");
+    await scrollFontRow(page, row, isMobile);
+    // Pasa por varias fuentes: la de al lado es Caveat.
+    await expect(row.getByRole("radio", { checked: true })).not.toHaveText(
+      /Sistema|Caveat/
+    );
+    await expectChosenFontCentered(row);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(row.getByRole("radio", { name: "Sistema" })).toBeChecked();
+    await expectChosenFontCentered(row);
+
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    await expect(row).toBeHidden();
+  });
+
+  test("la fila de fuentes cambia el texto mientras se escribe, sin cerrar el editor", async ({
+    page,
+    isMobile,
+  }) => {
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola");
+    const row = await openFontRow(page);
+    await scrollFontRow(page, row, isMobile);
+    await expect(row.getByRole("radio", { name: "Sistema" })).not.toBeChecked();
+    await expect(editor).toBeFocused();
+
+    await row.getByRole("radio", { name: "Sistema" }).click();
+    await expect(row.getByRole("radio", { name: "Sistema" })).toBeChecked();
+    await expectChosenFontCentered(row);
+    await expect(editor).toBeFocused();
   });
 
   test("al escribir más en un texto, crece hacia los dos lados y su centro no se mueve", async ({

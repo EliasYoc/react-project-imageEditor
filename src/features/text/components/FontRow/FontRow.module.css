@@ -1,0 +1,81 @@
+/*
+ * De lado a lado de la pantalla en el móvil (sin el relleno del pie). Al
+ * soltarla, la fuente más cercana se queda en el centro.
+ */
+.row {
+  --row-width: 34rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Para medir dónde está cada fuente dentro de la fila (`offsetLeft`). */
+  position: relative;
+  box-sizing: border-box;
+  width: min(100vw, var(--row-width));
+  margin-inline: calc(-1 * var(--space-2));
+  /* Sitio para el contorno del foco, que el desplazamiento recortaría. */
+  padding-block: 4px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  animation: arrive 0.2s ease-out;
+}
+
+/* Media fila libre a cada lado: la primera y la última llegan al centro. */
+.row::before,
+.row::after {
+  content: "";
+  flex: 0 0 50%;
+}
+
+.row .font {
+  height: 40px;
+  margin: 0;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-active);
+  font-size: 1.0625rem;
+  white-space: nowrap;
+  scroll-snap-align: center;
+}
+
+/* La elegida, la del centro. Radix la marca con data-state. El borde la
+   separa del lienzo en blanco. */
+.row .font[data-state="on"] {
+  border-color: var(--color-surface-strong);
+  background: var(--color-text-strong);
+  color: var(--color-bg-start);
+}
+
+/* Más ancha que la fila: sus lados se desvanecen en vez de cortarse. */
+@media (min-width: 34rem) {
+  .row {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 3rem calc(100% - 3rem),
+      transparent
+    );
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    animation: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

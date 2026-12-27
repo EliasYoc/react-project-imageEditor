@@ -4,34 +4,34 @@ import { Tooltip } from "../../../../components/ui/Tooltip";
 import { getFont } from "../../../../editor/elements/fonts";
 import type { TextStyle } from "../../../../editor/model/types";
 import { useMediaQuery } from "../../../../hooks/useMediaQuery";
-import {
-  NARROW_TOOLBAR_QUERY,
-  TEXT_PANEL_LABEL,
-} from "../../constants/textToolbar";
+import { classNames } from "../../../../lib/classNames";
+import { FONT_LABEL, NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
+import { useFontRowStore } from "../../stores/fontRowStore";
 import styles from "./FontButton.module.css";
 
-interface FontButtonProps extends Pick<TextStyle, "fontId"> {
-  onClick: () => void;
-}
-
 /**
- * El botón que abría «Fuente y estilo» antes del engranaje: muestra el nombre
- * de la fuente, escrito en ella, y «Aa» en pantallas estrechas. Se conserva
- * sin mostrarse (ver `IS_FONT_BUTTON_SHOWN`).
+ * «Fuente»: abre y cierra la fila de fuentes (`FontRow`), encima de la barra.
+ * Muestra el nombre de la fuente, escrito en ella, y «Aa» en pantallas
+ * estrechas.
  */
-const FontButton = ({ fontId, onClick }: FontButtonProps) => {
+const FontButton = ({ fontId }: Pick<TextStyle, "fontId">) => {
   const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
+  const isRowOpen = useFontRowStore((state) => state.isOpen);
+  const toggleRow = useFontRowStore((state) => state.toggle);
   const font = getFont(fontId);
   return (
-    <Tooltip label={TEXT_PANEL_LABEL}>
+    <Tooltip label={FONT_LABEL}>
       <ToolbarButton>
         <Button
           size="sm"
-          className={isNarrow ? styles.short : styles.name}
+          className={classNames(
+            styles.button,
+            isNarrow ? styles.short : styles.name
+          )}
           style={{ fontFamily: font.family }}
-          aria-haspopup="dialog"
-          aria-label={`Fuente: ${font.label}`}
-          onClick={onClick}
+          aria-expanded={isRowOpen}
+          aria-label={`${FONT_LABEL}: ${font.label}`}
+          onClick={toggleRow}
         >
           {isNarrow ? "Aa" : font.label}
         </Button>

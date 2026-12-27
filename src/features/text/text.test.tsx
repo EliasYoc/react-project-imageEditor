@@ -29,7 +29,7 @@ import { Toolbar } from "../../components/ui/Toolbar";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
 import AddTextButton from "./components/AddTextButton/AddTextButton";
-import FontButton from "./components/FontButton/FontButton";
+import FontRow from "./components/FontRow/FontRow";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -645,10 +645,9 @@ describe("TextToolbar", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("el engranaje va al final y abre «Fuente y estilo»; el botón de la fuente está oculto", async () => {
+  it("el engranaje va al final y abre «Fuente y estilo»", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
-    expect(screen.queryByRole("button", { name: /^Fuente:/ })).toBeNull();
     const settings = screen.getByRole("button", { name: "Fuente y estilo" });
     expect(screen.getAllByRole("button").at(-1)).toBe(settings);
 
@@ -658,16 +657,41 @@ describe("TextToolbar", () => {
     ).toBeVisible();
   });
 
-  it("el botón de fuente (oculto en la barra) muestra su nombre y, en pantallas estrechas, «Aa»", () => {
-    const fontButton = <FontButton fontId={text().fontId} onClick={vi.fn()} />;
-    const { unmount } = renderInToolbar(fontButton);
+  it("«Fuente» abre y cierra la fila de fuentes, y pulsar una la elige", async () => {
+    const user = userEvent.setup();
+    renderWithTooltips(
+      <>
+        <FontRow />
+        <Toolbar label="Herramientas de texto">
+          <TextToolbar />
+        </Toolbar>
+      </>
+    );
+    const fontButton = screen.getByRole("button", { name: /^Fuente:/ });
+    expect(fontButton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("radiogroup", { name: "Fuente" })).toBeNull();
+
+    await user.click(fontButton);
+    expect(fontButton).toHaveAttribute("aria-expanded", "true");
+    const row = screen.getByRole("radiogroup", { name: "Fuente" });
+    await user.click(within(row).getByRole("radio", { name: "Pacifico" }));
+    expect(text().fontId).toBe("pacifico");
+    expect(within(row).getByRole("radio", { name: "Pacifico" })).toBeChecked();
+    expect(fontButton).toHaveAccessibleName("Fuente: Pacifico");
+
+    await user.click(fontButton);
+    expect(screen.queryByRole("radiogroup", { name: "Fuente" })).toBeNull();
+  });
+
+  it("el botón de la fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {
+    const { unmount } = renderInToolbar(<TextToolbar />);
     expect(screen.getByRole("button", { name: /^Fuente:/ })).toHaveTextContent(
       "Sistema"
     );
     unmount();
 
     mockMediaQueries((query) => query === NARROW_TOOLBAR_QUERY);
-    renderInToolbar(fontButton);
+    renderInToolbar(<TextToolbar />);
     const font = screen.getByRole("button", { name: /^Fuente:/ });
     expect(font).toHaveTextContent("Aa");
     // El nombre accesible sigue diciendo qué fuente es.
