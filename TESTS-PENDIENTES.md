@@ -1235,6 +1235,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **e2e:** al pulsarlo, la sombra se ve en el lienzo y en la imagen exportada,
   y al pulsarlo otra vez desaparece.
+- **e2e (imitando a Safari):** con degradado y sombra, un texto agrandado,
+  volteado o con zoom se ve igual que en Edge, también al exportarlo.
 - **unit:** activarlo desde la barra se refleja en el interruptor «Sombra» de
   «Fuente y estilo», y al revés.
 

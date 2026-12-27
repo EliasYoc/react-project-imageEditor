@@ -854,6 +854,49 @@ test.describe("Texto", () => {
     await expect(colorButton).toHaveCount(0);
   });
 
+  test("con degradado y sombra, ninguna línea se pinta con los dos a la vez: Safari pondría la sombra en otro sitio", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    // Cuenta las líneas que Safari pintaría mal, y todas las del degradado.
+    await page.evaluate(() => {
+      const counts = { gradient: 0, withShadow: 0 };
+      Object.assign(window, { gradientLines: counts });
+      const { fillText } = CanvasRenderingContext2D.prototype;
+      CanvasRenderingContext2D.prototype.fillText = function (...args) {
+        if (this.fillStyle instanceof CanvasGradient) {
+          counts.gradient++;
+          if (this.shadowColor !== "rgba(0, 0, 0, 0)") counts.withShadow++;
+        }
+        fillText.apply(this, args);
+      };
+    });
+    const editor = await openNewText(page);
+    await page.keyboard.type("Hola");
+    await page.getByRole("button", { name: "Sombra" }).click();
+    await page.getByRole("button", { name: /^Fuente:/ }).click();
+    const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+    await panel.getByRole("checkbox", { name: "Degradado" }).check();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await tapAt(page, belowText(doc), isMobile);
+    await expect(editor).toBeHidden();
+
+    // En la vista previa, en el editor y en el lienzo.
+    const lines = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              gradientLines: { gradient: number; withShadow: number };
+            }
+          ).gradientLines
+      );
+    await expect.poll(async () => (await lines()).gradient).toBeGreaterThan(0);
+    expect((await lines()).withShadow).toBe(0);
+  });
+
   test("sin botón de color del texto: con una caja clara (desde la barra), el texto pasa a negro", async ({
     page,
     isMobile,

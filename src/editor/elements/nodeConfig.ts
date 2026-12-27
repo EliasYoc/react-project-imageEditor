@@ -124,6 +124,34 @@ export const textPadding = ({
   );
 
 /**
+ * Un contorno que no se ve. Con relleno, contorno y sombra, Konva pinta la
+ * forma aparte y le pone la sombra a esa imagen, no a cada línea del texto.
+ *
+ * Lo necesita un texto con degradado: en Safari (y en todo el iPhone), la
+ * sombra de un `fillText` con degradado sale en otro sitio y recortada por
+ * líneas si el texto no está a escala 1. Coloca esa sombra sin contar la
+ * escala (`drawTextUnchecked`, en `CanvasRenderingContext2DBase.cpp` de WebKit).
+ */
+const INVISIBLE_STROKE = {
+  strokeEnabled: true,
+  stroke: "transparent",
+  strokeWidth: 0.001,
+};
+
+const textStrokeConfig = (element: TextNodeInput) => {
+  const { fontSize, stroke, shadow, gradient } = element;
+  if (gradient && shadow.isEnabled && !stroke.isEnabled) {
+    return INVISIBLE_STROKE;
+  }
+  return {
+    strokeEnabled: stroke.isEnabled,
+    stroke: rgbaToCss(paintedStrokeColor(element)),
+    // ×2: la mitad interior del trazo queda tapada por el relleno.
+    strokeWidth: fontSize * stroke.width * 2,
+  };
+};
+
+/**
  * Configuración de Konva para un texto: un Label (grupo) con un Tag (la caja
  * de fondo, que sigue las líneas: `drawTextLineBackground`) y el Text.
  *
@@ -138,7 +166,7 @@ export const textNodeConfig = (
   element: TextNodeInput,
   isBackgroundShared = false
 ) => {
-  const { fontSize, stroke, shadow, background } = element;
+  const { fontSize, shadow, background } = element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
   return {
     label: transformConfig(element),
@@ -162,10 +190,7 @@ export const textNodeConfig = (
       padding: textPadding(element),
       // Contorno POR FUERA: se pinta primero y el relleno tapa su mitad
       // interior (si no, el contorno se come la letra).
-      strokeEnabled: stroke.isEnabled,
-      stroke: rgbaToCss(paintedStrokeColor(element)),
-      // ×2: la mitad interior del trazo queda tapada por el relleno.
-      strokeWidth: fontSize * stroke.width * 2,
+      ...textStrokeConfig(element),
       fillAfterStrokeEnabled: true,
       lineJoin: "round" as const,
       shadowEnabled: shadow.isEnabled,
