@@ -4,7 +4,7 @@ import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import type { EditorElement } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import { changeStickerLook } from "./changeStickerLook";
-import { hideGuides, snapNodeToDocument } from "./guidesStore";
+import { hideGuides, startNodeSnapping } from "./guidesStore";
 
 /**
  * Eventos de los elementos (solo en modo Texto): seleccionar, editar el texto
@@ -21,6 +21,8 @@ export const useElementHandlers = () => {
   // ¿El elemento ya estaba seleccionado al apoyar el dedo? (tocar otra vez =
   // editar el texto o cambiar el diseño del sticker)
   const wasSelectedRef = useRef(false);
+  /** El imán del arrastre en curso. */
+  const snapDragRef = useRef<(() => void) | null>(null);
 
   return useMemo(
     () => ({
@@ -51,11 +53,11 @@ export const useElementHandlers = () => {
           onDblTap: editText,
           onDragStart: (event: KonvaEventObject<DragEvent>) => {
             startNodeGesture(event.target);
+            snapDragRef.current = startNodeSnapping(event.target);
           },
-          onDragMove: (event: KonvaEventObject<DragEvent>) => {
-            snapNodeToDocument(event.target);
-          },
+          onDragMove: () => snapDragRef.current?.(),
           onDragEnd: (event: KonvaEventObject<DragEvent>) => {
+            snapDragRef.current = null;
             hideGuides();
             const node = event.target;
             endNodeGesture(node);

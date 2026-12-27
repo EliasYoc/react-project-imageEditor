@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapToDocument } from "./snapping";
+import { gripOffset, snapToDocument } from "./snapping";
 
 const doc = { width: 400, height: 100 };
 const magnet = { hold: 4, reach: 16 };
@@ -43,6 +43,17 @@ describe("snapToDocument", () => {
     expect(snapX(3, 80, false)).toEqual({ x: 3, vertical: [] });
     expect(snapX(162, 80, false)).toEqual({ x: 160, vertical: [200] });
   });
+
+  it.each([0, 1, 5, 12, 16, 40, 155, 160, 163])(
+    "agarrar una caja que descansa en %i no la mueve, y luego sigue al dedo",
+    (rest) => {
+      const box = { x: rest, y: 30, width: 80, height: 10 };
+      const grip = gripOffset(box, doc, magnet).x;
+      expect(snapX(rest + grip).x).toBeCloseTo(rest);
+      // Lejos de las líneas, el dedo le saca como mucho lo que sujeta el imán.
+      expect(Math.abs(grip)).toBeLessThanOrEqual(magnet.hold);
+    }
+  );
 
   it("cada eje va por su lado: el borde izquierdo a uno y el de abajo al otro", () => {
     const box = { x: 3, y: 45, width: 80, height: 52 };

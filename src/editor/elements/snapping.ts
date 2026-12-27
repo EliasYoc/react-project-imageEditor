@@ -1,4 +1,5 @@
-import type { Size } from "../model/types";
+import type { Point, Size } from "../model/types";
+import { gestureDistance, pulledDistance, type Magnet } from "./magnet";
 
 /** Rectángulo alineado con los ejes, en píxeles del documento. */
 export interface Box {
@@ -6,14 +7,6 @@ export interface Box {
   y: number;
   width: number;
   height: number;
-}
-
-/** Hasta dónde llega el imán de cada línea, en píxeles del documento. */
-export interface Magnet {
-  /** A menos de esto, el elemento se queda en la línea. */
-  hold: number;
-  /** Desde aquí hasta `hold`, se acerca a la línea poco a poco. */
-  reach: number;
 }
 
 export interface SnapResult {
@@ -28,44 +21,64 @@ export interface SnapResult {
   horizontal: number[];
 }
 
+interface NearestLine {
+  /** Lo que falta para llegar a la línea, con su signo. */
+  shift: number;
+  line: number;
+  /** El imán de esa línea. */
+  magnet: Magnet;
+}
+
 /**
- * Cuánto se mueve un elemento hacia la línea de `targets` más cercana a
- * alguna de `edges` (sus bordes y su centro).
+ * La línea de `targets` más cercana a alguna de `edges` (los bordes y el
+ * centro del elemento).
  *
- * Es un imán suave: a menos de `hold`, el elemento está en la línea; de ahí a
- * `reach`, la distancia crece desde 0 hasta la real. Así no da saltos y puede
- * quedar a cualquier distancia de la línea: con un imán de todo o nada,
- * ninguna menor que su alcance era posible.
+ * Entre dos líneas muy juntas (p. ej. los dos lados de una foto casi tan ancha
+ * como el documento), cada imán llega solo hasta la mitad: si no, el elemento
+ * saltaría de una a otra.
  */
-const pullToNearestLine = (
+const nearestLine = (
   edges: readonly number[],
   targets: readonly number[],
   magnet: Magnet
-): { shift: number; line: number | null } => {
+): NearestLine => {
   const alignments = edges.flatMap((edge) =>
     targets.map((line) => ({ shift: line - edge, line }))
   );
   const nearest = alignments.reduce((best, alignment) =>
     Math.abs(alignment.shift) < Math.abs(best.shift) ? alignment : best
   );
-  const distance = Math.abs(nearest.shift);
-  // Entre dos líneas muy juntas (p. ej. los dos lados de una foto casi tan
-  // ancha como el documento), cada imán llega solo hasta la mitad: si no, el
-  // elemento saltaría de una a otra.
   const distanceToOther = Math.min(
     ...alignments
       .filter(({ shift }) => shift * nearest.shift < 0)
       .map(({ shift }) => Math.abs(shift))
   );
-  const reach = Math.min(magnet.reach, (distance + distanceToOther) / 2);
-  const hold = Math.min(magnet.hold, reach / 2);
-
-  if (distance <= hold) return nearest;
-  if (distance >= reach) return { shift: 0, line: null };
-  const softDistance = ((distance - hold) * reach) / (reach - hold);
+  const room = (Math.abs(nearest.shift) + distanceToOther) / 2;
+  const reach = Math.min(magnet.reach, room);
   return {
-    shift: Math.sign(nearest.shift) * (distance - softDistance),
-    line: null,
+    ...nearest,
+    magnet: { hold: Math.min(magnet.hold, reach / 2), reach },
+  };
+};
+
+/** La línea del documento más cercana en cada eje. */
+const nearestLines = (
+  box: Box,
+  doc: Size,
+  magnet: Magnet,
+  canSnapToEdges: boolean
+) => {
+  const linesOf = (length: number) =>
+    canSnapToEdges ? [0, length / 2, length] : [length / 2];
+  const nearestOnAxis = (start: number, size: number, docLength: number) =>
+    nearestLine(
+      [start, start + size / 2, start + size],
+      linesOf(docLength),
+      magnet
+    );
+  return {
+    x: nearestOnAxis(box.x, box.width, doc.width),
+    y: nearestOnAxis(box.y, box.height, doc.height),
   };
 };
 
@@ -81,22 +94,39 @@ export const snapToDocument = (
   magnet: Magnet,
   canSnapToEdges = true
 ): SnapResult => {
-  const linesOf = (length: number) =>
-    canSnapToEdges ? [0, length / 2, length] : [length / 2];
-  const x = pullToNearestLine(
-    [box.x, box.x + box.width / 2, box.x + box.width],
-    linesOf(doc.width),
-    magnet
-  );
-  const y = pullToNearestLine(
-    [box.y, box.y + box.height / 2, box.y + box.height],
-    linesOf(doc.height),
-    magnet
-  );
-  return {
-    dx: x.shift,
-    dy: y.shift,
-    vertical: x.line === null ? [] : [x.line],
-    horizontal: y.line === null ? [] : [y.line],
+  const { x, y } = nearestLines(box, doc, magnet, canSnapToEdges);
+  const pull = ({ shift, line, magnet }: NearestLine) => {
+    const distance = Math.abs(shift);
+    const pulled = pulledDistance(distance, magnet);
+    return {
+      shift: Math.sign(shift) * (distance - pulled),
+      guides: pulled === 0 ? [line] : [],
+    };
   };
+  const pulledX = pull(x);
+  const pulledY = pull(y);
+  return {
+    dx: pulledX.shift,
+    dy: pulledY.shift,
+    vertical: pulledX.guides,
+    horizontal: pulledY.guides,
+  };
+};
+
+/**
+ * Lo que hay que sumar a la posición que pide el gesto, desde que empieza, para
+ * que un elemento que descansa cerca de una línea no se mueva al agarrarlo.
+ */
+export const gripOffset = (
+  box: Box,
+  doc: Size,
+  magnet: Magnet,
+  canSnapToEdges = true
+): Point => {
+  const { x, y } = nearestLines(box, doc, magnet, canSnapToEdges);
+  const offset = ({ shift, magnet }: NearestLine) => {
+    const distance = Math.abs(shift);
+    return Math.sign(shift) * (distance - gestureDistance(distance, magnet));
+  };
+  return { x: offset(x), y: offset(y) };
 };

@@ -1,7 +1,8 @@
 import type { Node as KonvaNode } from "konva/lib/Node";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { snapToDocument, type Magnet } from "../elements/snapping";
+import type { Magnet } from "../elements/magnet";
+import { gripOffset, snapToDocument } from "../elements/snapping";
 import { editorStore } from "../store/editorStore";
 import { viewStore } from "./viewStore";
 
@@ -32,25 +33,48 @@ const guidesStore = createStore<GuidesState>()(() => NO_GUIDES);
 export const useGuidesStore = <T>(selector: (state: GuidesState) => T): T =>
   useStore(guidesStore, selector);
 
+const boxInDocument = (node: KonvaNode) =>
+  node.getClientRect({ relativeTo: node.getLayer() ?? undefined });
+
+/** El imán, en píxeles del documento con el zoom de ahora. */
+const documentMagnet = (): Magnet => {
+  const { scale } = viewStore.getState().view;
+  return {
+    hold: SCREEN_MAGNET.hold / scale,
+    reach: SCREEN_MAGNET.reach / scale,
+  };
+};
+
+const moveBy = (node: KonvaNode, dx: number, dy: number) => {
+  if (dx || dy) node.position({ x: node.x() + dx, y: node.y() + dy });
+};
+
 /**
- * Atrae el nodo a los bordes y al centro del documento si está cerca, y
- * muestra las guías de las líneas en las que queda. Se llama en cada movimiento del gesto.
+ * Al empezar un gesto que mueve el nodo: devuelve la función que, en cada
+ * movimiento, lo atrae a los bordes y al centro del documento si está cerca y
+ * muestra las guías de las líneas en las que queda. El nodo tiene que llegar
+ * cada vez a donde lo lleva el gesto, sin lo que movió el imán.
  * El pellizco pasa `canSnapToEdges` en false: solo se pega al centro.
  */
-export const snapNodeToDocument = (node: KonvaNode, canSnapToEdges = true) => {
-  const layer = node.getLayer();
-  if (!layer) return;
-  const { scale } = viewStore.getState().view;
-  const snap = snapToDocument(
-    node.getClientRect({ relativeTo: layer }),
-    editorStore.getState().canvasSize,
-    { hold: SCREEN_MAGNET.hold / scale, reach: SCREEN_MAGNET.reach / scale },
+export const startNodeSnapping = (node: KonvaNode, canSnapToEdges = true) => {
+  const { canvasSize } = editorStore.getState();
+  const grip = gripOffset(
+    boxInDocument(node),
+    canvasSize,
+    documentMagnet(),
     canSnapToEdges
   );
-  if (snap.dx || snap.dy) {
-    node.position({ x: node.x() + snap.dx, y: node.y() + snap.dy });
-  }
-  showGuides({ vertical: snap.vertical, horizontal: snap.horizontal });
+  return () => {
+    moveBy(node, grip.x, grip.y);
+    const { dx, dy, vertical, horizontal } = snapToDocument(
+      boxInDocument(node),
+      canvasSize,
+      documentMagnet(),
+      canSnapToEdges
+    );
+    moveBy(node, dx, dy);
+    showGuides({ vertical, horizontal });
+  };
 };
 
 const isSameLines = (a: number[], b: number[]) =>

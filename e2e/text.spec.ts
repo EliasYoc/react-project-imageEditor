@@ -1487,7 +1487,9 @@ test.describe("Texto", () => {
     const near = await dragNearEdge(7);
     expect(near).toBeGreaterThan(2);
     expect(near).toBeLessThan(7);
-    expect(await dragNearEdge(2)).toBeLessThan(2);
+    // Agarrarlo otra vez y volver con el dedo al mismo sitio no lo acerca más.
+    expect(Math.abs((await dragNearEdge(near)) - near)).toBeLessThanOrEqual(1);
+    expect(await dragNearEdge(0)).toBeLessThan(2);
   });
 
   test("con el margen de la caja al máximo, la letra al máximo del slider no hace desaparecer el texto", async ({
