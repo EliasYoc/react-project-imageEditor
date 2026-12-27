@@ -361,6 +361,25 @@ describe("audio", () => {
       expect(cardCenter().y).toBeCloseTo(300);
     });
 
+    it("elegirla con el panel de otro sticker abierto abre Audio, y con Audio abierto, elegir otro abre el suyo", () => {
+      state().setAudio(song);
+      const cardId = state().addMusicCard(card)!;
+      const weatherId = state().addWeather({
+        center: { x: 500, y: 900 },
+        scale: 1,
+        unit: "C",
+      });
+      state().selectElement(cardId);
+      expect(state().isEditingAudio).toBe(false);
+
+      state().startWeatherEditing();
+      state().selectElement(cardId);
+      expect(state().isEditingAudio).toBe(true);
+      state().stopWeatherEditing(); // lo hace el `Panel`: solo deja uno
+      state().selectElement(weatherId);
+      expect(state().isEditingWeather).toBe(true);
+    });
+
     it("cambiar de estilo no mueve su centro, aunque esté girada, y se puede deshacer", () => {
       state().setAudio(song);
       const id = state().addMusicCard(card)!;

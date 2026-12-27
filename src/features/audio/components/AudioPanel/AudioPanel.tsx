@@ -23,10 +23,6 @@ import {
 import { selectAudio } from "../../../../editor/store/selectors";
 import { formatTime } from "../../../../lib/formatTime";
 import {
-  audioPanelStore,
-  useAudioPanelStore,
-} from "../../stores/audioPanelStore";
-import {
   pausePreview,
   playClip,
   setPreviewVolume,
@@ -170,17 +166,16 @@ export interface AudioPanelProps {
 
 /**
  * El panel Audio: la canción (que suena mientras está abierto), su volumen y
- * el recortador para elegir el trozo. Lo abren «Añadir audio» y la píldora
- * del audio; ⋮ deja cambiarlo o quitarlo.
+ * el recortador para elegir el trozo. Lo abren «Añadir audio», la píldora del
+ * audio y la tarjeta de la canción; ⋮ deja cambiarlo o quitarlo.
  */
 const AudioPanel = ({ onChangeAudio }: AudioPanelProps) => {
   const audio = useEditorStore(selectAudio);
-  const isOpen = useAudioPanelStore((state) => state.isOpen);
-  const setIsOpen = useAudioPanelStore((state) => state.setIsOpen);
+  const isOpen = useEditorStore((state) => state.isEditingAudio);
 
   // Sin audio (quitado, deshecho o un documento nuevo), el panel se cierra.
   useEffect(() => {
-    if (!audio) audioPanelStore.getState().setIsOpen(false);
+    if (!audio) editorStore.getState().stopAudioEditing();
   }, [audio]);
 
   const menu = (
@@ -205,7 +200,9 @@ const AudioPanel = ({ onChangeAudio }: AudioPanelProps) => {
   return (
     <Panel
       open={isOpen && audio !== null}
-      onOpenChange={setIsOpen}
+      onOpenChange={(open) =>
+        !open && editorStore.getState().stopAudioEditing()
+      }
       title="Audio"
       icon={Music}
       description={

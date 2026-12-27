@@ -110,6 +110,11 @@ export interface EditorState {
   editingTextId: string | null;
   /** Notificación que se está editando en su panel (null = ninguna). */
   editingNotificationId: string | null;
+  /**
+   * El panel «Audio» está abierto: el del audio del documento y el de la
+   * tarjeta de la canción.
+   */
+  isEditingAudio: boolean;
   /** El panel «Clima» está abierto (solo hay un clima: no hace falta su id). */
   isEditingWeather: boolean;
   /**
@@ -191,6 +196,11 @@ export interface EditorActions {
    * o el volumen) se juntan en un solo paso mientras dura el gesto.
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
+  /**
+   * Abre el panel «Audio», si hay audio. Mientras está abierto, suena.
+   */
+  startAudioEditing: () => void;
+  stopAudioEditing: () => void;
   /**
    * Pone la tarjeta de la canción, por encima de todo, y la selecciona: un
    * paso del historial. Solo hay una, y solo con audio: si ya está, no hace
@@ -504,6 +514,7 @@ const openStickerPanel = (
       shownNotificationId: element.id,
     };
   }
+  if (isMusicCardElement(element)) return { isEditingAudio: true };
   if (isWeatherElement(element)) return { isEditingWeather: true };
   if (isTimeDateElement(element)) return { editingTimeDateId: element.id };
   return {};
@@ -519,6 +530,7 @@ const keepStickerPanelOpen = (
 ) => {
   const isPanelOpen =
     state.editingNotificationId !== null ||
+    state.isEditingAudio ||
     state.isEditingWeather ||
     state.editingTimeDateId !== null;
   return isPanelOpen ? openStickerPanel(element) : {};
@@ -604,6 +616,7 @@ const createDocumentReset = () => ({
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
+  isEditingAudio: false,
   isEditingWeather: false,
   editingTimeDateId: null,
   shownNotificationId: null,
@@ -624,6 +637,7 @@ export const createInitialState = (): EditorState => ({
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
+  isEditingAudio: false,
   isEditingWeather: false,
   editingTimeDateId: null,
   shownNotificationId: null,
@@ -977,6 +991,16 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               false,
               "editElement"
             ),
+
+          startAudioEditing: () =>
+            set(
+              ({ audio }) => (audio ? { isEditingAudio: true } : {}),
+              false,
+              "startAudioEditing"
+            ),
+
+          stopAudioEditing: () =>
+            set({ isEditingAudio: false }, false, "stopAudioEditing"),
 
           addMusicCard: (card) => {
             const { log, audio } = get();

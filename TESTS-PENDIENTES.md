@@ -1758,6 +1758,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** un dibujo guardado sin un pincel que se añadió después se abre
   con los ajustes de partida de ese pincel.
 
+## Un solo panel abierto
+
+- **e2e:** en escritorio, con «Clima» abierto, tocar la tarjeta de la canción
+  abre Audio y suena; tocar el clima vuelve a «Clima» y se para.
+
 ## Borrar el dibujo y borrar todo
 
 - **e2e:** en escritorio, con el panel de una notificación (o del clima, la

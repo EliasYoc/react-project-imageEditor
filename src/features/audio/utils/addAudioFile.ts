@@ -8,7 +8,6 @@ import {
 import { editorStore } from "../../../editor/store/editorStore";
 import { loudestStart } from "../../../lib/audio/peaks";
 import { AUDIO_FILE_ERRORS } from "../constants/audioFiles";
-import { audioPanelStore } from "../stores/audioPanelStore";
 import { loadWaveform } from "./waveform";
 
 /** El nombre del archivo sin la extensión: el título si no trae uno. */
@@ -46,7 +45,7 @@ export const addAudioFile = async (file: File) => {
     duration: info.duration,
   });
   editorStore.getState().setAudio(clip);
-  audioPanelStore.getState().setIsOpen(true);
+  editorStore.getState().startAudioEditing();
 
   const peaks = await loadWaveform(file, clip.duration);
   if (!peaks) return;
