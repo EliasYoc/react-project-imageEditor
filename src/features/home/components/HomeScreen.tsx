@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Coffee,
   ImagePlus,
   Megaphone,
   TriangleAlert,
@@ -12,7 +13,7 @@ import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { toast } from "../../../components/ui/Toast";
 import { InfoTooltip } from "../../../components/ui/Tooltip";
 import { classNames } from "../../../lib/classNames";
-import { SITE_NAME } from "../../../lib/site";
+import { KOFI_LABEL, KOFI_URL, SITE_NAME } from "../../../lib/site";
 import {
   IMAGE_OPEN_ERROR_MESSAGE,
   VIDEO_EXPORT_UNSUPPORTED_MESSAGE,
@@ -52,7 +53,8 @@ interface HomeScreenProps {
  * arrastrar o pegar), abrir un video (botón) o empezar un lienzo en blanco de
  * un tamaño: genérico o con las medidas de una red social (una sección por
  * red, ver `CANVAS_SECTIONS`). Arriba, el aviso de novedades (solo después de
- * actualizar la app); al final, un botón que las abre siempre.
+ * actualizar la app); al final, un botón que las abre siempre y, si hay
+ * `KOFI_URL`, el enlace para dejar una propina.
  *
  * Empezar otro documento borra el actual y su historial, así que si tiene
  * algo se pide confirmación antes. Lo mismo con el dibujo guardado de la
@@ -283,6 +285,14 @@ const HomeScreen = ({
             <Megaphone aria-hidden="true" />
             Novedades
           </Button>
+          {KOFI_URL && (
+            <Button size="sm" asChild>
+              <a href={KOFI_URL} target="_blank" rel="noopener noreferrer">
+                <Coffee aria-hidden="true" />
+                {KOFI_LABEL}
+              </a>
+            </Button>
+          )}
         </footer>
       </section>
 

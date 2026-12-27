@@ -8,6 +8,18 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
    - **Qué probar,** en un iPhone y en un Android, en la web y con la app instalada: dibujar, usar otras apps un rato y volver; y lo mismo con un video largo, exportándolo después.
    - **Sin confirmar:** que la causa fuera que el móvil cierra la página en segundo plano para ahorrar memoria.
 
+2. **Poder cobrar propinas con Ko-fi** (26/12/2026). Lo hace el dueño: son trámites, no código. Stripe está rellenado y revisado, a falta de pulsar «Aceptar y enviar»; la contraseña del SAT está pedida por SAT ID. No anotar aquí el RFC, la CLABE ni contraseñas.
+   1. **Esperar la contraseña del SAT.** Responden en 5 días hábiles como máximo (con las fiestas puede tardar más). El estado se pregunta en el 55 627 22 728, opción 0.
+   2. **Ver el régimen.** Entrar con RFC y contraseña en [Genera tu Constancia](https://wwwmat.sat.gob.mx/aplicacion/53027/genera-tu-constancia-de-situacion-fiscal) («Ejecutar en línea» → «Contraseña» → «Generar Constancia»), guardar el PDF y buscar «Regímenes».
+   3. **Según lo que diga:**
+      - **Tiene actividad empresarial** (también en RESICO): seguir con el paso 4.
+      - **Solo sueldos, sin obligaciones u otro:** no enviar Stripe ni cambiar de régimen todavía. Llamar a PRODECON (gratis, 800 611 0190) y preguntar si las propinas son donativos exentos o ingresos, si hay que añadir actividad empresarial y cada cuánto se declara. Con la respuesta, decidir si compensa. Si hay que añadirla, preguntar al SAT (55 627 22 728, opción 4) si basta la contraseña, sin e.firma vigente. El trámite es el [aviso de actualización de actividades](https://wwwmat.sat.gob.mx/tramites/33758/presenta-el-aviso-de-actualizacion-de-actividades-economicas-y-obligaciones-fiscales-como-persona-fisica).
+   4. **Enviar Stripe.** Antes, comprobar con «Editar» que la descripción del producto diga «propina» y no «donaciones», y que esté apagado «Publica el número de teléfono en las facturas y recibos». Tener a mano una identificación vigente y un comprobante de domicilio, por si los pide.
+   5. **Ajustar Ko-fi** (_Settings → Payment_): confirmar la ubicación; comprobar que ya no salga «Action required» en Stripe; comisión al 0 % (_Advanced → Details → Prefer 0% on tips_) y ver que la dirección de la página no cambió; modo «Coffee metaphor», palabra «Tip», mínimo 3 USD y un mensaje de gracias.
+   6. **Presentar Lienzi en la página de Ko-fi:** el «About» en español con el enlace a lienzi.com, y una portada.
+   7. **Decidir la dirección definitiva** de la página (`ko-fi.com/eligarc` u otra) y abrirla en una ventana de incógnito: tiene que dejar elegir una cantidad y pagar.
+   8. **Mostrar el botón «¿Me regalas un café?»**, que ya está hecho pero oculto: en `src/lib/site.ts`, cambiar `KOFI_URL: string | null = null` por `KOFI_URL: string | null = "https://ko-fi.com/eligarc"` (o la dirección definitiva). Se puede hacer desde la web de GitHub. Después, proponer su novedad y quitar este punto.
+
 ## Mejoras opcionales
 
 1. **Exigir los checks de CI en `dev` y `main`.** Se hace en GitHub: _Settings → Branches_, _Require status checks to pass_.

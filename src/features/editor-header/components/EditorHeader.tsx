@@ -1,5 +1,6 @@
 import {
   BrushCleaning,
+  Coffee,
   Download,
   EllipsisVertical,
   House,
@@ -23,6 +24,7 @@ import { Toolbar, ToolbarButton } from "../../../components/ui/Toolbar";
 import { useEditorStore } from "../../../editor/store/editorStore";
 import { selectCanRedo, selectCanUndo } from "../../../editor/store/selectors";
 import { classNames } from "../../../lib/classNames";
+import { KOFI_LABEL, KOFI_URL } from "../../../lib/site";
 import {
   DESKTOP_QUERY,
   HOVER_QUERY,
@@ -44,6 +46,10 @@ const OUT_OF_SPACE_NOTICE: MenuNotice = {
   text: "Puedes editar, pero si recargas se perderán los cambios, y puede que no puedas exportar. Libera espacio en este dispositivo.",
 };
 
+const openInNewTab = (url: string | null) => {
+  if (url) window.open(url, "_blank", "noopener,noreferrer");
+};
+
 /**
  * Cabecera del editor. Es transparente y flota sobre el lienzo: cada grupo de
  * botones lleva su propio fondo, como la barra inferior. Sus botones de icono
@@ -56,7 +62,8 @@ const OUT_OF_SPACE_NOTICE: MenuNotice = {
  *   shell en `below` (la píldora del audio);
  * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay
  *   service worker), las novedades, Exportar (también Ctrl/⌘ + S), volver al inicio (el
- *   documento se conserva), los atajos, borrar el dibujo (se puede deshacer)
+ *   documento se conserva), los atajos, dejar una propina en Ko-fi (en otra
+ *   pestaña; solo si hay `KOFI_URL`), borrar el dibujo (se puede deshacer)
  *   y borrar todo definitivamente (también el fondo de color, el audio y el
  *   historial). Al final, la versión de la app (fecha y hora de su build). Si
  *   el dibujo no se puede guardar por falta de espacio, el botón lleva un
@@ -127,6 +134,15 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
             label: "Atajos de teclado",
             icon: Keyboard,
             onSelect: () => openDialog("shortcuts"),
+          },
+        ]
+      : []),
+    ...(KOFI_URL
+      ? [
+          {
+            label: KOFI_LABEL,
+            icon: Coffee,
+            onSelect: () => openInNewTab(KOFI_URL),
           },
         ]
       : []),
