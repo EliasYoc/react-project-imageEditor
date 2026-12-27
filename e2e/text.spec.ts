@@ -1460,6 +1460,36 @@ test.describe("Texto", () => {
     );
   });
 
+  test("al arrastrarlo, el texto se pega al borde del lienzo solo en los últimos píxeles: también puede quedar cerca", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const where = await addText(page, doc, isMobile);
+    const area = { ...doc, height: doc.height * 0.8 };
+    const right = doc.x + doc.width;
+    /**
+     * Lleva el lado derecho de la caja a `gap` px del borde, con el dedo. (En
+     * el móvil, el slider de tamaño tapa el borde izquierdo.)
+     */
+    const dragNearEdge = async (gap: number) => {
+      const box = await boxBounds(page, area);
+      const y = (box.top + box.bottom) / 2;
+      const x = (box.left + box.right) / 2;
+      await selectText(page, { x, y }, isMobile);
+      const end = { x: x + (right - box.right) - gap, y };
+      // Pasa por otro sitio: moverlo muy poco contaría como un doble toque.
+      await drag(page, [{ x, y }, { x: x - 60, y }, end], isMobile);
+      await deselect(page, belowText(doc), isMobile);
+      return right - (await boxBounds(page, area)).right;
+    };
+    expect(right - (where.x + where.width)).toBeGreaterThan(20);
+    const near = await dragNearEdge(7);
+    expect(near).toBeGreaterThan(2);
+    expect(near).toBeLessThan(7);
+    expect(await dragNearEdge(2)).toBeLessThan(2);
+  });
+
   test("con el margen de la caja al máximo, la letra al máximo del slider no hace desaparecer el texto", async ({
     page,
     isMobile,
@@ -1973,7 +2003,8 @@ test.describe("Texto con dos dedos", () => {
     // Un texto nuevo sale centrado en horizontal (en vertical, no).
     const before = await boxBounds(page, centerBand(doc, where));
 
-    // Los dos dedos lo mueven 6 px (el imán actúa a menos de 8 px).
+    // Los dos dedos lo mueven 3 px (a menos de 4 px, el imán lo deja en la
+    // línea; más lejos, lo suelta poco a poco).
     const cdp = await page.context().newCDPSession(page);
     const fingersAt = (offset: number) => [
       { x: center.x - 30 + offset, y: center.y + offset, id: 0 },
@@ -1983,7 +2014,7 @@ test.describe("Texto con dos dedos", () => {
       type: "touchStart",
       touchPoints: fingersAt(0),
     });
-    for (let offset = 1; offset <= 6; offset++) {
+    for (let offset = 1; offset <= 3; offset++) {
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchMove",
         touchPoints: fingersAt(offset),

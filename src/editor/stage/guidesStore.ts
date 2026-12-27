@@ -1,12 +1,16 @@
 import type { Node as KonvaNode } from "konva/lib/Node";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { snapToDocument } from "../elements/snapping";
+import { snapToDocument, type Magnet } from "../elements/snapping";
 import { editorStore } from "../store/editorStore";
 import { viewStore } from "./viewStore";
 
-/** Distancia (en píxeles de pantalla) a la que un elemento se "imanta". */
-const SNAP_SCREEN_PX = 8;
+/**
+ * El imán, en píxeles de pantalla. Con más `hold` cuesta menos alinear, pero el
+ * elemento tarda más en soltarse de la línea; con menos `reach`, al soltarse
+ * corre más para alcanzar al dedo.
+ */
+const SCREEN_MAGNET: Magnet = { hold: 4, reach: 16 };
 
 /**
  * Guías del imán que se ven mientras se arrastra o se pellizca un elemento:
@@ -29,17 +33,18 @@ export const useGuidesStore = <T>(selector: (state: GuidesState) => T): T =>
   useStore(guidesStore, selector);
 
 /**
- * Pega el nodo a los bordes y al centro del documento si está cerca, y
- * muestra las guías de ese ajuste. Se llama en cada movimiento del gesto.
+ * Atrae el nodo a los bordes y al centro del documento si está cerca, y
+ * muestra las guías de las líneas en las que queda. Se llama en cada movimiento del gesto.
  * El pellizco pasa `canSnapToEdges` en false: solo se pega al centro.
  */
 export const snapNodeToDocument = (node: KonvaNode, canSnapToEdges = true) => {
   const layer = node.getLayer();
   if (!layer) return;
+  const { scale } = viewStore.getState().view;
   const snap = snapToDocument(
     node.getClientRect({ relativeTo: layer }),
     editorStore.getState().canvasSize,
-    SNAP_SCREEN_PX / viewStore.getState().view.scale,
+    { hold: SCREEN_MAGNET.hold / scale, reach: SCREEN_MAGNET.reach / scale },
     canSnapToEdges
   );
   if (snap.dx || snap.dy) {

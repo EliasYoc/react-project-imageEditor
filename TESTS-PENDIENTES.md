@@ -1208,6 +1208,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
   soltar desaparece; al alejar los dedos, el texto se suelta del imán.
 - **e2e (móvil):** un pellizco que el sistema cancela quita las guías.
+- **e2e:** al arrastrar cerca de un borde, la guía sale solo cuando el elemento
+  está en la línea; también con zoom, a los mismos píxeles de pantalla.
 
 ## Botón «Contorno» en la barra del texto
 

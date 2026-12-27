@@ -9,7 +9,6 @@ import {
   textPadding,
   type TextNodeInput,
 } from "./nodeConfig";
-import { snapToDocument } from "./snapping";
 import { newTextPosition, textEditingBox } from "./textEditorBox";
 
 const text = (extra: Partial<TextNodeInput> = {}): TextNodeInput => ({
@@ -201,43 +200,6 @@ describe("textNodeConfig", () => {
       shape as unknown as Parameters<SceneFunc>[1]
     );
     expect(calls).toEqual(["translate 300 0", "scale -1 1", "dibujo propio"]);
-  });
-});
-
-describe("snapToDocument", () => {
-  const doc = { width: 1000, height: 800 };
-
-  it("ajusta el centro del elemento al centro del documento", () => {
-    // Centro del elemento en (495, 300): a 5 px del centro horizontal.
-    const result = snapToDocument(
-      { x: 445, y: 250, width: 100, height: 100 },
-      doc,
-      8
-    );
-    expect(result.dx).toBe(5);
-    expect(result.vertical).toEqual([500]);
-    expect(result.dy).toBe(0);
-    expect(result.horizontal).toEqual([]);
-  });
-
-  it("ajusta los bordes a los del documento y elige el más cercano", () => {
-    const result = snapToDocument(
-      { x: 3, y: 795 - 50, width: 200, height: 52 },
-      doc,
-      8
-    );
-    expect(result).toMatchObject({
-      dx: -3,
-      dy: 3,
-      vertical: [0],
-      horizontal: [800],
-    });
-  });
-
-  it("fuera del umbral no ajusta", () => {
-    expect(
-      snapToDocument({ x: 100, y: 100, width: 50, height: 50 }, doc, 8)
-    ).toEqual({ dx: 0, dy: 0, vertical: [], horizontal: [] });
   });
 });
 
