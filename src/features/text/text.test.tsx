@@ -576,6 +576,24 @@ describe("TextToolbar", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
+  it("«Sombra» es un interruptor: pone y quita la sombra sin perder su color ni sus medidas", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const { color, blur, offset } = text().shadow;
+    const toggle = screen.getByRole("button", { name: "Sombra" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(toggle);
+    expect(text().shadow).toEqual({ isEnabled: true, color, blur, offset });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    await user.click(toggle);
+    expect(text().shadow).toEqual({ isEnabled: false, color, blur, offset });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("grosor y alineación son un solo paso del historial cada uno", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
@@ -606,7 +624,7 @@ describe("TextToolbar", () => {
     expect(selectElements(editorStore.getState())).toHaveLength(1);
   });
 
-  it("grosor, alineación y contorno van juntos en el grupo «Estilo del texto»", () => {
+  it("grosor, alineación, contorno y sombra van juntos en el grupo «Estilo del texto»", () => {
     renderInToolbar(<TextToolbar />);
     const group = screen.getByRole("group", { name: "Estilo del texto" });
     const names = within(group)
@@ -616,6 +634,7 @@ describe("TextToolbar", () => {
       "Grosor: Normal",
       expect.stringMatching(/^Alineación:/),
       "Contorno",
+      "Sombra",
     ]);
   });
 

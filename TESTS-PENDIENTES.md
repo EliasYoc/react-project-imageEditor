@@ -1231,6 +1231,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
   sola fila.
 
+## Botón «Sombra» en la barra del texto
+
+- **e2e:** al pulsarlo, la sombra se ve en el lienzo y en la imagen exportada,
+  y al pulsarlo otra vez desaparece.
+- **unit:** activarlo desde la barra se refleja en el interruptor «Sombra» de
+  «Fuente y estilo», y al revés.
+
 ## La capa de los globos de color se ve
 
 - **e2e:** con el globo de una parada abierto, arrastrar la parada la mueve

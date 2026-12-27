@@ -16,6 +16,10 @@ import {
   STROKE_TOGGLE_LABEL,
   TextStrokeIcon,
 } from "../../constants/textStroke";
+import {
+  SHADOW_TOGGLE_LABEL,
+  TextShadowIcon,
+} from "../../constants/textShadow";
 import { NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
 import {
   fontWeightLabel,
@@ -29,9 +33,9 @@ import TextPanel from "../TextPanel/TextPanel";
 import styles from "./TextToolbar.module.css";
 
 /**
- * Barra del modo Texto: fuente y estilo, grosor, alineación, contorno y color
- * de la caja de fondo (`TextBoxColorControl`) del texto seleccionado y, si tiene
- * degradado, su círculo (`TextGradientControl`).
+ * Barra del modo Texto: fuente y estilo, grosor, alineación, contorno, sombra
+ * y color de la caja de fondo (`TextBoxColorControl`) del texto seleccionado y,
+ * si tiene degradado, su círculo (`TextGradientControl`).
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
  * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
@@ -43,8 +47,8 @@ import styles from "./TextToolbar.module.css";
  * alineación son botones de icono que no abren nada: cada clic cambia el
  * estilo (normal ↔ negrita; centrado → izquierda → derecha) y el icono muestra
  * el actual.
- * «Contorno» es un interruptor (`aria-pressed`): lo pone o lo quita con el
- * color y el grosor que tenga en «Fuente y estilo».
+ * «Contorno» y «Sombra» son interruptores (`aria-pressed`): los ponen o los
+ * quitan con el color y las medidas que tengan en «Fuente y estilo».
  *
  * Todo se puede cambiar mientras se escribe el texto sin terminar de editarlo
  * (`TextEditingControls`).
@@ -64,7 +68,7 @@ const TextToolbar = () => {
   if (!selectedText) return null;
 
   const font = getFont(selectedText.fontId);
-  const { fontWeight, align, stroke } = selectedText;
+  const { fontWeight, align, stroke, shadow } = selectedText;
   const weightLabel = fontWeightLabel({ fontWeight });
   const alignment = TEXT_ALIGN_OPTIONS[align];
 
@@ -124,6 +128,19 @@ const TextToolbar = () => {
             onClick={() =>
               editElement(selectedText.id, {
                 stroke: { ...stroke, isEnabled: !stroke.isEnabled },
+              })
+            }
+          />
+        </ToolbarButton>
+        <ToolbarButton>
+          <IconButton
+            icon={TextShadowIcon}
+            aria-label={SHADOW_TOGGLE_LABEL}
+            aria-pressed={shadow.isEnabled}
+            className={styles.toggleButton}
+            onClick={() =>
+              editElement(selectedText.id, {
+                shadow: { ...shadow, isEnabled: !shadow.isEnabled },
               })
             }
           />

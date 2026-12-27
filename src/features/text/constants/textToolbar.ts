@@ -1,11 +1,11 @@
 import { createLucideIcon } from "lucide-react";
 
 /**
- * Pantalla tan estrecha (432 px) que, con el nombre de la fuente y un texto con
+ * Pantalla tan estrecha (480 px) que, con el nombre de la fuente y un texto con
  * degradado, no caben la barra y «Agregar texto»: el botón de la fuente se
  * queda con «Aa».
  */
-export const NARROW_TOOLBAR_QUERY = "(max-width: 27rem)";
+export const NARROW_TOOLBAR_QUERY = "(max-width: 30rem)";
 
 /** Botón de la barra que agrega otro texto, como «Texto» de la cabecera. */
 export const ADD_TEXT_LABEL = "Agregar texto";

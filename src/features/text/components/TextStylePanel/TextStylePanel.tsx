@@ -27,6 +27,7 @@ import {
   BOX_TOGGLE_LABEL,
   MIN_BOX_ALPHA,
 } from "../../constants/textBackground";
+import { SHADOW_TOGGLE_LABEL } from "../../constants/textShadow";
 import {
   STROKE_AUTO_CONTRAST_LABEL,
   STROKE_TOGGLE_LABEL,
@@ -186,7 +187,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       </ToggleSection>
 
       <ToggleSection
-        title="Sombra"
+        title={SHADOW_TOGGLE_LABEL}
         isEnabled={shadow.isEnabled}
         onToggle={(isEnabled) => edit({ shadow: { ...shadow, isEnabled } })}
       >
