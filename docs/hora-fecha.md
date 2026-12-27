@@ -10,9 +10,9 @@ Los stickers de hora y de fecha son elementos del lienzo. Cada uno tiene 8 dise�
 
 - **Ponerlos:** + (Insertar) → «Añadir hora» o «Añadir fecha» (`ADD_TIME_MENU_ITEM` y `ADD_DATE_MENU_ITEM`, en `features/time-date/utils/openTimeDate.ts`, que `EditorShell` pasa al menú detrás de «Añadir clima», también en un video). Sale seleccionado, en modo Texto y con su panel abierto.
   - **Dónde:** en el centro de lo que se verá junto al panel, como el clima (`newStickerSpot`, en `editor/stage/placeBesidePanel.ts`, que comparten). El cuadrado de las cards del panel (200 unidades) mide el 40 % del lado más corto de lo que se ve, y el sticker queda dentro del documento. Si ya hay otro sticker de hora o de fecha con el centro ahí, se mueve como al duplicar (`cascadeOffset`) hasta un sitio libre.
-  - **Cómo empieza la hora:** la de ahora, en Píldora, con el primer color y Quieto. 12 h o 24 h según el idioma del navegador (`navigator.language`: 12 h en español de México o en inglés de Estados Unidos, 24 h en español de España). Se usa el idioma del navegador y no el de `Intl` por defecto, que en Edge es la región del sistema.
+  - **Cómo empieza la hora:** la de ahora, en Píldora, con el primer color y Animado (así, exportar propone un video; con Quieto, una imagen). 12 h o 24 h según el idioma del navegador (`navigator.language`: 12 h en español de México o en inglés de Estados Unidos, 24 h en español de España). Se usa el idioma del navegador y no el de `Intl` por defecto, que en Edge es la región del sistema.
   - **Cómo empieza la fecha:** la de hoy, en Calendario y con el primer color.
-  - **Si ya hay otro del mismo tipo,** el nuevo copia su diseño, su color y (en la hora) su formato. El movimiento empieza siempre en Quieto.
+  - **Si ya hay otro del mismo tipo,** el nuevo copia su diseño, su color y (en la hora) su formato. El movimiento empieza siempre en Animado.
   - Antes de ponerlo se cargan sus fuentes: su caja se mide con el texto.
 - **El panel «Hora» o «Fecha»** (`TimeDatePanel`, uno para los dos, con el `Panel` de siempre e `isCompactSheet`):
   - **La vista previa** (`TimeDatePreview`, 132 px, con el fondo gris del boceto): el sticker como queda. Una hora Animado se mueve con su propio reloj (`requestAnimationFrame`) y solo se repinta cuando cambia lo que se ve (`timeMotionKey`).

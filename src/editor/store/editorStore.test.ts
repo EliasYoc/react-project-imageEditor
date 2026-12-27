@@ -1412,7 +1412,7 @@ describe("hora y fecha", () => {
     state().newDocument({ width: 1000, height: 2000 });
   });
 
-  it("addTime y addDate los ponen donde se pide, encima de todo y seleccionados; la hora empieza «Quieto»", () => {
+  it("addTime y addDate los ponen donde se pide, encima de todo y seleccionados; la hora empieza «Animado»", () => {
     addText();
     const time = state().addTime(newTime);
     expect(state().selectedElementId).toBe(time);
@@ -1424,7 +1424,7 @@ describe("hora y fecha", () => {
       id: time,
       whatTask: "time",
       rotation: 0,
-      isAnimated: false,
+      isAnimated: true,
     });
     expect(dateElement).toMatchObject({
       ...newDate,
@@ -1433,7 +1433,6 @@ describe("hora y fecha", () => {
     });
     expect(timeElement.zIndex).toBeGreaterThan(text.zIndex);
     expect(dateElement.zIndex).toBeGreaterThan(timeElement.zIndex);
-    expect(selectHasAnimation(state())).toBe(false);
   });
 
   it("puede haber varios, y se duplican con su hora y su estilo", () => {
@@ -1499,9 +1498,10 @@ describe("hora y fecha", () => {
     expect(state().editingNotificationId).toBe(notification);
   });
 
-  it("una hora «Animado» deja exportar como video", () => {
+  it("una hora nueva, «Animado», deja exportar como video; «Quieto», no", () => {
     const id = state().addTime(newTime);
-    state().editElement(id, { isAnimated: true });
     expect(selectHasAnimation(state())).toBe(true);
+    state().editElement(id, { isAnimated: false });
+    expect(selectHasAnimation(state())).toBe(false);
   });
 });

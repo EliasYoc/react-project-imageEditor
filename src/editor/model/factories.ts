@@ -318,7 +318,7 @@ export const createWeatherElement = ({
   };
 };
 
-/** Un sticker de hora nuevo, sin girar y «Quieto». */
+/** Un sticker de hora nuevo, sin girar y «Animado». */
 export const createTimeElement = (
   newTime: NewTime & { id: string; zIndex: number }
 ): TimeElement => ({
@@ -326,7 +326,7 @@ export const createTimeElement = (
   ...newTime,
   rotation: 0,
   isFlipped: false,
-  isAnimated: false,
+  isAnimated: true,
 });
 
 /** Un sticker de fecha nuevo, sin girar. */

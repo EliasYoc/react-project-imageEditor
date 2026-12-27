@@ -119,6 +119,8 @@ test.describe("Hora y fecha", () => {
     await expect(date).toBeHidden();
     const time = await addSticker(page, "Añadir hora", "Hora");
     await time.getByRole("radio", { name: "Volteo" }).click();
+    // Empieza «Animado», y así se exportaría como video.
+    await time.getByRole("radio", { name: "Quieto" }).click();
     await time.getByRole("button", { name: "Cerrar" }).click();
     await expect(time).toBeHidden();
 
