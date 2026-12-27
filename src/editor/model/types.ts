@@ -194,6 +194,18 @@ export interface TextBackground {
   isGooey: boolean;
 }
 
+/**
+ * Lo último que se eligió en la barra del texto de lo que también está en el
+ * panel «Fuente y estilo».
+ */
+export interface TextBarStyle {
+  fontId?: FontId;
+  hasStroke?: boolean;
+  hasShadow?: boolean;
+  hasBox?: boolean;
+  boxColor?: Rgba;
+}
+
 export interface TextStyle {
   /** Fuente (ver editor/elements/fonts.ts). */
   fontId: FontId;
@@ -226,6 +238,11 @@ export interface TextStyle {
    * sólido. La geometría es la de CSS dentro de la caja del texto.
    */
   gradient: Gradient | null;
+  /**
+   * No se pinta: es para que «Restablecer» de «Fuente y estilo» quite solo lo
+   * cambiado en el panel y vuelva a esto. Lo que falta no se tocó en la barra.
+   */
+  barStyle?: TextBarStyle;
 }
 
 export interface TextElement extends BaseElement, TextStyle {

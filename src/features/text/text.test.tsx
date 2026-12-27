@@ -674,7 +674,7 @@ describe("TextToolbar", () => {
     const reset = async (answer: "Cancelar" | "Restablecer") => {
       await user.click(resetButton);
       const confirm = screen.getByRole("alertdialog", {
-        name: "¿Restablecer la fuente y el estilo?",
+        name: "¿Restablecer los ajustes del panel?",
       });
       await user.click(within(confirm).getByRole("button", { name: answer }));
     };
@@ -741,6 +741,62 @@ describe("TextToolbar", () => {
       undo();
     });
     expect(text()).toEqual(changed);
+  });
+
+  it("«Restablecer» no cuenta lo elegido en la barra: ni lo activa ni se pierde", async () => {
+    const user = userEvent.setup();
+    const { editElement } = editorStore.getState();
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    renderInToolbar(<TextToolbar />);
+    // Todo lo que también está en el panel, desde la barra. (La fuente, desde
+    // la fila: ver `useFontRow`.)
+    await user.click(screen.getByRole("button", { name: "Contorno" }));
+    await user.click(screen.getByRole("button", { name: "Sombra" }));
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Color #ffffff" })
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Caja de fondo" }));
+    await user.keyboard("{Escape}");
+    const fromBar = text();
+    expect(fromBar).toMatchObject({
+      stroke: { isEnabled: true },
+      shadow: { isEnabled: true },
+      background: { isEnabled: false, color: white },
+      color: { r: 0, g: 0, b: 0, a: 1 },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
+    const panel = await screen.findByRole("dialog", {
+      name: "Fuente y estilo",
+    });
+    const resetButton = within(panel).getByRole("button", {
+      name: "Restablecer",
+    });
+    expect(resetButton).toBeDisabled();
+
+    // Los mismos ajustes, ahora desde el panel.
+    for (const name of ["Contorno", "Caja de fondo"]) {
+      await user.click(within(panel).getByRole("checkbox", { name }));
+    }
+    act(() => {
+      editElement(text().id, {
+        background: { ...text().background, color: { ...white, r: 0, g: 0 } },
+      });
+    });
+    expect(text().color).toEqual(white);
+    await user.click(resetButton);
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Restablecer",
+      })
+    );
+    expect(text()).toEqual({
+      ...fromBar,
+      x: expect.any(Number) as number,
+      y: expect.any(Number) as number,
+    });
+    expect(resetButton).toBeDisabled();
   });
 
   it("«Fuente» abre y cierra la fila de fuentes, y pulsar una la elige", async () => {

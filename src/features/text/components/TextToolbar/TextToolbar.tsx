@@ -110,6 +110,7 @@ const TextToolbar = () => {
             onClick={() =>
               editElement(selectedText.id, {
                 stroke: { ...stroke, isEnabled: !stroke.isEnabled },
+                barStyle: { hasStroke: !stroke.isEnabled },
               })
             }
           />
@@ -123,6 +124,7 @@ const TextToolbar = () => {
             onClick={() =>
               editElement(selectedText.id, {
                 shadow: { ...shadow, isEnabled: !shadow.isEnabled },
+                barStyle: { hasShadow: !shadow.isEnabled },
               })
             }
           />

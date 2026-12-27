@@ -262,7 +262,8 @@ export interface EditorActions {
    * cambios seguidos con la misma clave se juntan en un solo paso mientras
    * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
    * color, el color automático del texto pasa a blanco o negro, el que mejor
-   * se lea sobre ella (con `customColor`, el que se pinta es ese otro).
+   * se lea sobre ella (con `customColor`, el que se pinta es ese otro). El
+   * `barStyle` de un texto se suma al que tenía.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -572,6 +573,17 @@ const withBoxTextColor = (
   }
   const color = textColorForBoxChange(element.background, patch.background);
   return color ? { ...patch, color } : patch;
+};
+
+/** `patch` con lo que ya se había elegido en la barra del texto. */
+const withPreviousBarStyle = (
+  log: LogEntry[],
+  id: string,
+  patch: ElementPatch
+): ElementPatch => {
+  const element = findElement(log, id);
+  if (!isTextElement(element) || !("barStyle" in patch)) return patch;
+  return { ...patch, barStyle: { ...element.barStyle, ...patch.barStyle } };
 };
 
 /**
@@ -983,7 +995,11 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   patchElement(
                     state.log,
                     id,
-                    withBoxTextColor(state.log, id, patch)
+                    withPreviousBarStyle(
+                      state.log,
+                      id,
+                      withBoxTextColor(state.log, id, patch)
+                    )
                   ),
                   id
                 );

@@ -67,7 +67,11 @@ export const useFontRow = (text: TextElement) => {
       // Mientras se descargaba, se pudo elegir otra.
       if (pickedFont.current !== fontId) return;
       // Un gesto pasa por varias fuentes, pero es un solo paso del historial.
-      editTextStyle(text.id, { fontId }, `font-row:${text.id}`);
+      editTextStyle(
+        text.id,
+        { fontId, barStyle: { fontId } },
+        `font-row:${text.id}`
+      );
     });
   };
 

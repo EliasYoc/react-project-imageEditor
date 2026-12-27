@@ -27,22 +27,30 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
 
   const changeBoxColor = (color: Rgba) => {
     const mergeKey = `backgroundColor:${id}`;
+    const barStyle = { hasBox: true, boxColor: color };
     if (background.isEnabled) {
-      editElement(id, { background: { ...background, color } }, mergeKey);
+      editElement(
+        id,
+        { background: { ...background, color }, barStyle },
+        mergeKey
+      );
       return;
     }
     // Activar la caja cambia el tamaño de la del texto: `editTextStyle` lo
     // hace sin mover su centro.
     editTextStyle(
       id,
-      { background: { ...background, color, isEnabled: true } },
+      { background: { ...background, color, isEnabled: true }, barStyle },
       mergeKey
     );
   };
 
   // Un paso del historial por cada clic, sin mover el centro del texto.
   const toggleBox = (isEnabled: boolean) =>
-    editTextStyle(id, { background: { ...background, isEnabled } });
+    editTextStyle(id, {
+      background: { ...background, isEnabled },
+      barStyle: { hasBox: isEnabled },
+    });
 
   return (
     <ColorControl

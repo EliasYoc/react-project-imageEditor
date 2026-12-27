@@ -652,12 +652,23 @@ test.describe("Texto", () => {
     expect(top.left - bottom.left).toBeLessThan(-20);
   });
 
-  test("«Restablecer» de «Fuente y estilo», mientras se escribe: el texto vuelve a como estaba, en su sitio, y se sigue escribiendo", async ({
+  test("«Restablecer» de «Fuente y estilo», mientras se escribe: quita lo cambiado en el panel, no lo de la barra, y se sigue escribiendo", async ({
     page,
   }) => {
     const editor = await openNewText(page);
     await page.keyboard.type("Hola mundo");
+    // Desde la barra: una fuente y el contorno.
+    const fontButton = page.getByRole("button", { name: /^Fuente:/ });
+    await fontButton.click();
+    await page
+      .getByRole("radiogroup", { name: "Fuente" })
+      .getByRole("radio", { name: "Caveat" })
+      .click();
+    await expect(fontButton).toHaveAccessibleName("Fuente: Caveat");
+    await fontButton.click();
+    await page.getByRole("button", { name: "Contorno" }).click();
     const start = (await editor.boundingBox()) as Rect;
+
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const resetButton = panel.getByRole("button", { name: "Restablecer" });
@@ -668,11 +679,14 @@ test.describe("Texto", () => {
 
     await resetButton.click();
     await page
-      .getByRole("alertdialog", { name: "¿Restablecer la fuente y el estilo?" })
+      .getByRole("alertdialog", { name: "¿Restablecer los ajustes del panel?" })
       .getByRole("button", { name: "Restablecer" })
       .click();
     await expect(resetButton).toBeDisabled();
-    await expect(panel.getByRole("radio", { name: "Sistema" })).toBeChecked();
+    await expect(panel.getByRole("radio", { name: "Caveat" })).toBeChecked();
+    await expect(
+      panel.getByRole("checkbox", { name: "Contorno" })
+    ).toBeChecked();
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
 

@@ -13,14 +13,14 @@ export interface TextResetButtonProps {
 }
 
 /**
- * «Restablecer» de «Fuente y estilo»: deja la fuente y los ajustes del panel
- * como en un texto nuevo, en un solo paso del historial y sin que el centro
- * del texto se mueva.
+ * «Restablecer» de «Fuente y estilo»: quita lo que se cambió en el panel, en un
+ * solo paso del historial y sin que el centro del texto se mueva. Lo elegido en
+ * la barra no cuenta: ni lo activa ni se pierde (ver `startingTextStyle`).
  */
 const TextResetButton = ({ text, onReset }: TextResetButtonProps) => (
   <ResetButton
-    confirmTitle="¿Restablecer la fuente y el estilo?"
-    confirmDescription="Volverán a como empiezan y perderás los ajustes que hiciste. Podrás recuperarlos con Deshacer."
+    confirmTitle="¿Restablecer los ajustes del panel?"
+    confirmDescription="Perderás los que hiciste aquí, pero podrás recuperarlos con Deshacer. Lo que elegiste en la barra no cambia."
     onReset={() => {
       editTextStyle(text.id, startingTextStyle(text));
       onReset();
