@@ -1562,8 +1562,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   con su trozo y su volumen.
 - **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
   historial.
-- **e2e:** el asa no pasa de 30 s ni del final de la canción; Inicio y Fin
-  la llevan a 15 y a 30 s.
+- **e2e:** arrastrada, el asa no pasa de 60 s ni del final de la canción, y
+  cabe en la hoja en un móvil de 320 px; Inicio la lleva a 15 s.
 - **e2e:** el teclado de la onda: Inicio, Fin y Mayús + flecha (10 s).
 - **e2e:** un audio de menos de 15 s sale entero, sin asa ni mapa pequeño,
   con «Los audios de menos de 15 s se usan enteros.».

@@ -200,7 +200,7 @@ const joinPieces = (
 /**
  * El tramo `window` del archivo, listo para sonar o para el MP4: a 48 kHz,
  * en estéreo (o mono si el original lo es) y con su volumen y sus fundidos.
- * Solo decodifica ese tramo: 30 s ocupan unos 11 MB.
+ * Solo decodifica ese tramo: 60 s ocupan unos 23 MB.
  */
 export const renderAudioWindow = async (
   file: File,

@@ -7,7 +7,7 @@ import type { AudioClip } from "./types";
  */
 export const MIN_CLIP_SECONDS = 15;
 /** El trozo más largo que se puede elegir, en segundos. */
-export const MAX_CLIP_SECONDS = 30;
+export const MAX_CLIP_SECONDS = 60;
 /**
  * Fundido al final de un trozo que corta el audio antes de que acabe, para
  * que no termine de golpe. Si el trozo llega al final del archivo, ya acaba
@@ -57,7 +57,7 @@ export const moveClip = (clip: AudioClip, start: number): AudioClip => ({
 });
 
 /**
- * El trozo con otra duración, sin mover su inicio: entre 15 y 30 s y sin
+ * El trozo con otra duración, sin mover su inicio: entre 15 y 60 s y sin
  * pasar del final del audio. Un audio corto no cambia (se usa entero).
  */
 export const resizeClip = (clip: AudioClip, length: number): AudioClip =>

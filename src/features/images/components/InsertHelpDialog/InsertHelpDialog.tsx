@@ -103,7 +103,7 @@ const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (
         </InsertedElement>
         <InsertedElement title="Audio">
           Archivos MP3, M4A, WAV, OGG o FLAC. Uno por documento; eliges un trozo
-          de 15 a 30 s y sale al exportar como video. En un video todavía no se
+          de 15 a 60 s y sale al exportar como video. En un video todavía no se
           puede añadir. Las canciones de Spotify, Apple Music o YouTube Music no
           se pueden usar: no son archivos.
         </InsertedElement>

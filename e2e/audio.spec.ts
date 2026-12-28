@@ -143,6 +143,9 @@ test.describe("Audio", () => {
     await page.keyboard.press("ArrowRight");
     await expect(length).toHaveAttribute("aria-valuetext", "16 segundos");
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 0:57");
+    await page.keyboard.press("End");
+    await expect(length).toHaveAttribute("aria-valuetext", "60 segundos");
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 1:41");
   });
 
   test("al cerrar el panel sale la píldora: su ▶ suena sin abrirlo y su título lo vuelve a abrir", async ({

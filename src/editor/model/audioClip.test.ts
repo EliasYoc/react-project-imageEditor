@@ -47,11 +47,11 @@ describe("moveClip", () => {
 });
 
 describe("resizeClip", () => {
-  it("cambia la duración entre 15 y 30 s sin mover el inicio", () => {
+  it("cambia la duración entre 15 y 60 s sin mover el inicio", () => {
     const clip = moveClip(audio(222), 42);
     expect(resizeClip(clip, 25)).toMatchObject({ start: 42, length: 25 });
     expect(resizeClip(clip, 10).length).toBe(MIN_CLIP_SECONDS);
-    expect(resizeClip(clip, 45).length).toBe(MAX_CLIP_SECONDS);
+    expect(resizeClip(clip, 75).length).toBe(MAX_CLIP_SECONDS);
   });
 
   it("no pasa del final del audio", () => {

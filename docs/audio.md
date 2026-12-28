@@ -2,7 +2,7 @@
 
 [← Volver al README](../README.md)
 
-Una foto o un lienzo pueden llevar **un audio** (una canción, una nota de voz). Se elige un trozo de **15 a 30 s** y suena en el video al exportar. Con un video abierto no se ofrece: el modo video, con varios audios mezclados con su sonido, queda para después (ver `PENDIENTES.md`).
+Una foto o un lienzo pueden llevar **un audio** (una canción, una nota de voz). Se elige un trozo de **15 a 60 s** y suena en el video al exportar. Con un video abierto no se ofrece: el modo video, con varios audios mezclados con su sonido, queda para después (ver `PENDIENTES.md`).
 
 ## Lo que ve el usuario
 
@@ -58,7 +58,7 @@ Va en `lib/` porque lo usan el panel y la exportación. `audioFile.ts` importa [
 - **`readAudioInfo(file)`:** la pista de audio, si se puede decodificar (`canDecode`), la duración y los metadatos (título, artista y la carátula, la delantera si la hay). Un `Input` por archivo, guardado en un `WeakMap`: escuchar, mover y exportar vuelven a leer el mismo archivo.
 - **`readAudioPeaks(file, …)`:** la onda. Decodifica el audio entero con `AudioSampleSink`, trozo a trozo, y solo guarda la energía de cada medio segundo (`createPeakMeter`, en `peaks.ts`): una canción de 4 minutos son 480 números en vez de 85 MB. Avisa del avance cada cuarto de segundo, para dibujar la onda mientras se llena, y se puede cancelar.
 - **`loudestStart(peaks, length, duration)`** (`peaks.ts`): dónde empieza el trozo con más energía, casi siempre el estribillo. Es el inicio al elegir el archivo.
-- **`renderAudioWindow(file, window)`:** solo el trozo (`AudioBufferSink.buffers(start, end)`), pasado por un `OfflineAudioContext` a **48 kHz** con un `GainNode` (volumen y fundidos, `gainEnvelope.ts`). Sale en estéreo, o en mono si el original lo es; 30 s ocupan unos 11 MB. Los 48 kHz son los que admite cualquier códec del MP4: Opus no admite 44,1 kHz.
+- **`renderAudioWindow(file, window)`:** solo el trozo (`AudioBufferSink.buffers(start, end)`), pasado por un `OfflineAudioContext` a **48 kHz** con un `GainNode` (volumen y fundidos, `gainEnvelope.ts`). Sale en estéreo, o en mono si el original lo es; 60 s ocupan unos 23 MB. Los 48 kHz son los que admite cualquier códec del MP4: Opus no admite 44,1 kHz.
 - **La onda en el panel** (`features/audio/utils/waveform.ts`): un store con la onda del archivo que se muestra y un `WeakMap` con las ya leídas, así que deshacer «Quitar audio» o «Cambiar audio» no la vuelve a leer. Leer otro archivo cancela el anterior.
 
 ## Escuchar (`features/audio/utils/audioPreview.ts`)
@@ -74,7 +74,7 @@ Un único `AudioContext` para toda la app:
 
 Se dibujan en un canvas (`waveformDrawing.ts`): una canción de 20 min tiene 2400 barras, demasiados `div`. Solo se pintan las que se ven.
 
-- **Medidas:** una barra de 2 px cada 4 px, una por cada medio segundo: **8 px por segundo** (`TRIMMER_PX_PER_SECOND`), así que 30 s miden 240 px y caben en la hoja de un móvil. La ventana empieza al 16,5 % del ancho, con onda a la vista a su izquierda. Un audio entero llena todo el ancho.
+- **Medidas:** una barra de 2 px cada 4 px. La ventana del trozo más largo mide siempre 240 px, que caben en la hoja de un móvil, y de ahí sale la escala (`trimmerScale`): **4 px por segundo** en una canción de 1 minuto o más y hasta 8 en un audio de 30 s o menos (una barra por cada medio segundo de la onda). La ventana empieza al 16,5 % del ancho, con onda a la vista a su izquierda. Un audio entero llena todo el ancho.
 - **Colores:** variables CSS en el `.module.css` de cada canvas (`--wave-color`, `--selected-wave-color`…), que el dibujo lee con `getComputedStyle`.
 - **Arrastrar:** con `setPointerCapture`. Al soltar, la velocidad del dedo en los últimos 80 ms da hasta dónde se desliza (`velocidad × 325 ms`). Ese sitio final va al documento en el `pointerup`, antes de que `endMergeOnRelease` cierre el paso: el arrastre con su deslizamiento es **un solo paso** del historial. La onda llega hasta allí con una curva exponencial.
 

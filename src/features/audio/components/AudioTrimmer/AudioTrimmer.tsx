@@ -25,9 +25,10 @@ import {
   usePreviewStatus,
 } from "../../utils/audioPreview";
 import {
-  TRIMMER_PX_PER_SECOND,
+  MAX_WINDOW_WIDTH,
   drawTrimmer,
   readWaveColors,
+  trimmerScale,
   type WaveColors,
 } from "../../utils/waveformDrawing";
 import styles from "./AudioTrimmer.module.css";
@@ -105,7 +106,7 @@ const AudioTrimmer = ({
 
   const scale = isWhole
     ? size.width / Math.max(audio.duration, 0.01)
-    : TRIMMER_PX_PER_SECOND;
+    : trimmerScale(audio.duration);
   const windowWidth = audio.length * scale;
   const windowLeft = isWhole
     ? 0
@@ -113,7 +114,7 @@ const AudioTrimmer = ({
         0,
         Math.min(
           Math.round(size.width * WINDOW_LEFT_RATIO),
-          size.width - MAX_CLIP_SECONDS * scale - HANDLE_WIDTH / 2
+          size.width - MAX_WINDOW_WIDTH - HANDLE_WIDTH / 2
         )
       );
   const shownStart = glide
