@@ -257,6 +257,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** un texto encogido con el slider se edita al tamaño de uno nuevo.
 - **e2e:** un texto agrandado con las asas o con el pellizco (escala, no
   tamaño de letra) se edita al tamaño de uno nuevo.
+- **e2e:** girar o agrandar un texto largo (de los que llegan al 90 % del
+  lienzo) no fija su ancho: al bajar la letra, la caja se encoge.
 - **e2e:** un texto con ancho fijo (asas laterales) corta las líneas en el
   editor igual que en el lienzo.
 - **e2e:** cambiar el tamaño con el slider mientras se escribe no cambia el

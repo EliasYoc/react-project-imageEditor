@@ -60,6 +60,22 @@ export const textWidthLimits = ({
   return { min, max: Math.max(min, max) };
 };
 
+/** Dos anchos iguales pueden no salir idénticos al dividir por la escala. */
+const ROUNDING = 0.01;
+
+/**
+ * Si un ancho puesto con las asas deja el texto como con el ancho automático.
+ * Entonces no se guarda: el texto crece con su tamaño de letra. Fijo, al
+ * agrandar la letra se partirían las palabras y, sin sitio para una letra, no
+ * se vería nada.
+ */
+export const isSameAsAutomaticWidth = (
+  width: number,
+  automaticWidth: number
+): boolean =>
+  width >= automaticWidth - ROUNDING &&
+  width <= automaticWidth + FIT_MARGIN + ROUNDING;
+
 /**
  * `textWidthLimits` de un nodo Text de Konva, medido con su fuente.
  * `maxVisibleWidth`, en píxeles del texto: con el texto escalado, el

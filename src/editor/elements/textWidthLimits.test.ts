@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { textWidthLimits, unbreakableParts } from "./textWidthLimits";
+import {
+  isSameAsAutomaticWidth,
+  textWidthLimits,
+  unbreakableParts,
+} from "./textWidthLimits";
 
 describe("unbreakableParts", () => {
   it("separa las palabras y parte después de un guion, como Konva", () => {
@@ -8,6 +12,34 @@ describe("unbreakableParts", () => {
       "bien-",
       "estar",
     ]);
+  });
+});
+
+describe("isSameAsAutomaticWidth", () => {
+  it("lo más ancho que deja el asa cuenta como automático; más estrecho, no", () => {
+    const paragraph = {
+      widestPart: 40,
+      widestParagraph: 100,
+      padding: 10,
+      maxVisibleWidth: 500,
+    };
+    const { min, max } = textWidthLimits(paragraph);
+    const automaticWidth = 120;
+    expect(isSameAsAutomaticWidth(max, automaticWidth)).toBe(true);
+    expect(isSameAsAutomaticWidth(automaticWidth - 0.5, automaticWidth)).toBe(
+      false
+    );
+    expect(isSameAsAutomaticWidth(min, automaticWidth)).toBe(false);
+  });
+
+  it("una palabra más ancha que el máximo del ancho automático se queda fija: si no, se partiría", () => {
+    const { max } = textWidthLimits({
+      widestPart: 600,
+      widestParagraph: 600,
+      padding: 10,
+      maxVisibleWidth: 500,
+    });
+    expect(isSameAsAutomaticWidth(max, 500)).toBe(false);
   });
 });
 

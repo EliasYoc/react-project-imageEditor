@@ -1435,7 +1435,8 @@ test.describe("Texto", () => {
     expect(Math.abs(wide.left - oneLine.left)).toBeLessThanOrEqual(2);
     expect(Math.abs(wide.right - oneLine.right)).toBeLessThanOrEqual(2);
 
-    // Con interletrado, las palabras ocupan más: tampoco se parten.
+    // En su ancho máximo vuelve al automático: con más interletrado el texto
+    // sigue en una línea, y al estrecharlo tampoco se parten las palabras.
     const center = {
       x: (wide.left + wide.right) / 2,
       y: (wide.top + wide.bottom) / 2,
@@ -1443,21 +1444,58 @@ test.describe("Texto", () => {
     await selectText(page, center, isMobile);
     await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
-    await panel.getByRole("slider", { name: "Interletrado" }).press("End");
+    // Un 5 %: con más, pasaría del 90 % del lienzo y ocuparía dos líneas.
+    const spacing = panel.getByRole("slider", { name: "Interletrado" });
+    for (let step = 0; step < 5; step++) await spacing.press("ArrowRight");
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
     await deselect(page, belowText(doc), isMobile);
-    // Ya no cabe en una línea, pero su marco mide lo mismo: el asa está donde
-    // estaba, a media altura de la caja nueva.
-    const { top, bottom } = await boxBounds(page, area);
-    const spacedNarrow = await dragRightHandle(
-      { ...wide, top, bottom },
-      wide.left - 60
+    const spaced = await boxBounds(page, area);
+    expect(Math.abs(heightOf(spaced) - heightOf(oneLine))).toBeLessThanOrEqual(
+      2
     );
+    expect(spaced.right - spaced.left).toBeGreaterThan(
+      (wide.right - wide.left) * 1.05
+    );
+    const spacedNarrow = await dragRightHandle(spaced, spaced.left - 60);
     expect(heightOf(spacedNarrow) / heightOf(narrow)).toBeCloseTo(1, 1);
     expect(spacedNarrow.right - spacedNarrow.left).toBeGreaterThan(
-      (narrow.right - narrow.left) * 1.2
+      (narrow.right - narrow.left) * 1.03
     );
+  });
+
+  test("mover un asa lateral de una palabra no fija su ancho: al subir el tamaño, crece entera", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const editor = await openNewText(page);
+    await page.keyboard.type("hola");
+    await tapAt(page, belowText(doc), isMobile);
+    await expect(editor).toBeHidden();
+    await deselect(page, belowText(doc), isMobile);
+    const area = { ...doc, height: doc.height * 0.8 };
+    const before = await boxBounds(page, area);
+    const center = {
+      x: (before.left + before.right) / 2,
+      y: (before.top + before.bottom) / 2,
+    };
+    const proportion = ({ left, right, top, bottom }: typeof before) =>
+      (right - left) / (bottom - top);
+
+    await selectText(page, center, isMobile);
+    const handle = { x: before.right + 4, y: center.y };
+    await drag(page, [handle, { x: handle.x - 20, y: center.y }], isMobile);
+    const size = page.getByRole("slider", { name: /tamaño/i }).first();
+    for (let step = 0; step < 40; step++) await size.press("ArrowUp");
+    await deselect(page, belowText(doc), isMobile);
+
+    // Más grande y con la misma forma: sigue en una línea.
+    const after = await boxBounds(page, area);
+    expect(after.right - after.left).toBeGreaterThan(
+      (before.right - before.left) * 1.2
+    );
+    expect(proportion(after)).toBeCloseTo(proportion(before), 1);
   });
 
   test("al arrastrarlo, el texto se pega al borde del lienzo solo en los últimos píxeles: también puede quedar cerca", async ({
