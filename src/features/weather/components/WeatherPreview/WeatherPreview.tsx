@@ -3,6 +3,7 @@ import { drawWeather } from "../../../../editor/elements/weather/drawWeather";
 import { WEATHER_SIZE } from "../../../../editor/elements/weather/weatherDefaults";
 import type { WeatherElement } from "../../../../editor/model/types";
 import { useWeatherFonts } from "../../../../editor/stage/elementHooks";
+import { onPageFrame } from "../../../../lib/onPageFrame";
 import styles from "./WeatherPreview.module.css";
 
 /** El lado máximo de la escena de la vista previa, en píxeles. */
@@ -34,11 +35,7 @@ const WeatherPreview = ({ weather }: { weather: WeatherElement }) => {
       paint(0);
       return;
     }
-    let frame = requestAnimationFrame(function loop(now) {
-      paint(now / 1000);
-      frame = requestAnimationFrame(loop);
-    });
-    return () => cancelAnimationFrame(frame);
+    return onPageFrame(paint);
   }, [weather, areFontsSettled]);
 
   // Lo que muestra ya lo dicen los controles de al lado.

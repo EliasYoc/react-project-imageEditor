@@ -1,10 +1,16 @@
 import { createLucideIcon } from "lucide-react";
 
+/** El panel del texto, y el engranaje de la barra que lo abre. */
+export const TEXT_PANEL_LABEL = "Fuente y estilo";
+
+/** El botón de la barra que abre la fila de fuentes, y la propia fila. */
+export const FONT_LABEL = "Fuente";
+
 /**
- * Pantalla tan estrecha que la barra del texto no cabe en una fila con el
- * nombre de la fuente: el botón se queda con «Aa».
+ * Pantalla estrecha (528 px): con el nombre de la fuente, la barra y «Agregar
+ * texto» no caben o van muy justos. El botón de la fuente se queda con «Aa».
  */
-export const NARROW_TOOLBAR_QUERY = "(max-width: 26.5rem)";
+export const NARROW_TOOLBAR_QUERY = "(max-width: 33rem)";
 
 /** Botón de la barra que agrega otro texto, como «Texto» de la cabecera. */
 export const ADD_TEXT_LABEL = "Agregar texto";

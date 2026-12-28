@@ -132,6 +132,36 @@ test.describe("Guardado automático", () => {
     await expect.poll(() => savedContents(page)).toEqual(["stroke", "Hola"]);
   });
 
+  test("un lienzo borrado con «Borrar el dibujo» se recupera con Deshacer, también después de recargar", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    const middle = pointIn(doc, 0.5, 0.5);
+    await drag(
+      page,
+      [pointIn(doc, 0.3, 0.5), pointIn(doc, 0.7, 0.5)],
+      isMobile
+    );
+    await expectColorAt(page, middle, isDark);
+    await expect.poll(() => savedContents(page)).toEqual(["stroke"]);
+
+    await openMenuItem(page, "Borrar el dibujo");
+    await page
+      .getByRole("alertdialog", { name: "¿Borrar el dibujo?" })
+      .getByRole("button", { name: "Borrar" })
+      .click();
+    await expectColorAt(page, middle, isWhite);
+    await expect.poll(() => savedContents(page)).toEqual([]);
+    await page.reload();
+
+    await page.getByRole("button", { name: "Seguir editando" }).click();
+    await expectColorAt(page, middle, isWhite);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expectColorAt(page, middle, isDark);
+  });
+
   test("al recargar, los pinceles con papel se ven igual, y el GIF y el sticker siguen animados", async ({
     page,
     isMobile,

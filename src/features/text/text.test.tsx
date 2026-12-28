@@ -28,6 +28,8 @@ import TextPanel from "./components/TextPanel/TextPanel";
 import { Toolbar } from "../../components/ui/Toolbar";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
+import AddTextButton from "./components/AddTextButton/AddTextButton";
+import FontRow from "./components/FontRow/FontRow";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -131,9 +133,11 @@ describe("TextPanel", () => {
     expect(screen.queryByRole("radiogroup", { name: "Grosor" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Alineación" })).toBeNull();
     const style = screen.getByRole("region", { name: "Estilo" });
-    expect(
-      within(style).getByRole("slider", { name: "Interlineado" })
-    ).toBeVisible();
+    for (const spacing of ["Interlineado", "Interletrado"]) {
+      expect(
+        within(style).getByRole("slider", { name: spacing })
+      ).toBeVisible();
+    }
     for (const effect of [
       "Color propio",
       "Degradado",
@@ -406,7 +410,7 @@ describe("TextStylePanel", () => {
     expect(text().gradient).toBeNull();
   });
 
-  it("degradado: lo cambiado fuera del panel (el botón de color) se conserva al desactivarlo y reactivarlo", async () => {
+  it("degradado: lo cambiado fuera del panel (Deshacer) se conserva al desactivarlo y reactivarlo", async () => {
     editorStore.getState().editElement(text().id, {
       gradient: DEFAULT_TEXT_GRADIENT,
     });
@@ -575,6 +579,24 @@ describe("TextToolbar", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
+  it("«Sombra» es un interruptor: pone y quita la sombra sin perder su color ni sus medidas", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const { color, blur, offset } = text().shadow;
+    const toggle = screen.getByRole("button", { name: "Sombra" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    const pastBefore = editorStore.getState().past.length;
+    await user.click(toggle);
+    expect(text().shadow).toEqual({ isEnabled: true, color, blur, offset });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    await user.click(toggle);
+    expect(text().shadow).toEqual({ isEnabled: false, color, blur, offset });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("grosor y alineación son un solo paso del historial cada uno", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
@@ -584,15 +606,12 @@ describe("TextToolbar", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 2);
   });
 
-  it("«Agregar texto», al final de la barra, agrega otro texto y abre su editor", async () => {
+  it("«Agregar texto» agrega otro texto y abre su editor", async () => {
     const user = userEvent.setup();
-    renderInToolbar(<TextToolbar />);
+    renderWithTooltips(<AddTextButton />);
     const firstId = text().id;
-    const buttons = screen.getAllByRole("button");
-    const addText = screen.getByRole("button", { name: "Agregar texto" });
-    expect(buttons.at(-1)).toBe(addText);
 
-    await user.click(addText);
+    await user.click(screen.getByRole("button", { name: "Agregar texto" }));
     const elements = selectElements(editorStore.getState());
     expect(elements).toHaveLength(2);
     expect(text().id).not.toBe(firstId);
@@ -602,13 +621,13 @@ describe("TextToolbar", () => {
   it("mientras se escribe, «Agregar texto» no agrega otro, como «Texto» de la cabecera", async () => {
     const user = userEvent.setup();
     editorStore.getState().startTextEditing(text().id);
-    renderInToolbar(<TextToolbar />);
+    renderWithTooltips(<AddTextButton />);
 
     await user.click(screen.getByRole("button", { name: "Agregar texto" }));
     expect(selectElements(editorStore.getState())).toHaveLength(1);
   });
 
-  it("grosor, alineación y contorno van juntos en el grupo «Estilo del texto»", () => {
+  it("grosor, alineación, contorno y sombra van juntos en el grupo «Estilo del texto»", () => {
     renderInToolbar(<TextToolbar />);
     const group = screen.getByRole("group", { name: "Estilo del texto" });
     const names = within(group)
@@ -618,6 +637,7 @@ describe("TextToolbar", () => {
       "Grosor: Normal",
       expect.stringMatching(/^Alineación:/),
       "Contorno",
+      "Sombra",
     ]);
   });
 
@@ -627,7 +647,185 @@ describe("TextToolbar", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("el botón de fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {
+  it("el engranaje va al final y abre «Fuente y estilo»", async () => {
+    const user = userEvent.setup();
+    renderInToolbar(<TextToolbar />);
+    const settings = screen.getByRole("button", { name: "Fuente y estilo" });
+    expect(screen.getAllByRole("button").at(-1)).toBe(settings);
+
+    await user.click(settings);
+    expect(
+      await screen.findByRole("dialog", { name: "Fuente y estilo" })
+    ).toBeVisible();
+  });
+
+  it("«Restablecer» del panel pregunta y deja la fuente y el estilo como en un texto nuevo, en un solo paso; lo que no está en el panel no cambia", async () => {
+    const user = userEvent.setup();
+    const { editElement, undo } = editorStore.getState();
+    const start = text();
+    renderInToolbar(<TextToolbar />);
+    await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
+    const panel = await screen.findByRole("dialog", {
+      name: "Fuente y estilo",
+    });
+    const resetButton = within(panel).getByRole("button", {
+      name: "Restablecer",
+    });
+    const reset = async (answer: "Cancelar" | "Restablecer") => {
+      await user.click(resetButton);
+      const confirm = screen.getByRole("alertdialog", {
+        name: "¿Restablecer los ajustes del panel?",
+      });
+      await user.click(within(confirm).getByRole("button", { name: answer }));
+    };
+    expect(resetButton).toBeDisabled();
+
+    // El grosor, la alineación, el tamaño y «Fondo líquido» no están en el
+    // panel: con ellos cambiados sigue sin haber nada que restablecer.
+    const keptStyle = {
+      fontWeight: 900,
+      align: "left",
+      fontSize: 60,
+    } as const;
+    act(() => {
+      editElement(text().id, {
+        ...keptStyle,
+        background: { ...start.background, isGooey: true },
+      });
+    });
+    expect(resetButton).toBeDisabled();
+
+    act(() => {
+      editElement(text().id, {
+        fontId: "pacifico",
+        lineHeight: 1.8,
+        letterSpacing: 0.2,
+        gradient: {
+          ...DEFAULT_TEXT_GRADIENT,
+          stops: [...DEFAULT_TEXT_GRADIENT.stops].reverse(),
+        },
+        stroke: { ...start.stroke, isEnabled: true, width: 0.2 },
+        shadow: { ...start.shadow, isEnabled: true },
+        // Caja blanca: el texto automático pasa a negro.
+        background: {
+          ...text().background,
+          color: { r: 255, g: 255, b: 255, a: 1 },
+          padding: 0.6,
+        },
+      });
+    });
+    const changed = text();
+    const pastBefore = editorStore.getState().past.length;
+    await reset("Cancelar");
+    expect(text()).toBe(changed);
+
+    await reset("Restablecer");
+    expect(text()).toEqual({
+      ...start,
+      ...keptStyle,
+      background: { ...start.background, isGooey: true },
+      x: expect.any(Number) as number,
+      y: expect.any(Number) as number,
+    });
+    expect(resetButton).toBeDisabled();
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+
+    // El panel olvida el degradado de antes: vuelve a salir el de partida.
+    await user.click(
+      within(panel).getByRole("checkbox", { name: "Degradado" })
+    );
+    expect(text().gradient).toEqual(DEFAULT_TEXT_GRADIENT);
+
+    act(() => {
+      undo();
+      undo();
+    });
+    expect(text()).toEqual(changed);
+  });
+
+  it("«Restablecer» no cuenta lo elegido en la barra: ni lo activa ni se pierde", async () => {
+    const user = userEvent.setup();
+    const { editElement } = editorStore.getState();
+    const white = { r: 255, g: 255, b: 255, a: 1 };
+    renderInToolbar(<TextToolbar />);
+    // Todo lo que también está en el panel, desde la barra. (La fuente, desde
+    // la fila: ver `useFontRow`.)
+    await user.click(screen.getByRole("button", { name: "Contorno" }));
+    await user.click(screen.getByRole("button", { name: "Sombra" }));
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Color #ffffff" })
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Caja de fondo" }));
+    await user.keyboard("{Escape}");
+    const fromBar = text();
+    expect(fromBar).toMatchObject({
+      stroke: { isEnabled: true },
+      shadow: { isEnabled: true },
+      background: { isEnabled: false, color: white },
+      color: { r: 0, g: 0, b: 0, a: 1 },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
+    const panel = await screen.findByRole("dialog", {
+      name: "Fuente y estilo",
+    });
+    const resetButton = within(panel).getByRole("button", {
+      name: "Restablecer",
+    });
+    expect(resetButton).toBeDisabled();
+
+    // Los mismos ajustes, ahora desde el panel.
+    for (const name of ["Contorno", "Caja de fondo"]) {
+      await user.click(within(panel).getByRole("checkbox", { name }));
+    }
+    act(() => {
+      editElement(text().id, {
+        background: { ...text().background, color: { ...white, r: 0, g: 0 } },
+      });
+    });
+    expect(text().color).toEqual(white);
+    await user.click(resetButton);
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Restablecer",
+      })
+    );
+    expect(text()).toEqual({
+      ...fromBar,
+      x: expect.any(Number) as number,
+      y: expect.any(Number) as number,
+    });
+    expect(resetButton).toBeDisabled();
+  });
+
+  it("«Fuente» abre y cierra la fila de fuentes, y pulsar una la elige", async () => {
+    const user = userEvent.setup();
+    renderWithTooltips(
+      <>
+        <FontRow />
+        <Toolbar label="Herramientas de texto">
+          <TextToolbar />
+        </Toolbar>
+      </>
+    );
+    const fontButton = screen.getByRole("button", { name: /^Fuente:/ });
+    expect(fontButton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("radiogroup", { name: "Fuente" })).toBeNull();
+
+    await user.click(fontButton);
+    expect(fontButton).toHaveAttribute("aria-expanded", "true");
+    const row = screen.getByRole("radiogroup", { name: "Fuente" });
+    await user.click(within(row).getByRole("radio", { name: "Pacifico" }));
+    expect(text().fontId).toBe("pacifico");
+    expect(within(row).getByRole("radio", { name: "Pacifico" })).toBeChecked();
+    expect(fontButton).toHaveAccessibleName("Fuente: Pacifico");
+
+    await user.click(fontButton);
+    expect(screen.queryByRole("radiogroup", { name: "Fuente" })).toBeNull();
+  });
+
+  it("el botón de la fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {
     const { unmount } = renderInToolbar(<TextToolbar />);
     expect(screen.getByRole("button", { name: /^Fuente:/ })).toHaveTextContent(
       "Sistema"
@@ -694,35 +892,6 @@ describe("TextToolbar", () => {
     expect(toggle).toBeChecked();
   });
 
-  it("el botón de color solo sale con «Degradado», y abre el editor del degradado", async () => {
-    const user = userEvent.setup();
-    renderInToolbar(<TextToolbar />);
-    expect(
-      screen.queryByRole("button", { name: "Color del texto" })
-    ).toBeNull();
-
-    act(() => {
-      editorStore.getState().editElement(text().id, {
-        gradient: DEFAULT_TEXT_GRADIENT,
-      });
-    });
-    await user.click(screen.getByRole("button", { name: "Color del texto" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Color del texto",
-    });
-    expect(within(dialog).queryByLabelText("Hex")).toBeNull();
-    await user.click(within(dialog).getByRole("radio", { name: "Radial" }));
-    expect(text().gradient?.type).toBe("radial");
-
-    // Al quitarlo en "Fuente y estilo", el botón desaparece.
-    act(() => {
-      editorStore.getState().editElement(text().id, { gradient: null });
-    });
-    expect(
-      screen.queryByRole("button", { name: "Color del texto" })
-    ).toBeNull();
-  });
-
   it("un solo botón abre «Fuente y estilo»; ya no hay un botón aparte de estilo", async () => {
     const user = userEvent.setup();
     renderInToolbar(<TextToolbar />);
@@ -730,7 +899,7 @@ describe("TextToolbar", () => {
       screen.queryByRole("button", { name: "Estilo del texto" })
     ).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /^Fuente:/ }));
+    await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
     const panel = await screen.findByRole("dialog", {
       name: "Fuente y estilo",
     });

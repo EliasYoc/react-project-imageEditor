@@ -1,17 +1,3 @@
-/* Fuente actual en la barra inferior, escrita en su tipo. */
-.fontButton {
-  width: 96px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* En pantallas estrechas la fuente se resume en «Aa» (en su tipo) para que la
-   barra quepa en una fila. */
-.fontButtonShort {
-  width: var(--size-touch);
-}
-
 /* El grosor se ve en el trazo de la «B»: fina en «Normal» y gruesa en «Negrita». */
 .weightButton[data-weight="normal"] svg {
   stroke-width: 1.75;
@@ -21,13 +7,13 @@
   stroke-width: 3.25;
 }
 
-/* Contorno activo: fondo resaltado, como la herramienta elegida en la barra
-   de dibujo. */
+/* Contorno o sombra activos: fondo resaltado, como la herramienta elegida en
+   la barra de dibujo. */
 .toggleButton[aria-pressed="true"] {
   background: var(--color-surface-active);
 }
 
-/* Grosor, alineación y contorno forman un grupo: van sobre un fondo como el
+/* Grosor, alineación, contorno y sombra forman un grupo: van sobre un fondo como el
    de los segmentos de la cabecera (`Segmented`). Los botones pierden su
    margen y el grupo lo usa para su relleno: la barra no crece de alto. */
 .styleGroup {

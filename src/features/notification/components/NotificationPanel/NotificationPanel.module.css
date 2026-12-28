@@ -3,3 +3,39 @@
   flex-direction: column;
   gap: 18px;
 }
+
+/* La barra de pestañas y lo de la elegida. El margen que la barra lleva
+   encima no cuenta en la separación con el bloque de arriba. */
+.tabbed {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+/* Fija arriba del panel mientras se desliza lo de debajo (`useStickyTabs`),
+   de lado a lado. También cubre el margen de arriba del cuerpo del panel
+   (--space-1), por el que asomaría lo que se desliza. */
+.tabs {
+  position: sticky;
+  top: calc(-1 * var(--space-1));
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+}
+
+/* El fondo del panel, con el trozo de su brillo que cae a esta altura. */
+.tabs[data-stuck] {
+  background:
+    linear-gradient(180deg, var(--panel-glow), transparent) 0
+      calc(-1 * var(--stuck-top)) / 100% var(--panel-glow-height) no-repeat,
+    var(--color-surface-strong);
+  box-shadow: 0 1px 0 var(--color-border);
+}
+
+/* Lo de la pestaña elegida. Con el margen de la barra, a 18 px de ella. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 10px;
+}

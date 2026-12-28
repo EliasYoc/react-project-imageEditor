@@ -30,7 +30,7 @@ import {
   Text,
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
-import { ROTATION_SNAP_TOLERANCE, ROTATION_SNAPS } from "../elements/angles";
+import { gripRotation } from "../elements/angles";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
@@ -39,6 +39,7 @@ import { stickerResolution } from "../elements/stickerResolution";
 import { applyTextFill } from "../elements/textGradient";
 import { applyTextMaxWidth, maxTextWidth } from "../elements/textWidth";
 import {
+  isSameAsAutomaticWidth,
   measureTextWidthLimits,
   type TextWidthLimits,
 } from "../elements/textWidthLimits";
@@ -60,6 +61,7 @@ import { DOCUMENT_LAYER } from "./documentSnapshot";
 import { useGuidesStore } from "./guidesStore";
 import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
+import { fitRotateHandle } from "./rotateHandle";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -219,6 +221,40 @@ const startTextSideDrag = (
   };
 };
 
+/** Pone el texto donde le toca con ese ancho, con el lado contrario al asa quieto. */
+const placeForWidth = (
+  label: KonvaLabel,
+  drag: TextSideDrag,
+  width: number
+) => {
+  label.position(
+    sideHandlePosition({
+      anchor: drag.anchor,
+      start: drag.start,
+      startWidth: drag.startWidth,
+      width,
+      rotation: label.rotation(),
+      scale: label.scaleY(),
+    })
+  );
+};
+
+/**
+ * Termina un gesto con un asa lateral. Devuelve el ancho que se guarda: `null`
+ * (automático) si el texto queda igual que con él.
+ */
+const endTextSideDrag = (label: KonvaLabel, drag: TextSideDrag) => {
+  const text = label.getText();
+  const { canvasSize } = editorStore.getState();
+  applyTextMaxWidth(text, null, maxTextWidth(canvasSize));
+  if (isSameAsAutomaticWidth(drag.width, text.width())) {
+    placeForWidth(label, drag, text.width());
+    return null;
+  }
+  text.width(drag.width);
+  return drag.width;
+};
+
 interface ElementsLayerProps {
   /** Modo Texto: los elementos se pueden seleccionar, mover y transformar. */
   isInteractive: boolean;
@@ -248,6 +284,8 @@ const ElementsLayer = ({
   const editingId = useEditorStore((state) => state.editingTextId);
   const layerRef = useRef<KonvaLayer>(null);
   const sideDragRef = useRef<TextSideDrag | null>(null);
+  /** Lo que da `gripRotation` mientras se usa el asa de girar; si no, null. */
+  const rotateGripRef = useRef<number | null>(null);
   const guides = useGuidesStore((state) => state);
   const handlers = useElementHandlers();
   useViewTransform(layerRef);
@@ -277,8 +315,8 @@ const ElementsLayer = ({
 
   /**
    * El marco de cada paso de un gesto. Con un asa lateral de un texto, el
-   * ancho no sale de sus límites (`fitSideHandle`); si no, el marco no encoge
-   * de 12 px.
+   * ancho no sale de sus límites (`fitSideHandle`); con la de girar, los ángulos
+   * rectos lo atraen (`fitRotateHandle`); si no, el marco no encoge de 12 px.
    */
   const boundBox = (oldBox: Box, newBox: Box): Box => {
     const drag = sideDragRef.current;
@@ -292,6 +330,9 @@ const ElementsLayer = ({
       });
       drag.width = fit.width;
       return fit.box;
+    }
+    if (rotateGripRef.current !== null) {
+      return fitRotateHandle(newBox, rotateGripRef.current);
     }
     return Math.abs(newBox.width) < 12 || Math.abs(newBox.height) < 12
       ? oldBox
@@ -308,16 +349,7 @@ const ElementsLayer = ({
     const text = label.getText();
     text.width(drag.width);
     label.scaleX(label.scaleY());
-    label.position(
-      sideHandlePosition({
-        anchor: drag.anchor,
-        start: drag.start,
-        startWidth: drag.startWidth,
-        width: drag.width,
-        rotation: label.rotation(),
-        scale: label.scaleY(),
-      })
-    );
+    placeForWidth(label, drag, drag.width);
     // El texto cambia de forma: el degradado se reparte en la nueva caja.
     applyTextFill(text, selected.gradient);
   };
@@ -331,31 +363,34 @@ const ElementsLayer = ({
     if (selected?.whatTask === "text" && isSideAnchor(anchor)) {
       sideDragRef.current = startTextSideDrag(node as KonvaLabel, anchor);
     }
+    if (anchor === "rotater") {
+      rotateGripRef.current = gripRotation(node.rotation());
+    }
   };
 
   const onTransformEnd = () => {
+    const sideDrag = sideDragRef.current;
     sideDragRef.current = null;
+    rotateGripRef.current = null;
     const node = transformerRef.current?.nodes()[0];
     if (!node) return;
     endNodeGesture(node);
     if (!selected) return;
+    // Solo las asas laterales cambian el ancho. Antes de leer la posición: el
+    // texto puede quedar en otra.
+    const widthPatch =
+      sideDrag && selected.whatTask === "text"
+        ? { width: endTextSideDrag(node as KonvaLabel, sideDrag) }
+        : {};
     const patch = {
       x: node.x(),
       y: node.y(),
       rotation: node.rotation(),
       scale: node.scaleY(),
     };
-    if (selected.whatTask === "text") {
-      const text = (node as KonvaLabel).getText();
-      const width = text.getAttr("width");
-      editorStore.getState().editElement(selected.id, {
-        ...patch,
-        // Solo si se fijó un ancho (con las asas laterales).
-        width: typeof width === "number" ? width : selected.width,
-      });
-    } else {
-      editorStore.getState().editElement(selected.id, patch);
-    }
+    editorStore
+      .getState()
+      .editElement(selected.id, { ...patch, ...widthPatch });
   };
 
   return (
@@ -472,8 +507,6 @@ const ElementsLayer = ({
           }
           keepRatio
           flipEnabled={false}
-          rotationSnaps={ROTATION_SNAPS}
-          rotationSnapTolerance={ROTATION_SNAP_TOLERANCE}
           rotateAnchorOffset={28}
           anchorSize={14}
           anchorCornerRadius={7}

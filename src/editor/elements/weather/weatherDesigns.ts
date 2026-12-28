@@ -1,6 +1,6 @@
 import type { WeatherDesign } from "../../model/types";
 
-/** Los diseños en el orden del panel. */
+/** Los diseños en el orden del panel; tocar el sticker pasa al siguiente. */
 export const WEATHER_DESIGNS: readonly WeatherDesign[] = [
   "sunny",
   "partlyCloudy",

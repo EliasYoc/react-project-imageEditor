@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { BAND_COUNT, BAND_RATE } from "../../../lib/audio/bandLevels";
 import {
   SLIDE_GAP,
-  energyAt,
   eqBarHeights,
   slideOffset,
   waveBars,
@@ -28,29 +28,30 @@ describe("slideOffset", () => {
   });
 });
 
-describe("energía de la música", () => {
+describe("barras de la tarjeta", () => {
   const clip = {
     start: 10,
     length: 15,
     peaks: new Float32Array(60).map((_, index) => (index === 22 ? 1 : 0.2)),
+    // En el segundo 11 del archivo solo suenan los graves.
+    bandLevels: new Uint8Array(30 * BAND_RATE * BAND_COUNT).map((_, index) =>
+      index === 11 * BAND_RATE * BAND_COUNT ? 255 : 0
+    ),
   };
 
-  it("energyAt lee la onda en el segundo del archivo, desde el inicio del trozo", () => {
-    expect(energyAt(clip, 1)).toBeCloseTo(1); // 10 + 1 = 11 s → medida 22.
-    expect(energyAt(clip, 0.75)).toBeCloseTo(0.6); // Entre la 21 y la 22.
-    expect(energyAt({ ...clip, peaks: null }, 1)).toBeCloseTo(0.8);
+  it("las barras de la Píldora suben con lo que suena en ese segundo del trozo", () => {
+    const hit = eqBarHeights(clip, 1 + 0.5 / BAND_RATE); // 10 + 1 = 11 s.
+    expect(hit[0]).toBeCloseTo(1);
+    expect(hit.slice(1)).toEqual([0.18, 0.18, 0.18]);
+    expect(eqBarHeights(clip, 3)).toEqual([0.18, 0.18, 0.18, 0.18]);
   });
 
-  it("las barras de la Píldora no bajan de 0,25 y suben más con más energía", () => {
-    for (let seconds = 0; seconds < 3; seconds += 0.05) {
-      for (const level of eqBarHeights(1, seconds)) {
-        expect(level).toBeGreaterThanOrEqual(0.25);
-        expect(level).toBeLessThanOrEqual(1);
-      }
-      const loud = eqBarHeights(1, seconds);
-      eqBarHeights(0, seconds).forEach((quiet, index) =>
-        expect(quiet).toBeLessThanOrEqual(loud[index])
-      );
+  it("mientras se lee la canción, las barras se mueven solas", () => {
+    const reading = { ...clip, bandLevels: null };
+    expect(eqBarHeights(reading, 0.5)).not.toEqual(eqBarHeights(reading, 0.8));
+    for (const height of eqBarHeights(reading, 0.5)) {
+      expect(height).toBeGreaterThanOrEqual(0.18);
+      expect(height).toBeLessThanOrEqual(1);
     }
   });
 

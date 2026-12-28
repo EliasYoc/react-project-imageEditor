@@ -20,6 +20,7 @@ import {
   gainEnvelope,
   type GainShape,
 } from "./gainEnvelope";
+import { createBandMeter } from "./bandMeter";
 import { createPeakMeter } from "./peaks";
 
 /*
@@ -105,7 +106,15 @@ export const readAudioInfo = async (file: File): Promise<AudioInfo> => {
   }
 };
 
-interface ReadPeaksOptions {
+/** Lo que se guarda del sonido al leer el archivo entero. */
+export interface AudioWaveform {
+  /** La energía de cada medio segundo: la onda (ver `createPeakMeter`). */
+  peaks: Float32Array;
+  /** Los graves, medios y agudos en cada momento (ver `createBandMeter`). */
+  bandLevels: Uint8Array;
+}
+
+interface ReadWaveformOptions {
   /** Lo que dura el audio (`readAudioInfo`). */
   duration: number;
   /** Con la onda a medias, cada cuarto de segundo, para dibujarla mientras. */
@@ -118,14 +127,15 @@ interface ReadPeaksOptions {
 const PROGRESS_INTERVAL = 250;
 
 /**
- * La onda del audio entero (ver `createPeakMeter`): lo decodifica de
- * principio a fin, trozo a trozo, sin guardar las muestras.
+ * La onda del audio entero y lo que mueve las barras de la Píldora: lo
+ * decodifica de principio a fin, trozo a trozo, sin guardar las muestras.
  */
-export const readAudioPeaks = async (
+export const readAudioWaveform = async (
   file: File,
-  { duration, onProgress, signal }: ReadPeaksOptions
-): Promise<Float32Array | null> => {
+  { duration, onProgress, signal }: ReadWaveformOptions
+): Promise<AudioWaveform | null> => {
   const meter = createPeakMeter(duration);
+  const bandMeter = createBandMeter(duration);
   const sink = new AudioSampleSink(await audioTrackOf(file));
   let channels: Float32Array[] = [];
   let reportedAt = performance.now();
@@ -150,6 +160,7 @@ export const readAudioPeaks = async (
         return data;
       });
       meter.add(used, sample.timestamp, sample.sampleRate);
+      bandMeter.add(used, sample.timestamp, sample.sampleRate);
     } finally {
       sample.close();
     }
@@ -159,7 +170,7 @@ export const readAudioPeaks = async (
       onProgress(meter.peaks());
     }
   }
-  return meter.peaks();
+  return { peaks: meter.peaks(), bandLevels: bandMeter.levels() };
 };
 
 /** Un tramo del audio con su volumen (ver `GainShape`). */
@@ -200,7 +211,7 @@ const joinPieces = (
 /**
  * El tramo `window` del archivo, listo para sonar o para el MP4: a 48 kHz,
  * en estéreo (o mono si el original lo es) y con su volumen y sus fundidos.
- * Solo decodifica ese tramo: 30 s ocupan unos 11 MB.
+ * Solo decodifica ese tramo: 60 s ocupan unos 23 MB.
  */
 export const renderAudioWindow = async (
   file: File,

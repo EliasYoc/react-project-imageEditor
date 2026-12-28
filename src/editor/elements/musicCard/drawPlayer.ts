@@ -136,7 +136,6 @@ export const drawPlayer: DrawCardStyle = (context, frame) => {
     x: PADDING,
     width: TRACK_WIDTH,
     centerY: TIMES_Y,
-    seconds,
   };
   drawCardText(context, formatTime(seconds), times, {
     ...timesBox,

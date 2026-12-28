@@ -22,7 +22,13 @@ import {
 } from "../../../components/ui/Menu";
 import { Toolbar, ToolbarButton } from "../../../components/ui/Toolbar";
 import { useEditorStore } from "../../../editor/store/editorStore";
-import { selectCanRedo, selectCanUndo } from "../../../editor/store/selectors";
+import {
+  selectCanRedo,
+  selectCanUndo,
+  selectHasEdits,
+  selectHasPhoto,
+  selectHasVideo,
+} from "../../../editor/store/selectors";
 import { classNames } from "../../../lib/classNames";
 import { KOFI_LABEL, KOFI_URL } from "../../../lib/site";
 import {
@@ -60,10 +66,10 @@ const openInNewTab = (url: string | null) => {
  *   menú "Insertar") y, flotando debajo sin ocupar sitio en la cabecera,
  *   "Actualizar" (solo si hay una versión nueva de la app) y lo que pase el
  *   shell en `below` (la píldora del audio);
- * - a la derecha, el menú ⋮, con buscar una versión nueva de la app (si hay
- *   service worker), las novedades, Exportar (también Ctrl/⌘ + S), volver al inicio (el
- *   documento se conserva), los atajos, dejar una propina en Ko-fi (en otra
- *   pestaña; solo si hay `KOFI_URL`), borrar el dibujo (se puede deshacer)
+ * - a la derecha, el menú ⋮, con volver al inicio (el documento se conserva),
+ *   buscar una versión nueva de la app (si hay service worker), las novedades,
+ *   Exportar (también Ctrl/⌘ + S), los atajos, dejar una propina en Ko-fi (en
+ *   otra pestaña; solo si hay `KOFI_URL`), borrar el dibujo (se puede deshacer)
  *   y borrar todo definitivamente (también el fondo de color, el audio y el
  *   historial). Al final, la versión de la app (fecha y hora de su build). Si
  *   el dibujo no se puede guardar por falta de espacio, el botón lleva un
@@ -87,15 +93,11 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const redo = useEditorStore((state) => state.redo);
   const clearLog = useEditorStore((state) => state.clearLog);
   const resetDrawing = useEditorStore((state) => state.resetDrawing);
-  // Algo que borrar para siempre: dibujo, capa de color, audio o historial.
-  const hasAnythingToReset = useEditorStore(
-    (state) =>
-      state.log.length > 0 ||
-      state.backdrop.fill !== null ||
-      state.audio !== null ||
-      state.past.length > 0 ||
-      state.future.length > 0
-  );
+  const hasAnythingToReset = useEditorStore(selectHasEdits);
+  const keptBackgroundText = useEditorStore((state) => {
+    if (selectHasVideo(state)) return " El video se queda.";
+    return selectHasPhoto(state) ? " La foto se queda." : "";
+  });
 
   const isExportOpen = useUiStore((state) => state.dialog === "export");
   const openDialog = useUiStore((state) => state.openDialog);
@@ -111,6 +113,11 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const isOutOfSpace = useIsOutOfSpace();
 
   const menuItems: MenuItem[] = [
+    {
+      label: "Volver al inicio",
+      icon: House,
+      onSelect: () => setMode("home"),
+    },
     ...(checkForUpdatesItem ? [checkForUpdatesItem] : []),
     {
       label: "Novedades",
@@ -122,11 +129,6 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
       icon: Download,
       disabled: isExporting,
       onSelect: () => openDialog("export"),
-    },
-    {
-      label: "Volver al inicio",
-      icon: House,
-      onSelect: () => setMode("home"),
     },
     ...(hasKeyboard
       ? [
@@ -242,7 +244,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
         open={isClearOpen}
         onOpenChange={setIsClearOpen}
         title="¿Borrar el dibujo?"
-        description="Se borrará lo que hayas hecho con las barras de dibujo y de texto. Podrás recuperarlo con Deshacer."
+        description="Se borrarán los trazos, los textos y todo lo que hayas insertado. Podrás recuperarlo con Deshacer."
         confirmLabel="Borrar"
         isDestructive
         onConfirm={clearLog}
@@ -251,7 +253,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
         open={isResetOpen}
         onOpenChange={setIsResetOpen}
         title="¿Borrar todo definitivamente?"
-        description="Se borrará toda la edición, también el fondo de color y el audio. No podrás recuperar nada."
+        description={`Se borrará toda la edición, también el fondo de color y el audio. No podrás recuperar nada.${keptBackgroundText}`}
         confirmLabel="Borrar todo"
         isDestructive
         onConfirm={resetDrawing}

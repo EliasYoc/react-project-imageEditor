@@ -39,6 +39,7 @@ const WeatherPanel = () => {
       }
       title={WEATHER_TEXTS.title}
       icon={CloudSun}
+      description={WEATHER_TEXTS.description}
       isCompactSheet
     >
       {weather && (

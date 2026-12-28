@@ -13,7 +13,8 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
   - **Cómo empieza:** Soleado, Animado y a 24 °C; con el navegador en inglés de Estados Unidos (`en-US`), a 75 °F. Antes se carga su fuente, Rubik (700 y 600), para que la temperatura salga bien desde el principio.
   - **Solo hay uno:** con uno puesto, «Añadir clima» lo selecciona y abre su panel.
 - **El panel «Clima»** (`WeatherPanel`, el `Panel` de siempre, con `isCompactSheet`):
-  - **La vista previa** (`WeatherPreview`, 132 px): el sticker como queda, moviéndose si es Animado. Lleva su propio reloj (`requestAnimationFrame`): el del lienzo está en pausa con el panel abierto.
+  - **La nota bajo el título** dice que no es el clima real y por qué: la app funciona sin conexión y no recopila datos. Si algún día se añaden estadísticas de uso o el clima real, hay que cambiarla (`WEATHER_TEXTS.description`).
+  - **La vista previa** (`WeatherPreview`, 132 px): el sticker como queda, moviéndose si es Animado. Lleva su propio reloj (`onPageFrame`): el del lienzo está en pausa con el panel abierto.
   - **«Temperatura»** (`TemperatureField`): «±», el campo y «°C | °F».
     - Enteros de −90 a 60 °C (de −130 a 140 °F): el campo no deja escribir otra cosa, ni letras ni decimales ni un número fuera del rango (`isAllowedTemperatureText`; con 7 escrito, el 0 de «70» no entra). El sticker muestra lo escrito mientras se escribe. **Vacío, el sticker sale sin temperatura** (ni el número ni la unidad), solo con su escena, y también las cards; con solo el signo, igual, y al salir del campo el signo se borra. Lo escrito seguido es un solo paso del historial (`TEMPERATURE_MERGE_KEY`).
     - «±» cambia el signo: el teclado numérico del iPhone no tiene signo menos. No le quita el foco al campo, así el teclado del móvil no se cierra. Se desactiva si con el otro signo se saldría del rango (con −80 °C, porque 80 °C no se permite).
@@ -23,7 +24,8 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
   - **«Movimiento»:** Quieto | Animado. Quieto muestra un momento fijo de cada escena (`stillSeconds`; en Tormenta, el relámpago).
   - **«Diseño»** (`WeatherDesignPicker`): Soleado, Sol y nubes, Nublado, Lluvia, Tormenta, Nieve, Niebla y Noche, en una rejilla de 4 × 2 (`ToggleGroup` de Radix: las flechas pasan de uno a otro). Cada card (`WeatherThumbnail`) es la escena quieta con la temperatura encima. La escena se pinta una vez, con el mismo shader (`weatherThumbnailScene`, que la guarda por diseño y tamaño), y al cambiar la temperatura solo se vuelve a escribir el número. Así las cards siempre coinciden con el sticker, sin imágenes aparte.
 - **Con el panel abierto**, el sticker del lienzo se queda quieto, como todo con un panel abierto (no usa `keepAnimationsRunning`); se mueve la vista previa. En el móvil, el documento se ajusta encima de la hoja (`editor/stage/useSheetInset.ts`, como en las notificaciones).
-- **Su barra** (`ElementActions`): «Editar el clima» (lápiz, `WeatherEditButton`), «Traer al frente», «Enviar atrás» y «Eliminar». No se voltea (la temperatura saldría al revés) ni se duplica (solo hay uno). Tocarlo ya seleccionado, o hacer doble clic, también abre el panel.
+- **Su barra** (`ElementActions`): «Editar el clima» (lápiz, `WeatherEditButton`), «Traer al frente», «Enviar atrás» y «Eliminar». No se voltea (la temperatura saldría al revés) ni se duplica (solo hay uno). El panel se abre con el lápiz.
+- **Tocarlo ya seleccionado** pasa al siguiente diseño, en el orden del panel (`changeStickerLook`, en `editor/stage`), también con el panel abierto. Si la temperatura no cuadra con el diseño nuevo, se oculta, como al elegirlo en el panel.
 
 ## Las escenas (`editor/elements/weather/`)
 
@@ -49,7 +51,7 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 ## Al exportar (`features/export`)
 
 - **`createElementsRenderer`** lo pinta con el mismo `weatherNodeConfig`, en el segundo de cada fotograma (en un video, el del video), a la resolución de salida y con sus fuentes ya cargadas.
-- **Animado:** deja elegir entre imagen y video de 30 o 60 fps. El video dura lo de siempre (`animationVideoSeconds`): con audio, el trozo; con notificaciones, hasta que termina la última; si no, 15 s.
+- **Animado:** deja elegir entre imagen y video de 30 o 60 fps. El video dura lo de siempre (`contentVideoSeconds`): con audio, el trozo; con notificaciones, hasta que termina la última; si no, 15, 30 o 60 s, a elegir.
 - **Quieto** no cuenta como animación: se pinta una vez, en su momento fijo.
 - **La imagen** lo muestra como se ve en el lienzo en ese momento.
 

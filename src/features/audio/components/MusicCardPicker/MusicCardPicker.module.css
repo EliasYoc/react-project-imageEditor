@@ -89,3 +89,11 @@
 .tones {
   flex: 1;
 }
+
+/* La lista de colores, a todo el ancho: siete caben en un móvil de 320 px. */
+.colors {
+  justify-content: space-between;
+  gap: 6px;
+  /* Sitio para el anillo del elegido, que sobresale 4 px. */
+  margin-top: 4px;
+}

@@ -20,16 +20,16 @@ const audio = (duration: number) =>
   });
 
 describe("createAudioClip", () => {
-  it("empieza con el trozo más corto desde el principio y a todo volumen", () => {
+  it("empieza con el trozo más largo desde el principio y a todo volumen", () => {
     const clip = audio(222);
     expect(clip.start).toBe(0);
-    expect(clip.length).toBe(MIN_CLIP_SECONDS);
+    expect(clip.length).toBe(MAX_CLIP_SECONDS);
     expect(clip.volume).toBe(1);
   });
 
-  it("un audio de 15 s o menos se usa entero", () => {
+  it("un audio de menos de 60 s empieza entero", () => {
     expect(audio(8).length).toBe(8);
-    expect(audio(15).length).toBe(15);
+    expect(audio(28.4).length).toBe(28.4);
   });
 });
 
@@ -38,7 +38,7 @@ describe("moveClip", () => {
     const clip = audio(222);
     expect(moveClip(clip, 42).start).toBe(42);
     expect(moveClip(clip, -5).start).toBe(0);
-    expect(moveClip(clip, 500).start).toBe(222 - MIN_CLIP_SECONDS);
+    expect(moveClip(clip, 500).start).toBe(222 - MAX_CLIP_SECONDS);
   });
 
   it("un audio entero no se mueve", () => {
@@ -47,15 +47,15 @@ describe("moveClip", () => {
 });
 
 describe("resizeClip", () => {
-  it("cambia la duración entre 15 y 30 s sin mover el inicio", () => {
+  it("cambia la duración entre 15 y 60 s sin mover el inicio", () => {
     const clip = moveClip(audio(222), 42);
     expect(resizeClip(clip, 25)).toMatchObject({ start: 42, length: 25 });
     expect(resizeClip(clip, 10).length).toBe(MIN_CLIP_SECONDS);
-    expect(resizeClip(clip, 45).length).toBe(MAX_CLIP_SECONDS);
+    expect(resizeClip(clip, 75).length).toBe(MAX_CLIP_SECONDS);
   });
 
   it("no pasa del final del audio", () => {
-    const clip = moveClip(audio(222), 200);
+    const clip = moveClip(resizeClip(audio(222), 15), 200);
     expect(resizeClip(clip, 30).length).toBe(22);
   });
 

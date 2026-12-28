@@ -9,7 +9,7 @@ import {
 import { screenToDocument, type View } from "../engine/viewport";
 import type { Point } from "../model/types";
 import { editorStore } from "../store/editorStore";
-import { hideGuides, snapNodeToDocument } from "./guidesStore";
+import { hideGuides, startNodeSnapping } from "./guidesStore";
 
 /**
  * Margen (en píxeles de pantalla) alrededor del elemento en el que un dedo
@@ -86,6 +86,8 @@ export const startElementPinch = (
   ];
   const startFingers = toDocument(a, b);
   const start = readTransform(node);
+  // Al pellizcar solo se pega al centro: los bordes del lienzo estorban.
+  const snap = startNodeSnapping(node, false);
 
   const setTransform = (transform: PinchableTransform) =>
     node.setAttrs({
@@ -115,8 +117,7 @@ export const startElementPinch = (
       setTransform(transformByPinch(start, startFingers, toDocument(p, q)));
       // Cada movimiento sale de la posición sin ajustar (la de los dedos):
       // el imán no se acumula y, al alejar los dedos, el elemento se suelta.
-      // Al pellizcar solo se pega al centro: los bordes del lienzo estorban.
-      snapNodeToDocument(node, false);
+      snap();
       redraw();
     },
     finish: () => {

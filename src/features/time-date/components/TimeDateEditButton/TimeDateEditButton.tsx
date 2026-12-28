@@ -28,6 +28,7 @@ const TimeDateEditButton = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={Pencil}
         aria-label={
           task === "time" ? TIME_DATE_TEXTS.editTime : TIME_DATE_TEXTS.editDate

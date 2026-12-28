@@ -27,6 +27,7 @@ const NotificationPlayButton = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={isPlaying ? Pause : Play}
         aria-label={isPlaying ? "Pausar" : "Reproducir"}
         className={styles.button}

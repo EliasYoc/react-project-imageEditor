@@ -1,16 +1,15 @@
 import { Music, Pause, Play } from "lucide-react";
 import { useEffect } from "react";
 import type { AudioClip } from "../../../../editor/model/types";
-import { useEditorStore } from "../../../../editor/store/editorStore";
+import {
+  editorStore,
+  useEditorStore,
+} from "../../../../editor/store/editorStore";
 import { selectAudio } from "../../../../editor/store/selectors";
 import {
-  audioPanelStore,
-  useAudioPanelStore,
-} from "../../stores/audioPanelStore";
-import {
-  pausePreview,
-  playClip,
+  resetPreview,
   stopPreview,
+  togglePreview,
   unlockPreview,
   usePreviewStatus,
 } from "../../utils/audioPreview";
@@ -18,7 +17,6 @@ import styles from "./AudioChip.module.css";
 
 /** La píldora a la vista: solo está montada mientras se ve. */
 const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
-  const setIsPanelOpen = useAudioPanelStore((state) => state.setIsOpen);
   const status = usePreviewStatus();
   const isPlaying = status === "playing";
 
@@ -26,7 +24,7 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
   // para. Al abrir el panel, el contexto sigue despierto: allí vuelve a sonar.
   useEffect(
     () => () => {
-      if (audioPanelStore.getState().isOpen) pausePreview();
+      if (editorStore.getState().isEditingAudio) resetPreview();
       else stopPreview();
     },
     [audio]
@@ -34,16 +32,7 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
 
   const openPanel = () => {
     unlockPreview();
-    setIsPanelOpen(true);
-  };
-
-  const togglePlay = () => {
-    if (isPlaying) {
-      stopPreview();
-      return;
-    }
-    unlockPreview();
-    void playClip(audio);
+    editorStore.getState().startAudioEditing();
   };
 
   return (
@@ -62,7 +51,7 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
         className={styles.play}
         aria-label={isPlaying ? "Pausar" : "Reproducir"}
         aria-busy={status === "preparing" || undefined}
-        onClick={togglePlay}
+        onClick={() => togglePreview(audio)}
       >
         {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
       </button>
@@ -77,7 +66,7 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
  */
 const AudioChip = () => {
   const audio = useEditorStore(selectAudio);
-  const isPanelOpen = useAudioPanelStore((state) => state.isOpen);
+  const isPanelOpen = useEditorStore((state) => state.isEditingAudio);
   return audio && !isPanelOpen ? <AudioChipControls audio={audio} /> : null;
 };
 

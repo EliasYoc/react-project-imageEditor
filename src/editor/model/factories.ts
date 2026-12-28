@@ -69,6 +69,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   customColor: null,
   align: "center",
   lineHeight: 1.3,
+  letterSpacing: 0,
   stroke: {
     isEnabled: false,
     customColor: null,
@@ -239,6 +240,7 @@ export const createMusicCardElement = ({
   zIndex,
   style,
   tone: "cover",
+  color: 0,
   ...musicCardCorner(center, style, scale, 0),
   rotation: 0,
   scale,
@@ -318,7 +320,7 @@ export const createWeatherElement = ({
   };
 };
 
-/** Un sticker de hora nuevo, sin girar y «Quieto». */
+/** Un sticker de hora nuevo, sin girar y «Animado». */
 export const createTimeElement = (
   newTime: NewTime & { id: string; zIndex: number }
 ): TimeElement => ({
@@ -326,7 +328,7 @@ export const createTimeElement = (
   ...newTime,
   rotation: 0,
   isFlipped: false,
-  isAnimated: false,
+  isAnimated: true,
 });
 
 /** Un sticker de fecha nuevo, sin girar. */

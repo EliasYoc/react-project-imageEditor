@@ -92,6 +92,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       {canFlip && (
         <ToolbarButton>
           <IconButton
+            size="sm"
             // Un triángulo a cada lado de un eje vertical: el espejo de
             // izquierda a derecha (el alias `FlipHorizontal2` de lucide es el
             // de arriba abajo).
@@ -105,6 +106,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       {!isAtFront && (
         <ToolbarButton>
           <IconButton
+            size="sm"
             ref={bringToFrontRef}
             icon={LayersArrowUp}
             aria-label="Traer al frente"
@@ -117,6 +119,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       {!isAtBack && (
         <ToolbarButton>
           <IconButton
+            size="sm"
             ref={sendToBackRef}
             icon={LayersArrowDown}
             aria-label="Enviar atrás"
@@ -129,6 +132,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       {canDuplicate && (
         <ToolbarButton>
           <IconButton
+            size="sm"
             icon={CopyPlus}
             aria-label="Duplicar"
             shortcut={SHORTCUT_LABELS.duplicateElement}
@@ -138,6 +142,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       )}
       <ToolbarButton>
         <IconButton
+          size="sm"
           icon={Trash2}
           aria-label="Eliminar"
           shortcut={SHORTCUT_LABELS.deleteElement}

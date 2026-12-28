@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeMeasureTextBox } from "../../../test/fakeTextMeasure";
 import { NO_INSETS } from "../../engine/viewport";
 import type { TextElement } from "../../model/types";
 import { createInitialState, editorStore } from "../../store/editorStore";
@@ -14,6 +15,9 @@ import { viewStore } from "../viewStore";
 // Konva no puede crear un lienzo en jsdom: el editor se prueba sin el dibujo
 // del texto (lo que dibuja se comprueba en el e2e).
 vi.mock("./useTextEditorPaint", () => ({ useTextEditorPaint: () => 0 }));
+vi.mock("../../elements/textMeasure", () => ({
+  measureTextBox: fakeMeasureTextBox,
+}));
 
 const element = (id: string) =>
   selectElements(editorStore.getState()).find(
@@ -100,6 +104,19 @@ describe("TextEditorOverlay", () => {
     // 320); en el documento, con la vista a media escala, es (400, 640). En
     // jsdom el editor no mide ancho, así que no se resta su mitad.
     expect(element(id)).toMatchObject({ text: "Hola", x: 400, y: 640 });
+  });
+
+  it("deshacer hasta antes de crear el texto cierra el editor, y rehacer lo trae con lo escrito", async () => {
+    const { addText, startTextEditing, undo, redo } = editorStore.getState();
+    const id = addText({ x: 500, y: 500 }, 100);
+    startTextEditing(id);
+    render(<TextEditorOverlay />);
+    await userEvent.type(textarea(), "Hola");
+
+    act(undo);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    act(redo);
+    expect(element(id).text).toBe("Hola");
   });
 
   it("un texto que ya existía vuelve a su sitio, con su giro, al terminar de editarlo", async () => {

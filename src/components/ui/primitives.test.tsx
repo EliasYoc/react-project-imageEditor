@@ -17,7 +17,7 @@ import { mockMediaQueries } from "../../test/media";
 import { IconButton } from "./Button";
 import { ColorControl } from "./ColorControl";
 import { ColorPicker } from "./ColorPicker";
-import { ConfirmDialog } from "./Dialog";
+import { ConfirmDialog, Dialog } from "./Dialog";
 import { ChoiceMenu, Menu } from "./Menu";
 import { whileAnyOverlayOpen } from "./openOverlays";
 import { Panel } from "./Panel";
@@ -48,7 +48,86 @@ const PanelHarness = () => {
   );
 };
 
+/** Dos paneles que se pueden pedir en cualquier orden, como los stickers. */
+const TwoPanelsHarness = () => {
+  const [isWeatherOpen, setIsWeatherOpen] = useState(false);
+  const [isTimeOpen, setIsTimeOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsWeatherOpen(true)}>
+        Editar el clima
+      </button>
+      <Panel open={isWeatherOpen} onOpenChange={setIsWeatherOpen} title="Clima">
+        <button type="button" onClick={() => setIsTimeOpen(true)}>
+          Editar la hora
+        </button>
+      </Panel>
+      <Panel open={isTimeOpen} onOpenChange={setIsTimeOpen} title="Hora">
+        Hora
+      </Panel>
+    </>
+  );
+};
+
 describe("Panel", () => {
+  it("en escritorio solo hay uno abierto: abrir otro cierra el anterior, y se puede volver a él", async () => {
+    asDesktop();
+    const user = userEvent.setup();
+    render(<TwoPanelsHarness />);
+    const openTitles = () =>
+      screen
+        .queryAllByRole("dialog")
+        .map((panel) => within(panel).getByRole("heading").textContent);
+    await user.click(screen.getByRole("button", { name: "Editar el clima" }));
+    await user.click(screen.getByRole("button", { name: "Editar la hora" }));
+    expect(openTitles()).toEqual(["Hora"]);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Editar el clima" }));
+    expect(openTitles()).toEqual(["Clima"]);
+  });
+
+  it("en el móvil, una hoja que se abre desde otra no la cierra", async () => {
+    const user = userEvent.setup();
+    render(<TwoPanelsHarness />);
+    await user.click(screen.getByRole("button", { name: "Editar el clima" }));
+    await user.click(screen.getByRole("button", { name: "Editar la hora" }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Clima" })).toBeInTheDocument();
+  });
+
+  it("en el móvil, la hoja se arrastra desde la cabecera, pero no desde lo que abre un botón de ella", async () => {
+    render(
+      <Panel
+        open
+        onOpenChange={vi.fn()}
+        title="Fondo"
+        headerAction={
+          <ConfirmDialog
+            open
+            onOpenChange={vi.fn()}
+            title="¿Restablecer?"
+            description="Volverá a como empieza."
+            confirmLabel="Restablecer"
+            onConfirm={vi.fn()}
+          />
+        }
+      >
+        Ajustes
+      </Panel>
+    );
+    // Oculta a los lectores de pantalla mientras la pregunta está abierta.
+    const sheet = screen.getByRole("dialog", { hidden: true });
+    const dragDown = (from: HTMLElement) => {
+      fireEvent.pointerDown(from, { clientY: 10, pointerId: 1 });
+      fireEvent.pointerMove(from, { clientY: 60, pointerId: 1 });
+      const offset = sheet.style.translate;
+      fireEvent.pointerUp(from, { clientY: 60, pointerId: 1 });
+      return offset;
+    };
+    expect(dragDown(screen.getByText("Volverá a como empieza."))).toBe("");
+    expect(dragDown(screen.getByText("Fondo"))).toBe("0px 50px");
+  });
+
   it("en el móvil es un diálogo modal: Escape lo cierra y el foco vuelve", async () => {
     const user = userEvent.setup();
     render(<PanelHarness />);
@@ -192,6 +271,37 @@ describe("ChoiceMenu", () => {
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     expect(onChange).toHaveBeenCalledWith("star");
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+const DialogFromMenuHarness = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <Menu
+        trigger={<IconButton icon={Trash2} aria-label="Opciones" />}
+        items={[{ label: "Ayuda", onSelect: () => setIsOpen(true) }]}
+      />
+      <Dialog open={isOpen} onOpenChange={setIsOpen} title="Ayuda">
+        Texto
+      </Dialog>
+    </>
+  );
+};
+
+describe("Dialog", () => {
+  it("abierto desde una opción de un menú, al cerrarse el foco vuelve al botón del menú", async () => {
+    const user = userEvent.setup();
+    render(<DialogFromMenuHarness />);
+    await user.click(screen.getByRole("button", { name: "Opciones" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ayuda" }));
+    expect(screen.getByRole("dialog", { name: "Ayuda" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Opciones" })).toHaveFocus()
+    );
   });
 });
 

@@ -1,6 +1,7 @@
 import { Section } from "../../../../components/ui/Section";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { SwitchRow } from "../../../../components/ui/SwitchRow";
+import { hasVisibleTone } from "../../../../editor/elements/notification/notificationPaint";
 import type { NotificationElement } from "../../../../editor/model/types";
 import { editorStore } from "../../../../editor/store/editorStore";
 import {
@@ -29,8 +30,6 @@ interface NotificationColorsProps {
 const NotificationColors = ({ notification }: NotificationColorsProps) => {
   const { id, theme, kind, tone, hasColorBackground } = notification;
   const variant = toneVariant(theme, hasColorBackground);
-  // «Ninguno» solo tiene color si va en el fondo.
-  const hasTones = kind !== "none" || hasColorBackground;
   const edit = (patch: Partial<NotificationElement>) =>
     editorStore.getState().editNotification(id, patch);
 
@@ -44,7 +43,7 @@ const NotificationColors = ({ notification }: NotificationColorsProps) => {
           size="sm"
           onChange={(next: ToastTheme) => edit({ theme: next })}
         />
-        {hasTones && (
+        {hasVisibleTone(notification) && (
           <div role="radiogroup" aria-label="Color" className={styles.swatches}>
             {TOAST_KIND_TONES[kind].map((colors, index) => (
               <button

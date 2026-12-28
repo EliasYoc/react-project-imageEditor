@@ -1,11 +1,6 @@
-import { timeDateBox } from "../../../editor/elements/timeDate/drawTimeDate";
-import type {
-  DateElement,
-  Point,
-  Size,
-  TimeElement,
-} from "../../../editor/model/types";
-import { editorStore } from "../../../editor/store/editorStore";
+import { timeDateBox } from "../elements/timeDate/drawTimeDate";
+import type { DateElement, Point, Size, TimeElement } from "../model/types";
+import { editorStore } from "../store/editorStore";
 
 type Placed = Pick<TimeElement, "x" | "y" | "scale" | "rotation">;
 

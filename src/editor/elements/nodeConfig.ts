@@ -16,6 +16,8 @@ import type {
   WeatherElement,
 } from "../model/types";
 import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
+import { drawTextKeepingEmojis } from "./emojiFill";
+import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
 import { drawMusicCard } from "./musicCard/drawMusicCard";
@@ -26,6 +28,7 @@ import {
 } from "./notification/notificationPaint";
 import { opensUpward } from "./notification/notificationPlacement";
 import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
+import { forgetRaster, paintWithRaster } from "./timeDate/stickerRaster";
 import { drawWeather } from "./weather/drawWeather";
 import { WEATHER_SIZE } from "./weather/weatherDefaults";
 
@@ -93,17 +96,37 @@ const mirrored =
     draw(context, shape);
   };
 
-// Con `sceneFunc`, Konva no llama al dibujo propio de la forma: se llama
-// aquí, ya en espejo.
-const drawMirrored = mirrored((context, shape) =>
-  (shape as SelfDrawingShape)._sceneFunc(context)
-);
+/**
+ * El dibujo propio de la forma. Con `sceneFunc`, Konva no lo llama: se llama
+ * desde aquí.
+ */
+const drawOwn: SceneFunc = (context, shape) =>
+  (shape as SelfDrawingShape)._sceneFunc(context);
+
+const drawMirrored = mirrored(drawOwn);
+
+const drawSpacedText = withLetterSpacing(drawOwn);
+const drawMirroredText = mirrored(drawSpacedText);
+
+const drawGradientText = withLetterSpacing(drawTextKeepingEmojis);
+const drawMirroredGradientText = mirrored(drawGradientText);
 
 const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 
 /** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
 const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
   isFlipped ? drawMirrored : undefined;
+
+/**
+ * El dibujo de un texto: con su interletrado y, con degradado, con los emojis
+ * aparte. Sin nada de eso, el de Konva.
+ */
+const textSceneFuncFor = (element: TextNodeInput) => {
+  const { gradient, letterSpacing, isFlipped } = element;
+  if (gradient) return isFlipped ? drawMirroredGradientText : drawGradientText;
+  if (letterSpacing) return isFlipped ? drawMirroredText : drawSpacedText;
+  return sceneFuncFor(element);
+};
 
 /**
  * El dibujo de la caja de fondo de un texto: un fondo por línea. Si el texto
@@ -123,6 +146,34 @@ export const textPadding = ({
   );
 
 /**
+ * Un contorno que no se ve. Con relleno, contorno y sombra, Konva pinta la
+ * forma aparte y le pone la sombra a esa imagen, no a cada línea del texto.
+ *
+ * Lo necesita un texto con degradado: en Safari (y en todo el iPhone), la
+ * sombra de un `fillText` con degradado sale en otro sitio y recortada por
+ * líneas si el texto no está a escala 1. Coloca esa sombra sin contar la
+ * escala (`drawTextUnchecked`, en `CanvasRenderingContext2DBase.cpp` de WebKit).
+ */
+const INVISIBLE_STROKE = {
+  strokeEnabled: true,
+  stroke: "transparent",
+  strokeWidth: 0.001,
+};
+
+const textStrokeConfig = (element: TextNodeInput) => {
+  const { fontSize, stroke, shadow, gradient } = element;
+  if (gradient && shadow.isEnabled && !stroke.isEnabled) {
+    return INVISIBLE_STROKE;
+  }
+  return {
+    strokeEnabled: stroke.isEnabled,
+    stroke: rgbaToCss(paintedStrokeColor(element)),
+    // ×2: la mitad interior del trazo queda tapada por el relleno.
+    strokeWidth: fontSize * stroke.width * 2,
+  };
+};
+
+/**
  * Configuración de Konva para un texto: un Label (grupo) con un Tag (la caja
  * de fondo, que sigue las líneas: `drawTextLineBackground`) y el Text.
  *
@@ -137,7 +188,7 @@ export const textNodeConfig = (
   element: TextNodeInput,
   isBackgroundShared = false
 ) => {
-  const { fontSize, stroke, shadow, background } = element;
+  const { fontSize, shadow, background } = element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
   return {
     label: transformConfig(element),
@@ -158,13 +209,11 @@ export const textNodeConfig = (
       wrap: "word",
       align: element.align,
       lineHeight: element.lineHeight,
+      letterSpacing: letterSpacingPx(element),
       padding: textPadding(element),
       // Contorno POR FUERA: se pinta primero y el relleno tapa su mitad
       // interior (si no, el contorno se come la letra).
-      strokeEnabled: stroke.isEnabled,
-      stroke: rgbaToCss(paintedStrokeColor(element)),
-      // ×2: la mitad interior del trazo queda tapada por el relleno.
-      strokeWidth: fontSize * stroke.width * 2,
+      ...textStrokeConfig(element),
       fillAfterStrokeEnabled: true,
       lineJoin: "round" as const,
       shadowEnabled: shadow.isEnabled,
@@ -172,7 +221,7 @@ export const textNodeConfig = (
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
-      sceneFunc: sceneFuncFor(element),
+      sceneFunc: textSceneFuncFor(element),
     },
   };
 };
@@ -325,6 +374,9 @@ const boxHitFunc =
  * pinta entero en cada repintado, al segundo de `seconds()` y nítido a
  * cualquier zoom. Mide lo de su diseño con su hora o su fecha
  * (`timeDateBox`): sus fuentes tienen que estar cargadas.
+ *
+ * Sello se copia ya pintado: son unas 45 letras sueltas con la textura de la
+ * tinta, y pintarlas en cada paso de un arrastre iba a tirones en el móvil.
  */
 export const timeDateNodeConfig = (
   element: TimeElement | DateElement,
@@ -335,8 +387,20 @@ export const timeDateNodeConfig = (
     ...transformConfig(element),
     width,
     height,
-    sceneFunc: (context: Context) => {
-      drawTimeDate(context._context, element, seconds());
+    sceneFunc: (context: Context, shape: Shape) => {
+      const draw = (ctx: CanvasRenderingContext2D) =>
+        drawTimeDate(ctx, element, seconds());
+      if (element.whatTask === "date" && element.design === "stamp") {
+        const { year, month, day, color } = element;
+        paintWithRaster(context._context, shape, {
+          key: [year, month, day, color].join(),
+          box: { width, height },
+          draw,
+        });
+      } else {
+        forgetRaster(shape);
+        draw(context._context);
+      }
     },
     hitFunc: boxHitFunc(width, height),
   };

@@ -10,7 +10,7 @@ import {
   TIME_DATE_TEXTS,
   TIME_PERIOD_ITEMS,
 } from "../../constants/timeDateTexts";
-import { editTimeDate } from "../../utils/editTimeDate";
+import { editTimeDate } from "../../../../editor/stage/editTimeDate";
 import {
   MAX_MINUTE,
   hourFromField,

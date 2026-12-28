@@ -8,7 +8,6 @@ import {
 import { editorStore } from "../../../editor/store/editorStore";
 import { loudestStart } from "../../../lib/audio/peaks";
 import { AUDIO_FILE_ERRORS } from "../constants/audioFiles";
-import { audioPanelStore } from "../stores/audioPanelStore";
 import { loadWaveform } from "./waveform";
 
 /** El nombre del archivo sin la extensión: el título si no trae uno. */
@@ -46,18 +45,18 @@ export const addAudioFile = async (file: File) => {
     duration: info.duration,
   });
   editorStore.getState().setAudio(clip);
-  audioPanelStore.getState().setIsOpen(true);
+  editorStore.getState().startAudioEditing();
 
-  const peaks = await loadWaveform(file, clip.duration);
-  if (!peaks) return;
-  const read = { ...clip, peaks };
-  const { completeAudio, addAudioPeaks } = editorStore.getState();
+  const waveform = await loadWaveform(file, clip.duration);
+  if (!waveform) return;
+  const read = { ...clip, ...waveform };
+  const { completeAudio, addAudioWaveform } = editorStore.getState();
   completeAudio(
     clip,
     isWholeAudio(clip.duration)
       ? read
-      : moveClip(read, loudestStart(peaks, clip.length, clip.duration))
+      : moveClip(read, loudestStart(waveform.peaks, clip.length, clip.duration))
   );
   // Si el usuario ya lo había movido, su trozo también se queda con la onda.
-  addAudioPeaks(file, peaks);
+  addAudioWaveform(file, waveform);
 };

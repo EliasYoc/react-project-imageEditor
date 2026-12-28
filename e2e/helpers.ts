@@ -558,6 +558,7 @@ interface SharedFile {
 declare global {
   interface Window {
     __shared?: SharedFile;
+    __setKeyboardHeight?: (height: number) => void;
   }
 }
 
@@ -587,6 +588,36 @@ export async function fakeShareSheet(page: Page) {
     };
   });
 }
+
+/**
+ * Un teclado del móvil falso (Playwright no abre ninguno): un `visualViewport`
+ * que se encoge y avisa con `resize`, como el del navegador. Va antes de abrir
+ * la página; el alto se cambia con `setKeyboardHeight`.
+ */
+export const fakeKeyboard = (page: Page) =>
+  page.addInitScript(() => {
+    const viewport = new EventTarget();
+    let keyboardHeight = 0;
+    Object.defineProperties(viewport, {
+      offsetTop: { get: () => 0 },
+      offsetLeft: { get: () => 0 },
+      width: { get: () => window.innerWidth },
+      height: { get: () => window.innerHeight - keyboardHeight },
+      scale: { get: () => 1 },
+    });
+    Object.defineProperty(window, "visualViewport", { value: viewport });
+    window.__setKeyboardHeight = (height) => {
+      keyboardHeight = height;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+  });
+
+/** Abre el teclado falso (0 = lo cierra). Devuelve dónde empieza. */
+export const setKeyboardHeight = (page: Page, height: number) =>
+  page.evaluate((keyboardHeight) => {
+    window.__setKeyboardHeight?.(keyboardHeight);
+    return window.innerHeight - keyboardHeight;
+  }, height);
 
 /**
  * Exporta con el diálogo (con otro nombre si se pasa `fileName`) y devuelve
@@ -628,7 +659,7 @@ export async function exportImage(
 export async function exportVideo(
   page: Page,
   isMobile: boolean,
-  { frameRate }: { frameRate?: number } = {}
+  { frameRate, seconds }: { frameRate?: number; seconds?: number } = {}
 ) {
   await openMenuItem(page, "Exportar");
   // «Exportar video» con un video abierto; solo «Exportar» en un lienzo con
@@ -636,6 +667,9 @@ export async function exportVideo(
   const dialog = page.getByRole("dialog", { name: /^Exportar( video)?$/ });
   if (frameRate !== undefined) {
     await dialog.getByRole("radio", { name: `${frameRate} fps` }).click();
+  }
+  if (seconds !== undefined) {
+    await dialog.getByRole("radio", { name: `${seconds} segundos` }).click();
   }
   const submit = dialog.getByRole("button", { name: "Exportar" });
   if (!isMobile) {
@@ -852,15 +886,19 @@ const testAnimationColorAt = (seconds: number) =>
 
 /**
  * Exporta como video un lienzo de 1080 × 1080 con un archivo animado de prueba
- * (el GIF o el sticker) en el centro, y comprueba el MP4: 15 s, sin sonido y,
+ * (el GIF o el sticker) en el centro, y comprueba el MP4: su duración, sin sonido y,
  * en cada fotograma de los dos primeros segundos, su momento (uno cada
  * 1/`frameRate` s) y el color que toca. Por defecto, a los 60 fps que vienen
- * marcados; con otro `frameRate`, antes lo elige.
+ * y los 15 s que vienen marcados; con otro `frameRate` u otros `seconds`,
+ * antes los elige.
  */
 export async function expectCanvasExportsAnimation(
   page: Page,
   isMobile: boolean,
-  { frameRate = 60 }: { frameRate?: number } = {}
+  {
+    frameRate = 60,
+    seconds = 15,
+  }: { frameRate?: number; seconds?: number } = {}
 ) {
   await openMenuItem(page, "Exportar");
   const dialog = page.getByRole("dialog", { name: "Exportar", exact: true });
@@ -871,12 +909,15 @@ export async function expectCanvasExportsAnimation(
   await expect(dialog.getByRole("radio", { name: "60 fps" })).toBeChecked();
   await page.keyboard.press("Escape");
 
-  const { name, bytes } = await exportVideo(page, isMobile, { frameRate });
+  const { name, bytes } = await exportVideo(page, isMobile, {
+    frameRate,
+    seconds,
+  });
   expect(name).toMatch(/^dibujo-\d{4}-\d{2}-\d{2}\.mp4$/);
   const exported = await readVideo(page, bytes, { times: [], points: [] });
   expect(exported.width).toBe(1080);
   expect(exported.height).toBe(1080);
-  expect(exported.duration).toBeCloseTo(15, 0);
+  expect(exported.duration).toBeCloseTo(seconds, 0);
   expect(exported.soundSeconds).toBe(0);
 
   // El archivo animado está en el centro del documento. En cada fotograma de

@@ -26,10 +26,11 @@
 /* Con `glowColor`: un brillo de ese color arriba, que se apaga hacia abajo. */
 .sheet[data-glow],
 .side[data-glow] {
+  --panel-glow-height: 170px;
   background-image: linear-gradient(
     180deg,
     var(--panel-glow) 0,
-    transparent 170px
+    transparent var(--panel-glow-height)
   );
 }
 

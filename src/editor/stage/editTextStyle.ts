@@ -28,16 +28,6 @@ export const setTextBoxMeasurer = (measurer: TextBoxMeasurer | null) => {
   measureTextBox = measurer;
 };
 
-/**
- * Los ajustes del estilo que cambian lo que mide la caja del texto. El
- * interlineado también la cambia, pero no pasa por aquí (se decidió dejarlo
- * como está); de la caja de fondo, solo su margen y activarla o quitarla
- * (el color y las esquinas no cambian el tamaño).
- */
-export type TextSizeStylePatch = Partial<
-  Pick<TextStyle, "fontId" | "fontWeight" | "fontSize" | "background">
->;
-
 const findText = (id: string): TextElement | undefined => {
   const element = selectElements(editorStore.getState()).find(
     (entry) => entry.id === id
@@ -48,7 +38,7 @@ const findText = (id: string): TextElement | undefined => {
 /** Aplica el cambio y mueve la esquina para que el centro del texto no se mueva. */
 const applyKeepingCenter = (
   id: string,
-  patch: TextSizeStylePatch,
+  patch: Partial<TextStyle>,
   mergeKey: string | undefined
 ) => {
   // Se vuelve a leer: mientras se descargaba la fuente el texto pudo cambiar
@@ -70,9 +60,15 @@ const applyKeepingCenter = (
 };
 
 /**
- * Cambia la fuente, el grosor, el tamaño de letra o el margen de la caja de
- * fondo de un texto sin que su centro se mueva: su caja crece o encoge hacia los dos lados en lugar de
- * hacerlo solo hacia la derecha y hacia abajo (ver `editedTextPosition`).
+ * Cambia el estilo de un texto sin que su centro se mueva: su caja crece o
+ * encoge hacia los dos lados en lugar de hacerlo solo hacia la derecha y hacia
+ * abajo (ver `editedTextPosition`).
+ *
+ * Es para los ajustes que cambian lo que mide la caja: la fuente, el grosor, el
+ * tamaño de letra, el interletrado y, de la caja de fondo, su margen y
+ * activarla o quitarla. Los demás van por `editElement` (el slider del
+ * interlineado también, aunque la cambia: se decidió dejarlo como está), salvo
+ * que vayan en el mismo cambio, como en «Restablecer».
  *
  * Si la fuente nueva aún no está cargada, espera a que lo esté: medir antes
  * daría el tamaño de la fuente de reserva. Si ya lo está (lo normal, y siempre
@@ -80,7 +76,7 @@ const applyKeepingCenter = (
  */
 export const editTextStyle = (
   id: string,
-  patch: TextSizeStylePatch,
+  patch: Partial<TextStyle>,
   mergeKey?: string
 ) => {
   const text = findText(id);

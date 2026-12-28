@@ -1,8 +1,14 @@
-import { createInitialBrushState } from "../../../editor/model/factories";
+import {
+  createDefaultTextStyle,
+  createInitialBrushState,
+} from "../../../editor/model/factories";
 import type {
   AudioClip,
   BrushState,
+  ImageElement,
   LogEntry,
+  MusicCardElement,
+  TextElement,
 } from "../../../editor/model/types";
 import {
   EMPTY_PHOTO,
@@ -39,7 +45,33 @@ export const fileNumbersIn = (
   return [...numbers].filter((number) => number !== null);
 };
 
-/** Las imágenes, GIFs y stickers del dibujo, con una URL nueva cada archivo. */
+/**
+ * Un texto guardado. A uno de una versión anterior le faltan los ajustes que
+ * se añadieron después: van con su valor de partida.
+ */
+const restoreText = (text: TextElement): TextElement => ({
+  ...createDefaultTextStyle(),
+  ...text,
+});
+
+/** Una tarjeta guardada antes de tener lista de colores: en blanco o negro. */
+const FIRST_CARD_COLOR: Pick<MusicCardElement, "color"> = { color: 0 };
+
+const restoreEntry = (entry: Exclude<LogEntry, ImageElement>): LogEntry => {
+  switch (entry.whatTask) {
+    case "text":
+      return restoreText(entry);
+    case "musicCard":
+      return { ...FIRST_CARD_COLOR, ...entry };
+    default:
+      return entry;
+  }
+};
+
+/**
+ * Las entradas del dibujo: las imágenes, GIFs y stickers, con una URL nueva
+ * cada archivo.
+ */
 const restoreEntries = async (
   saved: ReadonlyMap<number, SavedEntry>,
   files: ReadonlyMap<number, File>
@@ -53,7 +85,7 @@ const restoreEntries = async (
   const entries = new Map<number, LogEntry>();
   for (const [number, entry] of saved) {
     if (entry.whatTask !== "image") {
-      entries.set(number, entry);
+      entries.set(number, restoreEntry(entry));
       continue;
     }
     const { file: fileNumber, ...image } = entry;
@@ -77,6 +109,9 @@ const restoreBrush = (brush: BrushState): BrushState => {
     settings: { ...initial.settings, ...brush.settings },
   };
 };
+
+/** Un audio guardado antes de medir las bandas: las lee `restoreWaveform`. */
+const NO_BAND_LEVELS: Pick<AudioClip, "bandLevels"> = { bandLevels: null };
 
 const openBackground = async (
   { background }: SavedDrawing,
@@ -125,7 +160,7 @@ export const restoreDrawing = async (
       const file = files.get(saved.file);
       const cover =
         saved.cover === null ? null : (files.get(saved.cover) ?? null);
-      audio = file ? { ...saved, file, cover } : null;
+      audio = file ? { ...NO_BAND_LEVELS, ...saved, file, cover } : null;
       audios.set(saved, audio);
     }
     return audio;

@@ -12,6 +12,9 @@ interface FitOptions {
    * cambiar mientras se escribe, y con ella se vuelve a medir.
    */
   font: string;
+  /** En píxeles; también cambia lo que mide el texto. */
+  letterSpacing: number;
+  /** El margen de cada lado (el interletrado los reparte, sin cambiar la suma). */
   padding: number;
   /** Ancho máximo de un texto de ancho automático (`maxTextWidth`). */
   maxWidth: number;
@@ -28,7 +31,15 @@ interface FitOptions {
  */
 export const useFitTextarea = (
   textareaRef: RefObject<HTMLTextAreaElement | null>,
-  { draft, fixedWidth, fontSize, font, padding, maxWidth }: FitOptions
+  {
+    draft,
+    fixedWidth,
+    fontSize,
+    font,
+    letterSpacing,
+    padding,
+    maxWidth,
+  }: FitOptions
 ) => {
   const [contentSize, setContentSize] = useState<Size>({ width: 0, height: 0 });
   const [initialSize, setInitialSize] = useState<Size | null>(null);
@@ -70,7 +81,16 @@ export const useFitTextarea = (
       setContentSize(size);
       setInitialSize((initial) => initial ?? size);
     },
-    [textareaRef, draft, fixedWidth, fontSize, font, padding, maxWidth]
+    [
+      textareaRef,
+      draft,
+      fixedWidth,
+      fontSize,
+      font,
+      letterSpacing,
+      padding,
+      maxWidth,
+    ]
   );
 
   return { contentSize, initialSize };

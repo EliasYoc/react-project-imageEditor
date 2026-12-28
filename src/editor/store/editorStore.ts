@@ -3,6 +3,7 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
+import type { AudioWaveform } from "../../lib/audio/audioFile";
 import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import {
   editNotificationInSequence,
@@ -110,6 +111,11 @@ export interface EditorState {
   editingTextId: string | null;
   /** Notificación que se está editando en su panel (null = ninguna). */
   editingNotificationId: string | null;
+  /**
+   * El panel «Audio» está abierto: el del audio del documento y el de la
+   * tarjeta de la canción.
+   */
+  isEditingAudio: boolean;
   /** El panel «Clima» está abierto (solo hay un clima: no hace falta su id). */
   isEditingWeather: boolean;
   /**
@@ -192,6 +198,11 @@ export interface EditorActions {
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
   /**
+   * Abre el panel «Audio», si hay audio. Mientras está abierto, suena.
+   */
+  startAudioEditing: () => void;
+  stopAudioEditing: () => void;
+  /**
    * Pone la tarjeta de la canción, por encima de todo, y la selecciona: un
    * paso del historial. Solo hay una, y solo con audio: si ya está, no hace
    * nada. Devuelve su id (null sin audio). Al quitar el audio, se quita.
@@ -210,11 +221,11 @@ export interface EditorActions {
    */
   completeAudio: (previous: AudioClip, next: AudioClip) => void;
   /**
-   * Pone la onda leída (`peaks`) en todos los audios de `file` que aún no la
+   * Pone la onda leída en todos los audios de `file` que aún no la
    * tienen, en el documento y en todo el historial, sin crear un paso: también
    * en los trozos que el usuario movió mientras se leía.
    */
-  addAudioPeaks: (file: File, peaks: Float32Array) => void;
+  addAudioWaveform: (file: File, waveform: AudioWaveform) => void;
   /**
    * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
    * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
@@ -252,7 +263,8 @@ export interface EditorActions {
    * cambios seguidos con la misma clave se juntan en un solo paso mientras
    * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
    * color, el color automático del texto pasa a blanco o negro, el que mejor
-   * se lea sobre ella (con `customColor`, el que se pinta es ese otro).
+   * se lea sobre ella (con `customColor`, el que se pinta es ese otro). El
+   * `barStyle` de un texto se suma al que tenía.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -316,7 +328,17 @@ export interface EditorActions {
    */
   discardNewText: (id: string) => void;
   /**
-   * Selecciona un elemento (null deselecciona). No cambia el orden: para eso
+   * Escribe en un texto recién creado, que hasta ahora estaba vacío en todas
+   * las versiones del historial: `contentOf` da lo escrito y su sitio para
+   * cada una. No es otro paso: «Deshacer» quita el texto, no lo deja vacío.
+   */
+  fillNewText: (
+    id: string,
+    contentOf: (version: TextElement) => Pick<TextElement, "text" | "x" | "y">
+  ) => void;
+  /**
+   * Selecciona un elemento (null deselecciona). Si está abierto el panel de
+   * un sticker, abre el del elegido, si tiene. No cambia el orden: para eso
    * están `bringElementToFront` y `sendElementToBack`.
    */
   selectElement: (id: string | null) => void;
@@ -493,6 +515,38 @@ const findElement = (log: LogEntry[], id: string) =>
     (entry): entry is EditorElement => isEditorElement(entry) && entry.id === id
   );
 
+/** Lo que abre el panel de `element` (nada si no tiene: un texto, una imagen…). */
+const openStickerPanel = (
+  element: EditorElement | undefined
+): Partial<EditorState> => {
+  if (isNotificationElement(element)) {
+    return {
+      editingNotificationId: element.id,
+      shownNotificationId: element.id,
+    };
+  }
+  if (isMusicCardElement(element)) return { isEditingAudio: true };
+  if (isWeatherElement(element)) return { isEditingWeather: true };
+  if (isTimeDateElement(element)) return { editingTimeDateId: element.id };
+  return {};
+};
+
+/**
+ * Con el panel de un sticker abierto, al elegir otro se abre el suyo (y el
+ * `Panel` cierra el anterior): se sigue editando sin pulsar «Editar».
+ */
+const keepStickerPanelOpen = (
+  state: EditorState,
+  element: EditorElement | undefined
+) => {
+  const isPanelOpen =
+    state.editingNotificationId !== null ||
+    state.isEditingAudio ||
+    state.isEditingWeather ||
+    state.editingTimeDateId !== null;
+  return isPanelOpen ? openStickerPanel(element) : {};
+};
+
 const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
   log.map((entry) =>
     isEditorElement(entry) && entry.id === id
@@ -520,6 +574,17 @@ const withBoxTextColor = (
   }
   const color = textColorForBoxChange(element.background, patch.background);
   return color ? { ...patch, color } : patch;
+};
+
+/** `patch` con lo que ya se había elegido en la barra del texto. */
+const withPreviousBarStyle = (
+  log: LogEntry[],
+  id: string,
+  patch: ElementPatch
+): ElementPatch => {
+  const element = findElement(log, id);
+  if (!isTextElement(element) || !("barStyle" in patch)) return patch;
+  return { ...patch, barStyle: { ...element.barStyle, ...patch.barStyle } };
 };
 
 /**
@@ -573,6 +638,7 @@ const createDocumentReset = () => ({
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
+  isEditingAudio: false,
   isEditingWeather: false,
   editingTimeDateId: null,
   shownNotificationId: null,
@@ -593,6 +659,7 @@ export const createInitialState = (): EditorState => ({
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
+  isEditingAudio: false,
   isEditingWeather: false,
   editingTimeDateId: null,
   shownNotificationId: null,
@@ -748,18 +815,18 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "completeAudio"
             ),
 
-          addAudioPeaks: (file, peaks) =>
+          addAudioWaveform: (file, waveform) =>
             set(
               (state) => {
                 // Un mismo audio puede estar en varios pasos: cada uno se
                 // cambia por la misma copia, para que sigan siendo el mismo.
                 const completed = new Map<AudioClip, AudioClip>();
                 const complete = (audio: AudioClip | null) => {
-                  if (!audio || audio.file !== file || audio.peaks)
-                    return audio;
+                  if (!audio || audio.file !== file) return audio;
+                  if (audio.peaks && audio.bandLevels) return audio;
                   let next = completed.get(audio);
                   if (!next) {
-                    next = { ...audio, peaks };
+                    next = { ...audio, ...waveform };
                     completed.set(audio, next);
                   }
                   return next;
@@ -777,7 +844,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 };
               },
               false,
-              "addAudioPeaks"
+              "addAudioWaveform"
             ),
 
           endMerge: () => {
@@ -848,12 +915,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) =>
                 state.log.length
-                  ? {
-                      ...commit(state, []),
-                      mode: modeForSelection(state.mode, null),
-                      selectedElementId: null,
-                      editingTextId: null,
-                    }
+                  ? { ...commit(state, []), ...keepElementUi([], state) }
                   : {},
               false,
               "clearLog"
@@ -934,7 +996,11 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   patchElement(
                     state.log,
                     id,
-                    withBoxTextColor(state.log, id, patch)
+                    withPreviousBarStyle(
+                      state.log,
+                      id,
+                      withBoxTextColor(state.log, id, patch)
+                    )
                   ),
                   id
                 );
@@ -951,6 +1017,16 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               false,
               "editElement"
             ),
+
+          startAudioEditing: () =>
+            set(
+              ({ audio }) => (audio ? { isEditingAudio: true } : {}),
+              false,
+              "startAudioEditing"
+            ),
+
+          stopAudioEditing: () =>
+            set({ isEditingAudio: false }, false, "stopAudioEditing"),
 
           addMusicCard: (card) => {
             const { log, audio } = get();
@@ -1066,10 +1142,12 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           startNotificationEditing: (id) =>
             set(
-              (state) =>
-                isNotificationElement(findElement(state.log, id))
-                  ? { editingNotificationId: id, shownNotificationId: id }
-                  : {},
+              (state) => {
+                const element = findElement(state.log, id);
+                return isNotificationElement(element)
+                  ? openStickerPanel(element)
+                  : {};
+              },
               false,
               "startNotificationEditing"
             ),
@@ -1105,10 +1183,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           startWeatherEditing: () =>
             set(
-              (state) =>
-                state.log.some(isWeatherElement)
-                  ? { isEditingWeather: true }
-                  : {},
+              (state) => openStickerPanel(state.log.find(isWeatherElement)),
               false,
               "startWeatherEditing"
             ),
@@ -1154,10 +1229,12 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           startTimeDateEditing: (id) =>
             set(
-              (state) =>
-                isTimeDateElement(findElement(state.log, id))
-                  ? { editingTimeDateId: id }
-                  : {},
+              (state) => {
+                const element = findElement(state.log, id);
+                return isTimeDateElement(element)
+                  ? openStickerPanel(element)
+                  : {};
+              },
               false,
               "startTimeDateEditing"
             ),
@@ -1195,6 +1272,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   )
                 ),
                 selectedElementId: copyId,
+                ...keepStickerPanelOpen(state, { ...original, id: copyId }),
               }),
               false,
               "duplicateElement"
@@ -1246,6 +1324,28 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             );
           },
 
+          fillNewText: (id, contentOf) =>
+            set(
+              (state) => {
+                const fill = (snapshot: DocumentSnapshot) => {
+                  const version = findElement(snapshot.log, id);
+                  if (!version || !isTextElement(version)) return snapshot;
+                  return {
+                    ...snapshot,
+                    log: patchElement(snapshot.log, id, contentOf(version)),
+                  };
+                };
+                return {
+                  ...fill(snapshotOf(state)),
+                  past: state.past.map(fill),
+                  future: state.future.map(fill),
+                  lastMergeKey: null,
+                };
+              },
+              false,
+              "fillNewText"
+            ),
+
           startTextEditing: (id) =>
             set(
               { editingTextId: id, selectedElementId: id },
@@ -1257,15 +1357,19 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           selectElement: (id) =>
             set(
-              ({ mode, log, shownNotificationId }) => ({
-                mode: modeForSelection(mode, id),
-                selectedElementId: id,
-                // Elegir una notificación la deja a la vista en el lienzo.
-                shownNotificationId:
-                  id !== null && isNotificationElement(findElement(log, id))
-                    ? id
-                    : shownNotificationId,
-              }),
+              (state) => {
+                const element =
+                  id === null ? undefined : findElement(state.log, id);
+                return {
+                  mode: modeForSelection(state.mode, id),
+                  selectedElementId: id,
+                  // Elegir una notificación la deja a la vista en el lienzo.
+                  shownNotificationId: isNotificationElement(element)
+                    ? element.id
+                    : state.shownNotificationId,
+                  ...keepStickerPanelOpen(state, element),
+                };
+              },
               false,
               "selectElement"
             ),

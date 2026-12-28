@@ -1,4 +1,4 @@
-import type { Text as KonvaText } from "konva/lib/shapes/Text";
+import { Text as KonvaText } from "konva/lib/shapes/Text";
 
 /*
  * Va aparte de `textWidth.ts`, que está en el chunk del inicio (lo importa
@@ -60,6 +60,22 @@ export const textWidthLimits = ({
   return { min, max: Math.max(min, max) };
 };
 
+/** Dos anchos iguales pueden no salir idénticos al dividir por la escala. */
+const ROUNDING = 0.01;
+
+/**
+ * Si un ancho puesto con las asas deja el texto como con el ancho automático.
+ * Entonces no se guarda: el texto crece con su tamaño de letra. Fijo, al
+ * agrandar la letra se partirían las palabras y, sin sitio para una letra, no
+ * se vería nada.
+ */
+export const isSameAsAutomaticWidth = (
+  width: number,
+  automaticWidth: number
+): boolean =>
+  width >= automaticWidth - ROUNDING &&
+  width <= automaticWidth + FIT_MARGIN + ROUNDING;
+
 /**
  * `textWidthLimits` de un nodo Text de Konva, medido con su fuente.
  * `maxVisibleWidth`, en píxeles del texto: con el texto escalado, el
@@ -69,8 +85,20 @@ export const measureTextWidthLimits = (
   text: KonvaText,
   maxVisibleWidth: number
 ): TextWidthLimits => {
-  const widestOf = (values: string[]) =>
-    Math.max(0, ...values.map((value) => text.measureSize(value).width));
+  // Cada trozo en una línea de otro nodo: Konva lo mide como en el texto, con
+  // su interletrado.
+  const widestOf = (values: string[]) => {
+    const lines = new KonvaText({
+      fontFamily: text.fontFamily(),
+      fontSize: text.fontSize(),
+      fontStyle: text.fontStyle(),
+      letterSpacing: text.letterSpacing(),
+      text: values.join("\n"),
+    });
+    const width = lines.getTextWidth();
+    lines.destroy();
+    return width;
+  };
   const paragraphs = text.text().split("\n");
   return textWidthLimits({
     widestPart: widestOf(paragraphs.flatMap(unbreakableParts)),

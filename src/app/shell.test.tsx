@@ -180,7 +180,7 @@ describe("cabecera", () => {
       name: "¿Borrar el dibujo?",
     });
     expect(confirm).toHaveAccessibleDescription(
-      "Se borrará lo que hayas hecho con las barras de dibujo y de texto. Podrás recuperarlo con Deshacer."
+      "Se borrarán los trazos, los textos y todo lo que hayas insertado. Podrás recuperarlo con Deshacer."
     );
     await user.click(within(confirm).getByRole("button", { name: "Borrar" }));
     expect(state().log).toHaveLength(0);
@@ -217,6 +217,19 @@ describe("cabecera", () => {
     state().undo();
     expect(state().log).toHaveLength(0);
     expect(state().backdrop.fill).toBeNull();
+  });
+
+  it("con una foto, borrar todo definitivamente dice que la foto se queda", async () => {
+    const user = userEvent.setup();
+    editorStore.setState({
+      photo: { ...state().photo, source: document.createElement("canvas") },
+    });
+    addStroke();
+    renderHeader();
+    await openMenuItem(user, "Borrar todo definitivamente");
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
+      /No podrás recuperar nada\. La foto se queda\.$/
+    );
   });
 
   it("borrar todo definitivamente está deshabilitado si no hay nada que borrar", async () => {

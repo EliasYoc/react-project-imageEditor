@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ProgressBar } from "../../../../components/ui/ProgressBar";
 import { Button } from "../../../../components/ui/Button";
 import {
@@ -23,6 +23,7 @@ import {
   exportVideo,
   type ExportVideoOptions,
 } from "../../utils/exportVideo";
+import { ANIMATION_VIDEO_SECONDS } from "../../constants/animationVideo";
 import type { ExportVideoResult } from "../../utils/videoExportFile";
 import { describeVideoFile } from "../../utils/videoDescription";
 import {
@@ -34,7 +35,7 @@ import { useVideoFrameRate } from "../../hooks/useVideoFrameRate";
 import type { ExportDialogProps } from "../ExportDialog/ExportDialog";
 import styles from "./VideoExportDialog.module.css";
 import FileNameField from "../FileNameField/FileNameField";
-import FrameRateField from "../FrameRateField/FrameRateField";
+import VideoChoiceField from "../VideoChoiceField/VideoChoiceField";
 
 /**
  * Exporta el video del documento en MP4. A diferencia de una imagen, tarda:
@@ -144,7 +145,17 @@ interface AnimationExportBodyProps extends ExportBodyProps {
   /** Los fps elegidos. */
   frameRate: number;
   onFrameRateChange: (frameRate: number) => void;
+  /** Lo que dura el video. */
+  seconds: number;
+  /** Elegir lo que dura; sin él, lo deciden el audio o las notificaciones. */
+  onSecondsChange?: (seconds: number) => void;
 }
+
+const SECONDS_CHOICES = ANIMATION_VIDEO_SECONDS.map((seconds) => ({
+  value: seconds,
+  label: `${seconds} s`,
+  accessibleLabel: `${seconds} segundos`,
+}));
 
 /**
  * Exportar un lienzo o una foto con GIFs o con audio como video (lo usa
@@ -153,6 +164,8 @@ interface AnimationExportBodyProps extends ExportBodyProps {
 export const AnimationExportBody = ({
   frameRates,
   frameRate,
+  seconds,
+  onSecondsChange,
   ...props
 }: AnimationExportBodyProps) => {
   const hasPhoto = useEditorStore(selectHasPhoto);
@@ -162,9 +175,20 @@ export const AnimationExportBody = ({
       {...props}
       frameRates={frameRates}
       frameRate={frameRate}
-      runExport={(options) => exportAnimation({ ...options, frameRate })}
+      runExport={(options) =>
+        exportAnimation({ ...options, frameRate, duration: seconds })
+      }
       suggestedName={defaultExportName({ hasPhoto, fileName })}
-    />
+    >
+      {onSecondsChange && (
+        <VideoChoiceField
+          label="Duración"
+          choices={SECONDS_CHOICES}
+          value={seconds}
+          onChange={onSecondsChange}
+        />
+      )}
+    </VideoExportBody>
   );
 };
 
@@ -173,6 +197,8 @@ interface VideoExportBodyProps extends ExportBodyProps, FrameRatePickerProps {
   runExport: (options: ExportVideoOptions) => Promise<ExportVideoResult>;
   /** El nombre que se propone (y el que se usa si se deja vacío). */
   suggestedName: string;
+  /** Otras opciones del video, encima de los fps. */
+  children?: ReactNode;
 }
 
 const VideoExportBody = ({
@@ -183,6 +209,7 @@ const VideoExportBody = ({
   onFrameRateChange,
   runExport,
   suggestedName,
+  children,
 }: VideoExportBodyProps) => {
   const [name, setName] = useState(suggestedName);
   const progressId = useId();
@@ -233,9 +260,14 @@ const VideoExportBody = ({
 
   return (
     <form className={styles.form} onSubmit={onSubmit}>
+      {children}
       {frameRates.length > 1 && frameRate !== null && (
-        <FrameRateField
-          frameRates={frameRates}
+        <VideoChoiceField
+          label="Fotogramas por segundo"
+          choices={frameRates.map((rate) => ({
+            value: rate,
+            label: `${rate} fps`,
+          }))}
           value={frameRate}
           onChange={onFrameRateChange}
         />

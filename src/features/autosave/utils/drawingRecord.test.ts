@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAudioClip } from "../../../editor/model/audioClip";
 import { createStroke } from "../../../editor/model/factories";
-import type { SavedEntry } from "./savedDrawing";
+import type {
+  MusicCardElement,
+  TextElement,
+} from "../../../editor/model/types";
+import type { SavedAudio, SavedEntry } from "./savedDrawing";
 import {
   createEditorStore,
   type DocumentSnapshot,
@@ -121,7 +125,7 @@ describe("guardar y volver a abrir un dibujo", () => {
     openPhoto();
     state().addStroke(stroke());
     const textId = state().addText({ x: 5, y: 6 }, 40);
-    state().editElement(textId, { text: "hola" });
+    state().fillNewText(textId, () => ({ text: "hola", x: 5, y: 6 }));
     state().stopTextEditing();
     await insertSticker();
     addSong();
@@ -151,6 +155,58 @@ describe("guardar y volver a abrir un dibujo", () => {
     // El historial comparte los objetos, como antes: no ocupa de más.
     expect(document.past.at(-1)?.log[0]).toBe(document.log[0]);
     expect(document.future[0].audio).toBe(document.audio);
+  });
+
+  it("a un texto guardado antes de haber interletrado le pone el normal", async () => {
+    const textId = state().addText({ x: 5, y: 6 }, 40);
+    state().fillNewText(textId, () => ({ text: "hola", x: 5, y: 6 }));
+    state().stopTextEditing();
+    const changes = createDrawingRecorder().record(state(), null);
+    const oldEntries = [...changes.newEntries].map(([number, entry]) => {
+      const old: Partial<TextElement> = { ...(entry as TextElement) };
+      delete old.letterSpacing;
+      return [number, old] as [number, SavedEntry];
+    });
+
+    const { document } = await saveAndReopen({
+      ...changes,
+      newEntries: new Map(oldEntries),
+    });
+    expect(document.log[0]).toEqual(state().log[0]);
+    expect(document.log[0]).toHaveProperty("letterSpacing", 0);
+  });
+
+  it("una tarjeta guardada antes de haber lista de colores vuelve en el primero", async () => {
+    addSong();
+    state().addMusicCard({ style: "pill", center: { x: 9, y: 9 }, scale: 1 });
+    const changes = createDrawingRecorder().record(state(), null);
+    const oldEntries = [...changes.newEntries].map(([number, entry]) => {
+      const old: Partial<MusicCardElement> = { ...(entry as MusicCardElement) };
+      delete old.color;
+      return [number, old] as [number, SavedEntry];
+    });
+
+    const { document } = await saveAndReopen({
+      ...changes,
+      newEntries: new Map(oldEntries),
+    });
+    expect(document.log[0]).toEqual(state().log[0]);
+    expect(document.log[0]).toHaveProperty("color", 0);
+  });
+
+  it("a un audio guardado antes de medir las bandas le quedan por leer", async () => {
+    addSong();
+    state().addAudioWaveform(songFile, {
+      peaks: new Float32Array([1]),
+      bandLevels: new Uint8Array([1, 2, 3, 4]),
+    });
+    const changes = createDrawingRecorder().record(state(), null);
+    const same = await saveAndReopen(changes);
+    expect(same.document.audio).toEqual(state().audio);
+
+    delete (changes.drawing.current.audio as Partial<SavedAudio>).bandLevels;
+    const { document } = await saveAndReopen(changes);
+    expect(document.audio).toEqual({ ...state().audio, bandLevels: null });
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {
@@ -204,10 +260,13 @@ describe("guardar y volver a abrir un dibujo", () => {
     const recorder = createDrawingRecorder();
     expect(recorder.record(state(), null).drawing.current.log).toEqual([]);
 
+    state().editElement(id, { fontWeight: 700 });
     const { document } = await saveAndReopen(
       recorder.record(state(), { id, text: "a medias" })
     );
     expect(document.log).toMatchObject([{ id, text: "a medias" }]);
+    // Al deshacer la negrita, el texto no se queda vacío.
+    expect(document.past.at(-1)?.log).toMatchObject([{ id, text: "a medias" }]);
   });
 
   it("si falta el archivo de un sticker, se abre lo demás", async () => {

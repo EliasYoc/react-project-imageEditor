@@ -21,6 +21,7 @@ const WeatherEditButton = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={Pencil}
         aria-label={WEATHER_TEXTS.edit}
         onClick={() => editorStore.getState().startWeatherEditing()}

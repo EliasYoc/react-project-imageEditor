@@ -93,8 +93,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
 - **unit:** con dos paradas la papelera está desactivada; con tres quita la
   elegida.
-- **e2e (móvil):** en el globo de «Color del texto», la barra y la papelera
-  caben en una línea.
+- **e2e (móvil):** en «Fuente y estilo», la barra y la papelera caben en una
+  línea.
 
 ## Papeleras de «Quitar parada» y «Quitar mancha» (panel Fondo)
 
@@ -257,6 +257,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** un texto encogido con el slider se edita al tamaño de uno nuevo.
 - **e2e:** un texto agrandado con las asas o con el pellizco (escala, no
   tamaño de letra) se edita al tamaño de uno nuevo.
+- **e2e:** girar o agrandar un texto largo (de los que llegan al 90 % del
+  lienzo) no fija su ancho: al bajar la letra, la caja se encoge.
 - **e2e:** un texto con ancho fijo (asas laterales) corta las líneas en el
   editor igual que en el lienzo.
 - **e2e:** cambiar el tamaño con el slider mientras se escribe no cambia el
@@ -333,6 +335,8 @@ convertirlo en e2e.
   el diálogo de siempre, solo de imagen.
 - **unitario:** `encodeFrames` devuelve `unsupported` si no hay códec, y
   `canceled` al abortar (con mediabunny simulado).
+- **Rendimiento:** exportar 60 s a 60 fps en un iPhone: cuánto tarda y que la
+  memoria aguante (en el ordenador, 25 s con la hora y el clima).
 - **Rendimiento:** un lienzo con 20 GIFs en un móvil (CPU ×4 más lenta): que
   la animación no se trabe y cuánto tarda el video de 15 s.
 
@@ -391,8 +395,12 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 
 ## «¿Qué puedo insertar?» en el menú de la barra de Texto
 
-- **e2e (móvil):** la ayuda se abre desde el menú, se lee entera (con scroll
-  si no cabe) y se cierra con un toque fuera; el foco vuelve al menú.
+- **e2e (móvil, 320 × 568):** con «Archivos» abierto, la ayuda se desliza
+  hasta «Hora»; al abrirla se ve entera, y un toque fuera cierra la ayuda.
+- **e2e (escritorio):** añadir una segunda fecha desde el menú deja el foco en
+  su panel y, al cerrarlo, vuelve a «Insertar».
+- **unitario:** con el teclado, las flechas, Inicio y Fin pasan de un título a
+  otro del acordeón, y Enter lo abre y lo cierra.
 - **unitario:** con el teclado, el separador no recibe foco (las flechas
   pasan de «¿Qué puedo insertar?» a «Insertar archivos»).
 
@@ -499,8 +507,10 @@ Comprobado en el e2e con una sola frase larga (móvil y escritorio).
   el botón dice «Negrita»).
 - **e2e:** cambiar la alineación de un texto girado o con ancho fijado con las
   asas; y deshacer tras cambiarla.
-- **e2e (móvil de 375 px o menos):** la barra pasa a dos filas sin romperse
-  (con «Aa» cabe en una fila desde unos 362 px de ancho; a 360 px le faltan 2).
+- **e2e (escritorio, ventana de 330 px):** las flechas del
+  teclado y Mayús + rueda deslizan la barra hasta su último botón.
+- **e2e (móvil de 360 px):** deslizar la barra mientras se
+  escribe no termina la edición.
 - **e2e:** el tooltip del botón «Grosor» muestra su atajo (con ratón).
 
 ## Fuente, grosor y tamaño conservan el centro (`editTextStyle`)
@@ -610,17 +620,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** en escritorio, un contenido más alto que el hueco sobre el botón se
   desplaza dentro del globo sin salirse de la ventana.
 
-## El degradado en «Color del texto» (`TextColorControl`)
-
-- **e2e:** arrastrar una parada o el dial desde el botón de color es un solo
-  paso del historial (Ctrl+Z lo deshace de una vez).
-- **e2e:** en escritorio, con "Fuente y estilo" abierto, cambiar el degradado
-  desde el botón de color se ve a la vez en la sección «Degradado».
-- **unit:** el círculo del botón muestra el degradado (`gradientCss`) y, sin
-  él, el color del texto.
-- **e2e:** en el móvil, la hoja «Color del texto» con el degradado y el color
-  de la parada abierto se desplaza hasta los presets.
-
 ## En modo Texto, sin selección se vuelve a Dibujar (`modeForSelection`, `deselectingEvents`)
 
 - **e2e:** Esc con un elemento seleccionado pasa a Dibujar.
@@ -721,8 +720,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil):** mientras se escribe, mantener apretado «Dibujar» un momento
   antes de soltar: la barra de dibujo ya está durante el toque y solo hay un
   cambio de tamaño (sin salir y volver a entrar).
-- **e2e (móvil estrecho):** con la barra de texto en dos filas, la cápsula
-  cambia también de alto.
 - **e2e:** con una imagen seleccionada en Texto (sin barra), solo sale la barra
   de dibujo; al seleccionar un texto, solo entra la de texto.
 - **e2e:** con «reducir movimiento» (`reducedMotion: "reduce"`), las barras
@@ -1129,8 +1126,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   un solo paso del historial, y se junta con el mismo ajuste del panel.
 - **e2e:** elegir un color en la barra mientras se escribe el texto no
   termina la edición.
-- **e2e (móvil):** con degradado, la barra cabe en una fila a 320 px (se
-  midió a mano: 247 px).
 
 ## Casilla «Caja de fondo» en el selector de la barra
 
@@ -1152,7 +1147,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** `activeTextFill` da el degradado si un texto tuviera los dos.
 - **unit:** pasar de «Degradado» a «Color propio» recupera el último color
-  propio, y al volver, el último degradado (también el editado desde la barra).
+  propio, y al volver, el último degradado.
 - **e2e (móvil):** el grupo cabe en la hoja y se usa con el dedo.
 
 ## Color de la parada en un globo (degradado del texto)
@@ -1214,13 +1209,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## El pellizco encaja el giro y se pega al lienzo como el arrastre
 
-- **unit:** `snapRotation` cerca de 180° (y de -180°) da 180, y a 5° justos
-  no encaja (el margen es estricto, como en Konva).
+- **e2e:** con el asa de girar, un elemento puede quedar a 3°; con Mayús va de
+  15 en 15 grados.
 - **e2e (móvil):** el pellizco pega el texto al centro en vertical, y cerca
   de un borde del lienzo no lo pega (el arrastre con un dedo, sí).
 - **e2e (móvil):** mientras se pellizca cerca del centro se ve la guía, y al
   soltar desaparece; al alejar los dedos, el texto se suelta del imán.
 - **e2e (móvil):** un pellizco que el sistema cancela quita las guías.
+- **e2e:** al arrastrar cerca de un borde, la guía sale solo cuando el elemento
+  está en la línea; también con zoom, a los mismos píxeles de pantalla.
 
 ## Botón «Contorno» en la barra del texto
 
@@ -1228,8 +1225,16 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   contorno junto a una letra) y al pulsarlo otra vez desaparece.
 - **unit:** activarlo desde la barra se refleja en el interruptor «Contorno»
   de «Fuente y estilo», y al revés.
-- **e2e (móvil, 320 px):** con degradado (un botón más), la barra sigue en una
-  sola fila.
+
+## Botón «Sombra» en la barra del texto
+
+- **e2e:** al pulsarlo, la sombra se ve en el lienzo y en la imagen exportada,
+  y al pulsarlo otra vez desaparece.
+- **e2e (imitando a Safari):** con degradado, sombra y emojis, un texto
+  agrandado, volteado o con zoom se ve igual que en Edge, también al
+  exportarlo.
+- **unit:** activarlo desde la barra se refleja en el interruptor «Sombra» de
+  «Fuente y estilo», y al revés.
 
 ## La capa de los globos de color se ve
 
@@ -1280,13 +1285,17 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (móvil, 320 px):** el diálogo cabe en la pantalla y la lista se
   desplaza.
 
-## «Agregar texto» en la barra del texto
+## «Agregar texto», al lado de la barra del texto
 
 - **e2e:** con el teclado (Tab hasta el botón y Enter) se agrega un texto y
   su editor recibe el foco.
 - **e2e:** pulsar «Agregar texto» con un texto nuevo vacío en edición lo
   quita y no agrega otro.
 - **unit:** «Deshacer» después de «Agregar texto» quita el texto nuevo.
+- **e2e (390 px y escritorio):** el botón redondo queda a 8 px de la barra y
+  mide lo mismo de alto; los dos juntos van centrados.
+- **e2e:** con un video abierto y sin texto seleccionado, la barra de
+  reproducción no se mueve (la fila vacía no ocupa sitio).
 
 ## «Fondo líquido» desactivado sin caja de fondo
 
@@ -1549,14 +1558,18 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   capa de color).
 - **e2e:** `readAudioInfo` de un archivo sin metadatos da título, artista y
   carátula null, y de uno con carátula, la imagen con su tipo.
-- **e2e:** `readAudioPeaks` deja de leer y devuelve null al abortarla.
+- **e2e:** `readAudioWaveform` deja de leer y devuelve null al abortarla.
 - **e2e:** `renderAudioWindow` de un audio con 6 canales sale en estéreo.
 - **e2e:** «Quitar audio» cierra el panel, y «Deshacer» devuelve el audio
   con su trozo y su volumen.
+- **e2e:** ⏸ y ▶ siguen donde se quedó el audio en el panel y en la píldora
+  (la línea azul no salta); al mover la onda, empieza desde el inicio.
+- **unit:** exportar un video mientras suena lo deja en pausa, y ▶ sigue desde
+  ahí preparando otra vez el trozo.
 - **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
   historial.
-- **e2e:** el asa no pasa de 30 s ni del final de la canción; Inicio y Fin
-  la llevan a 15 y a 30 s.
+- **e2e:** arrastrada, el asa no pasa de 60 s ni del final de la canción, y
+  cabe en la hoja en un móvil de 320 px; Inicio la lleva a 15 s.
 - **e2e:** el teclado de la onda: Inicio, Fin y Mayús + flecha (10 s).
 - **e2e:** un audio de menos de 15 s sale entero, sin asa ni mapa pequeño,
   con «Los audios de menos de 15 s se usan enteros.».
@@ -1570,7 +1583,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** abrir una foto nueva o «Borrar todo definitivamente» quita el
   audio y la píldora.
 - **e2e:** la píldora debajo de «Actualizar» cuando hay una versión nueva.
-- **e2e:** ocultar la pestaña para el sonido (de la píldora y del panel).
+- **e2e:** en otra pestaña el sonido se pausa (de la píldora y del panel) y al
+  volver sigue donde estaba; volver e irse enseguida no lo para.
+- **e2e:** si el navegador no deja reanudar el sonido al volver, el botón pasa
+  a ▶ en 1 s, y tocarlo lo hace sonar.
+- **e2e:** en otra ventana, el clima se para en el lienzo y en su panel;
+  exportar un video termina aunque se esté fuera.
 - **e2e:** un audio de menos de 15 s: el video dura lo que el audio.
 - **e2e:** un lienzo con un GIF y audio deja elegir los fps y el video dura
   lo que el trozo.
@@ -1589,6 +1607,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con una Polaroid quieta (título corto), el video va a 30 fps sin
   preguntar; con un título largo, deja elegir los fps.
 - **e2e:** «Quitar audio» quita la tarjeta y «Deshacer» devuelve las dos.
+- **e2e:** el color elegido en la lista de «Claro» u «Oscuro» se ve en la
+  tarjeta del lienzo y en la imagen exportada, y es un paso del historial.
 - **e2e:** «Sin tarjeta» la quita; «Color» cambia su color en un paso del
   historial.
 - **e2e:** mientras suena el audio, la barra del Reproductor marca el
@@ -1597,7 +1617,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** la imagen exportada muestra la tarjeta como se ve.
 - **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
   dentro del documento.
-- **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.
+- **unit:** `addAudioWaveform` no cambia un audio que ya tiene su onda.
+- **e2e:** las barras de la Píldora saltan con cada golpe, en el lienzo mientras
+  suena y en el video exportado.
 
 ## El panel de la notificación
 
@@ -1757,3 +1779,72 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   «Seguir editando» sigue ahí.
 - **unit:** un dibujo guardado sin un pincel que se añadió después se abre
   con los ajustes de partida de ese pincel.
+
+## Un solo panel abierto
+
+- **e2e:** en escritorio, con «Clima» abierto, tocar la tarjeta de la canción
+  abre Audio y suena; tocar el clima vuelve a «Clima» y se para.
+
+## Un dedo que Safari no avisa de que se soltó (`whilePressed`)
+
+- **e2e:** tras seleccionar lo escrito (con los avisos de soltar tirados, como
+  en el e2e de la barra), un sticker animado vuelve a moverse al terminar.
+
+## La copia de «Sello»
+
+- **e2e:** arrastrar una fecha «Sello» no escribe letras en el lienzo
+  (contando las llamadas a `fillText`), y al agrandarla, girarla o hacer zoom
+  acaba igual que pintada directamente.
+- **e2e:** la miniatura de «Seguir editando» lleva el «Sello» nítido.
+
+## Tocar un sticker cambia su diseño
+
+- **e2e:** tocar la hora y la fecha ya seleccionadas cambia su diseño, y la
+  notificación pasa a Oscuro, sin abrir su panel (el clima ya se prueba).
+- **e2e:** en escritorio, con el panel abierto, tocar el sticker marca el
+  diseño nuevo en el panel.
+- **e2e:** arrastrar un sticker ya seleccionado lo mueve sin cambiar su
+  diseño.
+
+## Borrar el dibujo y borrar todo
+
+- **e2e:** en escritorio, con el panel de una notificación (o del clima, la
+  hora o la fecha) abierto, «Borrar el dibujo» lo cierra y Deshacer trae el
+  elemento sin reabrir el panel.
+- **unit:** con un video, «Borrar todo definitivamente» dice «El video se
+  queda.», y en un lienzo en blanco no dice nada de eso.
+
+## La fila de fuentes (`FontRow`)
+
+Comprobado a mano en Edge (390 y 1280 px de ancho) con un script de Playwright:
+pulsar una fuente, la rueda, las flechas, los dos extremos y elegirla en el
+panel con la fila abierta.
+
+- **e2e:** elegir otro texto con la fila abierta la lleva a su fuente, sin
+  cambiar la del texto; y al girar el móvil, la elegida sigue en el centro.
+- **e2e (escritorio):** cada flecha pasa a la fuente de al lado, y desde la
+  última no vuelve a la primera.
+- **unit (`useFontRow`):** si una fuente tarda en descargarse y se elige otra, la
+  primera no se aplica al llegar.
+
+## El teclado del móvil no tapa los diálogos
+
+- **e2e (móvil):** lo mismo en «Exportar video» (más alto, con los fps) y con el
+  móvil en horizontal, donde el diálogo no cabe ni sin teclado.
+- **e2e (móvil):** si el navegador además mueve la vista (`offsetTop` mayor que
+  0), el diálogo sigue centrado en lo que se ve.
+- **manual (iPhone):** al cerrar el teclado, el diálogo vuelve al centro.
+
+## El nombre de la fuente en el botón «Fuente»
+
+- **e2e (escritorio):** ninguna de las fuentes de la lista sobresale del botón ni
+  acaba en «…» (avisa al añadir una con un nombre muy largo).
+
+## Interletrado
+
+- **e2e:** la imagen exportada de un texto con interletrado, sombra y degradado se
+  ve igual que el lienzo, también volteado.
+- **e2e:** al escribir, el cursor cae entre las letras dibujadas (textarea y dibujo
+  coinciden), con interletrado positivo y negativo.
+- **manual (iPhone con iOS anterior al 18.4):** el slider separa las letras y el
+  cursor cae en su sitio.

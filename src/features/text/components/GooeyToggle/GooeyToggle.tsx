@@ -83,6 +83,7 @@ const GooeyToggle = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={Droplets}
         aria-label="Fondo líquido"
         aria-pressed={isGooey}

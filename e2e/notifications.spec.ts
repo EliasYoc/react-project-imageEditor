@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   colorDistance,
   countPixels,
@@ -26,6 +26,13 @@ async function addNotification(page: Page) {
   const panel = page.getByRole("dialog", { name: /^Notificación/ });
   await expect(panel).toBeVisible();
   return panel;
+}
+
+/** El panel entra deslizándose: espera a que ya esté en su sitio. */
+async function waitUntilStill(panel: Locator) {
+  await expect
+    .poll(() => panel.evaluate((element) => element.getAnimations().length))
+    .toBe(0);
 }
 
 /** La franja de arriba del documento, donde sale la primera notificación. */
@@ -85,6 +92,8 @@ test.describe("Notificaciones", () => {
       panel.getByRole("button", { name: "Notificación 1, de 0:00 a 0:08,6" })
     ).toBeVisible();
 
+    await waitUntilStill(panel);
+
     // Desde otra pestaña, añadir vuelve a «Mensaje», con el título de la nueva.
     await panel.getByRole("radio", { name: "Tiempo" }).click();
     await panel.getByRole("button", { name: "Añadir otra después" }).click();
@@ -105,6 +114,22 @@ test.describe("Notificaciones", () => {
       })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Info" })).toBeChecked();
+
+    // La barra de debajo de la notificación crece con ‹ y ›: no ensancha la
+    // página, que en el móvil cortaba el panel por la derecha.
+    await expect(
+      page.getByRole("button", {
+        name: "Notificación anterior",
+        includeHidden: true,
+      })
+    ).toBeVisible();
+    const pageWidth = await page.evaluate(async () => {
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return window.innerWidth;
+    });
+    expect(pageWidth).toBe(page.viewportSize()?.width);
 
     // En la barra del lienzo, ‹ y › pasan de una a otra.
     await panel.getByRole("button", { name: "Cerrar" }).click();
@@ -146,6 +171,41 @@ test.describe("Notificaciones", () => {
     ).toHaveAttribute("aria-pressed", "true");
     await expect(panel.getByRole("radio", { name: "Éxito" })).toBeChecked();
     await expect(moveAfter).toBeDisabled();
+  });
+
+  test("al deslizar el panel, las pestañas se quedan pegadas arriba y no se mueven al cambiar de una a otra", async ({
+    page,
+    isMobile,
+  }) => {
+    // Bajo, para que lo de cada pestaña no quepa entero (también en escritorio).
+    await page.setViewportSize({ width: isMobile ? 393 : 1100, height: 540 });
+    await openBlankCanvas(page);
+    const panel = await addNotification(page);
+    await waitUntilStill(panel);
+    const topOf = async (locator: Locator) =>
+      (await locator.boundingBox())?.y ?? 0;
+    const tabs = panel.getByLabel("Qué editar");
+    const close = panel.getByRole("button", { name: "Cerrar" });
+
+    // Hasta abajo del todo.
+    await tabs.evaluate((element) => {
+      let scroller = element.parentElement;
+      while (scroller && getComputedStyle(scroller).overflowY !== "auto") {
+        scroller = scroller.parentElement;
+      }
+      scroller?.scrollTo(0, scroller.scrollHeight);
+    });
+    const stuckTop = await topOf(tabs);
+    const underTitle = stuckTop - (await topOf(close));
+    expect(underTitle).toBeGreaterThan(30);
+    expect(underTitle).toBeLessThan(80);
+
+    // «Tiempo» es más corta: se ve desde su principio y la barra no baja.
+    await panel.getByRole("radio", { name: "Tiempo" }).click();
+    const firstLabel = panel.getByText("Aparece en");
+    await expect(firstLabel).toBeVisible();
+    expect(await topOf(firstLabel)).toBeGreaterThan(stuckTop + 38);
+    expect(Math.abs((await topOf(tabs)) - stuckTop)).toBeLessThanOrEqual(1);
   });
 
   test("en el video exportado, cada una sale en su momento y el video dura hasta que termina la última", async ({

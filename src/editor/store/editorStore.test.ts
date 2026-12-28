@@ -179,6 +179,19 @@ describe("foto y capa de color", () => {
     expect(selectHasDocumentContent(state())).toBe(true);
   });
 
+  it("un lienzo vacío con pasos por deshacer o rehacer tiene contenido que perder", () => {
+    state().newDocument({ width: 100, height: 100 });
+    state().addStroke(stroke());
+    state().clearLog();
+    expect(selectHasDocumentContent(state())).toBe(true);
+    state().undo();
+    state().undo(); // solo queda algo en `future`
+    expect(state().log).toEqual([]);
+    expect(selectHasDocumentContent(state())).toBe(true);
+    state().resetDrawing();
+    expect(selectHasDocumentContent(state())).toBe(false);
+  });
+
   it("setBackdrop conserva el dibujo y se puede deshacer y rehacer", () => {
     state().addStroke(stroke());
     state().setBackdrop(red);
@@ -282,8 +295,11 @@ describe("audio", () => {
     expect(state().audio).toBe(loudest);
   });
 
-  it("addAudioPeaks pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
-    const peaks = new Float32Array([0.2, 0.9]);
+  it("addAudioWaveform pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
+    const waveform = {
+      peaks: new Float32Array([0.2, 0.9]),
+      bandLevels: new Uint8Array([10, 20, 30, 40]),
+    };
     const other = createAudioClip({
       ...song,
       file: new File([""], "otra.mp3"),
@@ -295,16 +311,16 @@ describe("audio", () => {
     state().setAudio(song);
     state().undo();
 
-    state().addAudioPeaks(song.file, peaks);
-    expect(state().audio).toEqual({ ...moved, peaks });
+    state().addAudioWaveform(song.file, waveform);
+    expect(state().audio).toEqual({ ...moved, ...waveform });
     expect(state().future).toHaveLength(1);
     state().redo();
-    const withPeaks = state().audio;
-    expect(withPeaks).toEqual({ ...song, peaks });
+    const withWaveform = state().audio;
+    expect(withWaveform).toEqual({ ...song, ...waveform });
     // El mismo audio en dos pasos sigue siendo uno solo.
     state().undo();
     state().undo();
-    expect(state().audio).toBe(withPeaks);
+    expect(state().audio).toBe(withWaveform);
     // El audio de otro archivo no cambia.
     state().undo();
     expect(state().audio).toBe(other);
@@ -346,6 +362,25 @@ describe("audio", () => {
       });
       expect(cardCenter().x).toBeCloseTo(500);
       expect(cardCenter().y).toBeCloseTo(300);
+    });
+
+    it("elegirla con el panel de otro sticker abierto abre Audio, y con Audio abierto, elegir otro abre el suyo", () => {
+      state().setAudio(song);
+      const cardId = state().addMusicCard(card)!;
+      const weatherId = state().addWeather({
+        center: { x: 500, y: 900 },
+        scale: 1,
+        unit: "C",
+      });
+      state().selectElement(cardId);
+      expect(state().isEditingAudio).toBe(false);
+
+      state().startWeatherEditing();
+      state().selectElement(cardId);
+      expect(state().isEditingAudio).toBe(true);
+      state().stopWeatherEditing(); // lo hace el `Panel`: solo deja uno
+      state().selectElement(weatherId);
+      expect(state().isEditingWeather).toBe(true);
     });
 
     it("cambiar de estilo no mueve su centro, aunque esté girada, y se puede deshacer", () => {
@@ -1229,6 +1264,14 @@ describe("notificaciones", () => {
     expect(notification(third).startSeconds).toBeCloseTo(before[2][0]);
   });
 
+  it("borrar el dibujo cierra el panel, y deshacerlo no lo vuelve a abrir", () => {
+    state().startNotificationEditing(state().addNotification()!);
+    state().clearLog();
+    state().undo();
+    expect(spans()).toHaveLength(1);
+    expect(state().editingNotificationId).toBeNull();
+  });
+
   it("lo que se queda va de 3 a 7 s, lo que carga de 1,5 a 3, hay 10 como mucho y no se duplican", () => {
     const first = state().addNotification()!;
     state().editNotification(first, { staySeconds: 40 });
@@ -1328,6 +1371,16 @@ describe("clima", () => {
     expect(state().isEditingWeather).toBe(false);
   });
 
+  it("borrar el dibujo cierra el panel, y deshacerlo no lo vuelve a abrir", () => {
+    state().addWeather(newWeather);
+    state().startWeatherEditing();
+    state().clearLog();
+    expect(state().isEditingWeather).toBe(false);
+    state().undo();
+    expect(selectWeather(state())).not.toBeNull();
+    expect(state().isEditingWeather).toBe(false);
+  });
+
   it("«Animado» deja exportar como video; «Quieto», no", () => {
     const id = state().addWeather(newWeather);
     expect(selectHasAnimation(state())).toBe(true);
@@ -1362,7 +1415,7 @@ describe("hora y fecha", () => {
     state().newDocument({ width: 1000, height: 2000 });
   });
 
-  it("addTime y addDate los ponen donde se pide, encima de todo y seleccionados; la hora empieza «Quieto»", () => {
+  it("addTime y addDate los ponen donde se pide, encima de todo y seleccionados; la hora empieza «Animado»", () => {
     addText();
     const time = state().addTime(newTime);
     expect(state().selectedElementId).toBe(time);
@@ -1374,7 +1427,7 @@ describe("hora y fecha", () => {
       id: time,
       whatTask: "time",
       rotation: 0,
-      isAnimated: false,
+      isAnimated: true,
     });
     expect(dateElement).toMatchObject({
       ...newDate,
@@ -1383,7 +1436,6 @@ describe("hora y fecha", () => {
     });
     expect(timeElement.zIndex).toBeGreaterThan(text.zIndex);
     expect(dateElement.zIndex).toBeGreaterThan(timeElement.zIndex);
-    expect(selectHasAnimation(state())).toBe(false);
   });
 
   it("puede haber varios, y se duplican con su hora y su estilo", () => {
@@ -1420,9 +1472,39 @@ describe("hora y fecha", () => {
     expect(state().editingTimeDateId).toBeNull();
   });
 
-  it("una hora «Animado» deja exportar como video", () => {
+  it("borrar el dibujo cierra el panel, y deshacerlo no lo vuelve a abrir", () => {
+    state().startTimeDateEditing(state().addTime(newTime));
+    state().clearLog();
+    state().undo();
+    expect(selectElements(state())).toHaveLength(1);
+    expect(state().editingTimeDateId).toBeNull();
+  });
+
+  it("con el panel de un sticker abierto, elegir otro abre el suyo; con todos cerrados o elegir uno sin panel, no", () => {
+    const time = state().addTime(newTime);
+    const date = state().addDate(newDate);
+    const notification = state().addNotification()!;
+    state().selectElement(time);
+    expect(state().editingTimeDateId).toBeNull();
+
+    state().startTimeDateEditing(time);
+    state().selectElement(date);
+    expect(state().editingTimeDateId).toBe(date);
+    addText();
+    state().selectElement(state().selectedElementId);
+    expect(state().editingTimeDateId).toBe(date);
+    state().selectElement(null);
+    expect(state().editingTimeDateId).toBe(date);
+    const copy = state().duplicateElement(date, { x: 10, y: 10 });
+    expect(state().editingTimeDateId).toBe(copy);
+    state().selectElement(notification);
+    expect(state().editingNotificationId).toBe(notification);
+  });
+
+  it("una hora nueva, «Animado», deja exportar como video; «Quieto», no", () => {
     const id = state().addTime(newTime);
-    state().editElement(id, { isAnimated: true });
     expect(selectHasAnimation(state())).toBe(true);
+    state().editElement(id, { isAnimated: false });
+    expect(selectHasAnimation(state())).toBe(false);
   });
 });

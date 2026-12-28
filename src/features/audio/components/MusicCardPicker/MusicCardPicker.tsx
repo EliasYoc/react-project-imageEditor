@@ -1,6 +1,12 @@
 import { ToggleGroup } from "radix-ui";
 import { useEffect, useId, useRef } from "react";
+import { ColorSwatches } from "../../../../components/ui/ColorSwatches";
 import { Segmented } from "../../../../components/ui/Segmented";
+import {
+  MUSIC_CARD_COLOR_LIST,
+  MUSIC_CARD_COLORS,
+  type ListedMusicCardTone,
+} from "../../../../editor/elements/musicCard/musicCardColors";
 import { MUSIC_CARD_STYLES } from "../../../../editor/elements/musicCard/musicCardLayout";
 import type {
   MusicCardStyle,
@@ -13,6 +19,7 @@ import {
 } from "../../../../editor/store/editorStore";
 import { selectMusicCard } from "../../../../editor/store/selectors";
 import {
+  MUSIC_CARD_COLOR_NAMES,
   MUSIC_CARD_STYLE_OPTIONS,
   MUSIC_CARD_TEXTS,
   MUSIC_CARD_TONE_LABELS,
@@ -36,13 +43,22 @@ const TONE_ITEMS = (
   Object.entries(MUSIC_CARD_TONE_LABELS) as [MusicCardTone, string][]
 ).map(([value, label]) => ({ value, label }));
 
+const swatchesOf = (tone: ListedMusicCardTone) =>
+  MUSIC_CARD_COLOR_LIST.map((color) => ({
+    value: color,
+    name: MUSIC_CARD_COLOR_NAMES[tone][color],
+    background: MUSIC_CARD_COLORS[tone][color].background,
+  }));
+
 /**
  * «Tarjeta en el lienzo», en el panel Audio: elegir el estilo de la tarjeta
- * de la canción (o quitarla) y, con una puesta, su color.
+ * de la canción (o quitarla) y, con una puesta, su color: el de la carátula o
+ * uno de la lista de «Claro» u «Oscuro».
  */
 const MusicCardPicker = () => {
   const card = useEditorStore(selectMusicCard);
   const headingId = useId();
+  const toneLabelId = useId();
   const sectionRef = useRef<HTMLElement>(null);
 
   // Con el panel abierto, las animaciones del lienzo se paran; la tarjeta
@@ -90,7 +106,11 @@ const MusicCardPicker = () => {
       </ToggleGroup.Root>
       {card && (
         <div className={styles.toneRow}>
-          <span className={styles.toneLabel} aria-hidden="true">
+          <span
+            id={toneLabelId}
+            className={styles.toneLabel}
+            aria-hidden="true"
+          >
             {MUSIC_CARD_TEXTS.tone}
           </span>
           <Segmented
@@ -104,6 +124,17 @@ const MusicCardPicker = () => {
             }
           />
         </div>
+      )}
+      {card && card.tone !== "cover" && (
+        <ColorSwatches
+          labelledBy={toneLabelId}
+          swatches={swatchesOf(card.tone)}
+          value={card.color}
+          className={styles.colors}
+          onChange={(color) =>
+            editorStore.getState().editElement(card.id, { color })
+          }
+        />
       )}
     </section>
   );

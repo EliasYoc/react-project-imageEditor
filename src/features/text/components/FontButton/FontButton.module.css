@@ -1,0 +1,34 @@
+/* La fuente del texto, escrita en su tipo. El alto es el de los demás botones,
+   aunque el nombre vaya en dos líneas. */
+.long {
+  height: calc(1.2 * var(--font-size-sm) + 2 * var(--space-2));
+  padding-block: 0;
+}
+
+/* En dos líneas, parecidas de largo. */
+.name {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* No cabe en dos líneas: acaba en «…». Solo entonces se recorta; si no, se
+   comería los rabos de letras como la «f» de Pacifico. */
+.cut {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+}
+
+/* En pantallas estrechas se resume en «Aa» (en su tipo). */
+.short {
+  width: var(--size-touch);
+}
+
+/* Con la fila de fuentes abierta, resaltado, como los demás activos de la
+   barra. */
+.button[aria-expanded="true"] {
+  background: var(--color-surface-active);
+  color: var(--color-text-active);
+}

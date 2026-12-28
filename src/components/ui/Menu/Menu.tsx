@@ -1,6 +1,6 @@
 import { Check, TriangleAlert } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { Fragment, useId, type ReactElement } from "react";
+import { Fragment, useId, useRef, type ReactElement } from "react";
 import { classNames } from "../../../lib/classNames";
 import type { IconComponent } from "../Button/IconButton";
 import { useCountingOnOpenChange } from "../openOverlays";
@@ -61,9 +61,25 @@ export function Menu({
 }: MenuProps) {
   const [isOpen, onOpenChange] = useCountingOnOpenChange();
   const noticeId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const selectItem = (event: Event, item: MenuItem) => {
+    if (item.shouldKeepOpen) {
+      event.preventDefault();
+    } else {
+      // Antes de `onSelect`: si abre un diálogo o un panel, al cerrarse
+      // devolverá el foco aquí. Radix lo hace después de quitar el menú, y
+      // para entonces el diálogo ya guardó la opción, que desaparece.
+      triggerRef.current?.focus();
+    }
+    item.onSelect();
+  };
+
   return (
     <DropdownMenu.Root modal={false} onOpenChange={onOpenChange}>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <DropdownMenu.Trigger ref={triggerRef} asChild>
+        {trigger}
+      </DropdownMenu.Trigger>
       <OverlayBackdrop isOpen={isOpen} />
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -76,11 +92,11 @@ export function Menu({
         >
           {notice && (
             <div id={noticeId} className={styles.notice}>
-              <TriangleAlert aria-hidden="true" />
-              <div>
-                <strong className={styles.noticeTitle}>{notice.title}</strong>{" "}
-                <span>{notice.text}</span>
-              </div>
+              <strong className={styles.noticeTitle}>
+                <TriangleAlert aria-hidden="true" />
+                {notice.title}
+              </strong>{" "}
+              <span>{notice.text}</span>
             </div>
           )}
           {/* Siempre hay caja, también sin aviso: si este se va con el menú
@@ -97,10 +113,7 @@ export function Menu({
                   className={styles.item}
                   data-danger={item.isDanger || undefined}
                   disabled={item.disabled}
-                  onSelect={(event) => {
-                    if (item.shouldKeepOpen) event.preventDefault();
-                    item.onSelect();
-                  }}
+                  onSelect={(event) => selectItem(event, item)}
                 >
                   {item.icon && <item.icon aria-hidden="true" />}
                   {item.label}

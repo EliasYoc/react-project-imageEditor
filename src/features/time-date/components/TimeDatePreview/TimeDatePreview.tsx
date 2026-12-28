@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { timeMotionKey } from "../../../../editor/elements/timeDate/timeDateMotion";
 import type { DateElement, TimeElement } from "../../../../editor/model/types";
 import { useTimeDateFonts } from "../../../../editor/stage/elementHooks";
+import { onPageFrame } from "../../../../lib/onPageFrame";
 import { paintStickerCentered } from "../../utils/paintSticker";
 import styles from "./TimeDatePreview.module.css";
 
@@ -25,16 +26,12 @@ const TimeDatePreview = ({
     paintStickerCentered(canvas, ctx, element, 0);
     if (element.whatTask !== "time" || !element.isAnimated) return;
     let paintedKey = timeMotionKey(element, 0);
-    let frame = requestAnimationFrame(function loop(now) {
-      const seconds = now / 1000;
+    return onPageFrame((seconds) => {
       const key = timeMotionKey(element, seconds);
-      if (key !== paintedKey) {
-        paintedKey = key;
-        paintStickerCentered(canvas, ctx, element, seconds);
-      }
-      frame = requestAnimationFrame(loop);
+      if (key === paintedKey) return;
+      paintedKey = key;
+      paintStickerCentered(canvas, ctx, element, seconds);
     });
-    return () => cancelAnimationFrame(frame);
   }, [element, areFontsSettled]);
 
   // Lo que muestra ya lo dicen los controles de al lado.

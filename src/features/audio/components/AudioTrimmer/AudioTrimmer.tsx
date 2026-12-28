@@ -19,15 +19,16 @@ import { editorStore } from "../../../../editor/store/editorStore";
 import { useResizeObserver } from "../../../../hooks/useResizeObserver";
 import { formatTime } from "../../../../lib/formatTime";
 import {
-  pausePreview,
-  previewPosition,
+  previewHead,
+  resetPreview,
   unlockPreview,
   usePreviewStatus,
 } from "../../utils/audioPreview";
 import {
-  TRIMMER_PX_PER_SECOND,
+  MAX_WINDOW_WIDTH,
   drawTrimmer,
   readWaveColors,
+  trimmerScale,
   type WaveColors,
 } from "../../utils/waveformDrawing";
 import styles from "./AudioTrimmer.module.css";
@@ -105,7 +106,7 @@ const AudioTrimmer = ({
 
   const scale = isWhole
     ? size.width / Math.max(audio.duration, 0.01)
-    : TRIMMER_PX_PER_SECOND;
+    : trimmerScale(audio.duration);
   const windowWidth = audio.length * scale;
   const windowLeft = isWhole
     ? 0
@@ -113,7 +114,7 @@ const AudioTrimmer = ({
         0,
         Math.min(
           Math.round(size.width * WINDOW_LEFT_RATIO),
-          size.width - MAX_CLIP_SECONDS * scale - HANDLE_WIDTH / 2
+          size.width - MAX_WINDOW_WIDTH - HANDLE_WIDTH / 2
         )
       );
   const shownStart = glide
@@ -135,7 +136,7 @@ const AudioTrimmer = ({
         duration: audio.duration,
         start: shownStart,
         length: audio.length,
-        playhead: isPlaying ? previewPosition() : null,
+        playhead: isAdjusting ? null : previewHead(),
       }
     );
   };
@@ -167,7 +168,7 @@ const AudioTrimmer = ({
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     unlockPreview();
-    pausePreview();
+    resetPreview();
     setGlide(null);
     dragRef.current = {
       kind,
@@ -261,7 +262,7 @@ const AudioTrimmer = ({
   const end = shownStart + audio.length;
   const range = `${formatTime(shownStart)} – ${formatTime(end)}`;
   const seconds = Math.round(audio.length);
-  const maxLength = Math.floor(
+  const maxLength = Math.round(
     Math.min(MAX_CLIP_SECONDS, audio.duration - audio.start)
   );
 

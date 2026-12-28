@@ -85,7 +85,7 @@ src/
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
-  components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, ToggleSection, ToggleSectionGroup, Checkbox, Kbd, SliderBar, sliders, ColorControl, ColorButton, ColorPicker, ResponsivePopover, Tooltip…)
+  components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, Accordion, ToggleSection, ToggleSectionGroup, Checkbox, Kbd, SliderBar, sliders, ColorControl, ColorButton, ColorPicker, ResponsivePopover, Tooltip…)
   styles/       tokens.css (colores, espacios, capas) y CSS global
   hooks/        Hooks genéricos, que no saben nada del editor (un hook por archivo)
   lib/          Utilidades puras (funciones que no son hooks)
@@ -129,6 +129,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                  |
 | Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado   |
 | Editar un texto              | Doble clic, o clic en un texto ya seleccionado                                        | Tocar un texto ya seleccionado          |
+| Diseño de un sticker         | Clic en uno ya seleccionado (en la notificación, Claro u Oscuro)                      | Tocar uno ya seleccionado (ídem)        |
 | Eliminar un elemento         | Supr / Retroceso, o la papelera de debajo del elemento (modo Texto)                   | La papelera de debajo del elemento      |
 | Duplicar un elemento         | Ctrl/⌘ + D, o el botón «Duplicar» de debajo del elemento (modo Texto)                 | Botón «Duplicar» de debajo del elemento |
 | Voltear un elemento (espejo) | Botón «Voltear» de debajo del elemento (modo Texto)                                   | Igual                                   |

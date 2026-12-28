@@ -48,7 +48,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
-        text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 30 segundos y expórtalo como video. Está en + (Insertar) → Añadir audio.",
+        text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 60 segundos y expórtalo como video. Está en + (Insertar) → Añadir audio.",
       },
       {
         kind: "new",

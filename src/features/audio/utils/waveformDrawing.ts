@@ -1,14 +1,25 @@
+import { MAX_CLIP_SECONDS } from "../../../editor/model/audioClip";
 import { PEAK_SECONDS } from "../../../lib/audio/peaks";
 
 /** Cada barra de la onda: 2 px de ancho y 2 px de hueco. */
 const BAR_WIDTH = 2;
 const BAR_PITCH = 4;
 
+/** Lo que mide la ventana con el trozo más largo: cabe en la hoja de un móvil. */
+export const MAX_WINDOW_WIDTH = 240;
+
+/** Como mucho, una barra por cada tramo de la onda (`PEAK_SECONDS`). */
+const MAX_PX_PER_SECOND = BAR_PITCH / PEAK_SECONDS;
+
 /**
- * Píxeles por segundo del recortador: una barra por cada tramo de la onda
- * (`PEAK_SECONDS`). 30 s miden 240 px y caben en la hoja de un móvil.
+ * Píxeles por segundo del recortador: los que dejan que el trozo más largo que
+ * se puede elegir de este audio quepa en `MAX_WINDOW_WIDTH`.
  */
-export const TRIMMER_PX_PER_SECOND = BAR_PITCH / PEAK_SECONDS;
+export const trimmerScale = (duration: number) =>
+  Math.min(
+    MAX_PX_PER_SECOND,
+    MAX_WINDOW_WIDTH / Math.min(MAX_CLIP_SECONDS, duration)
+  );
 
 /** Los colores de la onda, de las variables CSS del canvas. */
 export interface WaveColors {

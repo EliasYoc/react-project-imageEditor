@@ -2,10 +2,12 @@ import { Palette } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { isMusicCardElement } from "../../../../editor/model/types";
-import { useEditorStore } from "../../../../editor/store/editorStore";
+import {
+  editorStore,
+  useEditorStore,
+} from "../../../../editor/store/editorStore";
 import { selectSelectedElement } from "../../../../editor/store/selectors";
 import { MUSIC_CARD_TEXTS } from "../../constants/musicCardOptions";
-import { audioPanelStore } from "../../stores/audioPanelStore";
 
 /**
  * «Estilo de la tarjeta», en la barra de la tarjeta de la canción
@@ -20,9 +22,10 @@ const MusicCardStyleButton = () => {
   return (
     <ToolbarButton>
       <IconButton
+        size="sm"
         icon={Palette}
         aria-label={MUSIC_CARD_TEXTS.styleButton}
-        onClick={() => audioPanelStore.getState().setIsOpen(true)}
+        onClick={() => editorStore.getState().startAudioEditing()}
       />
     </ToolbarButton>
   );

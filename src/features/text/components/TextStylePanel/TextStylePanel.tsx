@@ -27,6 +27,7 @@ import {
   BOX_TOGGLE_LABEL,
   MIN_BOX_ALPHA,
 } from "../../constants/textBackground";
+import { SHADOW_TOGGLE_LABEL } from "../../constants/textShadow";
 import {
   STROKE_AUTO_CONTRAST_LABEL,
   STROKE_TOGGLE_LABEL,
@@ -36,8 +37,8 @@ import { activeTextFill, type TextFill } from "../../utils/textFill";
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
- * Sección «Estilo» del texto seleccionado: interlineado, color propio o
- * degradado, contorno, sombra y caja de fondo. Las medidas van en % del
+ * Sección «Estilo» del texto seleccionado: interlineado, interletrado, color
+ * propio o degradado, contorno, sombra y caja de fondo. Las medidas van en % del
  * tamaño de letra.
  *
  * Arrastrar un slider o un selector de color crea un solo paso del historial
@@ -46,8 +47,8 @@ const percent = (value: number) => `${Math.round(value)} %`;
 const TextStylePanel = ({ text }: { text: TextElement }) => {
   const editElement = useEditorStore((state) => state.editElement);
   // El degradado que había al desactivarlo: al volver a activarlo no se pierde.
-  // Se guarda al desactivarlo, no en cada cambio, porque también se edita
-  // desde el botón de color de la barra (`TextGradientControl`).
+  // Se guarda al desactivarlo, no en cada cambio, porque Deshacer también lo
+  // cambia.
   const [lastGradient, setLastGradient] = useState<Gradient>(
     text.gradient ?? DEFAULT_TEXT_GRADIENT
   );
@@ -109,6 +110,20 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         value={Math.round(text.lineHeight * 100)}
         valueText={text.lineHeight.toFixed(2)}
         onChange={(value) => edit({ lineHeight: value / 100 }, "lineHeight")}
+      />
+      <Slider
+        label="Interletrado"
+        min={-10}
+        max={30}
+        value={Math.round(text.letterSpacing * 100)}
+        valueText={percent(text.letterSpacing * 100)}
+        onChange={(value) =>
+          editTextStyle(
+            text.id,
+            { letterSpacing: value / 100 },
+            `letterSpacing:${text.id}`
+          )
+        }
       />
 
       <ToggleSectionGroup
@@ -186,7 +201,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       </ToggleSection>
 
       <ToggleSection
-        title="Sombra"
+        title={SHADOW_TOGGLE_LABEL}
         isEnabled={shadow.isEnabled}
         onToggle={(isEnabled) => edit({ shadow: { ...shadow, isEnabled } })}
       >

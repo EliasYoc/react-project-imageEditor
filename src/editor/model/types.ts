@@ -194,6 +194,18 @@ export interface TextBackground {
   isGooey: boolean;
 }
 
+/**
+ * Lo último que se eligió en la barra del texto de lo que también está en el
+ * panel «Fuente y estilo».
+ */
+export interface TextBarStyle {
+  fontId?: FontId;
+  hasStroke?: boolean;
+  hasShadow?: boolean;
+  hasBox?: boolean;
+  boxColor?: Rgba;
+}
+
 export interface TextStyle {
   /** Fuente (ver editor/elements/fonts.ts). */
   fontId: FontId;
@@ -213,6 +225,11 @@ export interface TextStyle {
   align: TextAlign;
   /** Interlineado (1 = líneas pegadas). */
   lineHeight: number;
+  /**
+   * Interletrado: espacio de más entre las letras, respecto al tamaño de
+   * letra (0 = el normal de la fuente; negativo, más juntas).
+   */
+  letterSpacing: number;
   stroke: TextStroke;
   shadow: TextShadow;
   background: TextBackground;
@@ -221,6 +238,11 @@ export interface TextStyle {
    * sólido. La geometría es la de CSS dentro de la caja del texto.
    */
   gradient: Gradient | null;
+  /**
+   * No se pinta: es para que «Restablecer» de «Fuente y estilo» quite solo lo
+   * cambiado en el panel y vuelva a esto. Lo que falta no se tocó en la barra.
+   */
+  barStyle?: TextBarStyle;
 }
 
 export interface TextElement extends BaseElement, TextStyle {
@@ -264,6 +286,12 @@ export type MusicCardStyle =
 export type MusicCardTone = "cover" | "light" | "dark";
 
 /**
+ * Cuál de los colores de «Claro» u «Oscuro» (`MUSIC_CARD_COLORS`), por su
+ * posición. El 0 es el blanco o el negro. Con «Carátula» no se usa.
+ */
+export type MusicCardColor = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
  * La tarjeta de la canción: muestra el título, el artista y la carátula del
  * audio del documento (`audio`), que no se copian aquí. Hay una como mucho,
  * y solo si hay audio. Mide lo de su estilo (`MUSIC_CARD_SIZES`, en unidades
@@ -273,6 +301,7 @@ export interface MusicCardElement extends BaseElement {
   whatTask: "musicCard";
   style: MusicCardStyle;
   tone: MusicCardTone;
+  color: MusicCardColor;
 }
 
 /** Lo que hace falta para poner la tarjeta: queda centrada en `center`. */
@@ -566,10 +595,16 @@ export interface AudioClip {
   volume: number;
   /**
    * La energía del sonido en cada medio segundo del archivo (`PEAK_SECONDS`),
-   * de 0 a 1: la onda del panel y lo que mueve la tarjeta de la canción. Es
-   * null hasta que se termina de leer el archivo (`addAudioPeaks`).
+   * de 0 a 1: la onda del panel y la de la tarjeta. Es null hasta que se
+   * termina de leer el archivo (`addAudioWaveform`).
    */
   peaks: Float32Array | null;
+  /**
+   * Lo que suenan los graves, los medios y los agudos en cada momento del
+   * archivo (ver `createBandMeter`): lo que mueve las barras de la Píldora.
+   * Llega a la vez que `peaks`.
+   */
+  bandLevels: Uint8Array | null;
 }
 
 /**

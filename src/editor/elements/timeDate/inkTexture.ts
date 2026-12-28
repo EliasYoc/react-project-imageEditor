@@ -57,9 +57,10 @@ const createNoise = () => {
 let noise: Float32Array | null = null;
 const tiles = new Map<string, HTMLCanvasElement>();
 
-/** El cuadro de tinta de `color` (`#rrggbb`), creado una vez por color. */
-const inkTile = (color: string) => {
-  const cached = tiles.get(color);
+/** El cuadro de tinta de `color` (`#rrggbb`), creado una vez por color y refuerzo. */
+const inkTile = (color: string, extraOpacity: number) => {
+  const key = `${color} ${extraOpacity}`;
+  const cached = tiles.get(key);
   if (cached) return cached;
   noise ??= createNoise();
   const tile = document.createElement("canvas");
@@ -72,24 +73,27 @@ const inkTile = (color: string) => {
   );
   noise.forEach((value, index) => {
     const contrasted = 0.5 + (value - 0.5) * NOISE_CONTRAST;
-    const alpha = Math.min(1, Math.max(0, 1.75 - 2.4 * contrasted));
+    const worn = Math.max(0, 1.75 - 2.4 * contrasted);
+    const alpha = Math.min(1, worn + extraOpacity);
     image.data.set([red, green, blue, Math.round(alpha * 255)], index * 4);
   });
   tileContext.putImageData(image, 0, 0);
-  tiles.set(color, tile);
+  tiles.set(key, tile);
   return tile;
 };
 
 /**
  * El relleno de tinta de `color` para `ctx`, con cada píxel del ruido de
- * `pixelSize` unidades del dibujo que tenga `ctx` al pintar.
+ * `pixelSize` unidades del dibujo que tenga `ctx` al pintar. Con
+ * `extraOpacity`, los huecos se notan menos (letras finas).
  */
 export const inkPattern = (
   ctx: CanvasRenderingContext2D,
   color: string,
-  pixelSize: number
+  pixelSize: number,
+  extraOpacity = 0
 ) => {
-  const pattern = ctx.createPattern(inkTile(color), "repeat");
+  const pattern = ctx.createPattern(inkTile(color, extraOpacity), "repeat");
   if (!pattern) return color;
   pattern.setTransform(new DOMMatrix().scale(pixelSize));
   return pattern;

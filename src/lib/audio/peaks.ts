@@ -2,17 +2,20 @@
 export const PEAK_SECONDS = 0.5;
 
 /**
- * Suma la energía del audio por tramos de `PEAK_SECONDS` mientras se
+ * Suma la energía del audio por tramos (de `PEAK_SECONDS`) mientras se
  * decodifica, sin guardar las muestras: una canción de 4 minutos son 480
  * números en vez de 85 MB. Con eso se dibuja la onda y se busca la parte más
- * fuerte (`loudestStart`).
+ * fuerte (`loudestStart`). Con otro `bucketSeconds`, los tramos duran eso.
  */
-export const createPeakMeter = (duration: number) => {
-  const count = Math.max(1, Math.ceil(duration / PEAK_SECONDS));
+export const createPeakMeter = (
+  duration: number,
+  bucketSeconds = PEAK_SECONDS
+) => {
+  const count = Math.max(1, Math.ceil(duration / bucketSeconds));
   const energy = new Float64Array(count);
   const frames = new Uint32Array(count);
   const bucketAt = (seconds: number) =>
-    Math.min(count - 1, Math.max(0, Math.floor(seconds / PEAK_SECONDS)));
+    Math.min(count - 1, Math.max(0, Math.floor(seconds / bucketSeconds)));
 
   return {
     /**
@@ -32,7 +35,9 @@ export const createPeakMeter = (duration: number) => {
         const bucketEnd =
           bucket === count - 1
             ? length
-            : Math.ceil(((bucket + 1) * PEAK_SECONDS - timestamp) * sampleRate);
+            : Math.ceil(
+                ((bucket + 1) * bucketSeconds - timestamp) * sampleRate
+              );
         const end = Math.min(length, Math.max(frame + 1, bucketEnd));
         let sum = 0;
         for (const channel of channels) {

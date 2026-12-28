@@ -279,12 +279,21 @@ export const selectBackgroundImage = (state: EditorStore) =>
   state.photo.video?.element ?? state.photo.preview;
 
 /**
- * El documento tiene algo que se perdería al empezar otro: dibujo, textos o
- * imágenes, una foto o un video, una capa de color o un audio.
+ * Se editó algo: hay dibujo, textos o imágenes, una capa de color, un audio o
+ * pasos por deshacer o rehacer. Estos también cuentan: tras «Borrar el
+ * dibujo» son lo único que permite recuperarlo.
+ */
+export const selectHasEdits = (state: EditorStore) =>
+  state.log.length > 0 ||
+  state.backdrop.fill !== null ||
+  state.audio !== null ||
+  state.past.length > 0 ||
+  state.future.length > 0;
+
+/**
+ * El documento tiene algo que se perdería al empezar otro: una foto, un video
+ * o algo editado.
  */
 export const selectHasDocumentContent = (state: EditorStore) =>
-  state.log.length > 0 ||
-  selectHasBackground(state) ||
-  state.backdrop.fill !== null ||
-  state.audio !== null;
+  selectHasBackground(state) || selectHasEdits(state);
 export const selectCanRedo = (state: EditorStore) => state.future.length > 0;

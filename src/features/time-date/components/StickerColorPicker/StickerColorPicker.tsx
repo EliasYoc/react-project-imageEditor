@@ -1,5 +1,5 @@
-import { ToggleGroup } from "radix-ui";
 import { useId } from "react";
+import { ColorSwatches } from "../../../../components/ui/ColorSwatches";
 import {
   DATE_SWATCHES,
   STICKER_COLORS,
@@ -42,28 +42,18 @@ const StickerColorPicker = ({
       <h3 id={headingId} className={styles.heading}>
         {TIME_DATE_TEXTS.color}
       </h3>
-      <ToggleGroup.Root
-        type="single"
-        aria-labelledby={headingId}
-        className={styles.colors}
-        value={String(element.color)}
-        onValueChange={(value) => {
-          const color = STICKER_COLORS.find((index) => String(index) === value);
-          if (color !== undefined) {
-            editorStore.getState().editElement(element.id, { color });
-          }
-        }}
-      >
-        {STICKER_COLORS.map((color) => (
-          <ToggleGroup.Item
-            key={color}
-            value={String(color)}
-            aria-label={names[color]}
-            className={styles.swatch}
-            style={{ background: colors[color] }}
-          />
-        ))}
-      </ToggleGroup.Root>
+      <ColorSwatches
+        labelledBy={headingId}
+        swatches={STICKER_COLORS.map((color) => ({
+          value: color,
+          name: names[color],
+          background: colors[color],
+        }))}
+        value={element.color}
+        onChange={(color) =>
+          editorStore.getState().editElement(element.id, { color })
+        }
+      />
     </section>
   );
 };

@@ -1,14 +1,16 @@
 import { ToggleGroup } from "radix-ui";
 import { useId } from "react";
-import type { DateElement, TimeElement } from "../../../../editor/model/types";
 import {
   DATE_DESIGNS,
+  TIME_DESIGNS,
+} from "../../../../editor/elements/timeDate/timeDateTones";
+import type { DateElement, TimeElement } from "../../../../editor/model/types";
+import { editTimeDate } from "../../../../editor/stage/editTimeDate";
+import {
   DATE_DESIGN_LABELS,
   TIME_DATE_TEXTS,
-  TIME_DESIGNS,
   TIME_DESIGN_LABELS,
 } from "../../constants/timeDateTexts";
-import { editTimeDate } from "../../utils/editTimeDate";
 import TimeDateThumbnail from "../TimeDateThumbnail/TimeDateThumbnail";
 import styles from "./StickerDesignPicker.module.css";
 

@@ -257,6 +257,9 @@ export function useStageInput({
       const point = local(event);
 
       if (event.pointerType === "touch") {
+        // Sin otros dedos apoyados: si queda alguno, es uno que se soltó sin
+        // que Safari avisara (ver `whilePressed`), y este no es un pellizco.
+        if (event.isPrimary) touches.clear();
         touches.set(event.pointerId, point);
         brushCursor?.hide();
         // Con el lápiz apoyado, los toques son la palma de la mano.

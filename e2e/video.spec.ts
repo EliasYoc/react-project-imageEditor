@@ -49,6 +49,25 @@ const isBluish = ({ r, g, b }: Rgba) => b - r > 30 && b - g > 30;
 const isUntinted = (color: Rgba) => !isReddish(color) && !isBluish(color);
 
 test.describe("Video", () => {
+  test("se pausa al enfocar otra ventana y sigue donde estaba al volver", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "en un móvil solo cuenta que la página no se vea");
+    await openVideo(page);
+    const bar = playbackBar(page);
+    await bar.getByRole("button", { name: "Reproducir" }).click();
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(0.1);
+
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await expect(bar.getByRole("button", { name: "Reproducir" })).toBeVisible();
+    const pausedAt = await currentTime(page);
+    expect(pausedAt).toBeLessThan(VIDEO.duration - 0.1);
+
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(pausedAt);
+  });
+
   test("abre un video con el botón y muestra su primer fotograma", async ({
     page,
   }) => {

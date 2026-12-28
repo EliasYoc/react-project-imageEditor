@@ -27,9 +27,7 @@ interface TextGradientEditorProps {
 /**
  * Degradado del texto: forma (lineal o radial), ángulo, paradas y presets.
  * Reutiliza la barra de paradas y el dial del editor de fondo; como allí,
- * tocar una parada abre su color en un globo junto a ella. Sale en la
- * sección «Degradado» de "Fuente y estilo" y, con el degradado activado, en
- * el botón de color de la barra (`TextGradientControl`).
+ * tocar una parada abre su color en un globo junto a ella.
  */
 const TextGradientEditor = ({
   gradient,

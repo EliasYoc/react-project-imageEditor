@@ -44,14 +44,19 @@ test.describe("Teclado", () => {
       .getByRole("button", { name: "Más opciones", exact: true });
     await expect(more).toBeFocused();
 
-    // Enter abre el menú con el foco en la primera opción: «Buscar
-    // actualizaciones» (los e2e tienen service worker). Debajo, Novedades y Exportar.
+    // Enter abre el menú con el foco en la primera opción: «Volver al
+    // inicio». Debajo, «Buscar actualizaciones» (los e2e tienen service worker),
+    // Novedades y Exportar.
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("menuitem", { name: "Buscar actualizaciones" })
+      page.getByRole("menuitem", { name: "Volver al inicio" })
     ).toBeFocused();
     // Radix mueve el foco un instante después de cada flecha: sin esperarlo,
     // dos seguidas bajarían una sola opción.
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      page.getByRole("menuitem", { name: "Buscar actualizaciones" })
+    ).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(
       page.getByRole("menuitem", { name: "Novedades" })
