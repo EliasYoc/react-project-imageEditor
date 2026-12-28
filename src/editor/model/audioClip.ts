@@ -39,13 +39,13 @@ const clamp = (value: number, min: number, max: number) =>
 export const isWholeAudio = (duration: number) => duration <= MIN_CLIP_SECONDS;
 
 /**
- * El audio recién elegido: el trozo más corto desde el principio (o el audio
- * entero si es corto), a todo volumen y sin su onda, que se lee después.
+ * El audio recién elegido: el trozo más largo desde el principio (o el audio
+ * entero si dura menos), a todo volumen y sin su onda, que se lee después.
  */
 export const createAudioClip = (info: AudioFileInfo): AudioClip => ({
   ...info,
   start: 0,
-  length: isWholeAudio(info.duration) ? info.duration : MIN_CLIP_SECONDS,
+  length: Math.min(info.duration, MAX_CLIP_SECONDS),
   volume: 1,
   peaks: null,
 });

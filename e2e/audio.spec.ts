@@ -116,7 +116,7 @@ async function cassetteLabelCenter(page: Page, rect: Rect) {
 }
 
 test.describe("Audio", () => {
-  test("«Añadir audio» abre el panel con el trozo en la parte más fuerte, y las flechas lo mueven y lo alargan", async ({
+  test("«Añadir audio» abre el panel con el trozo en la parte más fuerte, y el teclado lo mueve y cambia su duración", async ({
     page,
   }) => {
     await openBlankCanvas(page);
@@ -124,27 +124,28 @@ test.describe("Audio", () => {
       name: "Mi canción.wav",
       seconds: 120,
       loudFrom: 40,
-      loudTo: 55,
+      loudTo: 110,
     });
 
     const panel = page.getByRole("dialog", { name: "Audio" });
     await expect(panel.getByText("Mi canción", { exact: true })).toBeVisible();
     const start = panel.getByRole("slider", { name: "Inicio del trozo" });
     // Al terminar de leer la onda, el trozo pasa al tramo fuerte y suena.
-    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 0:55");
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
     await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
 
     await start.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 0:56");
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 1:41");
 
     const length = panel.getByRole("slider", { name: "Duración del trozo" });
+    await expect(length).toHaveAttribute("aria-valuetext", "60 segundos");
     await length.focus();
+    await page.keyboard.press("Home");
+    await expect(length).toHaveAttribute("aria-valuetext", "15 segundos");
     await page.keyboard.press("ArrowRight");
-    await expect(length).toHaveAttribute("aria-valuetext", "16 segundos");
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 0:57");
     await page.keyboard.press("End");
-    await expect(length).toHaveAttribute("aria-valuetext", "60 segundos");
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 1:41");
   });
 
@@ -193,9 +194,13 @@ test.describe("Audio", () => {
       loudTo: 35,
     });
     const panel = page.getByRole("dialog", { name: "Audio" });
-    await expect(
-      panel.getByRole("slider", { name: "Inicio del trozo" })
-    ).toHaveAttribute("aria-valuetext", "De 0:20 a 0:35");
+    // Dura menos de un minuto: empieza entero. Se acorta a 15 s.
+    const start = panel.getByRole("slider", { name: "Inicio del trozo" });
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:00 a 0:40");
+    await panel
+      .getByRole("slider", { name: "Duración del trozo" })
+      .press("Home");
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:00 a 0:15");
     await panel.getByRole("button", { name: "Cerrar" }).click();
 
     // Nada se mueve: va a 30 fps, sin elegir.

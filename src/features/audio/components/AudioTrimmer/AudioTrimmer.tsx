@@ -262,7 +262,7 @@ const AudioTrimmer = ({
   const end = shownStart + audio.length;
   const range = `${formatTime(shownStart)} – ${formatTime(end)}`;
   const seconds = Math.round(audio.length);
-  const maxLength = Math.floor(
+  const maxLength = Math.round(
     Math.min(MAX_CLIP_SECONDS, audio.duration - audio.start)
   );
 

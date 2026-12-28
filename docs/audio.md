@@ -2,7 +2,7 @@
 
 [← Volver al README](../README.md)
 
-Una foto o un lienzo pueden llevar **un audio** (una canción, una nota de voz). Se elige un trozo de **15 a 60 s** y suena en el video al exportar. Con un video abierto no se ofrece: el modo video, con varios audios mezclados con su sonido, queda para después (ver `PENDIENTES.md`).
+Una foto o un lienzo pueden llevar **un audio** (una canción, una nota de voz). Se elige un trozo de **15 a 60 s** (al añadirlo, el más largo que cabe) y suena en el video al exportar. Con un video abierto no se ofrece: el modo video, con varios audios mezclados con su sonido, queda para después (ver `PENDIENTES.md`).
 
 ## Lo que ve el usuario
 
@@ -47,7 +47,7 @@ Un elemento del lienzo con la carátula, el título y el artista del audio, como
 ## Modelo e historial (`editor/`)
 
 - **`AudioClip`** (`editor/model/types.ts`): el `File` (sigue en el disco: no se carga entero en memoria), `title`, `artist`, `cover` (`Blob` o null), `duration`, y el trozo: `start`, `length` y `volume` (de 0 a 1). También `peaks`, la energía de cada medio segundo (null hasta leer la onda), que usa la tarjeta de la canción.
-- **`editor/model/audioClip.ts`**, funciones puras: los límites (`MIN_CLIP_SECONDS` 15, `MAX_CLIP_SECONDS` 30), `createAudioClip` (el trozo más corto desde el principio, o el audio entero), `moveClip` y `resizeClip` (sin salirse del audio), `fadesFor` y `clipWindow` (el tramo con su volumen y sus fundidos).
+- **`editor/model/audioClip.ts`**, funciones puras: los límites (`MIN_CLIP_SECONDS` 15, `MAX_CLIP_SECONDS` 60), `createAudioClip` (el trozo más largo desde el principio, o el audio entero si dura menos), `moveClip` y `resizeClip` (sin salirse del audio), `fadesFor` y `clipWindow` (el tramo con su volumen y sus fundidos).
 - **Fundidos:** 1 s al final si el trozo corta el audio (`FADE_OUT_SECONDS`) y 10 ms al principio si no empieza en el 0 (evita un clic). Si el trozo llega al final del audio, acaba como el original.
 - **El store:** `audio` va en el estado y en cada paso del historial (`DocumentSnapshot`), como la capa de color. `setAudio(clip, mergeKey?)` es un paso; con `mergeKey` («audio-start», «audio-length», «audio-volume») los cambios de un gesto se juntan en uno (`endMergeOnRelease`). `completeAudio(previous, next)` cambia un audio por otro en el documento y en todo el historial sin crear un paso: lo usa `addAudioFile` para llevar el trozo a la parte más fuerte cuando termina de leer la onda, y `addAudioPeaks` pone la onda en los trozos que el usuario movió mientras tanto. `isEditingAudio` dice si el panel está abierto (`startAudioEditing` y `stopAudioEditing`): no va en el historial.
 
