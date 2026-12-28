@@ -257,8 +257,11 @@ export interface TextBox {
   /** El centro de la línea, como en el boceto. */
   centerY: number;
   align: "left" | "center" | "right";
-  /** El segundo del trozo, para deslizar un texto que no cabe. */
-  seconds: number;
+  /**
+   * El segundo del trozo, para deslizar un texto que no cabe. Sin él (los
+   * tiempos), el texto nunca se desliza.
+   */
+  seconds?: number;
 }
 
 /**
@@ -277,7 +280,8 @@ export const drawCardText = (
   context.textBaseline = "alphabetic";
   const metrics = context.measureText(text);
   const y = baselineFor(metrics, style.size, box.centerY);
-  const isSliding = metrics.width > box.width;
+  const { seconds } = box;
+  const isSliding = seconds !== undefined && metrics.width > box.width;
   if (isSliding) {
     // Recortado por los lados, con sitio arriba y abajo para los acentos y
     // las letras que bajan.
@@ -285,7 +289,7 @@ export const drawCardText = (
     context.rect(box.x, y - TEXT_REACH, box.width, TEXT_REACH * 2);
     context.clip();
     context.textAlign = "left";
-    const offset = slideOffset(metrics.width, box.width, box.seconds);
+    const offset = slideOffset(metrics.width, box.width, seconds);
     context.fillText(text, box.x - offset, y);
     context.fillText(text, box.x - offset + metrics.width + SLIDE_GAP, y);
   } else {

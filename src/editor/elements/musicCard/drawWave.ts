@@ -42,12 +42,12 @@ export const drawWave: DrawCardStyle = (context, frame) => {
     radius: 8,
   });
 
-  // El tiempo, a la derecha: su sitio es el del tiempo más largo, para que el
-  // título no cambie de ancho al avanzar.
+  // El tiempo, a la derecha: su sitio es el del más ancho, con todo ceros (el 1
+  // es más estrecho), para que quepa siempre y el título no cambie de ancho.
   const time = { font: cardFont(400, 12), size: 12, color: palette.secondary };
   const timeWidth = measureCardText(
     context,
-    formatTime(clip.length),
+    formatTime(clip.length).replace(/\d/g, "0"),
     time.font
   );
   const timeX = width - PADDING - timeWidth;
@@ -56,7 +56,6 @@ export const drawWave: DrawCardStyle = (context, frame) => {
     width: timeWidth,
     centerY: ROW_CENTER,
     align: "right",
-    seconds,
   });
   const isSliding = drawTitleLines(
     context,
