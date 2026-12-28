@@ -110,6 +110,9 @@ const restoreBrush = (brush: BrushState): BrushState => {
   };
 };
 
+/** Un audio guardado antes de medir las bandas: las lee `restoreWaveform`. */
+const NO_BAND_LEVELS: Pick<AudioClip, "bandLevels"> = { bandLevels: null };
+
 const openBackground = async (
   { background }: SavedDrawing,
   files: ReadonlyMap<number, File>
@@ -157,7 +160,7 @@ export const restoreDrawing = async (
       const file = files.get(saved.file);
       const cover =
         saved.cover === null ? null : (files.get(saved.cover) ?? null);
-      audio = file ? { ...saved, file, cover } : null;
+      audio = file ? { ...NO_BAND_LEVELS, ...saved, file, cover } : null;
       audios.set(saved, audio);
     }
     return audio;

@@ -8,7 +8,7 @@ import {
   type DrawCardStyle,
   type TitleLayout,
 } from "./cardDrawing";
-import { energyAt, eqBarHeights } from "./musicCardMotion";
+import { eqBarHeights } from "./musicCardMotion";
 import { MUSIC_CARD_SIZES } from "./musicCardSizes";
 
 const { width, height } = MUSIC_CARD_SIZES.pill;
@@ -21,7 +21,7 @@ const TEXT_X = 8 + COVER + 12;
 
 /**
  * Píldora: la carátula, el título y el artista en poco sitio, con unas
- * barras que suben y bajan con la fuerza de la música.
+ * barras que saltan con los graves, los medios y los agudos de la música.
  */
 export const drawPill: DrawCardStyle = (context, frame) => {
   const { palette, seconds } = frame;
@@ -48,18 +48,16 @@ export const drawPill: DrawCardStyle = (context, frame) => {
 
   context.fillStyle = palette.accent;
   const bottom = height / 2 + BAR_MAX / 2;
-  eqBarHeights(energyAt(frame.clip, seconds), seconds).forEach(
-    (level, index) => {
-      const barHeight = level * BAR_MAX;
-      drawBar(
-        context,
-        BARS_X + index * (BAR_WIDTH + BAR_GAP),
-        bottom - barHeight,
-        BAR_WIDTH,
-        barHeight,
-        2
-      );
-    }
-  );
+  eqBarHeights(frame.clip, seconds).forEach((level, index) => {
+    const barHeight = level * BAR_MAX;
+    drawBar(
+      context,
+      BARS_X + index * (BAR_WIDTH + BAR_GAP),
+      bottom - barHeight,
+      BAR_WIDTH,
+      barHeight,
+      2
+    );
+  });
   return isSliding;
 };

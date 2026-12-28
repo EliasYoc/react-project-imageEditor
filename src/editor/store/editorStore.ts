@@ -3,6 +3,7 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
 import { textColorForBoxChange } from "../elements/boxTextColor";
+import type { AudioWaveform } from "../../lib/audio/audioFile";
 import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import {
   editNotificationInSequence,
@@ -220,11 +221,11 @@ export interface EditorActions {
    */
   completeAudio: (previous: AudioClip, next: AudioClip) => void;
   /**
-   * Pone la onda leída (`peaks`) en todos los audios de `file` que aún no la
+   * Pone la onda leída en todos los audios de `file` que aún no la
    * tienen, en el documento y en todo el historial, sin crear un paso: también
    * en los trozos que el usuario movió mientras se leía.
    */
-  addAudioPeaks: (file: File, peaks: Float32Array) => void;
+  addAudioWaveform: (file: File, waveform: AudioWaveform) => void;
   /**
    * Cierra el paso que se estaba juntando (`mergeKey`): el próximo cambio,
    * aunque tenga la misma clave, es otro paso. Se llama al terminar un gesto
@@ -814,18 +815,18 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "completeAudio"
             ),
 
-          addAudioPeaks: (file, peaks) =>
+          addAudioWaveform: (file, waveform) =>
             set(
               (state) => {
                 // Un mismo audio puede estar en varios pasos: cada uno se
                 // cambia por la misma copia, para que sigan siendo el mismo.
                 const completed = new Map<AudioClip, AudioClip>();
                 const complete = (audio: AudioClip | null) => {
-                  if (!audio || audio.file !== file || audio.peaks)
-                    return audio;
+                  if (!audio || audio.file !== file) return audio;
+                  if (audio.peaks && audio.bandLevels) return audio;
                   let next = completed.get(audio);
                   if (!next) {
-                    next = { ...audio, peaks };
+                    next = { ...audio, ...waveform };
                     completed.set(audio, next);
                   }
                   return next;
@@ -843,7 +844,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 };
               },
               false,
-              "addAudioPeaks"
+              "addAudioWaveform"
             ),
 
           endMerge: () => {

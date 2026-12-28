@@ -5,7 +5,7 @@ import type {
   MusicCardElement,
   TextElement,
 } from "../../../editor/model/types";
-import type { SavedEntry } from "./savedDrawing";
+import type { SavedAudio, SavedEntry } from "./savedDrawing";
 import {
   createEditorStore,
   type DocumentSnapshot,
@@ -192,6 +192,21 @@ describe("guardar y volver a abrir un dibujo", () => {
     });
     expect(document.log[0]).toEqual(state().log[0]);
     expect(document.log[0]).toHaveProperty("color", 0);
+  });
+
+  it("a un audio guardado antes de medir las bandas le quedan por leer", async () => {
+    addSong();
+    state().addAudioWaveform(songFile, {
+      peaks: new Float32Array([1]),
+      bandLevels: new Uint8Array([1, 2, 3, 4]),
+    });
+    const changes = createDrawingRecorder().record(state(), null);
+    const same = await saveAndReopen(changes);
+    expect(same.document.audio).toEqual(state().audio);
+
+    delete (changes.drawing.current.audio as Partial<SavedAudio>).bandLevels;
+    const { document } = await saveAndReopen(changes);
+    expect(document.audio).toEqual({ ...state().audio, bandLevels: null });
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {

@@ -595,10 +595,16 @@ export interface AudioClip {
   volume: number;
   /**
    * La energía del sonido en cada medio segundo del archivo (`PEAK_SECONDS`),
-   * de 0 a 1: la onda del panel y lo que mueve la tarjeta de la canción. Es
-   * null hasta que se termina de leer el archivo (`addAudioPeaks`).
+   * de 0 a 1: la onda del panel y la de la tarjeta. Es null hasta que se
+   * termina de leer el archivo (`addAudioWaveform`).
    */
   peaks: Float32Array | null;
+  /**
+   * Lo que suenan los graves, los medios y los agudos en cada momento del
+   * archivo (ver `createBandMeter`): lo que mueve las barras de la Píldora.
+   * Llega a la vez que `peaks`.
+   */
+  bandLevels: Uint8Array | null;
 }
 
 /**

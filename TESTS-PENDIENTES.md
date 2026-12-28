@@ -1611,7 +1611,9 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** la imagen exportada muestra la tarjeta como se ve.
 - **e2e (móvil):** una tarjeta nueva sale encima de la hoja del panel y
   dentro del documento.
-- **unit:** `addAudioPeaks` no cambia un audio que ya tiene su onda.
+- **unit:** `addAudioWaveform` no cambia un audio que ya tiene su onda.
+- **e2e:** las barras de la Píldora saltan con cada golpe, en el lienzo mientras
+  suena y en el video exportado.
 
 ## El panel de la notificación
 

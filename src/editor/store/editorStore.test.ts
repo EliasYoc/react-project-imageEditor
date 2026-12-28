@@ -295,8 +295,11 @@ describe("audio", () => {
     expect(state().audio).toBe(loudest);
   });
 
-  it("addAudioPeaks pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
-    const peaks = new Float32Array([0.2, 0.9]);
+  it("addAudioWaveform pone la onda en cada trozo de ese archivo, en todo el historial y sin crear un paso", () => {
+    const waveform = {
+      peaks: new Float32Array([0.2, 0.9]),
+      bandLevels: new Uint8Array([10, 20, 30, 40]),
+    };
     const other = createAudioClip({
       ...song,
       file: new File([""], "otra.mp3"),
@@ -308,16 +311,16 @@ describe("audio", () => {
     state().setAudio(song);
     state().undo();
 
-    state().addAudioPeaks(song.file, peaks);
-    expect(state().audio).toEqual({ ...moved, peaks });
+    state().addAudioWaveform(song.file, waveform);
+    expect(state().audio).toEqual({ ...moved, ...waveform });
     expect(state().future).toHaveLength(1);
     state().redo();
-    const withPeaks = state().audio;
-    expect(withPeaks).toEqual({ ...song, peaks });
+    const withWaveform = state().audio;
+    expect(withWaveform).toEqual({ ...song, ...waveform });
     // El mismo audio en dos pasos sigue siendo uno solo.
     state().undo();
     state().undo();
-    expect(state().audio).toBe(withPeaks);
+    expect(state().audio).toBe(withWaveform);
     // El audio de otro archivo no cambia.
     state().undo();
     expect(state().audio).toBe(other);

@@ -48,6 +48,7 @@ export const createAudioClip = (info: AudioFileInfo): AudioClip => ({
   length: Math.min(info.duration, MAX_CLIP_SECONDS),
   volume: 1,
   peaks: null,
+  bandLevels: null,
 });
 
 /** El trozo empezando en `start`, sin salirse del audio. */

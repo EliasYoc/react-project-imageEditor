@@ -1,10 +1,11 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
+import type { AudioWaveform } from "../../../lib/audio/audioFile";
 
 interface WaveformState {
   /** El archivo de la onda que se muestra. */
   file: File | null;
-  /** La onda (ver `readAudioPeaks`); mientras se lee, la parte leída. */
+  /** La onda (ver `readAudioWaveform`); mientras se lee, la parte leída. */
   peaks: Float32Array | null;
   isComplete: boolean;
 }
@@ -21,17 +22,17 @@ export const useWaveform = () => useStore(waveformStore);
  * Las ondas ya leídas, por archivo: deshacer «Quitar audio» o «Cambiar
  * audio» no vuelve a leerlas.
  */
-const finished = new WeakMap<File, Float32Array>();
+const finished = new WeakMap<File, AudioWaveform>();
 
 let loading: {
   file: File;
-  promise: Promise<Float32Array | null>;
+  promise: Promise<AudioWaveform | null>;
   controller: AbortController;
 } | null = null;
 
 /** La onda de un audio de un dibujo guardado: no hay que volver a leerla. */
-export const rememberWaveform = (file: File, peaks: Float32Array) =>
-  void finished.set(file, peaks);
+export const rememberWaveform = (file: File, waveform: AudioWaveform) =>
+  void finished.set(file, waveform);
 
 /**
  * Lee la onda de un archivo (o la toma de las ya leídas) y la muestra
@@ -40,10 +41,10 @@ export const rememberWaveform = (file: File, peaks: Float32Array) =>
 export const loadWaveform = (
   file: File,
   duration: number
-): Promise<Float32Array | null> => {
+): Promise<AudioWaveform | null> => {
   const done = finished.get(file);
   if (done) {
-    waveformStore.setState({ file, peaks: done, isComplete: true });
+    waveformStore.setState({ file, peaks: done.peaks, isComplete: true });
     return Promise.resolve(done);
   }
   if (loading?.file === file) return loading.promise;
@@ -52,8 +53,8 @@ export const loadWaveform = (
   const controller = new AbortController();
   waveformStore.setState({ file, peaks: null, isComplete: false });
   const promise = import("../../../lib/audio/audioFile")
-    .then(({ readAudioPeaks }) =>
-      readAudioPeaks(file, {
+    .then(({ readAudioWaveform }) =>
+      readAudioWaveform(file, {
         duration,
         signal: controller.signal,
         onProgress: (peaks) => {
@@ -63,12 +64,16 @@ export const loadWaveform = (
         },
       })
     )
-    .then((peaks) => {
-      if (peaks) {
-        finished.set(file, peaks);
-        waveformStore.setState({ file, peaks, isComplete: true });
+    .then((waveform) => {
+      if (waveform) {
+        finished.set(file, waveform);
+        waveformStore.setState({
+          file,
+          peaks: waveform.peaks,
+          isComplete: true,
+        });
       }
-      return peaks;
+      return waveform;
     })
     .finally(() => {
       if (loading?.controller === controller) loading = null;

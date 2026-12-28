@@ -1,24 +1,25 @@
+import { bandLevelAt } from "../../../lib/audio/bandLevels";
 import { PEAK_SECONDS } from "../../../lib/audio/peaks";
 import type { AudioClip } from "../../model/types";
 
-/** El trozo que suena, y su onda si ya se leyó. */
-export type CardClip = Pick<AudioClip, "start" | "length" | "peaks">;
+/** El trozo que suena, y su onda y sus bandas si ya se leyeron. */
+export type CardClip = Pick<
+  AudioClip,
+  "start" | "length" | "peaks" | "bandLevels"
+>;
 
-/** Mientras no se ha leído la onda, las barras se mueven casi del todo. */
-const ENERGY_WITHOUT_PEAKS = 0.8;
 /** Lo más bajo que queda una barra: nunca desaparece del todo. */
-const MIN_BAR = 0.25;
-/** Lo que suben las barras en la parte más suave de la canción. */
-const QUIET_REACH = 0.35;
+const MIN_BAR = 0.18;
 const MIN_WAVE_BAR = 0.12;
 /** La onda, mientras no se ha leído: plana y baja. */
 const FLAT_WAVE_BAR = 0.3;
 
 /**
- * Cada barra de la Píldora sube en `rise` segundos y baja en otros tantos,
- * desfasada `shift` segundos: los ritmos del boceto aprobado.
+ * Mientras se lee la canción, las barras de la Píldora se mueven solas: cada
+ * una sube en `rise` segundos y baja en otros tantos, desfasada `shift`
+ * segundos.
  */
-const EQ_BARS = [
+const WAITING_BARS = [
   { rise: 0.82, shift: 0.2 },
   { rise: 1.06, shift: 0.55 },
   { rise: 0.7, shift: 0.1 },
@@ -37,24 +38,20 @@ const peakAt = (peaks: Float32Array, fileSeconds: number) => {
   return peaks[before] * (1 - weight) + peaks[after] * weight;
 };
 
-/** La energía del sonido en el segundo `seconds` del trozo, de 0 a 1. */
-export const energyAt = (clip: CardClip, seconds: number) =>
-  clip.peaks && clip.peaks.length > 0
-    ? peakAt(clip.peaks, clip.start + seconds)
-    : ENERGY_WITHOUT_PEAKS;
-
 /**
- * La altura de las barras de la Píldora (de 0,25 a 1): cada una sube y baja a
- * su ritmo, para que no vayan a la vez, y llega más alto cuanto más fuerte
- * suena la música en ese momento.
+ * La altura de las barras de la Píldora (de 0,18 a 1) en el segundo `seconds`
+ * del trozo: de los graves (la primera) a los agudos, lo que suena entonces.
  */
-export const eqBarHeights = (energy: number, seconds: number) => {
-  const reach = QUIET_REACH + (1 - QUIET_REACH) * clamp(energy, 0, 1);
-  return EQ_BARS.map(({ rise, shift }) => {
-    const wobble = 0.5 - 0.5 * Math.cos((Math.PI * (seconds + shift)) / rise);
-    return MIN_BAR + (1 - MIN_BAR) * wobble * reach;
+export const eqBarHeights = (
+  { start, bandLevels }: CardClip,
+  seconds: number
+) =>
+  WAITING_BARS.map(({ rise, shift }, band) => {
+    const level = bandLevels
+      ? bandLevelAt(bandLevels, band, start + seconds)
+      : 0.5 - 0.5 * Math.cos((Math.PI * (seconds + shift)) / rise);
+    return MIN_BAR + (1 - MIN_BAR) * level;
   });
-};
 
 /**
  * La onda del trozo en `count` barras (de 0,12 a 1): cada una, la energía más
