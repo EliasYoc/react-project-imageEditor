@@ -49,6 +49,10 @@
   border-radius: 4px;
 }
 
+.grid[data-theme="clay"] .option {
+  border-radius: 26px;
+}
+
 .option[data-option="files"],
 .option[data-tall] {
   grid-row: span 2;

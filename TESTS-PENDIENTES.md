@@ -576,7 +576,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** tocarlo mientras se escribe guarda el texto, termina la edición y
   abre el menú.
 - **e2e (móvil, 360 px):** la cabecera cabe en una fila en modo Texto.
-- **e2e (móvil, 320 y 360 px):** en los dos diseños, ningún dibujo tapa el
+- **e2e (móvil, 320 y 360 px):** en todos los diseños, ningún dibujo tapa el
   nombre de su opción y la rejilla se desliza hasta «Fecha».
 - **e2e:** en un video, Clima ocupa el sitio de Audio: no queda hueco.
 - **e2e (PWA):** con el editor ya abierto una vez, sin conexión salen los
