@@ -1,5 +1,3 @@
-import { Calendar, Clock } from "lucide-react";
-import type { MenuItem } from "../../../components/ui/Menu";
 import {
   TIME_DATE_SQUARE,
   timeDateBox,
@@ -25,7 +23,6 @@ import {
 import { cascadeOffset } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectElements } from "../../../editor/store/selectors";
-import { TIME_DATE_TEXTS } from "../constants/timeDateTexts";
 import { stickerCenter } from "../../../editor/stage/editTimeDate";
 import { dateToday, timeNow } from "./timeDateFields";
 
@@ -110,7 +107,7 @@ const startEditing = (id: string) => {
  * color y el formato del último que se puso. Antes carga sus fuentes: mide
  * lo que su texto, y así sale entero desde el principio.
  */
-const openTime = async () => {
+export const openTime = async () => {
   await ensureTimeDateFonts("time");
   const previous = lastTime();
   const fields = {
@@ -127,7 +124,7 @@ const openTime = async () => {
  * Pone un sticker de fecha con la de hoy y abre su panel. Empieza en
  * Calendario, o con el diseño y el color del último que se puso.
  */
-const openDate = async () => {
+export const openDate = async () => {
   await ensureTimeDateFonts("date");
   const previous = lastDate();
   const fields = {
@@ -137,18 +134,4 @@ const openDate = async () => {
   };
   const placement = newPlacement(createDateElement({ ...UNPLACED, ...fields }));
   startEditing(editorStore.getState().addDate({ ...fields, ...placement }));
-};
-
-/** «Añadir hora», para el menú Insertar (también en un video). */
-export const ADD_TIME_MENU_ITEM: MenuItem = {
-  label: TIME_DATE_TEXTS.addTime,
-  icon: Clock,
-  onSelect: () => void openTime(),
-};
-
-/** «Añadir fecha», para el menú Insertar (también en un video). */
-export const ADD_DATE_MENU_ITEM: MenuItem = {
-  label: TIME_DATE_TEXTS.addDate,
-  icon: Calendar,
-  onSelect: () => void openDate(),
 };

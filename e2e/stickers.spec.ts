@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  documentMenuButton,
   documentRect,
   drag,
   expectBothColorsAt,
@@ -107,8 +108,8 @@ test.describe("Stickers", () => {
     const center = await fittedCenter(page);
     await expectBothColorsAt(page, center);
 
-    // El menú de insertar se abre bajo la cabecera, lejos del sticker.
-    await page.getByRole("button", { name: "Insertar", exact: true }).click();
+    // El menú ⋮ se abre bajo la cabecera, lejos del sticker.
+    await documentMenuButton(page).click();
     await expect(page.getByRole("menu")).toBeVisible();
     // Cambia de color cada 200 ms: en 600 ms se vería cambiar.
     const colors = await stickerColorsDuring(page, center, 600);

@@ -28,7 +28,7 @@ const dropPointInDocument = (
 
 /**
  * Con el editor abierto (`isEnabled`), soltar archivos sobre la ventana los
- * inserta como «Insertar archivos»: el primero donde se suelta y los demás en
+ * inserta como «Archivos»: el primero donde se suelta y los demás en
  * cascada. Los que no se pueden insertar se avisan.
  *
  * `stageRef` es el área del lienzo: sus coordenadas son las de la vista.

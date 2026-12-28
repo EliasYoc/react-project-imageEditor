@@ -6,7 +6,7 @@ Una notificación es un elemento del lienzo con forma de aviso del móvil (una c
 
 ## Lo que ve el usuario
 
-- **Añadirla:** + (Insertar) → «Añadir notificación» (`useAddNotification`, en `features/notification/hooks`, que `EditorShell` pasa al menú con `extraItems`, también en un video). Se desactiva con 10 o si no cabe otra en el audio o el video (`selectCanAddNotification`).
+- **Añadirla:** + (Insertar) → «Notificación» (`useAddNotification`, en `features/notification/hooks`, que `EditorShell` pasa al [menú «Insertar»](interfaz.md#el-menú-insertar), también en un video). Se desactiva con 10 o si no cabe otra en el audio o el video (`selectCanAddNotification`).
   - **La primera** sale arriba al centro, con el 70 % del lado más corto del documento (en uno apaisado, del alto: así no tapa media imagen) y a un margen del 4 %. Es «Éxito», «Cambios guardados», con descripción, y se queda 7 s (lo más).
   - **Las siguientes** van detrás de la última, 1 s después de que termine (o justo al terminar, si no hay sitio para el hueco). Copian su sitio, su tamaño y su fondo; son «Info» y se quedan 5 s. Si así no caben, se quedan lo mínimo.
   - Sale seleccionada, en modo Texto y con su panel abierto. Antes se carga su fuente, Rubik (400 y 600), para medirla bien.

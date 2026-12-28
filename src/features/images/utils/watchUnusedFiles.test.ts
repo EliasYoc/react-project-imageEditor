@@ -20,7 +20,7 @@ let fileCount = 0;
 const createFile = () =>
   new File([`archivo ${++fileCount}`], "foto.png", { type: "image/png" });
 
-/** Inserta el archivo como lo hace «Insertar archivos». Devuelve su URL. */
+/** Inserta el archivo como lo hace «Archivos». Devuelve su URL. */
 const insert = async (file: File) => {
   const url = await objectUrlFor(file);
   store.getState().addImages([

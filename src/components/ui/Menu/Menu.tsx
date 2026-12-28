@@ -1,6 +1,6 @@
 import { Check, TriangleAlert } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { Fragment, useId, useRef, type ReactElement } from "react";
+import { useId, useRef, type ReactElement } from "react";
 import { classNames } from "../../../lib/classNames";
 import type { IconComponent } from "../Button/IconButton";
 import { useCountingOnOpenChange } from "../openOverlays";
@@ -18,8 +18,6 @@ export interface MenuItem {
   shouldKeepOpen?: boolean;
   /** Atajo de teclado, a la derecha (p. ej. "Ctrl+0"). */
   shortcut?: string;
-  /** Una línea debajo la separa de las opciones siguientes. */
-  hasSeparatorAfter?: boolean;
 }
 
 export interface MenuNotice {
@@ -108,27 +106,23 @@ export function Menu({
               </DropdownMenu.Label>
             )}
             {items.map((item) => (
-              <Fragment key={item.label}>
-                <DropdownMenu.Item
-                  className={styles.item}
-                  data-danger={item.isDanger || undefined}
-                  disabled={item.disabled}
-                  onSelect={(event) => selectItem(event, item)}
-                >
-                  {item.icon && <item.icon aria-hidden="true" />}
-                  {item.label}
-                  {item.shortcut && (
-                    // Solo a la vista: el nombre de la opción no lo incluye
-                    // (los atajos están en la lista de atajos, tecla ?).
-                    <span className={styles.shortcut} aria-hidden="true">
-                      {item.shortcut}
-                    </span>
-                  )}
-                </DropdownMenu.Item>
-                {item.hasSeparatorAfter && (
-                  <DropdownMenu.Separator className={styles.separator} />
+              <DropdownMenu.Item
+                key={item.label}
+                className={styles.item}
+                data-danger={item.isDanger || undefined}
+                disabled={item.disabled}
+                onSelect={(event) => selectItem(event, item)}
+              >
+                {item.icon && <item.icon aria-hidden="true" />}
+                {item.label}
+                {item.shortcut && (
+                  // Solo a la vista: el nombre de la opción no lo incluye
+                  // (los atajos están en la lista de atajos, tecla ?).
+                  <span className={styles.shortcut} aria-hidden="true">
+                    {item.shortcut}
+                  </span>
                 )}
-              </Fragment>
+              </DropdownMenu.Item>
             ))}
             {footer && (
               <>

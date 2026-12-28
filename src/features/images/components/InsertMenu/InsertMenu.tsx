@@ -1,52 +1,93 @@
-import { CircleQuestionMark, ImagePlus, Plus } from "lucide-react";
-import { useState } from "react";
+import { CircleQuestionMark, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { IconButton } from "../../../../components/ui/Button";
-import { Menu, type MenuItem } from "../../../../components/ui/Menu";
+import { Panel } from "../../../../components/ui/Panel";
 import { useInsertImage } from "../../hooks/useInsertImage";
+import { insertThemeFor } from "../../utils/insertThemeFor";
+import InsertGrid, {
+  type InsertOption,
+  type InsertOptions,
+} from "../InsertGrid/InsertGrid";
 import InsertHelpDialog from "../InsertHelpDialog/InsertHelpDialog";
 
 export interface InsertMenuProps {
-  /** Opciones de otras partes de la app, al final (p. ej. «Añadir audio»). */
-  extraItems?: readonly MenuItem[];
+  /** Las opciones de otras partes de la app («Archivos» es de esta). */
+  options?: Omit<InsertOptions, "files">;
 }
 
 /**
- * El menú "Insertar" (+): qué se puede insertar e insertar archivos
- * (uno o varios a la vez), y lo que añada la app (`extraItems`). Va en la cabecera, a la derecha del
- * selector de modo, en los dos modos; lo insertado se mueve en modo Texto,
- * así que insertar desde Dibujar pasa a él (`useInsertImage`). Usarlo
- * mientras se escribe termina la edición: crea otra cosa.
+ * El menú "Insertar" (+): archivos (uno o varios a la vez) y lo que añada la
+ * app (`options`), en una rejilla de stickers que cambia de diseño cada mes.
+ * Va en la cabecera, a la derecha del selector de modo, en los dos modos; lo
+ * insertado se mueve en modo Texto, así que insertar desde Dibujar pasa a él
+ * (`useInsertImage`). Usarlo mientras se escribe termina la edición: crea
+ * otra cosa.
  */
-const InsertMenu = ({ extraItems = [] }: InsertMenuProps) => {
-  const [isInsertHelpOpen, setIsInsertHelpOpen] = useState(false);
+const InsertMenu = ({ options }: InsertMenuProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [theme] = useState(() => insertThemeFor(new Date()));
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { pickFiles, fileInput } = useInsertImage();
 
-  const items: MenuItem[] = [
-    {
-      label: "¿Qué puedo insertar?",
-      icon: CircleQuestionMark,
-      onSelect: () => setIsInsertHelpOpen(true),
-      hasSeparatorAfter: true,
+  useEffect(
+    function downloadStickersBeforeOpening() {
+      for (const src of theme.images) {
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.src = src;
+      }
     },
-    {
-      label: "Insertar archivos",
-      icon: ImagePlus,
-      onSelect: pickFiles,
-    },
-    ...extraItems,
-  ];
+    [theme]
+  );
+
+  const choose = (option: InsertOption) => {
+    // Mientras se cierra (0,2 s) aún se puede tocar: un doble toque no la
+    // elige dos veces.
+    if (!isOpen) return;
+    // Cerrado del todo antes de `onSelect`, y con el foco en su botón: si abre
+    // un panel, al cerrarse devolverá el foco aquí y no a una opción que ya
+    // no está. Tiene que ser en el mismo toque: el selector de archivos y el
+    // sonido (iOS) lo piden.
+    flushSync(() => setIsOpen(false));
+    triggerRef.current?.focus();
+    option.onSelect();
+  };
 
   return (
     <>
-      <Menu
-        trigger={<IconButton icon={Plus} aria-label="Insertar" size="sm" />}
-        items={items}
+      <IconButton
+        ref={triggerRef}
+        icon={Plus}
+        aria-label="Insertar"
+        aria-haspopup="dialog"
+        size="sm"
+        onClick={() => setIsOpen(true)}
       />
+      <Panel
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title="Insertar"
+        icon={Plus}
+        isCentered
+        headerAction={
+          <IconButton
+            icon={CircleQuestionMark}
+            aria-label="¿Qué puedo insertar?"
+            aria-haspopup="dialog"
+            onClick={() => setIsHelpOpen(true)}
+          />
+        }
+      >
+        <InsertGrid
+          options={{ ...options, files: { onSelect: pickFiles } }}
+          theme={theme}
+          onChoose={choose}
+        />
+      </Panel>
       {fileInput}
-      <InsertHelpDialog
-        open={isInsertHelpOpen}
-        onOpenChange={setIsInsertHelpOpen}
-      />
+      <InsertHelpDialog open={isHelpOpen} onOpenChange={setIsHelpOpen} />
     </>
   );
 };

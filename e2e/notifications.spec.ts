@@ -19,10 +19,10 @@ const SUCCESS_GREEN = { r: 21, g: 128, b: 61 };
 const isSuccessGreen = (color: Rgba) =>
   colorDistance(color, SUCCESS_GREEN) < 40;
 
-/** «Insertar» → «Añadir notificación»: abre su panel. */
+/** «Insertar» → «Notificación»: abre su panel. */
 async function addNotification(page: Page) {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Añadir notificación" }).click();
+  await page.getByRole("button", { name: "Notificación" }).click();
   const panel = page.getByRole("dialog", { name: /^Notificación/ });
   await expect(panel).toBeVisible();
   return panel;
@@ -44,7 +44,7 @@ const topBand = (doc: Rect): Rect => ({
 });
 
 test.describe("Notificaciones", () => {
-  test("«Añadir notificación» la pinta arriba del documento, y elegir Error cambia su color", async ({
+  test("«Notificación» la pinta arriba del documento, y elegir Error cambia su color", async ({
     page,
   }) => {
     await openBlankCanvas(page);

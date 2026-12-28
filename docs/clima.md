@@ -8,10 +8,10 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 
 ## Lo que ve el usuario
 
-- **Ponerlo:** + (Insertar) → «Añadir clima» (`ADD_WEATHER_MENU_ITEM`, en `features/weather/utils/openWeather.ts`, que `EditorShell` pasa al menú con `extraItems`, también en un video). Sale seleccionado, en modo Texto y con su panel abierto.
+- **Ponerlo:** + (Insertar) → «Clima» (`openWeather`, en `features/weather/utils/openWeather.ts`, que `EditorShell` pasa al [menú «Insertar»](interfaz.md#el-menú-insertar), también en un video). Sale seleccionado, en modo Texto y con su panel abierto.
   - **Dónde:** en el centro de lo que se verá junto al panel (en el móvil, encima de la hoja; en el escritorio, a la izquierda del panel lateral), con el 40 % del lado más corto de lo que se ve y dentro del documento (lo de fuera no se exportaría). El panel aún no está abierto, así que su tamaño se calcula (el 55 % de la hoja compacta, o `--panel-width`). Las cuentas para colocarlo junto al panel están en `editor/stage/placeBesidePanel.ts`: son las de la tarjeta de la canción, y `newStickerSpot` la comparte con los stickers de hora y fecha.
   - **Cómo empieza:** Soleado, Animado y a 24 °C; con el navegador en inglés de Estados Unidos (`en-US`), a 75 °F. Antes se carga su fuente, Rubik (700 y 600), para que la temperatura salga bien desde el principio.
-  - **Solo hay uno:** con uno puesto, «Añadir clima» lo selecciona y abre su panel.
+  - **Solo hay uno:** con uno puesto, «Clima» lo selecciona y abre su panel.
 - **El panel «Clima»** (`WeatherPanel`, el `Panel` de siempre, con `isCompactSheet`):
   - **La nota bajo el título** dice que no es el clima real y por qué: la app funciona sin conexión y no recopila datos. Si algún día se añaden estadísticas de uso o el clima real, hay que cambiarla (`WEATHER_TEXTS.description`).
   - **La vista previa** (`WeatherPreview`, 132 px): el sticker como queda, moviéndose si es Animado. Lleva su propio reloj (`onPageFrame`): el del lienzo está en pausa con el panel abierto.
@@ -60,5 +60,5 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 - `weatherTemperature.test.ts`: la conversión, ir y volver de unidad sin desviarse, el rango, leer lo escrito y el «±».
 - `drawWeather.test.ts`: la tabla de diseños completa, el escalón de la escena y el ajuste de la temperatura.
 - `editorStore.test.ts` («clima»): uno solo, lo escrito seguido en un paso, el panel al deshacer, y que Animado deja exportar como video.
-- `e2e/weather.spec.ts`: añadirlo, 30 °C → 86 °F → 30 °C, «Añadir clima» otra vez abre el mismo, y el video exportado lo tiene en su sitio.
+- `e2e/weather.spec.ts`: añadirlo, 30 °C → 86 °F → 30 °C, «Clima» otra vez abre el mismo, y el video exportado lo tiene en su sitio.
 - Los que faltan están en `TESTS-PENDIENTES.md` («El sticker de clima»).

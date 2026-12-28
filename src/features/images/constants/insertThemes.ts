@@ -1,0 +1,37 @@
+import type { ComponentType } from "react";
+import ComicTile from "../components/ComicTile/ComicTile";
+import MosaicTile from "../components/MosaicTile/MosaicTile";
+import { COMIC_TILES } from "./comicTiles";
+import type { InsertOptionId } from "./insertOptions";
+import { MOSAIC_TILES } from "./mosaicTiles";
+
+export interface InsertTheme {
+  /** `InsertGrid.module.css` lo usa para el fondo y la separación. */
+  id: "mosaic" | "comic";
+  /** Lo que se ve de una opción: su dibujo y su nombre. */
+  Tile: ComponentType<{ optionId: InsertOptionId }>;
+  images: readonly string[];
+}
+
+/**
+ * Los diseños del menú «Insertar», en el orden en que se turnan: uno al mes,
+ * desde enero (`insertThemeFor`). En todos, cada opción está en el mismo
+ * sitio: solo cambia cómo se ve.
+ */
+export const INSERT_THEMES: readonly InsertTheme[] = [
+  {
+    id: "mosaic",
+    Tile: MosaicTile,
+    images: Object.values(MOSAIC_TILES).flatMap(({ stickers }) =>
+      stickers.map(({ src }) => src)
+    ),
+  },
+  {
+    id: "comic",
+    Tile: ComicTile,
+    images: Object.values(COMIC_TILES).flatMap(({ sticker, name }) => [
+      sticker.src,
+      name.src,
+    ]),
+  },
+];

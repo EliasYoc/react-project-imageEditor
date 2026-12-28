@@ -6,7 +6,6 @@ import type {
 
 /** Los textos del clima, los del boceto aprobado. */
 export const WEATHER_TEXTS = {
-  add: "Añadir clima",
   title: "Clima",
   description:
     "No es el clima real: lo eliges tú. Por ahora, la app funciona sin conexión y no recopila ningún dato.",

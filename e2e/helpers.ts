@@ -359,7 +359,7 @@ export async function tapAt(page: Page, point: Point, touch: boolean) {
 /**
  * El menú ⋮ del documento, a la derecha de la cabecera.
  */
-const documentMenuButton = (page: Page) =>
+export const documentMenuButton = (page: Page) =>
   page
     .getByRole("toolbar", { name: "Opciones del documento" })
     .getByRole("button", { name: "Más opciones", exact: true });
@@ -427,14 +427,14 @@ export async function openPhoto(page: Page) {
 
 /**
  * Inserta un archivo (una imagen, un GIF o un sticker), o varios a la vez,
- * con «Insertar archivos», del menú «Insertar» de la cabecera, desde el
+ * con «Archivos», del menú «Insertar» de la cabecera, desde el
  * modo en que esté (al abrir un lienzo, Dibujar). Al insertarlo, la app pasa
  * a modo Texto.
  */
 export async function insertFile(page: Page, path: string | string[]) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Insertar archivos" }).click();
+  await page.getByRole("button", { name: "Archivos" }).click();
   await (await chooser).setFiles(path);
   await expect(page.getByRole("radio", { name: "Texto" })).toBeChecked();
 }

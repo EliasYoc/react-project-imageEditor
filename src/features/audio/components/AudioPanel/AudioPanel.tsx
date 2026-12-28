@@ -157,7 +157,7 @@ export interface AudioPanelProps {
 
 /**
  * El panel Audio: la canción (que suena mientras está abierto), su volumen y
- * el recortador para elegir el trozo. Lo abren «Añadir audio», la píldora del
+ * el recortador para elegir el trozo. Lo abren «Audio» (menú Insertar), la píldora del
  * audio y la tarjeta de la canción; ⋮ deja cambiarlo o quitarlo.
  */
 const AudioPanel = ({ onChangeAudio }: AudioPanelProps) => {

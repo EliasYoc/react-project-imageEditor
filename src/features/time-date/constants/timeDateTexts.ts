@@ -4,8 +4,6 @@ import type { DateDesign, TimeDesign } from "../../../editor/model/types";
 
 /** Los textos de los paneles «Hora» y «Fecha», los del boceto aprobado. */
 export const TIME_DATE_TEXTS = {
-  addTime: "Añadir hora",
-  addDate: "Añadir fecha",
   timeTitle: "Hora",
   dateTitle: "Fecha",
   editTime: "Editar la hora",

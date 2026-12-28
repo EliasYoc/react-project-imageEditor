@@ -56,10 +56,10 @@ const temperatureArea = (sticker: Rect): Rect => ({
 const countTemperaturePixels = async (page: Page, doc: Rect) =>
   countPixels(page, temperatureArea(await sunnyBox(page, doc)), isWhite);
 
-/** «Insertar» → «Añadir clima»: abre su panel. */
+/** «Insertar» → «Clima»: abre su panel. */
 async function addWeather(page: Page) {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Añadir clima" }).click();
+  await page.getByRole("button", { name: "Clima" }).click();
   const panel = page.getByRole("dialog", { name: "Clima" });
   await expect(panel).toBeVisible();
   return panel;
@@ -96,7 +96,7 @@ test.describe("Clima", () => {
       .toBeGreaterThan(500);
 
     await page.getByRole("button", { name: "Insertar", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Añadir hora" }).click();
+    await page.getByRole("button", { name: "Hora" }).click();
     const timePanel = page.getByRole("dialog", { name: "Hora" });
     await expect(timePanel).toBeVisible();
     await expect(weatherPanel).toBeHidden();
@@ -140,7 +140,7 @@ test.describe("Clima", () => {
     ).toBeChecked();
   });
 
-  test("«Añadir clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Añadir clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
+  test("«Clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
     page,
   }) => {
     await openBlankCanvas(page);

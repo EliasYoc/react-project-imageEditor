@@ -16,15 +16,15 @@ import {
 const NOW = new Date(2026, 11, 23, 9, 41);
 
 /**
- * «Insertar» → `item`: pone el sticker y abre su panel, `title`. Espera a
+ * «Insertar» → «Hora» o «Fecha»: pone el sticker y abre su panel. Espera a
  * que el panel tenga el foco: se lo da Radix después de pintarse, y si el
  * test ya estaba escribiendo en un campo, ese campo lo pierde y vuelve a su
  * número (pasaba con varios tests a la vez).
  */
-async function addSticker(page: Page, item: string, title: string) {
+async function addSticker(page: Page, name: "Hora" | "Fecha") {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("menuitem", { name: item }).click();
-  const panel = page.getByRole("dialog", { name: title });
+  await page.getByRole("button", { name }).click();
+  const panel = page.getByRole("dialog", { name });
   await expect(panel).toBeVisible();
   await expect(panel).toBeFocused();
   return panel;
@@ -49,11 +49,11 @@ test.describe("Hora y fecha", () => {
     await openBlankCanvas(page);
   });
 
-  test("«Añadir hora» pone la de ahora; se escribe a mano, pasa a 12 h y vuelve, y «Ahora» la restaura; con «Volteo» se pinta en el lienzo", async ({
+  test("«Hora» pone la de ahora; se escribe a mano, pasa a 12 h y vuelve, y «Ahora» la restaura; con «Volteo» se pinta en el lienzo", async ({
     page,
   }) => {
     const doc = await documentRect(page);
-    const panel = await addSticker(page, "Añadir hora", "Hora");
+    const panel = await addSticker(page, "Hora");
     const hour = panel.getByLabel("Hora", { exact: true });
     const minutes = panel.getByLabel("Minutos");
     // El navegador de las pruebas está en español de España: 24 h.
@@ -90,11 +90,11 @@ test.describe("Hora y fecha", () => {
       .toBeGreaterThan(500);
   });
 
-  test("«Añadir fecha» pone la de hoy en el calendario rojo; otra fecha y «Hoy» la cambian", async ({
+  test("«Fecha» pone la de hoy en el calendario rojo; otra fecha y «Hoy» la cambian", async ({
     page,
   }) => {
     const doc = await documentRect(page);
-    const panel = await addSticker(page, "Añadir fecha", "Fecha");
+    const panel = await addSticker(page, "Fecha");
     const date = panel.getByLabel("Fecha", { exact: true });
     await expect(date).toHaveValue("2026-12-23");
 
@@ -114,10 +114,10 @@ test.describe("Hora y fecha", () => {
   }) => {
     // Primero la fecha y encima la hora: la hora tapa el centro del
     // calendario, y su cabecera roja queda a la vista.
-    const date = await addSticker(page, "Añadir fecha", "Fecha");
+    const date = await addSticker(page, "Fecha");
     await date.getByRole("button", { name: "Cerrar" }).click();
     await expect(date).toBeHidden();
-    const time = await addSticker(page, "Añadir hora", "Hora");
+    const time = await addSticker(page, "Hora");
     await time.getByRole("radio", { name: "Volteo" }).click();
     // Empieza «Animado», y así se exportaría como video.
     await time.getByRole("radio", { name: "Quieto" }).click();

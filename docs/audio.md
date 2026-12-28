@@ -6,7 +6,7 @@ Una foto o un lienzo pueden llevar **un audio** (una canción, una nota de voz).
 
 ## Lo que ve el usuario
 
-- **Añadirlo:** + (Insertar) → «Añadir audio» abre el selector de archivos (`useAddAudio`, en `features/audio/hooks`, que `EditorShell` pasa al menú con `extraItems`). Si ya había uno, el nuevo lo sustituye. Formatos: MP3, M4A (AAC), WAV, OGG (Vorbis u Opus), FLAC y AAC suelto. Las canciones de Spotify, Apple Music o YouTube Music no se pueden elegir: no son archivos (lo dice «¿Qué puedo insertar?»).
+- **Añadirlo:** + (Insertar) → «Audio» abre el selector de archivos (`useAddAudio`, en `features/audio/hooks`, que `EditorShell` pasa al [menú «Insertar»](interfaz.md#el-menú-insertar)). Si ya había uno, el nuevo lo sustituye. Formatos: MP3, M4A (AAC), WAV, OGG (Vorbis u Opus), FLAC y AAC suelto. Las canciones de Spotify, Apple Music o YouTube Music no se pueden elegir: no son archivos (lo dice «¿Qué puedo insertar?»).
 - **Se comprueba al elegirlo**, una vez (`addAudioFile`), con un aviso si no vale:
   - el navegador no tiene WebCodecs de audio (`AudioDecoder`, Safari 18 o anterior): «Este navegador no puede añadir audio. Actualízalo para usar esta función»;
   - no tiene pista de sonido: «Este archivo no tiene sonido»;
@@ -66,7 +66,7 @@ Va en `lib/` porque lo usan el panel y la exportación. `audioFile.ts` importa [
 
 Un único `AudioContext` para toda la app:
 
-- **Se crea y se reanuda en un toque** (`unlockPreview`): «Añadir audio», «Cambiar audio», el ▶, la píldora y el primer toque o tecla en el recortador. En iOS, un contexto que no nace o se reanuda en un gesto no suena. Por eso arrastrar solo para el sonido (`resetPreview`) sin suspender el contexto: al soltar vuelve a sonar sin gesto. Cerrar el panel (`stopPreview`) y ⏸ lo suspenden, para no gastar batería. En pausa se guardan el segundo y el trozo ya preparado, para seguir sin esperar (hasta 23 MB, que se sueltan al exportar); en otra pestaña o ventana también se suspende, sin perder por dónde iba.
+- **Se crea y se reanuda en un toque** (`unlockPreview`): «Audio» (en el menú Insertar), «Cambiar audio», el ▶, la píldora y el primer toque o tecla en el recortador. En iOS, un contexto que no nace o se reanuda en un gesto no suena. Por eso arrastrar solo para el sonido (`resetPreview`) sin suspender el contexto: al soltar vuelve a sonar sin gesto. Cerrar el panel (`stopPreview`) y ⏸ lo suspenden, para no gastar batería. En pausa se guardan el segundo y el trozo ya preparado, para seguir sin esperar (hasta 23 MB, que se sueltan al exportar); en otra pestaña o ventana también se suspende, sin perder por dónde iba.
 - **iPhone en silencio:** si existe `navigator.audioSession` (Safari 17 o posterior), se pone `type = "playback"`, para que suene con el interruptor de silencio.
 - **El bucle:** el trozo ya preparado (`renderAudioWindow`, con volumen 1) suena en un `AudioBufferSourceNode` con `loop`, sin huecos, y pasa por un `GainNode` con el volumen del documento, que cambia en vivo. En iOS no se puede cambiar el volumen de un `<audio>`.
 - **Por dónde va** (`previewPosition`): `(currentTime − inicio) % duración`, o null si no suena; `previewHead` da también dónde se quedó en pausa, para la línea azul del recortador, que se redibuja con `requestAnimationFrame` solo mientras suena.

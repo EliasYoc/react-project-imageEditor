@@ -37,15 +37,15 @@ import {
 } from "../features/notification";
 import { ElementActions } from "../features/text";
 import {
-  ADD_DATE_MENU_ITEM,
-  ADD_TIME_MENU_ITEM,
+  openDate,
+  openTime,
   TimeDateEditButton,
   TimeDatePanel,
 } from "../features/time-date";
 import { PlaybackBar } from "../features/video";
 import { ViewMenu } from "../features/view";
 import {
-  ADD_WEATHER_MENU_ITEM,
+  openWeather,
   WeatherEditButton,
   WeatherPanel,
 } from "../features/weather";
@@ -79,7 +79,7 @@ setTextBoxMeasurer(measureTextBox);
  * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
  * cabecera, con el botón "Fondo" al lado de "Texto": con texto en escritorio y
  * solo con iconos en el móvil. A su derecha, en los dos modos, el menú
- * "Insertar" (+), que en la foto y el lienzo tiene también «Añadir audio»;
+ * "Insertar" (+), que en la foto y el lienzo tiene también «Audio»;
  * el audio tiene su panel y, bajo la cabecera, su píldora.
  * Con un video abierto, la barra de reproducción va encima de las
  * herramientas (`FooterToolbar`). En modo Texto, las herramientas solo salen
@@ -95,7 +95,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const addAudio = useAddAudio();
-  const addNotification = useAddNotification();
+  const { canAddNotification, addNotification } = useAddNotification();
   useInsertFileDrop(stageRef, isOpen);
 
   // Pintar stickers y GIFs ralentiza la edición: con un diálogo, un panel,
@@ -164,24 +164,18 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                 isIconOnly={!isDesktop}
                 trailing={<BackdropButton isIconOnly={!isDesktop} />}
               />
-              {/* El audio, de momento, solo en la foto y el lienzo. */}
               <InsertMenu
-                extraItems={
-                  video
-                    ? [
-                        addNotification,
-                        ADD_WEATHER_MENU_ITEM,
-                        ADD_TIME_MENU_ITEM,
-                        ADD_DATE_MENU_ITEM,
-                      ]
-                    : [
-                        addAudio.menuItem,
-                        addNotification,
-                        ADD_WEATHER_MENU_ITEM,
-                        ADD_TIME_MENU_ITEM,
-                        ADD_DATE_MENU_ITEM,
-                      ]
-                }
+                options={{
+                  weather: { onSelect: openWeather },
+                  // De momento, solo en la foto y el lienzo.
+                  audio: video ? undefined : { onSelect: addAudio.pickAudio },
+                  notification: {
+                    onSelect: addNotification,
+                    disabled: !canAddNotification,
+                  },
+                  time: { onSelect: openTime },
+                  date: { onSelect: openDate },
+                }}
               />
             </div>
           }

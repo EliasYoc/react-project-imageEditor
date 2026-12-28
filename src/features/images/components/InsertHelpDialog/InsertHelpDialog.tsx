@@ -56,7 +56,7 @@ const InsertedElement = ({
 
 /**
  * Qué se puede insertar con cada opción del menú «Insertar», y cómo conseguir
- * GIFs y stickers. Se abre desde «¿Qué puedo insertar?», en el mismo menú.
+ * GIFs y stickers. Se abre con su botón ?, en el mismo menú.
  */
 const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (
   <Dialog
