@@ -25,6 +25,7 @@ const ALL_OPTIONS = {
   date: { onSelect: vi.fn() },
   time: { onSelect: vi.fn() },
   notification: { onSelect: vi.fn() },
+  photoFrame: { onSelect: vi.fn() },
   audio: { onSelect: vi.fn() },
   weather: { onSelect: vi.fn() },
 };
@@ -81,6 +82,7 @@ describe("InsertMenu", () => {
         "Archivos",
         "Clima",
         "Audio",
+        "Marco",
         "Notificación",
         "Hora",
         "Fecha",

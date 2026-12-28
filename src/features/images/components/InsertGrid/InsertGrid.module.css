@@ -5,10 +5,10 @@
  */
 .grid {
   display: grid;
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  height: 446px;
+  height: 556px;
   padding-block: var(--space-1) 12px;
 }
 
@@ -53,6 +53,7 @@
   --tall-sticker-shift: -20px 60px;
 }
 
+.option[data-option="photoFrame"],
 .option[data-option="notification"] {
   grid-column: span 2;
 }

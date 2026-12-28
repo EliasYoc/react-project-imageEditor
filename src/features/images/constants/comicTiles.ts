@@ -4,10 +4,12 @@ import files from "../components/ComicTile/images/insert-comic-files.webp?no-inl
 import nameAudio from "../components/ComicTile/images/insert-comic-name-audio.webp?no-inline";
 import nameDate from "../components/ComicTile/images/insert-comic-name-date.webp?no-inline";
 import nameFiles from "../components/ComicTile/images/insert-comic-name-files.webp?no-inline";
+import namePhotoFrame from "../components/ComicTile/images/insert-comic-name-photo-frame.webp?no-inline";
 import nameNotification from "../components/ComicTile/images/insert-comic-name-notification.webp?no-inline";
 import nameTime from "../components/ComicTile/images/insert-comic-name-time.webp?no-inline";
 import nameWeather from "../components/ComicTile/images/insert-comic-name-weather.webp?no-inline";
 import notification from "../components/ComicTile/images/insert-comic-notification.webp?no-inline";
+import photoFrame from "../components/ComicTile/images/insert-comic-photo-frame.webp?no-inline";
 import time from "../components/ComicTile/images/insert-comic-time.webp?no-inline";
 import weather from "../components/ComicTile/images/insert-comic-weather.webp?no-inline";
 import type { InsertOptionId } from "./insertOptions";
@@ -54,6 +56,14 @@ export const COMIC_TILES: Record<InsertOptionId, ComicTileLook> = {
     name: { src: nameAudio, width: 43 },
     captionTop: -1,
     captionLeft: 2,
+  },
+  photoFrame: {
+    shape: "polygon(0 6%, 100% 0, 98.5% 100%, 0 95%)",
+    background: halftone("#23b36b", "#5dd195"),
+    sticker: { src: photoFrame, width: 256, height: 108, top: -4, right: 4 },
+    name: { src: namePhotoFrame, width: 52 },
+    captionTop: -1,
+    captionLeft: -3,
   },
   notification: {
     shape: "none",

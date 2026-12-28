@@ -17,6 +17,15 @@ Una foto con marco es un elemento del lienzo: una foto cuadrada con un marco, un
 - **`photoFrameFonts.ts`:** las fuentes de cada marco, una o dos, todas ya en la app. Cada marco espera solo a las suyas.
 - **Añadir un marco:** su nombre en `PhotoFrameDesign` (`editor/model/types.ts`), su archivo en `designs/`, su línea en `PHOTO_FRAME_PAINTERS` y sus fuentes. TypeScript avisa si falta algo.
 
+## Poner marcos (`features/photo-frame`)
+
+- **«Marco», en el menú «Insertar»,** deja elegir una o varias fotos (`useAddPhotoFrames`). `openPhotoFrames` las pone en un solo paso del historial, con la última seleccionada y en modo Texto. En una foto, un lienzo y un video.
+- **Como mucho 10 a la vez:** si se eligen más, entran las 10 primeras y sale un aviso. Lo que no es una foto, o no se puede abrir, se avisa como en «Archivos», y las demás se ponen igual.
+- **Cómo empieza:** en Polaroid blanco, o con el marco y el color del último que se puso; sin título; y con la fecha a la vista si la foto la trae. Una foto vertical empieza un poco más arriba de la mitad, para no cortar las cabezas (`START_CROP`). Un GIF sale quieto.
+- **Dónde:** en el centro de lo que se verá del documento junto al panel (`visibleDocumentBesidePanel`), con el lado mayor al 60 % del lado más corto de lo que se ve. Varias salen repartidas en filas, lo más grandes que quepan sin taparse (`frameGrid`). Si ya hay un marco justo ahí, los nuevos se mueven como al duplicar (`freeStickerSpot`, en `editor/stage/placeBesidePanel.ts`, que también usan la hora y la fecha).
+- **La fecha** (`readPhotoDate`): el día en que se tomó, de los datos EXIF que guarda la cámara (`DateTimeOriginal`), en un JPEG o un HEIC. Son pocas líneas propias: una biblioteca como `exifr` no hace falta para una sola etiqueta. Muchas apps (WhatsApp, por ejemplo) borran esos datos al enviar la foto, y Safari puede quitarlos al convertirla ([207088](https://bugs.webkit.org/show_bug.cgi?id=207088), [263192](https://bugs.webkit.org/show_bug.cgi?id=263192)). Nunca se usa la fecha del archivo: en una foto descargada es la del día de la descarga.
+- **El archivo** se inserta con `objectUrlFor`, de `features/images`: la misma foto puesta dos veces comparte archivo.
+
 ## En el lienzo
 
 - **`framePhotos.ts`:** recorta la foto en un cuadrado de 1024 px como mucho (4 MB) y no guarda la original abierta (una de 12 MP ocupa 48 MB). Las fotos se abren de una en una, para que un móvil no se quede sin memoria. De cada foto se guardan los tres últimos recortes, para deshacer sin esperar; dos marcos con la misma foto y el mismo recorte los comparten. Se sueltan con el archivo (`releaseFramePhotos`).
@@ -34,6 +43,8 @@ Una foto con marco es un elemento del lienzo: una foto cuadrada con un marco, un
 ## Tests
 
 - `photoFrame.test.ts`: cómo se escribe la fecha y cuál se ve.
+- `readPhotoDate.test.ts`: la fecha en los dos órdenes de bytes, sin EXIF, con un día que no existe y con el EXIF cortado.
+- `frameGrid.test.ts`: varios marcos caben y no se tapan.
 - `framePhotos.test.ts`: el recorte, que las fotos se abren de una en una y qué recortes se guardan.
 - `changeStickerLook.test.ts`: los 12 diseños, sin mover el centro. `stickerRaster.test.ts`: el margen de la copia.
 - `editorStore.test.ts` («fotos con marco»): poner varias, cambiar varias, duplicar y el panel al deshacer.

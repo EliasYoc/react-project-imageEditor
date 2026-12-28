@@ -14,7 +14,7 @@ export interface TileNameProps {
 
 /**
  * El nombre de una opción del menú «Insertar», dibujado con la letra de su
- * diseño: así no se descarga una fuente entera para seis palabras. Si la
+ * diseño: así no se descarga una fuente entera para siete palabras. Si la
  * imagen no carga (sin conexión), se escribe con la letra de la app.
  */
 const TileName = ({ optionId, image, height }: TileNameProps) => {

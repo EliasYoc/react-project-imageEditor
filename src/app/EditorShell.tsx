@@ -35,6 +35,7 @@ import {
   NotificationStepButton,
   useAddNotification,
 } from "../features/notification";
+import { useAddPhotoFrames } from "../features/photo-frame";
 import { ElementActions } from "../features/text";
 import {
   openDate,
@@ -95,6 +96,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const stageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const addAudio = useAddAudio();
+  const addPhotoFrames = useAddPhotoFrames();
   const { canAddNotification, addNotification } = useAddNotification();
   useInsertFileDrop(stageRef, isOpen);
 
@@ -169,6 +171,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                   weather: { onSelect: openWeather },
                   // De momento, solo en la foto y el lienzo.
                   audio: video ? undefined : { onSelect: addAudio.pickAudio },
+                  photoFrame: { onSelect: addPhotoFrames.pickPhotos },
                   notification: {
                     onSelect: addNotification,
                     disabled: !canAddNotification,
@@ -237,6 +240,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         </>
       )}
       {addAudio.fileInput}
+      {addPhotoFrames.fileInput}
     </>
   );
 };

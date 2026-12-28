@@ -1,6 +1,7 @@
 import audio from "../components/MosaicTile/images/insert-mosaic-audio.webp?no-inline";
 import date from "../components/MosaicTile/images/insert-mosaic-date.webp?no-inline";
 import notification from "../components/MosaicTile/images/insert-mosaic-notification.webp?no-inline";
+import photoFrame from "../components/MosaicTile/images/insert-mosaic-photo-frame.webp?no-inline";
 import photoBack from "../components/MosaicTile/images/insert-mosaic-photo-back.webp?no-inline";
 import photoFront from "../components/MosaicTile/images/insert-mosaic-photo-front.webp?no-inline";
 import time from "../components/MosaicTile/images/insert-mosaic-time.webp?no-inline";
@@ -37,6 +38,11 @@ export const MOSAIC_TILES: Record<InsertOptionId, MosaicTileLook> = {
     stickers: [
       { src: audio, width: 128, height: 83, top: 22, right: -10, tilt: -8 },
     ],
+  },
+  photoFrame: {
+    background: "#0d6a78",
+    color: "#fff",
+    stickers: [{ src: photoFrame, width: 256, height: 108, top: 0, right: 0 }],
   },
   notification: {
     background: "#1f7a45",
