@@ -4,7 +4,7 @@ import { getFont, type FontId } from "../fonts";
  * Ayudas de Canvas 2D para pintar los stickers de hora y fecha con las
  * medidas del boceto (que era CSS): los textos se colocan en su caja de
  * línea como en CSS, con su espaciado entre letras, y las sombras se dan en
- * las unidades del dibujo.
+ * las unidades del dibujo. Las usan también los marcos de foto.
  */
 
 export interface TextStyle {
@@ -115,18 +115,20 @@ export const setShadow = (
   ctx: CanvasRenderingContext2D,
   color: string,
   blur: number,
-  offsetY = 0
+  offsetY = 0,
+  offsetX = 0
 ) => {
   const scale = pixelsPerUnit(ctx);
   ctx.shadowColor = color;
   ctx.shadowBlur = blur * scale;
-  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetX = offsetX * scale;
   ctx.shadowOffsetY = offsetY * scale;
 };
 
 export const clearShadow = (ctx: CanvasRenderingContext2D) => {
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
 };
 
@@ -194,6 +196,21 @@ export const strokeIcon = (
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const path of paths) ctx.stroke(iconPath(path));
+  ctx.restore();
+};
+
+/** Rellena un icono (caja de 24) de `size` de lado, con la esquina en (`x`, `y`). */
+export const fillIcon = (
+  ctx: CanvasRenderingContext2D,
+  path: string,
+  x: number,
+  y: number,
+  size: number
+) => {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  ctx.fill(iconPath(path));
   ctx.restore();
 };
 
