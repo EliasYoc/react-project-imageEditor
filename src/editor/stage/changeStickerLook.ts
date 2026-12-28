@@ -1,9 +1,11 @@
 import { nextInList } from "../../lib/nextInList";
 import { MUSIC_CARD_STYLES } from "../elements/musicCard/musicCardLayout";
+import { PHOTO_FRAME_DESIGNS } from "../elements/photoFrame/drawPhotoFrame";
 import { DATE_DESIGNS, TIME_DESIGNS } from "../elements/timeDate/timeDateTones";
 import { WEATHER_DESIGNS } from "../elements/weather/weatherDesigns";
 import type { EditorElement } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { photoFrameDesignPatch } from "./editPhotoFrame";
 import { editTimeDate } from "./editTimeDate";
 
 /**
@@ -33,6 +35,15 @@ export const changeStickerLook = (element: EditorElement) => {
       editTimeDate(element, {
         design: nextInList(DATE_DESIGNS, element.design),
       });
+      break;
+    case "photoFrame":
+      editElement(
+        element.id,
+        photoFrameDesignPatch(
+          element,
+          nextInList(PHOTO_FRAME_DESIGNS, element.design)
+        )
+      );
       break;
     case "notification":
       editNotification(element.id, {

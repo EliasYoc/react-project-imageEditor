@@ -1,3 +1,4 @@
+import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { createRandom } from "../../engine/brushes/random";
 import type { CalendarDay, Size, StickerColor } from "../../model/types";
 import {
@@ -12,6 +13,12 @@ import {
  * Lo que comparten los marcos: cómo es un pintor y las ayudas de Canvas 2D.
  * Todo va en las unidades del boceto, con el origen en el centro del marco.
  */
+
+/**
+ * Lo que un marco puede salirse de su caja por cada lado, en sus unidades: la
+ * sombra más grande es la de Cuadro (16 de desenfoque y 7 hacia abajo).
+ */
+export const FRAME_BLEED = 24;
 
 /** Lo que enseña un marco. */
 export interface FrameContent {
@@ -179,10 +186,8 @@ const grainTile = (opacity: number, seed: number) => {
   const key = `${opacity} ${seed}`;
   const cached = grainTiles.get(key);
   if (cached) return cached;
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = GRAIN_SIZE;
-  const tileContext = tile.getContext("2d");
-  if (!tileContext) throw new Error("Sin canvas 2D para el grano del papel");
+  const tile = createCanvas({ width: GRAIN_SIZE, height: GRAIN_SIZE });
+  const tileContext = get2dContext(tile);
   const image = tileContext.createImageData(GRAIN_SIZE, GRAIN_SIZE);
   const random = createRandom(seed);
   for (let index = 0; index < image.data.length; index += 4) {

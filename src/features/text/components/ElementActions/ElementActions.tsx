@@ -19,6 +19,7 @@ import {
 import {
   isMusicCardElement,
   isNotificationElement,
+  isPhotoFrameElement,
   isTimeDateElement,
   isWeatherElement,
 } from "../../../../editor/model/types";
@@ -59,11 +60,11 @@ export interface ElementActionsProps {
 
 /**
  * Acciones del elemento seleccionado (texto, imagen, GIF, sticker, la
- * tarjeta de la canción, una notificación, el clima, la hora o la fecha):
- * voltear en horizontal, «Fondo líquido» (solo en un texto), traerlo al
- * frente o enviarlo atrás (cada botón solo sale si hace algo), duplicar y
- * eliminar. La tarjeta, las notificaciones, el clima, la hora y la fecha no
- * se voltean (su texto saldría al revés). La tarjeta, las notificaciones y
+ * tarjeta de la canción, una notificación, el clima, la hora, la fecha o una
+ * foto con marco): voltear en horizontal, «Fondo líquido» (solo en un texto),
+ * traerlo al frente o enviarlo atrás (cada botón solo sale si hace algo),
+ * duplicar y eliminar. La tarjeta, las notificaciones, el clima, la hora, la
+ * fecha y los marcos no se voltean (su texto saldría al revés). La tarjeta, las notificaciones y
  * el clima tampoco se duplican (la tarjeta y el clima son uno solo, y dos
  * notificaciones no pueden salir a la vez).
  * Es la barra que flota debajo de su marco de selección (la coloca
@@ -80,9 +81,14 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
       !isWeatherElement(selected)
     );
   });
-  const canFlip = useEditorStore(
-    (state) => canDuplicate && !isTimeDateElement(selectSelectedElement(state))
-  );
+  const canFlip = useEditorStore((state) => {
+    const selected = selectSelectedElement(state);
+    return (
+      canDuplicate &&
+      !isTimeDateElement(selected) &&
+      !isPhotoFrameElement(selected)
+    );
+  });
   const bringToFrontRef = useRef<HTMLButtonElement>(null);
   const sendToBackRef = useRef<HTMLButtonElement>(null);
 

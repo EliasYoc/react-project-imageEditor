@@ -1,3 +1,4 @@
+import { createCanvas, get2dContext } from "../../../../lib/canvas";
 import { createRandom } from "../../../engine/brushes/random";
 import {
   black,
@@ -22,11 +23,8 @@ const grayPhotos = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
 const grayPhoto = (photo: HTMLCanvasElement) => {
   const cached = grayPhotos.get(photo);
   if (cached) return cached;
-  const gray = document.createElement("canvas");
-  gray.width = photo.width;
-  gray.height = photo.height;
-  const grayContext = gray.getContext("2d");
-  if (!grayContext) return photo;
+  const gray = createCanvas(photo);
+  const grayContext = get2dContext(gray);
   grayContext.drawImage(photo, 0, 0);
   // Quita el color sin `ctx.filter`, que Safari no tiene.
   grayContext.globalCompositeOperation = "saturation";

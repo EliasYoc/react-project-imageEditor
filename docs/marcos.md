@@ -17,6 +17,14 @@ Una foto con marco es un elemento del lienzo: una foto cuadrada con un marco, un
 - **`photoFrameFonts.ts`:** las fuentes de cada marco, una o dos, todas ya en la app. Cada marco espera solo a las suyas.
 - **Añadir un marco:** su nombre en `PhotoFrameDesign` (`editor/model/types.ts`), su archivo en `designs/`, su línea en `PHOTO_FRAME_PAINTERS` y sus fuentes. TypeScript avisa si falta algo.
 
+## En el lienzo
+
+- **`framePhotos.ts`:** recorta la foto en un cuadrado de 1024 px como mucho (4 MB) y no guarda la original abierta (una de 12 MP ocupa 48 MB). Las fotos se abren de una en una, para que un móvil no se quede sin memoria. De cada foto se guardan los tres últimos recortes, para deshacer sin esperar; dos marcos con la misma foto y el mismo recorte los comparten. Se sueltan con el archivo (`releaseFramePhotos`).
+- **`PhotoFrameNode`** (`editor/stage`): no se ve hasta tener su foto y las fuentes de su diseño. Con un recorte nuevo, sigue el anterior hasta que está listo. Descarga antes las fuentes del diseño siguiente, para que al tocarlo no desaparezca un momento.
+- **Al moverlo solo se copia:** `photoFrameNodeConfig` lo pinta con `paintWithRaster` (ver [Hora y fecha](hora-fecha.md)), con un margen de 24 unidades (`FRAME_BLEED`) para que la sombra no salga cortada. Medido en Edge con 4 marcos y una foto de 12 MP: 0,14 ms por repintado al arrastrar uno, unos 8 ms al cambiar de diseño y 74 ms al abrir y recortar la foto. En un móvil aún no está medido.
+- **Tocarlo ya seleccionado** pasa al siguiente diseño sin mover su centro (`changeStickerLook`, `photoFrameDesignPatch`).
+- **Su barra** no lleva Voltear (el texto saldría al revés), pero sí Duplicar.
+
 ## Modelo y store
 
 - **`PhotoFrameElement`** (`whatTask: "photoFrame"`): `src` (la foto original, entera), `crop` (qué cuadrado se ve: `x` e `y` de 0 a 1, y `zoom` desde 1), `design`, `color`, `title`, `photoDate`, `customDate` e `isDateShown`.
@@ -26,5 +34,7 @@ Una foto con marco es un elemento del lienzo: una foto cuadrada con un marco, un
 ## Tests
 
 - `photoFrame.test.ts`: cómo se escribe la fecha y cuál se ve.
+- `framePhotos.test.ts`: el recorte, que las fotos se abren de una en una y qué recortes se guardan.
+- `changeStickerLook.test.ts`: los 12 diseños, sin mover el centro. `stickerRaster.test.ts`: el margen de la copia.
 - `editorStore.test.ts` («fotos con marco»): poner varias, cambiar varias, duplicar y el panel al deshacer.
 - `drawingRecord.test.ts` y `watchUnusedFiles.test.ts`: la foto de un marco se guarda, vuelve y no se suelta mientras se usa.

@@ -7,6 +7,14 @@ import {
   loadImageAnimation,
 } from "../elements/imageAnimations";
 import { getLoadedImage, loadImage } from "../elements/imageCache";
+import {
+  getFramePhoto,
+  loadFramePhoto,
+} from "../elements/photoFrame/framePhotos";
+import {
+  arePhotoFrameFontsReady,
+  ensurePhotoFrameFonts,
+} from "../elements/photoFrame/photoFrameFonts";
 import { maxTextWidth } from "../elements/textWidth";
 import {
   areWeatherFontsReady,
@@ -16,7 +24,13 @@ import {
   areTimeDateFontsReady,
   ensureTimeDateFonts,
 } from "../elements/timeDate/timeDateFonts";
-import type { DateElement, ImageElement, TimeElement } from "../model/types";
+import type {
+  DateElement,
+  ImageElement,
+  PhotoCrop,
+  PhotoFrameDesign,
+  TimeElement,
+} from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
 import { onAnimationTick } from "./animationClock";
@@ -89,6 +103,48 @@ export const useTimeDateFonts = (
     };
   }, [isSettled, task]);
   return isSettled;
+};
+
+/**
+ * Las fuentes del marco `design` ya se intentaron cargar. Si fallan (sin
+ * conexión), sale igual, con la de reserva.
+ */
+export const usePhotoFrameFonts = (design: PhotoFrameDesign) => {
+  const [settledDesign, setSettledDesign] = useState<PhotoFrameDesign | null>(
+    null
+  );
+  const isSettled = settledDesign === design || arePhotoFrameFontsReady(design);
+  useEffect(() => {
+    if (isSettled) return;
+    let isActive = true;
+    void ensurePhotoFrameFonts(design).then(() => {
+      if (isActive) setSettledDesign(design);
+    });
+    return () => {
+      isActive = false;
+    };
+  }, [isSettled, design]);
+  return isSettled;
+};
+
+/**
+ * La foto de un marco, recortada. Con otro recorte sigue la anterior hasta
+ * que está la nueva, para que no parpadee. null: aún no hay ninguna.
+ */
+export const useFramePhoto = (src: string, crop: PhotoCrop) => {
+  const [latest, setLatest] = useState(() => getFramePhoto(src, crop));
+  useEffect(() => {
+    let isActive = true;
+    loadFramePhoto(src, crop)
+      .then((photo) => {
+        if (isActive) setLatest(photo);
+      })
+      .catch((error) => console.error(error));
+    return () => {
+      isActive = false;
+    };
+  }, [src, crop]);
+  return getFramePhoto(src, crop) ?? latest;
 };
 
 /** La imagen cargada (null mientras carga, o sin `src`: un sticker no lo es). */

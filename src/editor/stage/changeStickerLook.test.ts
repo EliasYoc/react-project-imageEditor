@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+  PHOTO_FRAME_DESIGNS,
+  photoFrameBox,
+} from "../elements/photoFrame/drawPhotoFrame";
 import { timeDateBox } from "../elements/timeDate/drawTimeDate";
 import type { EditorElement, TimeElement } from "../model/types";
 import { createInitialState, editorStore } from "../store/editorStore";
@@ -62,6 +66,42 @@ describe("changeStickerLook", () => {
     changeStickerLook(element("weather"));
     expect(element("date").design).toBe("calendar");
     expect(element("weather").design).toBe("partlyCloudy");
+  });
+
+  it("una foto con marco recorre sus 12 marcos sin mover su centro y conserva el resto", () => {
+    state().addPhotoFrames([
+      {
+        x: 100,
+        y: 200,
+        scale: 2,
+        src: "blob:foto",
+        crop: { x: 0.5, y: 0.4, zoom: 1 },
+        design: "polaroid",
+        color: 1,
+        photoDate: null,
+      },
+    ]);
+    state().editElement(element("photoFrame").id, {
+      rotation: 30,
+      title: "Toby",
+    });
+    const start = element("photoFrame");
+    const center = stickerCenter(start, photoFrameBox(start.design));
+    const seen: string[] = [];
+    for (let tap = 0; tap < PHOTO_FRAME_DESIGNS.length; tap++) {
+      changeStickerLook(element("photoFrame"));
+      const frame = element("photoFrame");
+      seen.push(frame.design);
+      const moved = stickerCenter(frame, photoFrameBox(frame.design));
+      expect(moved.x).toBeCloseTo(center.x);
+      expect(moved.y).toBeCloseTo(center.y);
+    }
+    expect(new Set(seen).size).toBe(12);
+    expect(element("photoFrame")).toMatchObject({
+      design: "polaroid",
+      color: 1,
+      title: "Toby",
+    });
   });
 
   it("la notificación solo alterna Claro y Oscuro", () => {

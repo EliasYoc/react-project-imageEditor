@@ -11,6 +11,7 @@ import type {
   DateElement,
   MusicCardElement,
   NotificationElement,
+  PhotoFrameElement,
   TextStyle,
   TimeElement,
   WeatherElement,
@@ -27,6 +28,12 @@ import {
   notificationColors,
 } from "./notification/notificationPaint";
 import { opensUpward } from "./notification/notificationPlacement";
+import {
+  drawPhotoFrame,
+  photoFrameBox,
+  shownFrameDate,
+} from "./photoFrame/drawPhotoFrame";
+import { FRAME_BLEED } from "./photoFrame/frameCanvas";
 import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
 import { forgetRaster, paintWithRaster } from "./timeDate/stickerRaster";
 import { drawWeather } from "./weather/drawWeather";
@@ -393,7 +400,7 @@ export const timeDateNodeConfig = (
       if (element.whatTask === "date" && element.design === "stamp") {
         const { year, month, day, color } = element;
         paintWithRaster(context._context, shape, {
-          key: [year, month, day, color].join(),
+          key: [year, month, day, color],
           box: { width, height },
           draw,
         });
@@ -403,5 +410,34 @@ export const timeDateNodeConfig = (
       }
     },
     hitFunc: boxHitFunc(width, height),
+  };
+};
+
+/**
+ * Configuración de Konva para una foto con marco. `photo` es su cuadrado ya
+ * recortado; sin él (aún se abre), no pinta nada.
+ *
+ * Se copia ya pintada: el papel, las sombras y los reflejos de un marco
+ * cuestan varios milisegundos, demasiado para cada paso de un arrastre.
+ */
+export const photoFrameNodeConfig = (
+  element: PhotoFrameElement,
+  photo: HTMLCanvasElement | null
+) => {
+  const { design, color, title } = element;
+  const box = photoFrameBox(design);
+  return {
+    ...transformConfig(element),
+    ...box,
+    sceneFunc: (context: Context, shape: Shape) => {
+      if (!photo) return;
+      paintWithRaster(context._context, shape, {
+        key: [photo, design, color, title, shownFrameDate(element)],
+        box,
+        bleed: FRAME_BLEED,
+        draw: (ctx) => drawPhotoFrame(ctx, element, photo),
+      });
+    },
+    hitFunc: boxHitFunc(box.width, box.height),
   };
 };
