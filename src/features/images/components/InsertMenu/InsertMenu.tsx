@@ -1,10 +1,10 @@
-import { CircleQuestionMark, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { CircleQuestionMark, Palette, Plus } from "lucide-react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { IconButton } from "../../../../components/ui/Button";
 import { Panel } from "../../../../components/ui/Panel";
 import { useInsertImage } from "../../hooks/useInsertImage";
-import { insertThemeFor } from "../../utils/insertThemeFor";
+import { useInsertTheme } from "../../hooks/useInsertTheme";
 import InsertGrid, {
   type InsertOption,
   type InsertOptions,
@@ -18,7 +18,7 @@ export interface InsertMenuProps {
 
 /**
  * El menú "Insertar" (+): archivos (uno o varios a la vez) y lo que añada la
- * app (`options`), en una rejilla de stickers que cambia de diseño cada mes.
+ * app (`options`), en una rejilla de stickers con varios diseños para elegir.
  * Va en la cabecera, a la derecha del selector de modo, en los dos modos; lo
  * insertado se mueve en modo Texto, así que insertar desde Dibujar pasa a él
  * (`useInsertImage`). Usarlo mientras se escribe termina la edición: crea
@@ -27,20 +27,9 @@ export interface InsertMenuProps {
 const InsertMenu = ({ options }: InsertMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const [theme] = useState(() => insertThemeFor(new Date()));
+  const { theme, showNextTheme } = useInsertTheme(isOpen);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { pickFiles, fileInput } = useInsertImage();
-
-  useEffect(
-    function downloadStickersBeforeOpening() {
-      for (const src of theme.images) {
-        const image = new Image();
-        image.fetchPriority = "low";
-        image.src = src;
-      }
-    },
-    [theme]
-  );
 
   const choose = (option: InsertOption) => {
     // Mientras se cierra (0,2 s) aún se puede tocar: un doble toque no la
@@ -72,12 +61,19 @@ const InsertMenu = ({ options }: InsertMenuProps) => {
         icon={Plus}
         isCentered
         headerAction={
-          <IconButton
-            icon={CircleQuestionMark}
-            aria-label="¿Qué puedo insertar?"
-            aria-haspopup="dialog"
-            onClick={() => setIsHelpOpen(true)}
-          />
+          <>
+            <IconButton
+              icon={Palette}
+              aria-label="Cambiar diseño"
+              onClick={showNextTheme}
+            />
+            <IconButton
+              icon={CircleQuestionMark}
+              aria-label="¿Qué puedo insertar?"
+              aria-haspopup="dialog"
+              onClick={() => setIsHelpOpen(true)}
+            />
+          </>
         }
       >
         <InsertGrid

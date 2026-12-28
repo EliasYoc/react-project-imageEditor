@@ -580,7 +580,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   nombre de su opción y la rejilla se desliza hasta «Fecha».
 - **e2e:** en un video, Clima ocupa el sitio de Audio: no queda hueco.
 - **e2e (PWA):** con el editor ya abierto una vez, sin conexión salen los
-  stickers del menú; y solo se han descargado los del diseño del mes.
+  stickers del menú; y sin abrir el menú solo se han descargado los del
+  diseño elegido.
 - **unitario:** en Cómic, si la imagen de un nombre no carga, sale escrito.
 - **e2e (escritorio):** con un panel lateral abierto (Hora), abrir y cerrar
   «Insertar» no lo cierra.

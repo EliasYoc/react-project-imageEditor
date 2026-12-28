@@ -1,15 +1,19 @@
+/*
+ * Todos los diseños miden lo mismo de alto: si no, la cabecera se movería al
+ * pulsar «Cambiar diseño», con el botón bajo el dedo.
+ */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 100px;
   gap: 10px;
-  padding-block: var(--space-1) var(--space-2);
+  padding-block: var(--space-1) 12px;
 }
 
 /* La página del cómic: el blanco de alrededor y de entre las viñetas. */
 .grid[data-theme="comic"] {
   gap: 8px;
-  margin: 2px calc(-1 * var(--space-1)) var(--space-1);
+  margin: 2px calc(-1 * var(--space-1)) 0;
   padding: 10px;
   border-radius: 4px;
   background: #fff;

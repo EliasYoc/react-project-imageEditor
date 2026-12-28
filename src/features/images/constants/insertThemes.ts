@@ -14,9 +14,9 @@ export interface InsertTheme {
 }
 
 /**
- * Los diseños del menú «Insertar», en el orden en que se turnan: uno al mes,
- * desde enero (`insertThemeFor`). En todos, cada opción está en el mismo
- * sitio: solo cambia cómo se ve.
+ * Los diseños del menú «Insertar», en el orden en que los pasa su botón
+ * «Cambiar diseño». El primero es el de quien no ha elegido ninguno. En
+ * todos, cada opción está en el mismo sitio: solo cambia cómo se ve.
  */
 export const INSERT_THEMES: readonly InsertTheme[] = [
   {

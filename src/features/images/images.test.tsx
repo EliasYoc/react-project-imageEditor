@@ -1,20 +1,25 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import InsertMenu, {
   type InsertMenuProps,
 } from "./components/InsertMenu/InsertMenu";
 import { INSERT_THEMES } from "./constants/insertThemes";
+import { saveInsertTheme, THEME_STORAGE_KEY } from "./utils/savedInsertTheme";
 
 /** Abre el menú «Insertar» y devuelve su diálogo. */
 const openInsertMenu = async (props: InsertMenuProps = {}) => {
   const user = userEvent.setup();
-  const { container } = render(<InsertMenu {...props} />);
+  const { container, unmount } = render(<InsertMenu {...props} />);
   const trigger = screen.getByRole("button", { name: "Insertar" });
   await user.click(trigger);
   const menu = await screen.findByRole("dialog", { name: "Insertar" });
-  return { user, container, trigger, menu };
+  return { user, container, trigger, menu, unmount };
 };
+
+/** El `id` del diseño que se ve. */
+const themeOf = (menu: HTMLElement) =>
+  menu.querySelector("[data-theme]")?.getAttribute("data-theme");
 
 const ALL_OPTIONS = {
   date: { onSelect: vi.fn() },
@@ -25,8 +30,8 @@ const ALL_OPTIONS = {
 };
 
 describe("InsertMenu", () => {
-  afterEach(() => {
-    vi.useRealTimers();
+  beforeEach(() => {
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -43,10 +48,33 @@ describe("InsertMenu", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it.each(INSERT_THEMES.map(({ id }, month) => ({ id, month })))(
+  it("«Cambiar diseño» pasa al siguiente y vuelve al primero, y el elegido se recuerda", async () => {
+    const { user, menu, unmount } = await openInsertMenu();
+    const change = within(menu).getByRole("button", { name: "Cambiar diseño" });
+    expect(themeOf(menu)).toBe("mosaic");
+    await user.click(change);
+    expect(themeOf(menu)).toBe("comic");
+    for (let step = 1; step < INSERT_THEMES.length; step++) {
+      await user.click(change);
+    }
+    expect(themeOf(menu)).toBe("mosaic");
+
+    await user.click(change);
+    unmount();
+    const reopened = await openInsertMenu();
+    expect(themeOf(reopened.menu)).toBe("comic");
+  });
+
+  it("si el diseño guardado ya no existe, sale el primero", async () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "uno-que-se-quito");
+    const { menu } = await openInsertMenu();
+    expect(themeOf(menu)).toBe("mosaic");
+  });
+
+  it.each(INSERT_THEMES)(
     "en el diseño $id, las opciones tienen su nombre y van en el mismo orden",
-    async ({ month }) => {
-      vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, month, 15) });
+    async (theme) => {
+      saveInsertTheme(theme);
       const { menu } = await openInsertMenu({ options: ALL_OPTIONS });
       const options = menu.querySelectorAll("[data-option]");
       const names = [

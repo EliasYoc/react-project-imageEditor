@@ -345,7 +345,7 @@
 //   acordeón. Editor mide 303,6 (antes 301,3, +2,3): el `Accordion` de Radix,
 //   que la app no usaba, y los textos de cada elemento.
 // - 131 / 308 / Video 139 / Stickers 121: el menú «Insertar» en una rejilla
-//   de stickers con dos diseños. Editor mide 306,7 (antes 304,7, +2,0): las
+//   de stickers con dos diseños. Editor mide 306,9 (antes 304,7, +2,2): las
 //   tablas de cada diseño (colores, sitio y nombre de sus 19 imágenes, que
 //   van aparte), sus componentes y el `Panel` en el centro. No hay imports
 //   nuevos.

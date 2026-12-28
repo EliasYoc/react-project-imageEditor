@@ -139,7 +139,7 @@ export default defineConfig({
             },
           },
           // Los stickers del menú «Insertar» (`insert-*.webp`, ~70 kB cada
-          // diseño): se guardan al abrir el editor, y solo los del mes. Con
+          // diseño): se guardan al abrir el editor los del diseño elegido. Con
           // su propia caché, no echan a los papeles de la de abajo.
           {
             urlPattern: ({ sameOrigin, url }) =>
