@@ -76,7 +76,7 @@ test.describe("Elementos", () => {
     );
   });
 
-  test("«Insertar archivos» inserta varios a la vez en cascada, y un «Deshacer» los quita todos", async ({
+  test("«Archivos» inserta varios a la vez en cascada, y un «Deshacer» los quita todos", async ({
     page,
   }) => {
     await openBlankCanvas(page);
@@ -138,7 +138,7 @@ test.describe("Elementos", () => {
       });
     };
 
-    // Lejos del centro: ahí iría con «Insertar archivos».
+    // Lejos del centro: ahí iría con «Archivos».
     const point = pointIn(doc, 0.3, 0.3);
     await dropFile("photo", point);
     // Insertada y seleccionada. Después de un «drop» de mentira, Chromium no

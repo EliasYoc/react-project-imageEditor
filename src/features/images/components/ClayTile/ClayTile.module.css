@@ -1,0 +1,27 @@
+/* El brillo de arriba y la sombra de abajo le dan volumen. */
+.block {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset -6px -8px 14px rgba(59, 20, 80, 0.2),
+    inset 5px 6px 10px rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+
+.name {
+  position: absolute;
+  top: 14px;
+  left: 17px;
+  color: #35204f;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* En un móvil estrecho, el sol taparía el nombre de «Clima». */
+@media (max-width: 370px) {
+  .block {
+    --narrow-sticker-scale: 0.8;
+  }
+}

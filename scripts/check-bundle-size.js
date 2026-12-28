@@ -344,12 +344,20 @@
 // - 131 / 305 / Video 139 / Stickers 121: «¿Qué puedo insertar?» en un
 //   acordeón. Editor mide 303,6 (antes 301,3, +2,3): el `Accordion` de Radix,
 //   que la app no usaba, y los textos de cada elemento.
+// - 131 / 308 / Video 139 / Stickers 121: el menú «Insertar» en una rejilla
+//   de stickers con dos diseños. Editor mide 306,9 (antes 304,7, +2,2): las
+//   tablas de cada diseño (colores, sitio y nombre de sus 19 imágenes, que
+//   van aparte), sus componentes y el `Panel` en el centro. No hay imports
+//   nuevos.
+// - 131 / 310 / Video 139 / Stickers 121: el diseño «Recortes» del menú
+//   «Insertar». Editor mide 308,0 (antes 306,9, +1,1): su tabla (colores,
+//   sitio y nombre de sus 13 imágenes) y el borde rasgado de los papeles.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 305, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 310, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

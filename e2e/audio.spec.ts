@@ -24,7 +24,7 @@ interface ToneWav {
 }
 
 /**
- * Elige un audio con «Añadir audio», del menú «Insertar»: un WAV mono de 16
+ * Elige un audio con «Audio», del menú «Insertar»: un WAV mono de 16
  * bits con un tono flojo, fuerte de `loudFrom` a `loudTo`. Se genera en la
  * página y se pone en el selector con un DataTransfer (los e2e no tienen los
  * tipos de Node para pasarle un Buffer).
@@ -32,7 +32,7 @@ interface ToneWav {
 async function addToneWav(page: Page, wav: ToneWav) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Añadir audio" }).click();
+  await page.getByRole("button", { name: "Audio", exact: true }).click();
   const input = (await chooser).element();
   await input.evaluate((element, { name, seconds, loudFrom, loudTo }) => {
     const rate = 8000;
@@ -116,7 +116,7 @@ async function cassetteLabelCenter(page: Page, rect: Rect) {
 }
 
 test.describe("Audio", () => {
-  test("«Añadir audio» abre el panel con el trozo en la parte más fuerte, y el teclado lo mueve y cambia su duración", async ({
+  test("«Audio» abre el panel con el trozo en la parte más fuerte, y el teclado lo mueve y cambia su duración", async ({
     page,
   }) => {
     await openBlankCanvas(page);

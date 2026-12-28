@@ -26,6 +26,7 @@
 - **Sin conexión:**
   - toda la app (también el editor y el codificador de video, que se cargan aparte) queda en caché al instalarse el service worker, unos 2 MB (de ellos, unos 440 KB son el codificador de video, y unos 410 KB, las dos copias de lottie-web: la del worker de stickers y la de la página). Así también se puede exportar un video sin conexión;
   - las **fuentes** se guardan la primera vez que se usan, o al abrir el panel «Fuente y estilo», y desde ahí también funcionan sin conexión.
+  - los **stickers del menú «Insertar»** se guardan al abrir el editor, los del diseño elegido, y al abrir el menú, los del siguiente (ver [Interfaz](interfaz.md#el-menú-insertar)).
 - **Actualizaciones** (`features/update`): una versión nueva se descarga en segundo plano y se aplica **sin cerrar las pestañas**. Aplicarla recarga la página, así que:
   - si no hay nada que perder (inicio sin documento), la app se recarga sola con la versión nueva; si se está eligiendo una foto, espera a que termine;
   - si hay algo abierto, aparece **Actualizar**, flotando debajo del selector de modo; al pulsarlo se guarda el dibujo (`features/autosave`) y se recarga, y después «Seguir editando» lo abre. Solo pide confirmación si no se pudo guardar;

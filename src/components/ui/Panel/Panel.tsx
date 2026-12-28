@@ -35,6 +35,11 @@ export interface PanelProps {
    */
   isCompactSheet?: boolean;
   /**
+   * En escritorio, un diálogo modal en el centro en vez del panel lateral:
+   * para elegir algo y seguir (p. ej. qué insertar), no para dejarlo abierto.
+   */
+  isCentered?: boolean;
+  /**
    * Un brillo de este color (de CSS, con la transparencia que lleve) en la
    * parte de arriba, que se apaga hacia abajo: dice de qué es el panel (p. ej.
    * el color de la notificación que se edita).
@@ -52,7 +57,8 @@ export interface PanelProps {
  * - **Escritorio:** panel lateral NO modal: el lienzo sigue a la vista y se
  *   puede seguir dibujando o elegir otro texto con el panel abierto. Se
  *   cierra con ✕ o Escape (tocar fuera no lo cierra: sería al dibujar).
- *   Solo hay uno a la vez: abrir otro cierra el anterior.
+ *   Solo hay uno a la vez: abrir otro cierra el anterior. Con `isCentered`,
+ *   un diálogo modal en el centro, que no cierra el panel lateral abierto.
  *
  * Mientras se arrastra un ajuste que se ve en el lienzo (la opacidad o el
  * grano del fondo), desaparece para dejarlo ver entero: solo queda a la
@@ -71,15 +77,17 @@ export function Panel({
   description,
   headerAction,
   isCompactSheet = false,
+  isCentered = false,
   glowColor,
   children,
 }: PanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isSide = isDesktop && !isCentered;
   const isAdjusting = useIsAdjusting();
   const returnFocus = useReturnFocus();
   useCountOpenOverlay(open);
   // En el móvil no: una hoja se puede abrir encima de otra (p. ej. un color).
-  useOnlyOpenPanel(isDesktop && open, () => onOpenChange(false));
+  useOnlyOpenPanel(isSide && open, () => onOpenChange(false));
   const contentRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startY: number; pointerId: number } | null>(null);
 
@@ -115,11 +123,12 @@ export function Panel({
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!isDesktop}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!isSide}>
       <Dialog.Portal>
-        {!isDesktop && (
+        {!isSide && (
           <Dialog.Overlay
             className={styles.overlay}
+            data-dark={isDesktop || undefined}
             data-adjusting={isAdjusting || undefined}
             // Transparente, tampoco recibe el puntero: lo que se ajusta puede
             // estar en el lienzo (la línea de Comparar de los filtros). Va en
@@ -129,7 +138,9 @@ export function Panel({
         )}
         <Dialog.Content
           ref={contentRef}
-          className={isDesktop ? styles.side : styles.sheet}
+          className={
+            isSide ? styles.side : isDesktop ? styles.center : styles.sheet
+          }
           data-adjusting={isAdjusting || undefined}
           data-compact={(!isDesktop && isCompactSheet) || undefined}
           data-glow={glowColor ? "" : undefined}
@@ -149,8 +160,11 @@ export function Panel({
             contentRef.current?.focus({ preventScroll: true });
           }}
           onInteractOutside={
-            isDesktop ? (event) => event.preventDefault() : undefined
+            isSide ? (event) => event.preventDefault() : undefined
           }
+          // Mientras se cierra aún se puede tocar: que un doble toque no se lleve
+          // el foco a un botón que está a punto de desaparecer.
+          onMouseDown={open ? undefined : (event) => event.preventDefault()}
         >
           <div
             className={styles.header}

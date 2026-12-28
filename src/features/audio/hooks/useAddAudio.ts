@@ -1,15 +1,14 @@
-import { Music } from "lucide-react";
 import type { ReactElement } from "react";
-import type { MenuItem } from "../../../components/ui/Menu";
 import { useFilePicker } from "../../../hooks/useFilePicker";
 import { AUDIO_FILE_TYPES } from "../constants/audioFiles";
 import { addAudioFile } from "../utils/addAudioFile";
 import { unlockPreview } from "../utils/audioPreview";
 
 interface AddAudio {
-  /** «Añadir audio», para el menú Insertar. */
-  menuItem: MenuItem;
-  /** Abre el selector de archivos (desde un toque: «Cambiar audio»). */
+  /**
+   * Abre el selector de archivos, desde un toque: «Audio», en el menú
+   * Insertar, o «Cambiar audio».
+   */
   pickAudio: () => void;
   /** El `<input type="file">` oculto: hay que dibujarlo siempre, fuera de menús. */
   fileInput: ReactElement;
@@ -29,9 +28,5 @@ export const useAddAudio = (): AddAudio => {
     unlockPreview();
     openPicker();
   };
-  return {
-    menuItem: { label: "Añadir audio", icon: Music, onSelect: pickAudio },
-    pickAudio,
-    fileInput,
-  };
+  return { pickAudio, fileInput };
 };

@@ -1,5 +1,5 @@
 /**
- * Los archivos que ofrece el selector de «Añadir audio». Las extensiones van
+ * Los archivos que ofrece el selector de «Audio». Las extensiones van
  * también por si el sistema no reconoce el tipo de alguno (p. ej. .opus).
  */
 export const AUDIO_FILE_TYPES =

@@ -138,6 +138,19 @@ export default defineConfig({
               expiration: { maxEntries: 80 },
             },
           },
+          // Los stickers del menú «Insertar» (`insert-*.webp`, ~70 kB cada
+          // diseño): se guardan al abrir el editor los del diseño elegido. Con
+          // su propia caché, no echan a los papeles de la de abajo. Caben
+          // las 44 imágenes de los cuatro diseños.
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && /\/insert-[^/]+\.webp$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "stickers-insertar",
+              expiration: { maxEntries: 60 },
+            },
+          },
           // Los papeles de los pinceles «Realistas» (~155 kB cada uno), igual:
           // se guardan la primera vez que se abre la biblioteca de pinceles.
           {

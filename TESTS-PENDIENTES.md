@@ -393,7 +393,7 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
 - **unitario:** `stickerSides` (renderElements) usa la copia más grande de
   cada sticker y no pasa de 2048 px.
 
-## «¿Qué puedo insertar?» en el menú de la barra de Texto
+## «¿Qué puedo insertar?» en el menú «Insertar»
 
 - **e2e (móvil, 320 × 568):** con «Archivos» abierto, la ayuda se desliza
   hasta «Hora»; al abrirla se ve entera, y un toque fuera cierra la ayuda.
@@ -401,8 +401,6 @@ sale nítida a 1080 × 1080 y el video de 15 s se exporta en 4,5 s.
   su panel y, al cerrarlo, vuelve a «Insertar».
 - **unitario:** con el teclado, las flechas, Inicio y Fin pasan de un título a
   otro del acordeón, y Enter lo abre y lo cierra.
-- **unitario:** con el teclado, el separador no recibe foco (las flechas
-  pasan de «¿Qué puedo insertar?» a «Insertar archivos»).
 
 ## La carga de imágenes vive en un solo sitio (`loadImageElement`)
 
@@ -578,6 +576,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** tocarlo mientras se escribe guarda el texto, termina la edición y
   abre el menú.
 - **e2e (móvil, 360 px):** la cabecera cabe en una fila en modo Texto.
+- **e2e (móvil, 320 y 360 px):** en todos los diseños, ningún dibujo tapa el
+  nombre de su opción y la rejilla se desliza hasta «Fecha».
+- **e2e:** en un video, Clima ocupa el sitio de Audio: no queda hueco.
+- **e2e (PWA):** con el editor ya abierto una vez, sin conexión salen los
+  stickers del menú; y sin abrir el menú solo se han descargado los del
+  diseño elegido.
+- **unitario:** en Cómic, si la imagen de un nombre no carga, sale escrito.
+- **e2e (escritorio):** con un panel lateral abierto (Hora), abrir y cerrar
+  «Insertar» no lo cierra.
 
 ## «Texto» del selector de modo agrega un texto (`ModeSwitcher`)
 
@@ -859,7 +866,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   deshabilitada.
 - **unit:** sin service worker (en desarrollo), el menú ⋮ no tiene la opción.
 
-## «Insertar archivos»: varios a la vez (`useInsertImage`)
+## «Archivos»: varios a la vez (`useInsertImage`)
 
 - **e2e:** con un archivo que no se puede abrir entre otros dos, se insertan
   los otros dos (en cascada, sin hueco) y sale un solo aviso.
@@ -1575,7 +1582,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   con «Los audios de menos de 15 s se usan enteros.».
 - **e2e:** un archivo sin sonido, uno que no se puede leer y uno de más de
   20 min dan su aviso y no cambian el documento.
-- **e2e:** con un video abierto, el menú Insertar no tiene «Añadir audio».
+- **e2e:** con un video abierto, el menú Insertar no tiene «Audio».
 - **e2e:** el volumen: el icono cambia con el nivel y arrastrar el slider es
   un solo paso del historial.
 - **e2e (móvil):** arrastrar la onda con el dedo y soltarla rápido la
@@ -1638,7 +1645,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   ser el segundo rojo).
 - **e2e:** «Quitar la 2» quita la del medio sin mover las demás, y el panel
   pasa a la anterior.
-- **e2e:** con 10 notificaciones, «Añadir notificación» y «Añadir otra
+- **e2e:** con 10 notificaciones, «Notificación» y «Añadir otra
   después» se desactivan y lo dice el aviso.
 - **e2e:** con un audio de 30 s, «Tiempo que se queda» no pasa de lo que
   cabe y lo dice («Puede quedarse hasta…»); si no queda sitio para otra,
@@ -1732,7 +1739,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   México, una hora nueva sale en 12 h; en español de España, en 24 h.
 - **e2e:** una segunda hora copia el diseño, el color y el formato de la
   anterior, y sale movida (no encima); una segunda fecha, igual.
-- **e2e:** en un video, «Insertar» tiene «Añadir hora» y «Añadir fecha», y
+- **e2e:** en un video, «Insertar» tiene «Hora» y «Fecha», y
   el sticker se pone y abre su panel.
 - **e2e:** el lápiz de la barra («Editar la hora», «Editar la fecha») abre el
   panel del sticker seleccionado; con otro elemento no sale.
