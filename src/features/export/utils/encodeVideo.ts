@@ -330,7 +330,8 @@ export const encodeFrames = async ({
   if (!codec) return { status: "unsupported" };
   const audioTrack = audio ? await createAudioTrack(audio) : null;
 
-  // Dura un minuto como mucho (el trozo del audio): cabe en memoria.
+  // Dura un par de minutos como mucho (diez notificaciones largas): cabe en
+  // memoria.
   const { output, readFile } = createOutput(null);
   const frameCount = Math.round(duration * frameRate);
   // `CanvasSource` necesita el canvas al crearse: llega con el primer fotograma.

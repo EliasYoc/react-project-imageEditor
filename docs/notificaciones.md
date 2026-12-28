@@ -50,5 +50,5 @@ El dibujo y los tiempos no importan nada de la app (lo comprueba `canvasToast.te
 ## Al exportar (`features/export`)
 
 - **El video:** `createElementsRenderer` pinta en cada fotograma solo la notificación que sale en ese segundo (`notificationAt`), a la resolución de salida y con Rubik ya cargada. En un video, el segundo es el del video; en una foto o un lienzo, desde el principio.
-- **Lo que dura** (`animationVideoSeconds`): con audio, el trozo; sin audio y con notificaciones, hasta que termina la última; si no, 15 s. Con notificaciones se pueden elegir 30 o 60 fps.
+- **Lo que dura** (`contentVideoSeconds`): con audio, el trozo; sin audio y con notificaciones, hasta que termina la última; si no, se elige entre 15, 30 y 60 s (`ANIMATION_VIDEO_SECONDS`). Con notificaciones se pueden elegir 30 o 60 fps.
 - **La imagen** muestra la notificación como se ve en el lienzo en ese momento (`notificationViewNow`): en una foto o un lienzo, la elegida, abierta.

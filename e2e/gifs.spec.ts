@@ -71,7 +71,7 @@ test.describe("GIFs", () => {
     await expectCanvasExportsAnimation(page, isMobile);
   });
 
-  test("también se exporta a 30 fps, si se elige", async ({
+  test("también se exporta a 30 fps y con 30 segundos, si se elige", async ({
     page,
     isMobile,
   }) => {
@@ -80,6 +80,9 @@ test.describe("GIFs", () => {
     await openBlankCanvas(page);
     await insertFile(page, GIF_PATH);
 
-    await expectCanvasExportsAnimation(page, isMobile, { frameRate: 30 });
+    await expectCanvasExportsAnimation(page, isMobile, {
+      frameRate: 30,
+      seconds: 30,
+    });
   });
 });

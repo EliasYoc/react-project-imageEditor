@@ -51,7 +51,7 @@ El sticker de clima es un elemento del lienzo: una tarjeta cuadrada con una esce
 ## Al exportar (`features/export`)
 
 - **`createElementsRenderer`** lo pinta con el mismo `weatherNodeConfig`, en el segundo de cada fotograma (en un video, el del video), a la resolución de salida y con sus fuentes ya cargadas.
-- **Animado:** deja elegir entre imagen y video de 30 o 60 fps. El video dura lo de siempre (`animationVideoSeconds`): con audio, el trozo; con notificaciones, hasta que termina la última; si no, 15 s.
+- **Animado:** deja elegir entre imagen y video de 30 o 60 fps. El video dura lo de siempre (`contentVideoSeconds`): con audio, el trozo; con notificaciones, hasta que termina la última; si no, 15, 30 o 60 s, a elegir.
 - **Quieto** no cuenta como animación: se pinta una vez, en su momento fijo.
 - **La imagen** lo muestra como se ve en el lienzo en ese momento.
 

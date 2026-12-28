@@ -335,6 +335,8 @@ convertirlo en e2e.
   el diálogo de siempre, solo de imagen.
 - **unitario:** `encodeFrames` devuelve `unsupported` si no hay códec, y
   `canceled` al abortar (con mediabunny simulado).
+- **Rendimiento:** exportar 60 s a 60 fps en un iPhone: cuánto tarda y que la
+  memoria aguante (en el ordenador, 25 s con la hora y el clima).
 - **Rendimiento:** un lienzo con 20 GIFs en un móvil (CPU ×4 más lenta): que
   la animación no se trabe y cuánto tarda el video de 15 s.
 

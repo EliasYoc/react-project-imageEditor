@@ -21,12 +21,13 @@ import {
   selectNotifications,
 } from "../../../../editor/store/selectors";
 import { fitVideoSize } from "../../../../lib/videoSize";
+import { ANIMATION_VIDEO_SECONDS } from "../../constants/animationVideo";
 import {
   ANIMATION_FRAME_RATES,
   HIGH_FRAME_RATE,
   STILL_FRAME_RATES,
 } from "../../constants/frameRates";
-import { animationVideoSeconds } from "../../utils/animationVideoSeconds";
+import { contentVideoSeconds } from "../../utils/contentVideoSeconds";
 import { describeVideoFile } from "../../utils/videoDescription";
 import { exportImage } from "../../utils/exportImage";
 import styles from "./ExportDialog.module.css";
@@ -114,6 +115,8 @@ const EXPORT_KINDS: readonly SegmentedItem<ExportKind>[] = [
 const DEFAULT_KIND: ExportKind = "video";
 /** Y con los fps más fluidos. */
 const DEFAULT_FRAME_RATE = HIGH_FRAME_RATE;
+/** Y con lo más corto, que se exporta antes. */
+const DEFAULT_SECONDS: number = ANIMATION_VIDEO_SECONDS[0];
 
 /** "15 segundos", "1 segundo". */
 const describeSeconds = (seconds: number) => {
@@ -125,13 +128,14 @@ const describeSeconds = (seconds: number) => {
  * Exportar un lienzo o una foto con GIFs, stickers, manchas animadas,
  * notificaciones o audio:
  * como imagen (el fotograma que se ve, sin sonido) o como video con todo
- * moviéndose y el sonido del audio (ver `animationVideoSeconds`). Mientras
- * se exporta el video no se puede cerrar el diálogo, y desde que empieza ya
+ * moviéndose y el sonido del audio. Sin audio ni notificaciones, se elige
+ * cuánto dura (ver `contentVideoSeconds`). Mientras se exporta el video no se puede cerrar el diálogo, y desde que empieza ya
  * no se puede cambiar de opción.
  */
 const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const [kind, setKind] = useState<ExportKind>(DEFAULT_KIND);
   const [frameRate, setFrameRate] = useState(DEFAULT_FRAME_RATE);
+  const [chosenSeconds, setChosenSeconds] = useState(DEFAULT_SECONDS);
   const [isWorking, setIsWorking] = useState(false);
   /**
    * Si ya se empezó a exportar el video. Desde entonces el diálogo se cierra
@@ -147,9 +151,11 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const videoSize = fitVideoSize(canvasSize);
   const frameRates = hasAnimation ? ANIMATION_FRAME_RATES : STILL_FRAME_RATES;
   const videoFrameRate = hasAnimation ? frameRate : STILL_FRAME_RATES[0];
+  const contentSeconds = contentVideoSeconds(audio, notifications);
+  const videoSeconds = contentSeconds ?? chosenSeconds;
   const videoDescription = [
     describeVideoFile(videoSize, videoFrameRate),
-    describeSeconds(animationVideoSeconds(audio, notifications)),
+    describeSeconds(videoSeconds),
     audio ? "con sonido." : "sin sonido.",
   ].join(", ");
 
@@ -164,6 +170,7 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
     // La próxima vez vuelve a empezar en las opciones de siempre.
     setKind(DEFAULT_KIND);
     setFrameRate(DEFAULT_FRAME_RATE);
+    setChosenSeconds(DEFAULT_SECONDS);
     setHasStartedVideo(false);
     onOpenChange(false);
   };
@@ -193,6 +200,10 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
             frameRates={frameRates}
             frameRate={videoFrameRate}
             onFrameRateChange={setFrameRate}
+            seconds={videoSeconds}
+            onSecondsChange={
+              contentSeconds === null ? setChosenSeconds : undefined
+            }
             onDone={close}
             onWorkingChange={changeWorking}
           />

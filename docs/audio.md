@@ -81,7 +81,7 @@ Se dibujan en un canvas (`waveformDrawing.ts`): una canción de 20 min tiene 240
 
 ## Exportar (`features/export/`)
 
-- **El diálogo:** con audio, Exportar deja elegir imagen o video (`selectExportsAsVideo`: algo se mueve o hay audio). El video dura lo que el trozo (`animationVideoSeconds`) y la descripción lo dice: «Se guarda en MP4 a 1080 × 1080 px y 30 fps, 15 segundos, con sonido.». Si nada se mueve, va a **30 fps sin preguntar** (`STILL_FRAME_RATES`): los fps no cambian lo que se ve. La imagen sale sin sonido, como siempre.
+- **El diálogo:** con audio, Exportar deja elegir imagen o video (`selectExportsAsVideo`: algo se mueve o hay audio). El video dura lo que el trozo (`contentVideoSeconds`) y la descripción lo dice: «Se guarda en MP4 a 1080 × 1080 px y 30 fps, 15 segundos, con sonido.». Si nada se mueve, va a **30 fps sin preguntar** (`STILL_FRAME_RATES`): los fps no cambian lo que se ve. La imagen sale sin sonido, como siempre.
 - **`exportAnimation`** prepara el trozo con el volumen del documento (`renderAudioWindow` con `clipWindow`) a la vez que el compositor, y se lo pasa a `encodeFrames`. Los GIFs, los stickers y las manchas animadas se repiten hasta el final.
 - **`encodeFrames`:** el sonido va en **AAC**, o en **Opus** si el navegador no sabe codificar AAC (Firefox, Chrome en Linux) (`getFirstEncodableAudioCodec`). Sin ninguno (Safari 18 o anterior), el video sale sin sonido y se avisa: «El video se exportó sin sonido» (`hasLostSound`). El sonido se añade en trozos de 1 s, hasta uno por delante de cada fotograma: así las dos pistas avanzan juntas y mediabunny no espera a una de ellas.
 

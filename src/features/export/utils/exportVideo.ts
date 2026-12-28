@@ -1,17 +1,13 @@
 import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
 import { editorStore } from "../../../editor/store/editorStore";
-import {
-  selectNotifications,
-  selectVideo,
-} from "../../../editor/store/selectors";
+import { selectVideo } from "../../../editor/store/selectors";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
 import {
   createDocumentCompositor,
   drawStillBackground,
 } from "./documentCompositor";
-import { animationVideoSeconds } from "./animationVideoSeconds";
 import type { EncodeVideoResult } from "./encodeVideo";
 import { estimateVideoBytes } from "./estimateVideoBytes";
 import { withExportFile, type ExportVideoResult } from "./videoExportFile";
@@ -34,6 +30,8 @@ interface ExportOpenVideoOptions extends ExportVideoOptions {
 interface ExportAnimationOptions extends ExportVideoOptions {
   /** Fotogramas por segundo del MP4. */
   frameRate: number;
+  /** Lo que dura, en segundos: con audio, lo que su trozo. */
+  duration: number;
 }
 
 /**
@@ -119,15 +117,15 @@ const renderClip = async (clip: AudioClip) => {
 
 /**
  * Exporta un lienzo o una foto con GIFs, stickers, manchas animadas,
- * notificaciones, el clima «Animado» o audio como video: un MP4 con todo moviéndose, que dura lo que el trozo del audio
- * (con su sonido) o, sin audio, hasta que termina la última notificación o
- * `ANIMATION_VIDEO_SECONDS` segundos (ver `animationVideoSeconds`). Mide lo
+ * notificaciones, el clima «Animado» o audio como video: un MP4 de
+ * `duration` segundos con todo moviéndose y, si hay audio, su sonido. Mide lo
  * que el documento, reducido a Full HD si es mayor.
  */
 export const exportAnimation = async ({
   onProgress,
   signal,
   frameRate,
+  duration,
 }: ExportAnimationOptions): Promise<EncodeVideoResult> => {
   const state = editorStore.getState();
   const size = fitVideoSize(state.canvasSize);
@@ -145,10 +143,7 @@ export const exportAnimation = async ({
     return await withScreenAwake(() =>
       encodeFrames({
         size,
-        duration: animationVideoSeconds(
-          state.audio,
-          selectNotifications(state)
-        ),
+        duration,
         frameRate,
         renderFrame: (seconds) =>
           compositor.render(drawStillBackground(background), seconds),

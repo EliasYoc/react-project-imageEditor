@@ -7,6 +7,7 @@ import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { createAudioClip } from "../../editor/model/audioClip";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import ExportDialog from "./components/ExportDialog/ExportDialog";
 import type { EncodeVideoResult } from "./utils/encodeVideo";
@@ -433,6 +434,55 @@ describe("exportar un lienzo con GIFs", () => {
     expect(within(dialog).getByText("El video está listo.")).toBeVisible();
     // Cambiar a imagen perdería el video ya exportado.
     expect(within(dialog).queryByRole("radio")).toBeNull();
+  });
+
+  it("como video, dura 15, 30 o 60 s, lo que se elija", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await animatedDialog();
+    const seconds = await within(dialog).findByRole("radiogroup", {
+      name: "Duración",
+    });
+    expect(
+      within(seconds)
+        .getAllByRole("radio")
+        .map((option) => option.textContent)
+    ).toEqual(["15 s", "30 s", "60 s"]);
+    await user.click(
+      within(seconds).getByRole("radio", { name: "60 segundos" })
+    );
+    expect(dialog).toHaveAccessibleDescription(
+      "Se guarda en MP4 a 1080 × 1080 px y 60 fps, 60 segundos, sin sonido."
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Exportar" }));
+    expect(exportAnimation).toHaveBeenCalledWith(
+      expect.objectContaining({ duration: 60 })
+    );
+  });
+
+  it("con audio o notificaciones no se elige la duración: la deciden ellos", async () => {
+    const user = userEvent.setup();
+    state().setAudio(
+      createAudioClip({
+        file: new File([""], "cancion.mp3"),
+        title: "cancion",
+        artist: null,
+        cover: null,
+        duration: 42,
+      })
+    );
+    const isOpen = renderDialog();
+    const dialog = await animatedDialog();
+    await within(dialog).findByRole("radio", { name: "60 fps" });
+    expect(
+      within(dialog).queryByRole("radiogroup", { name: "Duración" })
+    ).toBeNull();
+    expect(dialog).toHaveAccessibleDescription(/42 segundos, con sonido/);
+    await user.click(within(dialog).getByRole("button", { name: "Exportar" }));
+    expect(exportAnimation).toHaveBeenCalledWith(
+      expect.objectContaining({ duration: 42 })
+    );
+    expect(isOpen.current).toBe(true);
   });
 
   it("como video, a 30 fps si se elige", async () => {

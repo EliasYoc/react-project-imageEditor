@@ -15,7 +15,7 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
   - los pinceles: las figuras de Formas y su menú, y el Desenfoque sobre una foto y sobre la pintura (en pantalla y exportado);
   - los textos: escribir, editar, el degradado, moverlos, y duplicarlos y eliminarlos con la barra de debajo;
   - las imágenes: voltear una con la barra de debajo (en pantalla y exportada);
-  - los GIFs: que uno insertado se mueve en el lienzo, y que un lienzo con un GIF se exporta como un MP4 de 15 s en el que el GIF se mueve;
+  - los GIFs: que uno insertado se mueve en el lienzo, y que un lienzo con un GIF se exporta como un MP4 de 15 s, o de 30 si se elige, en el que el GIF se mueve;
   - los stickers: que uno `.json` y uno `.tgs` insertados se mueven en el lienzo, y que un lienzo con un sticker se exporta como un MP4 de 15 s en el que el sticker se mueve;
   - el audio: que «Añadir audio» abre el panel con el trozo en la parte más fuerte y las flechas lo cambian, la píldora, y que un lienzo con audio se exporta como un MP4 que dura lo que el trozo, con sonido (el WAV se genera en la página);
   - el fondo de color y de degradado, y arrastrar una mancha del degradado de manchas;

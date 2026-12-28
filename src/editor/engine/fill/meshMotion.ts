@@ -36,7 +36,7 @@ const MAX_TRAVEL_FACTOR = 2;
 
 /**
  * Lo mínimo que dejan los sliders. Unas manchas animadas se exportan como un
- * video de 15 s: con todo al mínimo, en ese tiempo cada una se mueve más o
+ * video de 15 s o más: con todo al mínimo, en ese tiempo cada una se mueve más o
  * menos una séptima parte del lado mayor. Con menos, el video parecería una
  * imagen fija.
  */
