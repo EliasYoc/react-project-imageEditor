@@ -35,9 +35,11 @@ import type {
   NewDate,
   NewImage,
   NewMusicCard,
+  NewPhotoFrame,
   NewTime,
   NewWeather,
   NotificationElement,
+  PhotoFrameElement,
   Point,
   Rgba,
   Size,
@@ -329,6 +331,19 @@ export const createTimeElement = (
   rotation: 0,
   isFlipped: false,
   isAnimated: true,
+});
+
+/** Una foto con marco nueva, sin girar y sin título, con su fecha a la vista. */
+export const createPhotoFrameElement = (
+  newFrame: NewPhotoFrame & { id: string; zIndex: number }
+): PhotoFrameElement => ({
+  whatTask: "photoFrame",
+  ...newFrame,
+  rotation: 0,
+  isFlipped: false,
+  title: "",
+  customDate: null,
+  isDateShown: true,
 });
 
 /** Un sticker de fecha nuevo, sin girar. */

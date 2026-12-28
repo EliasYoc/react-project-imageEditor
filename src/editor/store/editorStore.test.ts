@@ -20,6 +20,7 @@ import {
   selectCanRedo,
   selectCanUndo,
   selectCurrentBrush,
+  selectEditingPhotoFrame,
   selectEditingTimeDate,
   selectHasDocumentContent,
   selectElements,
@@ -1386,6 +1387,98 @@ describe("clima", () => {
     expect(selectHasAnimation(state())).toBe(true);
     state().editElement(id, { isAnimated: false });
     expect(selectHasAnimation(state())).toBe(false);
+  });
+});
+
+describe("fotos con marco", () => {
+  const newFrame = {
+    x: 100,
+    y: 200,
+    scale: 2,
+    src: "blob:foto",
+    crop: { x: 0.5, y: 0.4, zoom: 1 },
+    design: "polaroid" as const,
+    color: 0 as const,
+    photoDate: { year: 2024, month: 3, day: 12 },
+  };
+
+  beforeEach(() => {
+    state().newDocument({ width: 1000, height: 2000 });
+  });
+
+  it("varias se ponen encima de todo y en orden, con la última seleccionada, y se quitan con un solo Deshacer", () => {
+    addText();
+    const before = state().log;
+    const ids = state().addPhotoFrames([newFrame, { ...newFrame, x: 500 }]);
+    const [text, first, second] = selectElements(state());
+    expect([first.id, second.id]).toEqual(ids);
+    expect(first).toMatchObject({
+      ...newFrame,
+      whatTask: "photoFrame",
+      title: "",
+      customDate: null,
+      isDateShown: true,
+      rotation: 0,
+    });
+    expect(first.zIndex).toBeGreaterThan(text.zIndex);
+    expect(second.zIndex).toBeGreaterThan(first.zIndex);
+    expect(state().selectedElementId).toBe(second.id);
+    state().undo();
+    expect(state().log).toBe(before);
+  });
+
+  it("sin ninguna foto, o sin ningún cambio, no queda un paso vacío en el historial", () => {
+    const { past } = state();
+    expect(state().addPhotoFrames([])).toEqual([]);
+    state().editPhotoFrames([]);
+    expect(state().past).toBe(past);
+  });
+
+  it("editPhotoFrames cambia varias en un solo paso, cada una con lo suyo, y deja las demás", () => {
+    const [first, second, third] = state().addPhotoFrames([
+      newFrame,
+      newFrame,
+      newFrame,
+    ]);
+    const before = state().log;
+    state().editPhotoFrames([
+      { id: first, patch: { design: "film", x: 1 } },
+      { id: third, patch: { design: "film", x: 3 } },
+    ]);
+    expect(selectElements(state())).toMatchObject([
+      { id: first, design: "film", x: 1 },
+      { id: second, design: "polaroid", x: 100 },
+      { id: third, design: "film", x: 3 },
+    ]);
+    state().undo();
+    expect(state().log).toBe(before);
+  });
+
+  it("el panel se abre solo con una foto con marco, pasa a la que se elige y se cierra si desaparece", () => {
+    addText();
+    const text = state().selectedElementId!;
+    state().startPhotoFrameEditing(text);
+    expect(state().editingPhotoFrameId).toBeNull();
+    const [first, second] = state().addPhotoFrames([newFrame, newFrame]);
+    state().startPhotoFrameEditing(second);
+    state().selectElement(first);
+    expect(selectEditingPhotoFrame(state())?.id).toBe(first);
+    state().undo();
+    expect(state().editingPhotoFrameId).toBeNull();
+  });
+
+  it("se duplica con su foto, su título y su marco", () => {
+    const [id] = state().addPhotoFrames([newFrame]);
+    state().editElement(id, { title: "Toby", design: "stamp", color: 2 });
+    expect(state().duplicateElement(id, { x: 10, y: 10 })).not.toBeNull();
+    expect(selectSelectedElement(state())).toMatchObject({
+      src: "blob:foto",
+      title: "Toby",
+      design: "stamp",
+      color: 2,
+      x: 110,
+      y: 210,
+    });
   });
 });
 

@@ -469,6 +469,75 @@ export type NewDate = Pick<
   "x" | "y" | "scale" | "design" | "color" | "year" | "month" | "day"
 >;
 
+/**
+ * Diseño de un marco de foto: Polaroid, Explorador, Cuadro, Tendedero,
+ * Película, Sello, Se busca, Periódico, Ventana, Publicación, Papel picado o
+ * Álbum (ver `editor/elements/photoFrame`).
+ */
+export type PhotoFrameDesign =
+  | "polaroid"
+  | "explorer"
+  | "classic"
+  | "clothesline"
+  | "film"
+  | "stamp"
+  | "wanted"
+  | "newspaper"
+  | "window"
+  | "post"
+  | "papelPicado"
+  | "album";
+
+/** Un día del calendario. */
+export interface CalendarDay {
+  year: number;
+  /** De 1 a 12. */
+  month: number;
+  day: number;
+}
+
+/** Qué cuadrado de la foto se ve en su marco. */
+export interface PhotoCrop {
+  /**
+   * Dónde está el cuadrado, de 0 a 1 en cada eje: 0 = pegado a la izquierda
+   * (o arriba), 0,5 = en el centro y 1 = a la derecha (o abajo).
+   */
+  x: number;
+  y: number;
+  /** 1 = el cuadrado más grande que cabe en la foto; con 2, la mitad de lado. */
+  zoom: number;
+}
+
+/**
+ * Una foto con marco: cuadrada, con un título y la fecha en que se tomó.
+ * Puede haber varias. Mide lo de su diseño por `scale`, tenga o no título y
+ * fecha. No se voltea: el texto saldría al revés.
+ */
+export interface PhotoFrameElement extends BaseElement {
+  whatTask: "photoFrame";
+  /** URL de la foto original, entera (blob:). */
+  src: string;
+  crop: PhotoCrop;
+  design: PhotoFrameDesign;
+  color: StickerColor;
+  /** Vacío, no sale. */
+  title: string;
+  /** El día que trae la foto; null si no lo trae. */
+  photoDate: CalendarDay | null;
+  /** El que escribe el usuario. Solo cuenta si la foto no trae el suyo. */
+  customDate: CalendarDay | null;
+  isDateShown: boolean;
+}
+
+/**
+ * Lo que hace falta para poner una foto con marco: su esquina y su escala
+ * (como `NewTime`), la foto y cómo empieza. Empieza sin título.
+ */
+export type NewPhotoFrame = Pick<
+  PhotoFrameElement,
+  "x" | "y" | "scale" | "src" | "crop" | "design" | "color" | "photoDate"
+>;
+
 export type EditorElement =
   | TextElement
   | ImageElement
@@ -476,11 +545,15 @@ export type EditorElement =
   | NotificationElement
   | WeatherElement
   | TimeElement
-  | DateElement;
+  | DateElement
+  | PhotoFrameElement;
+
+/** Un elemento que se pinta con un archivo del usuario. */
+export type SourceFileElement = ImageElement | PhotoFrameElement;
 
 /**
  * Contenido del documento, en orden: trazos y elementos (texto, imágenes, la
- * tarjeta, las notificaciones, el clima, la hora y la fecha).
+ * tarjeta, las notificaciones, el clima, la hora, la fecha y los marcos).
  */
 export type LogEntry = StrokeEntry | EditorElement;
 
@@ -494,7 +567,8 @@ export const isEditorElement = (entry: LogEntry): entry is EditorElement =>
   entry.whatTask === "notification" ||
   entry.whatTask === "weather" ||
   entry.whatTask === "time" ||
-  entry.whatTask === "date";
+  entry.whatTask === "date" ||
+  entry.whatTask === "photoFrame";
 
 export const isTimeElement = (
   entry: LogEntry | null | undefined
@@ -509,6 +583,17 @@ export const isTimeDateElement = (
   entry: LogEntry | null | undefined
 ): entry is TimeElement | DateElement =>
   isTimeElement(entry) || isDateElement(entry);
+
+export const isPhotoFrameElement = (
+  entry: LogEntry | null | undefined
+): entry is PhotoFrameElement => entry?.whatTask === "photoFrame";
+
+/**
+ * El elemento se pinta con un archivo del usuario (`src`). El archivo no se
+ * suelta mientras lo use alguno, y se guarda con el dibujo.
+ */
+export const hasSourceFile = (entry: LogEntry): entry is SourceFileElement =>
+  entry.whatTask === "image" || entry.whatTask === "photoFrame";
 
 export const isWeatherElement = (
   entry: LogEntry | null | undefined

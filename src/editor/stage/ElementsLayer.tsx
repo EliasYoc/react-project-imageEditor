@@ -463,6 +463,7 @@ const ElementsLayer = ({
               />
             );
           }
+          if (element.whatTask === "photoFrame") return [];
           return element.whatTask === "text" ? (
             renderText(element, false)
           ) : (

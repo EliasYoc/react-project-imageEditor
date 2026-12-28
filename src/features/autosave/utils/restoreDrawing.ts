@@ -5,9 +5,9 @@ import {
 import type {
   AudioClip,
   BrushState,
-  ImageElement,
   LogEntry,
   MusicCardElement,
+  SourceFileElement,
   TextElement,
 } from "../../../editor/model/types";
 import {
@@ -40,7 +40,7 @@ export const fileNumbersIn = (
     numbers.add(audio?.file ?? null).add(audio?.cover ?? null);
   }
   for (const entry of entries.values()) {
-    if (entry.whatTask === "image") numbers.add(entry.file);
+    if ("file" in entry) numbers.add(entry.file);
   }
   return [...numbers].filter((number) => number !== null);
 };
@@ -57,7 +57,9 @@ const restoreText = (text: TextElement): TextElement => ({
 /** Una tarjeta guardada antes de tener lista de colores: en blanco o negro. */
 const FIRST_CARD_COLOR: Pick<MusicCardElement, "color"> = { color: 0 };
 
-const restoreEntry = (entry: Exclude<LogEntry, ImageElement>): LogEntry => {
+const restoreEntry = (
+  entry: Exclude<LogEntry, SourceFileElement>
+): LogEntry => {
   switch (entry.whatTask) {
     case "text":
       return restoreText(entry);
@@ -69,8 +71,8 @@ const restoreEntry = (entry: Exclude<LogEntry, ImageElement>): LogEntry => {
 };
 
 /**
- * Las entradas del dibujo: las imágenes, GIFs y stickers, con una URL nueva
- * cada archivo.
+ * Las entradas del dibujo: las imágenes, GIFs, stickers y fotos con marco,
+ * con una URL nueva cada archivo.
  */
 const restoreEntries = async (
   saved: ReadonlyMap<number, SavedEntry>,
@@ -84,15 +86,15 @@ const restoreEntries = async (
   };
   const entries = new Map<number, LogEntry>();
   for (const [number, entry] of saved) {
-    if (entry.whatTask !== "image") {
+    if (!("file" in entry)) {
       entries.set(number, restoreEntry(entry));
       continue;
     }
-    const { file: fileNumber, ...image } = entry;
+    const { file: fileNumber, ...element } = entry;
     const file = fileNumber === null ? undefined : files.get(fileNumber);
     // Si falta su archivo, se abre lo demás.
     if (fileNumber === null || !file) continue;
-    entries.set(number, { ...image, src: await urlOf(fileNumber, file) });
+    entries.set(number, { ...element, src: await urlOf(fileNumber, file) });
   }
   return entries;
 };

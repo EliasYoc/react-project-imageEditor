@@ -1,4 +1,5 @@
 import {
+  hasSourceFile,
   isTextElement,
   type AudioClip,
   type LogEntry,
@@ -82,15 +83,15 @@ const withTextDraft = (
   return hasChanged ? next : log;
 };
 
-/** Una entrada como se guarda: una imagen, con el número de su archivo. */
+/** Una entrada como se guarda: si se pinta con un archivo, con su número. */
 const toSavedEntry = (
   entry: LogEntry,
   fileNumber: (file: Blob) => number
 ): SavedEntry => {
-  if (entry.whatTask !== "image") return entry;
-  const { src, ...image } = entry;
+  if (!hasSourceFile(entry)) return entry;
+  const { src, ...element } = entry;
   const file = insertedFile(src);
-  return { ...image, file: file ? fileNumber(file) : null };
+  return { ...element, file: file ? fileNumber(file) : null };
 };
 
 /**

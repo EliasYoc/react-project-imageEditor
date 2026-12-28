@@ -3,6 +3,7 @@ import {
   isGooeyLimitReached,
   isMusicCardElement,
   isNotificationElement,
+  isPhotoFrameElement,
   isStroke,
   isTextElement,
   isTimeDateElement,
@@ -193,6 +194,14 @@ export const selectEditingTimeDate = (state: EditorStore) => {
     ({ id }) => id === state.editingTimeDateId
   );
   return isTimeDateElement(element) ? element : null;
+};
+
+/** La foto con marco cuyo panel está abierto, o null. */
+export const selectEditingPhotoFrame = (state: EditorStore) => {
+  const element = selectElements(state).find(
+    ({ id }) => id === state.editingPhotoFrameId
+  );
+  return isPhotoFrameElement(element) ? element : null;
 };
 
 /** Las notificaciones, en el orden en que salen. */
