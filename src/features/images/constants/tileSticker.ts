@@ -10,3 +10,9 @@ export interface TileSticker {
   /** Cuánto está girada, en grados. */
   tilt?: number;
 }
+
+/** El nombre de una opción, dibujado con la letra de su diseño (`TileName`). */
+export interface NameImage {
+  src: string;
+  width: number;
+}

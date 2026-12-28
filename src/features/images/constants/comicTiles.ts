@@ -11,7 +11,7 @@ import notification from "../components/ComicTile/images/insert-comic-notificati
 import time from "../components/ComicTile/images/insert-comic-time.webp?no-inline";
 import weather from "../components/ComicTile/images/insert-comic-weather.webp?no-inline";
 import type { InsertOptionId } from "./insertOptions";
-import type { TileSticker } from "./tileSticker";
+import type { NameImage, TileSticker } from "./tileSticker";
 
 export interface ComicTileLook {
   /** La forma de la viñeta (`clip-path`). */
@@ -19,8 +19,7 @@ export interface ComicTileLook {
   /** El fondo, en CSS: puntos de imprenta o rayos. */
   background: string;
   sticker: TileSticker;
-  /** El nombre, dibujado con la letra del cómic. */
-  name: { src: string; width: number };
+  name: NameImage;
   /** Dónde va la cartela del nombre: algunas se salen de la viñeta. */
   captionTop: number;
   captionLeft: number;
