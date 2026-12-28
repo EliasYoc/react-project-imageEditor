@@ -31,6 +31,15 @@ export const MAX_RELEASE_NOTES = 10;
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    date: "2026-12-27",
+    changes: [
+      {
+        kind: "improvement",
+        text: "El menú + (Insertar) ahora muestra cada opción con su propio sticker. Con el botón de la paleta eliges entre cuatro diseños: Mosaico, Cómic, Recortes y Plastilina.",
+      },
+    ],
+  },
+  {
     date: "2026-12-26",
     changes: [
       {
@@ -48,7 +57,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
-        text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 60 segundos y expórtalo como video. Está en + (Insertar) → Añadir audio.",
+        text: "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 60 segundos y expórtalo como video. Está en + (Insertar) → Audio.",
       },
       {
         kind: "new",
@@ -56,15 +65,15 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
-        text: "Añade notificaciones animadas a tu foto, lienzo o video: aparecen, se quedan el tiempo que elijas y se van, y pueden empezar cargando. Están en + → Añadir notificación.",
+        text: "Añade notificaciones animadas a tu foto, lienzo o video: aparecen, se quedan el tiempo que elijas y se van, y pueden empezar cargando. Están en + (Insertar) → Notificación.",
       },
       {
         kind: "new",
-        text: "Pon el clima en tu foto, lienzo o video: escribe la temperatura, elige °C o °F y uno de los 8 diseños, quieto o con movimiento. Está en + (Insertar) → Añadir clima.",
+        text: "Pon el clima en tu foto, lienzo o video: escribe la temperatura, elige °C o °F y uno de los 8 diseños, quieto o con movimiento. Está en + (Insertar) → Clima.",
       },
       {
         kind: "new",
-        text: "Pon la hora o la fecha en tu foto, lienzo o video, con 8 diseños cada una: reloj de agujas, neón, calendario, sello y más. Puedes cambiarlas a mano o volver a la de ahora. Están en + → Añadir hora y Añadir fecha.",
+        text: "Pon la hora o la fecha en tu foto, lienzo o video, con 8 diseños cada una: reloj de agujas, neón, calendario, sello y más. Puedes cambiarlas a mano o volver a la de ahora. Están en + (Insertar) → Hora y Fecha.",
       },
       {
         kind: "new",
