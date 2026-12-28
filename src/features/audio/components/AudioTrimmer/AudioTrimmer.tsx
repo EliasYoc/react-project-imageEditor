@@ -19,8 +19,8 @@ import { editorStore } from "../../../../editor/store/editorStore";
 import { useResizeObserver } from "../../../../hooks/useResizeObserver";
 import { formatTime } from "../../../../lib/formatTime";
 import {
-  pausePreview,
-  previewPosition,
+  previewHead,
+  resetPreview,
   unlockPreview,
   usePreviewStatus,
 } from "../../utils/audioPreview";
@@ -136,7 +136,7 @@ const AudioTrimmer = ({
         duration: audio.duration,
         start: shownStart,
         length: audio.length,
-        playhead: isPlaying ? previewPosition() : null,
+        playhead: isAdjusting ? null : previewHead(),
       }
     );
   };
@@ -168,7 +168,7 @@ const AudioTrimmer = ({
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     unlockPreview();
-    pausePreview();
+    resetPreview();
     setGlide(null);
     dragRef.current = {
       kind,

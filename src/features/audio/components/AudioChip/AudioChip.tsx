@@ -7,9 +7,9 @@ import {
 } from "../../../../editor/store/editorStore";
 import { selectAudio } from "../../../../editor/store/selectors";
 import {
-  pausePreview,
-  playClip,
+  resetPreview,
   stopPreview,
+  togglePreview,
   unlockPreview,
   usePreviewStatus,
 } from "../../utils/audioPreview";
@@ -24,7 +24,7 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
   // para. Al abrir el panel, el contexto sigue despierto: allí vuelve a sonar.
   useEffect(
     () => () => {
-      if (editorStore.getState().isEditingAudio) pausePreview();
+      if (editorStore.getState().isEditingAudio) resetPreview();
       else stopPreview();
     },
     [audio]
@@ -33,15 +33,6 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
   const openPanel = () => {
     unlockPreview();
     editorStore.getState().startAudioEditing();
-  };
-
-  const togglePlay = () => {
-    if (isPlaying) {
-      stopPreview();
-      return;
-    }
-    unlockPreview();
-    void playClip(audio);
   };
 
   return (
@@ -60,7 +51,7 @@ const AudioChipControls = ({ audio }: { audio: AudioClip }) => {
         className={styles.play}
         aria-label={isPlaying ? "Pausar" : "Reproducir"}
         aria-busy={status === "preparing" || undefined}
-        onClick={togglePlay}
+        onClick={() => togglePreview(audio)}
       >
         {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
       </button>

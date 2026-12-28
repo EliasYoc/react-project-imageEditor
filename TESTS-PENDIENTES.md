@@ -1556,10 +1556,14 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   capa de color).
 - **e2e:** `readAudioInfo` de un archivo sin metadatos da título, artista y
   carátula null, y de uno con carátula, la imagen con su tipo.
-- **e2e:** `readAudioPeaks` deja de leer y devuelve null al abortarla.
+- **e2e:** `readAudioWaveform` deja de leer y devuelve null al abortarla.
 - **e2e:** `renderAudioWindow` de un audio con 6 canales sale en estéreo.
 - **e2e:** «Quitar audio» cierra el panel, y «Deshacer» devuelve el audio
   con su trozo y su volumen.
+- **e2e:** ⏸ y ▶ siguen donde se quedó el audio en el panel y en la píldora
+  (la línea azul no salta); al mover la onda, empieza desde el inicio.
+- **unit:** exportar un video mientras suena lo deja en pausa, y ▶ sigue desde
+  ahí preparando otra vez el trozo.
 - **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
   historial.
 - **e2e:** arrastrada, el asa no pasa de 60 s ni del final de la canción, y

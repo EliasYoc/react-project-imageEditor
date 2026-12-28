@@ -23,11 +23,11 @@ import {
 import { selectAudio } from "../../../../editor/store/selectors";
 import { formatTime } from "../../../../lib/formatTime";
 import {
-  pausePreview,
   playClip,
+  resetPreview,
   setPreviewVolume,
   stopPreview,
-  unlockPreview,
+  togglePreview,
   usePreviewStatus,
 } from "../../utils/audioPreview";
 import { coverUrlFor } from "../../utils/coverUrl";
@@ -73,7 +73,7 @@ const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {
   const playCurrentClip = useEffectEvent(() => void playClip(audio));
   useEffect(() => {
     if (!isWaveformReady) {
-      pausePreview();
+      resetPreview();
       return;
     }
     if (isAdjusting) return;
@@ -83,15 +83,6 @@ const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {
   useEffect(() => stopPreview, []);
 
   useEffect(() => setPreviewVolume(audio.volume), [audio.volume]);
-
-  const togglePlay = () => {
-    if (isPlaying) {
-      stopPreview();
-      return;
-    }
-    unlockPreview();
-    void playClip(audio);
-  };
 
   const setVolume = (value: number) =>
     editorStore
@@ -109,7 +100,7 @@ const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {
           aria-label={isPlaying ? "Pausar" : "Reproducir"}
           aria-busy={isLoading || undefined}
           data-has-cover={coverUrl ? true : undefined}
-          onClick={togglePlay}
+          onClick={() => togglePreview(audio)}
         >
           {coverUrl && (
             <img className={styles.coverImage} src={coverUrl} alt="" />
