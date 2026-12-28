@@ -10,7 +10,7 @@ import { MOSAIC_TILES } from "./mosaicTiles";
 import { SCRAPBOOK_TILES } from "./scrapbookTiles";
 
 export interface InsertTheme {
-  /** `InsertGrid.module.css` lo usa para el fondo y la separación. */
+  /** `InsertGrid.module.css` lo usa para la separación y las esquinas. */
   id: "mosaic" | "comic" | "scrapbook" | "clay";
   /** Lo que se ve de una opción: su dibujo y su nombre. */
   Tile: ComponentType<{ optionId: InsertOptionId }>;

@@ -29,7 +29,7 @@ export interface ComicTileLook {
 const halftone = (base: string, dot: string) =>
   `radial-gradient(${dot} 2.2px, transparent 2.7px) 0 0 / 9px 9px ${base}`;
 
-/** Cómic: cada opción es una viñeta, y las seis forman una página. */
+/** Cómic: cada opción es una viñeta. */
 export const COMIC_TILES: Record<InsertOptionId, ComicTileLook> = {
   files: {
     shape: "polygon(0 0, 100% 0, 94% 100%, 0 100%)",

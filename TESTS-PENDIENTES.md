@@ -585,8 +585,6 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unitario:** en Cómic, si la imagen de un nombre no carga, sale escrito.
 - **e2e (escritorio):** con un panel lateral abierto (Hora), abrir y cerrar
   «Insertar» no lo cierra.
-- **manual (iPhone):** «Audio» y «Archivos» abren el selector al primer toque,
-  y el audio suena al elegirlo.
 
 ## «Texto» del selector de modo agrega un texto (`ModeSwitcher`)
 

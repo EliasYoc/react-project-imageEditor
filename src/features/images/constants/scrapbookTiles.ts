@@ -23,7 +23,7 @@ export interface ScrapbookTileLook {
   /** Cuánto está girado el papel, en grados. */
   tilt: number;
   stickers: readonly TileSticker[];
-  /** La cinta que lo pega a la página: no todos la llevan. */
+  /** La cinta que lo pega: no todos la llevan. */
   tape?: { color: string; left: number; tilt: number };
   name: NameImage;
 }
@@ -32,7 +32,7 @@ export interface ScrapbookTileLook {
 const lined = (base: string, line: string) =>
   `repeating-linear-gradient(180deg, ${base} 0 13px, ${line} 13px 14px)`;
 
-/** Recortes: papeles rasgados y pegados en una página de cuadrícula. */
+/** Recortes: papeles rasgados y pegados con cinta. */
 export const SCRAPBOOK_TILES: Record<InsertOptionId, ScrapbookTileLook> = {
   files: {
     paper: "#cda171",

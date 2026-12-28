@@ -12,24 +12,13 @@
   padding-block: var(--space-1) 12px;
 }
 
-/* La página del cómic: el blanco de alrededor y de entre las viñetas. */
 .grid[data-theme="comic"] {
   gap: 8px;
-  margin-inline: calc(-1 * var(--space-1));
-  padding: 10px;
-  border-radius: 4px;
-  background: #fff;
 }
 
-/* La página del álbum: una hoja de cuadrícula. */
+/* Sitio para la cinta de arriba, que sobresale de su papel. */
 .grid[data-theme="scrapbook"] {
-  margin-inline: calc(-1 * var(--space-1));
-  padding: 14px 14px 10px;
-  border-radius: 6px;
-  background:
-    linear-gradient(#cfe0ee 1px, transparent 1px) 0 0 / 14px 14px,
-    linear-gradient(90deg, #cfe0ee 1px, transparent 1px) 0 0 / 14px 14px,
-    #f6f9fc;
+  padding-top: 12px;
 }
 
 .option {
