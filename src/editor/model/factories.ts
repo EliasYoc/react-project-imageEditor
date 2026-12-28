@@ -240,6 +240,7 @@ export const createMusicCardElement = ({
   zIndex,
   style,
   tone: "cover",
+  color: 0,
   ...musicCardCorner(center, style, scale, 0),
   rotation: 0,
   scale,

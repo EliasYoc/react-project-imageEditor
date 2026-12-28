@@ -1,7 +1,7 @@
 import type {
   AudioClip,
+  MusicCardElement,
   MusicCardStyle,
-  MusicCardTone,
 } from "../../model/types";
 import type { CardCover, DrawCardStyle } from "./cardDrawing";
 import { drawCassette } from "./drawCassette";
@@ -23,10 +23,7 @@ const PAINTERS: Record<MusicCardStyle, DrawCardStyle> = {
 };
 
 /** Cómo se ve la tarjeta: su estilo y su color. */
-export interface MusicCardLook {
-  style: MusicCardStyle;
-  tone: MusicCardTone;
-}
+export type MusicCardLook = Pick<MusicCardElement, "style" | "tone" | "color">;
 
 /**
  * Pinta la tarjeta de `audio` en el segundo `seconds` del trozo (desde su
@@ -47,7 +44,7 @@ export const drawMusicCard = (
     artist: audio.artist || null,
     cover,
     tone: look.tone,
-    palette: musicCardPalette(look.tone, cover?.colors ?? NO_COVER_COLORS),
+    palette: musicCardPalette(look, cover?.colors ?? NO_COVER_COLORS),
     clip: audio,
     seconds,
   });

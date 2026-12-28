@@ -5,7 +5,9 @@ import {
 import type {
   AudioClip,
   BrushState,
+  ImageElement,
   LogEntry,
+  MusicCardElement,
   TextElement,
 } from "../../../editor/model/types";
 import {
@@ -52,6 +54,20 @@ const restoreText = (text: TextElement): TextElement => ({
   ...text,
 });
 
+/** Una tarjeta guardada antes de tener lista de colores: en blanco o negro. */
+const FIRST_CARD_COLOR: Pick<MusicCardElement, "color"> = { color: 0 };
+
+const restoreEntry = (entry: Exclude<LogEntry, ImageElement>): LogEntry => {
+  switch (entry.whatTask) {
+    case "text":
+      return restoreText(entry);
+    case "musicCard":
+      return { ...FIRST_CARD_COLOR, ...entry };
+    default:
+      return entry;
+  }
+};
+
 /**
  * Las entradas del dibujo: las imágenes, GIFs y stickers, con una URL nueva
  * cada archivo.
@@ -69,10 +85,7 @@ const restoreEntries = async (
   const entries = new Map<number, LogEntry>();
   for (const [number, entry] of saved) {
     if (entry.whatTask !== "image") {
-      entries.set(
-        number,
-        entry.whatTask === "text" ? restoreText(entry) : entry
-      );
+      entries.set(number, restoreEntry(entry));
       continue;
     }
     const { file: fileNumber, ...image } = entry;

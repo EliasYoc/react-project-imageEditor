@@ -286,6 +286,12 @@ export type MusicCardStyle =
 export type MusicCardTone = "cover" | "light" | "dark";
 
 /**
+ * Cuál de los colores de «Claro» u «Oscuro» (`MUSIC_CARD_COLORS`), por su
+ * posición. El 0 es el blanco o el negro. Con «Carátula» no se usa.
+ */
+export type MusicCardColor = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
  * La tarjeta de la canción: muestra el título, el artista y la carátula del
  * audio del documento (`audio`), que no se copian aquí. Hay una como mucho,
  * y solo si hay audio. Mide lo de su estilo (`MUSIC_CARD_SIZES`, en unidades
@@ -295,6 +301,7 @@ export interface MusicCardElement extends BaseElement {
   whatTask: "musicCard";
   style: MusicCardStyle;
   tone: MusicCardTone;
+  color: MusicCardColor;
 }
 
 /** Lo que hace falta para poner la tarjeta: queda centrada en `center`. */

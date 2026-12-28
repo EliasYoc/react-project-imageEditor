@@ -243,6 +243,16 @@ test.describe("Audio", () => {
       cardStyles.getByRole("radio", { name: "Vinilo" })
     ).toBeChecked();
     await expect(panel.getByRole("radio", { name: "Carátula" })).toBeChecked();
+
+    // «Claro» y «Oscuro» tienen su lista; al cambiar, se conserva el tono.
+    const colors = panel.getByRole("radiogroup", { name: "Color" }).last();
+    await panel.getByRole("radio", { name: "Claro" }).click();
+    await expect(colors.getByRole("radio", { name: "Blanco" })).toBeChecked();
+    await colors.getByRole("radio", { name: "Rosa" }).click();
+    await panel.getByRole("radio", { name: "Oscuro" }).click();
+    await expect(colors.getByRole("radio", { name: "Vino" })).toBeChecked();
+    await panel.getByRole("radio", { name: "Carátula" }).click();
+    await expect(colors.getByRole("radio", { name: "Vino" })).toHaveCount(0);
     await panel.getByRole("button", { name: "Cerrar" }).click();
     await expect(panel).toBeHidden();
 

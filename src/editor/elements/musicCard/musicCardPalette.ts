@@ -1,5 +1,6 @@
 import { contrastRatio, relativeLuminance } from "../../model/color";
-import type { MusicCardTone, Rgba } from "../../model/types";
+import type { MusicCardElement, Rgba } from "../../model/types";
+import { MUSIC_CARD_COLORS } from "./musicCardColors";
 
 type Rgb = Pick<Rgba, "r" | "g" | "b">;
 
@@ -143,50 +144,62 @@ export const pickCoverColors = (pixels: Uint8ClampedArray): CoverColors => {
 
 const css = ({ r, g, b }: Rgb) => `rgb(${r}, ${g}, ${b})`;
 
-/** Los colores con que se pinta la tarjeta en ese color. */
+/** El blanco y el negro tienen su propio plástico (Casete) y marco (Polaroid). */
+const NEUTRAL_SURFACES = {
+  light: { shell: "#ece7de", frame: "#fbfaf7" },
+  dark: { shell: "#1c1c1c", frame: "#161616" },
+};
+
+/** Los colores con que se pinta la tarjeta. */
 export const musicCardPalette = (
-  tone: MusicCardTone,
+  { tone, color }: Pick<MusicCardElement, "tone" | "color">,
   colors: CoverColors
 ): MusicCardPalette => {
-  switch (tone) {
-    case "cover":
-      return {
-        background: css(colors.base),
-        text: "#ffffff",
-        secondary: "rgba(255, 255, 255, 0.78)",
-        accent: css(colors.accentLight),
-        track: "rgba(255, 255, 255, 0.28)",
-        shell: css(colors.base),
-        screw: "rgba(255, 255, 255, 0.2)",
-        frame: css(colors.base),
-        ink: "#ffffff",
-        inkSecondary: "rgba(255, 255, 255, 0.78)",
-      };
-    case "light":
-      return {
-        background: "#ffffff",
-        text: "#141414",
-        secondary: "#5c5c5c",
-        accent: css(colors.accentDark),
-        track: "rgba(0, 0, 0, 0.14)",
-        shell: "#ece7de",
-        screw: "rgba(0, 0, 0, 0.22)",
-        frame: "#fbfaf7",
-        ink: "#222222",
-        inkSecondary: "#5c5c5c",
-      };
-    case "dark":
-      return {
-        background: "#151515",
-        text: "#ffffff",
-        secondary: "#a9a9a9",
-        accent: css(colors.accentLight),
-        track: "rgba(255, 255, 255, 0.22)",
-        shell: "#1c1c1c",
-        screw: "rgba(255, 255, 255, 0.18)",
-        frame: "#161616",
-        ink: "#ffffff",
-        inkSecondary: "#a9a9a9",
-      };
+  if (tone === "cover") {
+    return {
+      background: css(colors.base),
+      text: "#ffffff",
+      secondary: "rgba(255, 255, 255, 0.78)",
+      accent: css(colors.accentLight),
+      track: "rgba(255, 255, 255, 0.28)",
+      shell: css(colors.base),
+      screw: "rgba(255, 255, 255, 0.2)",
+      frame: css(colors.base),
+      ink: "#ffffff",
+      inkSecondary: "rgba(255, 255, 255, 0.78)",
+    };
   }
+  const { background, accent } = MUSIC_CARD_COLORS[tone][color];
+  const { shell, frame } =
+    color === 0
+      ? NEUTRAL_SURFACES[tone]
+      : { shell: background, frame: background };
+  if (tone === "light") {
+    const secondary = color === 0 ? "#5c5c5c" : "rgba(0, 0, 0, 0.66)";
+    return {
+      background,
+      text: "#141414",
+      secondary,
+      accent: accent ?? css(colors.accentDark),
+      track: "rgba(0, 0, 0, 0.14)",
+      shell,
+      screw: "rgba(0, 0, 0, 0.22)",
+      frame,
+      ink: "#222222",
+      inkSecondary: secondary,
+    };
+  }
+  const secondary = color === 0 ? "#a9a9a9" : "rgba(255, 255, 255, 0.78)";
+  return {
+    background,
+    text: "#ffffff",
+    secondary,
+    accent: accent ?? css(colors.accentLight),
+    track: "rgba(255, 255, 255, 0.22)",
+    shell,
+    screw: "rgba(255, 255, 255, 0.18)",
+    frame,
+    ink: "#ffffff",
+    inkSecondary: secondary,
+  };
 };

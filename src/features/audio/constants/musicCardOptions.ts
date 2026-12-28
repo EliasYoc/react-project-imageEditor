@@ -7,7 +7,9 @@ import {
   createLucideIcon,
   type LucideIcon,
 } from "lucide-react";
+import type { ListedMusicCardTone } from "../../../editor/elements/musicCard/musicCardColors";
 import type {
+  MusicCardColor,
   MusicCardStyle,
   MusicCardTone,
 } from "../../../editor/model/types";
@@ -79,6 +81,31 @@ export const MUSIC_CARD_TONE_LABELS: Record<MusicCardTone, string> = {
   cover: "Carátula",
   light: "Claro",
   dark: "Oscuro",
+};
+
+/** Los colores de cada lista, para el lector de pantalla. */
+export const MUSIC_CARD_COLOR_NAMES: Record<
+  ListedMusicCardTone,
+  Record<MusicCardColor, string>
+> = {
+  light: {
+    0: "Blanco",
+    1: "Rosa",
+    2: "Durazno",
+    3: "Amarillo",
+    4: "Menta",
+    5: "Celeste",
+    6: "Lila",
+  },
+  dark: {
+    0: "Negro",
+    1: "Vino",
+    2: "Café",
+    3: "Mostaza",
+    4: "Verde",
+    5: "Azul marino",
+    6: "Morado",
+  },
 };
 
 export const MUSIC_CARD_TEXTS = {

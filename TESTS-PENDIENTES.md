@@ -1601,6 +1601,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** con una Polaroid quieta (título corto), el video va a 30 fps sin
   preguntar; con un título largo, deja elegir los fps.
 - **e2e:** «Quitar audio» quita la tarjeta y «Deshacer» devuelve las dos.
+- **e2e:** el color elegido en la lista de «Claro» u «Oscuro» se ve en la
+  tarjeta del lienzo y en la imagen exportada, y es un paso del historial.
 - **e2e:** «Sin tarjeta» la quita; «Color» cambia su color en un paso del
   historial.
 - **e2e:** mientras suena el audio, la barra del Reproductor marca el

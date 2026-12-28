@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAudioClip } from "../../../editor/model/audioClip";
 import { createStroke } from "../../../editor/model/factories";
-import type { TextElement } from "../../../editor/model/types";
+import type {
+  MusicCardElement,
+  TextElement,
+} from "../../../editor/model/types";
 import type { SavedEntry } from "./savedDrawing";
 import {
   createEditorStore,
@@ -171,6 +174,24 @@ describe("guardar y volver a abrir un dibujo", () => {
     });
     expect(document.log[0]).toEqual(state().log[0]);
     expect(document.log[0]).toHaveProperty("letterSpacing", 0);
+  });
+
+  it("una tarjeta guardada antes de haber lista de colores vuelve en el primero", async () => {
+    addSong();
+    state().addMusicCard({ style: "pill", center: { x: 9, y: 9 }, scale: 1 });
+    const changes = createDrawingRecorder().record(state(), null);
+    const oldEntries = [...changes.newEntries].map(([number, entry]) => {
+      const old: Partial<MusicCardElement> = { ...(entry as MusicCardElement) };
+      delete old.color;
+      return [number, old] as [number, SavedEntry];
+    });
+
+    const { document } = await saveAndReopen({
+      ...changes,
+      newEntries: new Map(oldEntries),
+    });
+    expect(document.log[0]).toEqual(state().log[0]);
+    expect(document.log[0]).toHaveProperty("color", 0);
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {
