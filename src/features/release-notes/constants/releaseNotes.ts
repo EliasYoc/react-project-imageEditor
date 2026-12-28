@@ -61,7 +61,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
-        text: "Pon una tarjeta con la canción en tu foto o lienzo: seis estilos, algunos con movimiento, en tres colores. Está en el panel Audio, en Tarjeta en el lienzo; tócala para cambiar de estilo.",
+        text: "Pon una tarjeta con la canción en tu foto o lienzo: seis estilos, algunos con movimiento, en siete colores, en claro u oscuro. Está en el panel Audio, en Tarjeta en el lienzo; tócala para cambiar de estilo.",
       },
       {
         kind: "new",
