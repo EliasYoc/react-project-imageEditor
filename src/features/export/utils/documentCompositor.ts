@@ -1,3 +1,4 @@
+import { createBlurBackdrop } from "../../../editor/elements/blurBackdrop";
 import { blurLayers, revealBlurred } from "../../../editor/engine/brushes/blur";
 import {
   paintBlurMask,
@@ -9,7 +10,11 @@ import {
   copyPhotoForFilter,
   releaseFilterPhoto,
 } from "../../../editor/engine/filters/filterWebGl";
-import type { Size, StrokeEntry } from "../../../editor/model/types";
+import {
+  hasBlurredBox,
+  type Size,
+  type StrokeEntry,
+} from "../../../editor/model/types";
 import type { EditorStore } from "../../../editor/store/editorStore";
 import {
   selectElements,
@@ -114,7 +119,8 @@ const drawLayer = (
  * solo repite lo que cambia con el fondo, así que sirve igual para una imagen
  * (una llamada) que para cada fotograma de un video. Con GIFs o
  * notificaciones, los elementos cambian con el tiempo: se vuelven a pintar
- * en cada `render`. Lo mismo la
+ * en cada `render`. También con «Fondo desenfocado» en algún texto, que
+ * desenfoca lo que ya hay compuesto debajo. Lo mismo la
  * capa de color, si es un degradado de manchas animado.
  */
 export const createDocumentCompositor = async (
@@ -186,12 +192,23 @@ export const createDocumentCompositor = async (
     ? paintStrokeLayer(strokes.highlight, output, canvasSize, scratch)
     : null;
 
-  // Pintura y elementos en una sola capa: van seguidos y siempre encima. Con
-  // GIFs, los elementos van aparte y se pintan en cada `render`.
+  // Lo que desenfocan los textos: lo compuesto hasta que se pintan los
+  // elementos.
+  const blurBackdrop = createBlurBackdrop(canvasSize, (target) => {
+    // La foto original puede tener muchos más píxeles que el documento.
+    if (output.width > canvasSize.width) {
+      target.imageSmoothingQuality = "medium";
+    }
+    target.drawImage(canvas, 0, 0, canvasSize.width, canvasSize.height);
+  });
+
+  // Pintura y elementos en una sola capa: van seguidos y siempre encima. Si
+  // los elementos cambian (GIFs) o dependen de lo de debajo (el desenfoque de
+  // una caja), van aparte y se pintan en cada `render`.
   let overlay = strokes.paint.length
     ? paintStrokeLayer(strokes.paint, output, canvasSize, scratch)
     : null;
-  let animatedElements: ElementsRenderer | null = null;
+  let liveElements: ElementsRenderer | null = null;
   if (elements.length) {
     const { audio } = state;
     const renderer = await createElementsRenderer(
@@ -206,13 +223,15 @@ export const createDocumentCompositor = async (
           }
         : null,
       notificationViewAt ??
-        ((seconds) => notificationAt(selectNotifications(state), seconds))
+        ((seconds) => notificationAt(selectNotifications(state), seconds)),
+      blurBackdrop
     );
-    if (renderer.isAnimated) {
-      animatedElements = renderer;
+    if (renderer.isAnimated || hasBlurredBox(elements)) {
+      liveElements = renderer;
     } else {
       overlay ??= createCanvas(output);
-      drawLayer(get2dContext(overlay), await renderer.render(0), output);
+      await renderer.seekTo(0);
+      drawLayer(get2dContext(overlay), renderer.draw(), output);
       renderer.dispose();
     }
   }
@@ -222,7 +241,7 @@ export const createDocumentCompositor = async (
 
   const render = async (drawBackground: DrawBackground, seconds: number) => {
     // Antes de tocar el canvas: mientras se espera a los GIFs, sigue entero.
-    const elementsLayer = await animatedElements?.render(seconds);
+    await liveElements?.seekTo(seconds);
 
     ctx.save();
     drawBackground(ctx, output);
@@ -257,12 +276,15 @@ export const createDocumentCompositor = async (
     }
 
     if (overlay) ctx.drawImage(overlay, 0, 0);
-    if (elementsLayer) drawLayer(ctx, elementsLayer, output);
+    if (liveElements) {
+      blurBackdrop.invalidate();
+      drawLayer(ctx, liveElements.draw(), output);
+    }
     return canvas;
   };
 
   const dispose = () => {
-    animatedElements?.dispose();
+    liveElements?.dispose();
     if (filterPhoto) releaseFilterPhoto(filterPhoto);
   };
 

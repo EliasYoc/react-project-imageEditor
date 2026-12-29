@@ -1,14 +1,13 @@
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { ColorControl } from "../../../../components/ui/ColorControl";
-import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import type { Rgba, TextElement } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   BOX_COLOR_LABEL,
   BOX_TOGGLE_LABEL,
-  MIN_BOX_ALPHA,
 } from "../../constants/textBackground";
+import { boxColorPickerProps, withPaintedBoxColor } from "../../utils/boxColor";
 
 /**
  * Botón «Color de la caja» de la barra del texto, un cuadrado redondeado,
@@ -27,22 +26,22 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
 
   const changeBoxColor = (color: Rgba) => {
     const mergeKey = `backgroundColor:${id}`;
-    const barStyle = { hasBox: true, boxColor: color };
+    const next = {
+      ...withPaintedBoxColor(background, color),
+      isEnabled: true,
+    };
+    const barStyle = {
+      hasBox: true,
+      boxColor: next.color,
+      blurredOpacity: next.blurredOpacity,
+    };
     if (background.isEnabled) {
-      editElement(
-        id,
-        { background: { ...background, color }, barStyle },
-        mergeKey
-      );
+      editElement(id, { background: next, barStyle }, mergeKey);
       return;
     }
     // Activar la caja cambia el tamaño de la del texto: `editTextStyle` lo
     // hace sin mover su centro.
-    editTextStyle(
-      id,
-      { background: { ...background, color, isEnabled: true }, barStyle },
-      mergeKey
-    );
+    editTextStyle(id, { background: next, barStyle }, mergeKey);
   };
 
   // Un paso del historial por cada clic, sin mover el centro del texto.
@@ -59,10 +58,8 @@ const TextBoxColorControl = ({ text }: { text: TextElement }) => {
       size="sm"
       // Cuadrado, como la caja: no parece el color de las letras.
       shape="roundedSquare"
-      color={background.color}
       hasAlpha
-      minAlpha={MIN_BOX_ALPHA}
-      swatches={COLOR_PRESETS}
+      {...boxColorPickerProps(background)}
       onChange={changeBoxColor}
       footer={
         <Checkbox

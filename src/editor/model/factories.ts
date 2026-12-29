@@ -89,6 +89,9 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
     padding: 0.3,
     radius: 0.35,
     isGooey: false,
+    isBlurred: false,
+    blur: 0.4,
+    blurredOpacity: 0.5,
   },
   gradient: null,
 });

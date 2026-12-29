@@ -7,7 +7,8 @@ import { isDeepEqual } from "../../../lib/isDeepEqual";
  * Los ajustes de «Fuente y estilo» como si el panel no se hubiera usado: lo
  * que se eligió en la barra (`barStyle`) y, lo demás, como en un texto nuevo.
  * Lo que no está en ese panel no se toca: el grosor, la alineación, el tamaño
- * y «Fondo líquido».
+ * y los efectos de la caja («Fondo líquido» y «Fondo desenfocado»; la
+ * intensidad de este sí vuelve a la de un texto nuevo).
  */
 export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
   const start = createDefaultTextStyle();
@@ -18,6 +19,7 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
     hasShadow = shadow.isEnabled,
     hasBox = background.isEnabled,
     boxColor = background.color,
+    blurredOpacity = background.blurredOpacity,
   } = text.barStyle ?? {};
   return {
     fontId,
@@ -34,6 +36,8 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
       isEnabled: hasBox,
       color: boxColor,
       isGooey: text.background.isGooey,
+      isBlurred: text.background.isBlurred,
+      blurredOpacity,
     },
   };
 };

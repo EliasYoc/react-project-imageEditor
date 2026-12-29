@@ -1,9 +1,7 @@
 import { Droplets } from "lucide-react";
 import { useState } from "react";
-import { IconButton } from "../../../../components/ui/Button";
 import { toast } from "../../../../components/ui/Toast";
 import { canPaintGooey } from "../../../../editor/engine/gooey/gooeyWebGl";
-import { ToolbarButton } from "../../../../components/ui/Toolbar";
 import { isGooeyText, maxGooeyTexts } from "../../../../editor/model/types";
 import {
   editorStore,
@@ -16,10 +14,11 @@ import {
 import {
   GOOEY_ENABLED_MESSAGE,
   GOOEY_NEEDS_BOX_MESSAGE,
+  GOOEY_NOT_WITH_BLUR_MESSAGE,
   GOOEY_UNSUPPORTED_MESSAGE,
   gooeyLimitMessage,
 } from "../../constants/gooey";
-import styles from "./GooeyToggle.module.css";
+import BoxEffectToggle from "../BoxEffectToggle/BoxEffectToggle";
 
 /** Si algún texto del documento, aparte de `id`, tiene «Fondo líquido». */
 const hasOtherGooeyText = (id: string) =>
@@ -30,18 +29,17 @@ const hasOtherGooeyText = (id: string) =>
 /**
  * «Fondo líquido» del texto seleccionado (sin un texto seleccionado no sale):
  * su caja de fondo se funde con la de otro texto que también lo tenga al
- * acercarse. Mientras está activo, su fondo se resalta y el icono se ve
- * blanco.
+ * acercarse.
  *
  * Al activarlo, si ningún otro texto lo tiene, un aviso explica cómo se ve:
  * con un texto solo, nada cambia. Si ya hay otro, se ve al acercarlos y el
  * aviso sobraría.
  *
- * Se ve desactivado (`aria-disabled`, no `disabled`: así recibe el clic) y
- * al pulsarlo un aviso explica por qué:
+ * Se ve desactivado y al pulsarlo un aviso explica por qué:
  * - sin WebGL 2;
  * - en un texto sin caja de fondo: sin ella no hay nada que fundir. Si la
  *   tenía con el efecto y se la quitan, el efecto vuelve al poner la caja;
+ * - con «Fondo desenfocado»: no se combinan;
  * - en un texto sin el efecto, cuando ya lo tienen `maxGooeyTexts()` textos
  *   (5 en un móvil, 8 en un ordenador).
  *   Quitarlo de uno que lo tiene siempre se puede.
@@ -59,7 +57,8 @@ const GooeyToggle = () => {
   const { id, background } = text;
   const hasBox = background.isEnabled;
   const isOverLimit = !isGooey && isLimitReached;
-  const isDisabled = !isSupported || !hasBox || isOverLimit;
+  const isUnavailable =
+    !isSupported || !hasBox || background.isBlurred || isOverLimit;
 
   const toggleGooey = () => {
     if (!isSupported) {
@@ -68,6 +67,10 @@ const GooeyToggle = () => {
     }
     if (!hasBox) {
       toast.error(GOOEY_NEEDS_BOX_MESSAGE);
+      return;
+    }
+    if (background.isBlurred) {
+      toast.error(GOOEY_NOT_WITH_BLUR_MESSAGE);
       return;
     }
     if (isOverLimit) {
@@ -81,17 +84,13 @@ const GooeyToggle = () => {
   };
 
   return (
-    <ToolbarButton>
-      <IconButton
-        size="sm"
-        icon={Droplets}
-        aria-label="Fondo líquido"
-        aria-pressed={isGooey}
-        aria-disabled={isDisabled || undefined}
-        className={styles.toggle}
-        onClick={toggleGooey}
-      />
-    </ToolbarButton>
+    <BoxEffectToggle
+      icon={Droplets}
+      label="Fondo líquido"
+      isActive={isGooey}
+      isUnavailable={isUnavailable}
+      onClick={toggleGooey}
+    />
   );
 };
 

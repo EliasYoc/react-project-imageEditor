@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { classNames } from "../../../lib/classNames";
 import styles from "./ToggleSection.module.css";
 
@@ -12,6 +12,11 @@ export interface ToggleSectionProps {
    * de la etiqueta de la casilla: tocarlo no la marca ni la desmarca.
    */
   titleAction?: ReactNode;
+  /**
+   * Por qué no se puede activar ahora: la casilla se ve desactivada y esto
+   * sale debajo, en vez del contenido.
+   */
+  unavailableReason?: string | null;
   /**
    * Dentro de un `ToggleSectionGroup`: sin fondo ni margen propios, los pone
    * el grupo.
@@ -27,14 +32,24 @@ export const ToggleSection = ({
   isEnabled,
   onToggle,
   titleAction,
+  unavailableReason = null,
   isGrouped = false,
   children,
 }: ToggleSectionProps) => {
+  const reasonId = useId();
+  const isUnavailable = unavailableReason !== null;
   const header = (
-    <label className={styles.sectionHeader}>
+    <label
+      className={classNames(
+        styles.sectionHeader,
+        isUnavailable && styles.unavailable
+      )}
+    >
       <input
         type="checkbox"
         checked={isEnabled}
+        disabled={isUnavailable}
+        aria-describedby={isUnavailable ? reasonId : undefined}
         onChange={(event) => onToggle(event.target.checked)}
       />
       {title}
@@ -54,7 +69,14 @@ export const ToggleSection = ({
       ) : (
         header
       )}
-      {isEnabled && <div className={styles.sectionBody}>{children}</div>}
+      {isUnavailable && (
+        <p id={reasonId} className={styles.reason}>
+          {unavailableReason}
+        </p>
+      )}
+      {isEnabled && !isUnavailable && (
+        <div className={styles.sectionBody}>{children}</div>
+      )}
     </section>
   );
 };

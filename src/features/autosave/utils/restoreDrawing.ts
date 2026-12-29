@@ -49,10 +49,14 @@ export const fileNumbersIn = (
  * Un texto guardado. A uno de una versión anterior le faltan los ajustes que
  * se añadieron después: van con su valor de partida.
  */
-const restoreText = (text: TextElement): TextElement => ({
-  ...createDefaultTextStyle(),
-  ...text,
-});
+const restoreText = (text: TextElement): TextElement => {
+  const start = createDefaultTextStyle();
+  return {
+    ...start,
+    ...text,
+    background: { ...start.background, ...text.background },
+  };
+};
 
 /** Una tarjeta guardada antes de tener lista de colores: en blanco o negro. */
 const FIRST_CARD_COLOR: Pick<MusicCardElement, "color"> = { color: 0 };

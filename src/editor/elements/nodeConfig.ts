@@ -6,17 +6,23 @@ import { toastFrameAt } from "../../lib/canvasToast/toastFrames";
 import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
-import type {
-  AudioClip,
-  DateElement,
-  MusicCardElement,
-  NotificationElement,
-  PhotoFrameElement,
-  TextStyle,
-  TimeElement,
-  WeatherElement,
+import {
+  type AudioClip,
+  type DateElement,
+  type MusicCardElement,
+  type NotificationElement,
+  type PhotoFrameElement,
+  type TextStyle,
+  type TimeElement,
+  type WeatherElement,
 } from "../model/types";
-import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
+import type { BlurBackdrop } from "./blurBackdrop";
+import { drawBlurredBackground } from "./blurredBackground";
+import {
+  paintedBoxColor,
+  paintedStrokeColor,
+  paintedTextColor,
+} from "./boxTextColor";
 import { drawTextKeepingEmojis } from "./emojiFill";
 import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
@@ -138,10 +144,24 @@ const textSceneFuncFor = (element: TextNodeInput) => {
 /**
  * El dibujo de la caja de fondo de un texto: un fondo por línea. Si el texto
  * está volteado, también en espejo: con las líneas alineadas a un lado, la
- * figura no es simétrica.
+ * figura no es simétrica. Con «Fondo desenfocado», antes va lo que hay debajo
+ * (`backdrop`), desenfocado.
  */
-const backgroundSceneFuncFor = ({ isFlipped }: ElementDrawing) =>
-  isFlipped ? drawMirroredLineBackground : drawTextLineBackground;
+const backgroundSceneFuncFor = (
+  { isFlipped, background }: TextNodeInput,
+  backdrop?: BlurBackdrop
+): SceneFunc => {
+  const drawBox = isFlipped
+    ? drawMirroredLineBackground
+    : drawTextLineBackground;
+  const isBlurred = background.isEnabled && background.isBlurred;
+  if (!backdrop || !isBlurred) return drawBox;
+  const blur = { amount: background.blur, isFlipped, backdrop };
+  return (context, tag) => {
+    drawBlurredBackground(context, tag, blur);
+    drawBox(context, tag);
+  };
+};
 
 /** Margen interior del texto (con caja de fondo, el de la caja). */
 export const textPadding = ({
@@ -189,11 +209,16 @@ const textStrokeConfig = (element: TextNodeInput) => {
  *
  * Con `isBackgroundShared` (un texto de un grupo con «Fondo líquido»), el Tag
  * no pinta la caja: la pinta el grupo, junto con las de los demás textos
- * (ver `gooeySceneFunc`).
+ * (ver `gooeySceneFunc`). `backdrop` es lo que desenfoca una caja con «Fondo
+ * desenfocado»; donde no hay nada debajo (el editor de texto y la vista previa
+ * del panel), no se pasa y se pinta solo el color.
  */
 export const textNodeConfig = (
   element: TextNodeInput,
-  isBackgroundShared = false
+  {
+    isBackgroundShared = false,
+    backdrop,
+  }: { isBackgroundShared?: boolean; backdrop?: BlurBackdrop } = {}
 ) => {
   const { fontSize, shadow, background } = element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
@@ -201,9 +226,11 @@ export const textNodeConfig = (
     label: transformConfig(element),
     tag: {
       listening: false,
-      fill: hasOwnBackground ? rgbaToCss(background.color) : undefined,
+      fill: hasOwnBackground
+        ? rgbaToCss(paintedBoxColor(background))
+        : undefined,
       cornerRadius: fontSize * background.radius,
-      sceneFunc: backgroundSceneFuncFor(element),
+      sceneFunc: backgroundSceneFuncFor(element, backdrop),
     },
     text: {
       text: element.text,

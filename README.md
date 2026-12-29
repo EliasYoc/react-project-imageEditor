@@ -78,6 +78,7 @@ src/
       fill/     Fondo: color, degradados, manchas (estáticas y animadas con WebGL) y grano
       filters/  Filtros de foto: un programa WebGL con una rama por filtro
       gooey/    Fondo líquido de los textos (WebGL)
+      blur/     Fondo desenfocado de los textos (canvas 2D)
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
       textEditor/  El editor de un texto mientras se escribe y su barra

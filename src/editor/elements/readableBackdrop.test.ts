@@ -84,6 +84,9 @@ describe("readableBackdrop", () => {
           padding: 0.25,
           radius: 0.2,
           isGooey: false,
+          isBlurred: false,
+          blur: 0.4,
+          blurredOpacity: 0.5,
         },
       });
     // Caja clara: sobre blanco no se vería.

@@ -30,6 +30,7 @@ import {
   selectSelectedElement,
 } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
+import BlurToggle from "../BlurToggle/BlurToggle";
 import GooeyToggle from "../GooeyToggle/GooeyToggle";
 import styles from "./ElementActions.module.css";
 
@@ -61,8 +62,8 @@ export interface ElementActionsProps {
 /**
  * Acciones del elemento seleccionado (texto, imagen, GIF, sticker, la
  * tarjeta de la canción, una notificación, el clima, la hora, la fecha o una
- * foto con marco): voltear en horizontal, «Fondo líquido» (solo en un texto),
- * traerlo al frente o enviarlo atrás (cada botón solo sale si hace algo),
+ * foto con marco): voltear en horizontal, «Fondo líquido» y «Fondo
+ * desenfocado» (solo en un texto), traerlo al frente o enviarlo atrás (cada botón solo sale si hace algo),
  * duplicar y eliminar. La tarjeta, las notificaciones, el clima, la hora, la
  * fecha y los marcos no se voltean (su texto saldría al revés). La tarjeta, las notificaciones y
  * el clima tampoco se duplican (la tarjeta y el clima son uno solo, y dos
@@ -109,6 +110,7 @@ const ElementActions = ({ leading }: ElementActionsProps) => {
         </ToolbarButton>
       )}
       <GooeyToggle />
+      <BlurToggle />
       {!isAtFront && (
         <ToolbarButton>
           <IconButton
