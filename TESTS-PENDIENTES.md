@@ -1893,5 +1893,6 @@ panel con la fila abierta.
 - **e2e (móvil):** al arrastrar «Intensidad», el panel se aparta y se ve el
   lienzo; al soltar, vuelve.
 - **unit:** «Restablecer» devuelve la intensidad y deja el botón como estaba.
-- **manual (iPhone y Android):** arrastrar, pellizcar y reproducir un video con
-  1 y con 5 textos, y con ellos encima de una foto insertada.
+- **manual (Android):** arrastrar, pellizcar y reproducir un video con 1 y con 5
+  textos, y con ellos encima de una foto insertada (en un iPhone 15 Pro va
+  bien).
