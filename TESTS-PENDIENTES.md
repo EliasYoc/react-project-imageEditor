@@ -1851,6 +1851,9 @@ movimiento con la fila abierta; y los fotogramas de un video exportado.
 - **unit:** con «Color propio» o un degradado, el filtro usa el del texto, y con
   el automático, el suyo.
 - **unit:** si la GPU pierde el contexto, los textos se pintan con el nuevo.
+- **unit:** aunque el tiempo avance mientras se dibuja la capa, los filtros se
+  pintan una sola vez por dibujo.
+- **e2e:** la miniatura de «Seguir editando» muestra el filtro.
 - **manual (iPhone y Android):** varios textos con filtro a la vez van fluidos,
   también al arrastrarlos y con «Fondo desenfocado» o «Fondo líquido».
 

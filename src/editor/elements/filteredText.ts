@@ -189,6 +189,12 @@ interface PaintedText extends LettersSource {
 interface PaintedLayer {
   layer: Layer;
   texts: Map<Shape, PaintedText>;
+  /**
+   * Los que aún no se copiaron en la capa. Valen aunque ya toque otro
+   * fotograma: en un equipo lento, el tiempo avanza mientras se dibuja la
+   * capa, y cada texto volvería a pintarlos todos.
+   */
+  pending: Set<Shape>;
   /** null: no caben juntos, y cada uno se pinta al copiarlo. */
   painted: { canvas: HTMLCanvasElement; slots: Map<Shape, AtlasSlot> } | null;
 }
@@ -325,17 +331,16 @@ const frameNow = ({ filter, seconds }: TextFilterPaint) =>
     seconds?.() ?? TEXT_FILTER_TRAITS[filter].stillSeconds
   );
 
-/** Lo pintado de este nodo es lo que toca ahora. */
-const isUpToDate = (text: PaintedText, shape: Shape, layer: Layer) => {
-  const paint = filterPaintOf(shape);
-  return (
-    paint !== undefined &&
-    isSameSource(text, sourceOf(shape, paint)) &&
-    text.scale === scaleInLayer(shape, layer) &&
-    text.frame === frameNow(paint) &&
-    areTextTexturesUsable(text.letters.textures)
-  );
-};
+/** El texto pintado sigue siendo el de su nodo, aunque ya toque otro fotograma. */
+const isSameText = (
+  text: PaintedText,
+  shape: Shape,
+  paint: TextFilterPaint,
+  layer: Layer
+) =>
+  isSameSource(text, sourceOf(shape, paint)) &&
+  text.scale === scaleInLayer(shape, layer) &&
+  areTextTexturesUsable(text.letters.textures);
 
 const prepareText = (shape: Shape, layer: Layer): PaintedText | null => {
   const paint = filterPaintOf(shape);
@@ -392,7 +397,12 @@ const paintLayer = (layer: Layer): PaintedLayer => {
     lastPainted?.painted &&
     isSamePainting(texts, lastPainted.texts)
   ) {
-    return { layer, texts, painted: lastPainted.painted };
+    return {
+      layer,
+      texts,
+      pending: new Set(texts.keys()),
+      painted: lastPainted.painted,
+    };
   }
   const shapes = [...texts.keys()];
   const result = paintTextFilters(
@@ -402,6 +412,7 @@ const paintLayer = (layer: Layer): PaintedLayer => {
   return {
     layer,
     texts,
+    pending: new Set(shapes),
     painted: result && {
       canvas: result.canvas,
       slots: new Map(
@@ -411,12 +422,17 @@ const paintLayer = (layer: Layer): PaintedLayer => {
   };
 };
 
-/** Copia en el lienzo el texto, que está en `slot` del canvas de WebGL. */
+/** Un texto pintado y de dónde se copia. */
+interface PaintedSource {
+  text: PaintedText;
+  canvas: HTMLCanvasElement;
+  slot: AtlasSlot;
+}
+
+/** Copia un texto pintado en el lienzo, o en otro canvas (la miniatura). */
 const copyText = (
   native: CanvasRenderingContext2D,
-  { letters, paint, scale }: PaintedText,
-  canvas: HTMLCanvasElement,
-  slot: AtlasSlot,
+  { text: { letters, paint, scale }, canvas, slot }: PaintedSource,
   isLayerCanvas: boolean
 ) => {
   const { textures, pixelRatio } = letters;
@@ -454,15 +470,35 @@ const copyText = (
   native.restore();
 };
 
-/** El texto pintado y dónde está; null si no se puede (se perdió WebGL). */
-const paintedTextOf = (shape: Shape, layer: Layer) => {
-  let text = lastPainted?.layer === layer && lastPainted.texts.get(shape);
-  if (!text || !isUpToDate(text, shape, layer)) {
-    lastPainted = paintLayer(layer);
-    text = lastPainted.texts.get(shape);
+/** Lo pintado de la capa donde está el texto; si hace falta, lo pinta. */
+const paintedLayerOf = (
+  shape: Shape,
+  paint: TextFilterPaint,
+  layer: Layer,
+  isLayerCanvas: boolean
+) => {
+  if (lastPainted?.layer === layer) {
+    const text = lastPainted.texts.get(shape);
+    // En la miniatura vale el fotograma que haya.
+    const isCurrentFrame =
+      !isLayerCanvas ||
+      lastPainted.pending.has(shape) ||
+      text?.frame === frameNow(paint);
+    if (text && isCurrentFrame && isSameText(text, shape, paint, layer)) {
+      return lastPainted;
+    }
   }
-  if (!text || !lastPainted) return null;
-  const { painted } = lastPainted;
+  lastPainted = paintLayer(layer);
+  return lastPainted;
+};
+
+/** De dónde se copia el texto; null si no se puede pintar (se perdió WebGL). */
+const paintedSourceOf = (
+  shape: Shape,
+  { texts, painted }: PaintedLayer
+): PaintedSource | null => {
+  const text = texts.get(shape);
+  if (!text) return null;
   const slot = painted?.slots.get(shape);
   if (painted && slot) return { text, canvas: painted.canvas, slot };
   const alone = paintTextFilters([text.job], false);
@@ -480,17 +516,15 @@ const drawFilteredText: SceneFunc = (context, shape) => {
   // Letras transparentes y sin contorno: no hay nada que pintar.
   if (paint.look.maxAlpha === 0) return;
   const layer = shape.getLayer();
-  const found = layer && paintedTextOf(shape, layer);
-  if (!found) {
+  if (!layer) return;
+  const native = context._context;
+  const isLayerCanvas = native.canvas === layer.getNativeCanvasElement();
+  const current = paintedLayerOf(shape, paint, layer, isLayerCanvas);
+  const source = paintedSourceOf(shape, current);
+  if (!source) {
     paint.drawLetters(context, shape);
     return;
   }
-  const native = context._context;
-  copyText(
-    native,
-    found.text,
-    found.canvas,
-    found.slot,
-    native.canvas === layer.getNativeCanvasElement()
-  );
+  if (isLayerCanvas) current.pending.delete(shape);
+  copyText(native, source, isLayerCanvas);
 };
