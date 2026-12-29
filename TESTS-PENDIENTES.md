@@ -1875,3 +1875,21 @@ panel con la fila abierta.
   fecha, al salir vuelve la que había.
 - **e2e:** arrastrar la vista previa y «Acercar la foto» son un paso del
   historial cada uno, y el lienzo cambia igual que la vista previa.
+
+## Fondo desenfocado (caja de los textos)
+
+- **e2e:** con una foto insertada debajo de la caja, también se desenfoca; al
+  enviarla al frente, no.
+- **e2e:** un trazo que pasa por debajo de la caja se desenfoca mientras se
+  dibuja, y «Deshacer» lo quita también de dentro de la caja.
+- **e2e:** el resaltador se multiplica también dentro de la caja.
+- **e2e:** un texto girado y volteado recorta el desenfoque con la forma de su
+  caja.
+- **e2e:** en un video, la caja sigue al fotograma, en el lienzo y en el MP4.
+- **e2e:** la miniatura de «Seguir editando» lleva el desenfoque.
+- **unit:** `useBlurBackdrop` no escucha a las capas sin ningún texto con el
+  efecto, y con la vista en movimiento espera 100 ms.
+- **unit:** una copia («Duplicar») lo conserva; un texto nuevo no lo hereda.
+- **unit:** «Restablecer» devuelve la intensidad y deja el botón como estaba.
+- **manual (iPhone y Android):** arrastrar, pellizcar y reproducir un video con
+  1 y con 5 textos, y con ellos encima de una foto insertada.
