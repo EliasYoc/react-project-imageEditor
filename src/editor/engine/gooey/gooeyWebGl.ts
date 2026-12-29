@@ -1,3 +1,4 @@
+import { layoutAtlas, type AtlasLayout, type AtlasSlot } from "../webgl/atlas";
 import { bindFullScreenTriangle, createProgram } from "../webgl/program";
 import {
   fitCanvas,
@@ -6,7 +7,6 @@ import {
   splitIntoTiles,
   type PixelRect,
 } from "../webgl/tiles";
-import { layoutAtlas, type AtlasLayout, type AtlasSlot } from "./gooeyAtlas";
 import { MAX_GOOEY_CORNERS, type GooeyScene } from "./gooeyGeometry";
 import {
   MASK_FRAGMENT_SHADER,

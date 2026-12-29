@@ -34,6 +34,7 @@ import { gripRotation } from "../elements/angles";
 import type { BlurBackdrop } from "../elements/blurBackdrop";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
+import { CANVAS_FILTER_PIXELS } from "../elements/filteredText";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
@@ -51,12 +52,14 @@ import type {
   TextElement,
 } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
-import { selectElements } from "../store/selectors";
+import { selectElements, selectVideo } from "../store/selectors";
+import { currentAnimationTime } from "./animationClock";
 import {
   useFontReady,
   useImageAnimation,
   useLoadedImage,
   useMaxTextWidth,
+  useTextFilterMotion,
 } from "./elementHooks";
 import { DOCUMENT_LAYER } from "./documentSnapshot";
 import { useGuidesStore } from "./guidesStore";
@@ -114,12 +117,24 @@ const TextNode = memo(function TextNode({
   handlers,
 }: TextNodeProps) {
   const fontReady = useFontReady(element.fontId, element.fontWeight);
-  const config = textNodeConfig(element, {
-    isBackgroundShared,
-    backdrop: blurBackdrop,
-  });
+  const video = useEditorStore(selectVideo);
+  // Con los mismos atributos, un texto con filtro no vuelve a pintar sus letras:
+  // seleccionarlo o mover el lienzo no las cambia.
+  const config = useMemo(
+    () =>
+      textNodeConfig(element, {
+        isBackgroundShared,
+        backdrop: blurBackdrop,
+        filterView: {
+          seconds: () => currentAnimationTime(video),
+          maxPixels: CANVAS_FILTER_PIXELS,
+        },
+      }),
+    [element, isBackgroundShared, blurBackdrop, video]
+  );
   const textRef = useRef<KonvaText>(null);
   const maxWidth = useMaxTextWidth();
+  useTextFilterMotion(element.filter ?? null, textRef, !isEditing);
 
   // El tope de ancho y el degradado dependen del tamaño que Konva acaba de
   // medir: se aplican después de cada render, en este orden (barato: unos

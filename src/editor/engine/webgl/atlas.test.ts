@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutAtlas } from "./gooeyAtlas";
+import { layoutAtlas } from "./atlas";
 
 const rect = (width: number, height: number) => ({ x: 0, y: 0, width, height });
 

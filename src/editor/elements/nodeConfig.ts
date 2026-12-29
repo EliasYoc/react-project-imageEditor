@@ -5,6 +5,7 @@ import { paintToast } from "../../lib/canvasToast/paintToast";
 import { toastFrameAt } from "../../lib/canvasToast/toastFrames";
 import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
+import { canPaintTextFilters } from "../engine/textFilters/textFilterWebGl";
 import { rgbaToCss } from "../model/color";
 import {
   type AudioClip,
@@ -24,6 +25,7 @@ import {
   paintedTextColor,
 } from "./boxTextColor";
 import { drawTextKeepingEmojis } from "./emojiFill";
+import { filteredTextConfig, type TextFilterView } from "./filteredText";
 import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
@@ -212,16 +214,25 @@ const textStrokeConfig = (element: TextNodeInput) => {
  * (ver `gooeySceneFunc`). `backdrop` es lo que desenfoca una caja con «Fondo
  * desenfocado»; donde no hay nada debajo (el editor de texto y la vista previa
  * del panel), no se pasa y se pinta solo el color.
+ *
+ * El filtro cambia solo las letras (ver `filteredText`). `filterView` dice en
+ * qué momento se pinta; sin él, quieto. Sin WebGL, el texto sale sin filtro.
  */
 export const textNodeConfig = (
   element: TextNodeInput,
   {
     isBackgroundShared = false,
     backdrop,
-  }: { isBackgroundShared?: boolean; backdrop?: BlurBackdrop } = {}
+    filterView,
+  }: {
+    isBackgroundShared?: boolean;
+    backdrop?: BlurBackdrop;
+    filterView?: TextFilterView;
+  } = {}
 ) => {
-  const { fontSize, shadow, background } = element;
+  const { fontSize, shadow, background, filter } = element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
+  const drawText = textSceneFuncFor(element);
   return {
     label: transformConfig(element),
     tag: {
@@ -255,7 +266,16 @@ export const textNodeConfig = (
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
-      sceneFunc: textSceneFuncFor(element),
+      sceneFunc: drawText,
+      ...(filter &&
+        canPaintTextFilters() &&
+        filteredTextConfig(
+          element,
+          filter,
+          textPadding(element),
+          drawText ?? drawOwn,
+          filterView
+        )),
     },
   };
 };

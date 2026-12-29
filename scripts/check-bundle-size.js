@@ -364,12 +364,16 @@
 //   los textos. Editor mide 326,7 (antes 324,2, +2,5): el desenfoque, lo que
 //   pinta en el lienzo y al exportar, su botón y su sección. No hay
 //   bibliotecas nuevas.
+// - 131 / 337 / Video 139 / Stickers 121: los filtros de texto. Editor mide
+//   336,0 (antes 327,1, +8,9): los shaders de los 12 filtros y su pintor. No
+//   hay bibliotecas nuevas. Cargarlos bajo demanda no ayuda: el lienzo, la
+//   exportación y un dibujo guardado los esperarían.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 328, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 337, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

@@ -1,3 +1,4 @@
+import type { Shape as KonvaShape } from "konva/lib/Shape";
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
 import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
 import { ensureFont, isFontReady } from "../elements/fontLoader";
@@ -16,6 +17,7 @@ import {
   arePhotoFrameFontsReady,
   ensurePhotoFrameFonts,
 } from "../elements/photoFrame/photoFrameFonts";
+import { releaseFilteredText } from "../elements/filteredText";
 import { maxTextWidth } from "../elements/textWidth";
 import {
   areWeatherFontsReady,
@@ -25,11 +27,13 @@ import {
   areTimeDateFontsReady,
   ensureTimeDateFonts,
 } from "../elements/timeDate/timeDateFonts";
+import { textFilterFrame } from "../engine/textFilters/textFilterTraits";
 import type {
   DateElement,
   ImageElement,
   PhotoCrop,
   PhotoFrameDesign,
+  TextFilterId,
   TimeElement,
 } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
@@ -232,4 +236,42 @@ export const useImageAnimation = (
   }, [animation, isPlaying, video]);
 
   return animation?.canvas ?? null;
+};
+
+/**
+ * Mueve el filtro de un texto del lienzo: repinta su capa cuando le toca otro
+ * fotograma. Como los GIFs, se para con el editor oculto, mientras se exporta
+ * un video y mientras el texto no se ve (se está escribiendo).
+ */
+export const useTextFilterMotion = (
+  filter: TextFilterId | null,
+  nodeRef: RefObject<KonvaShape | null>,
+  isShown: boolean
+) => {
+  const video = useEditorStore(selectVideo);
+  const isPlaying = useEditorStore(selectAreAnimationsPlaying);
+
+  useEffect(
+    function repaintOnNewFrame() {
+      if (!filter || !isPlaying || !isShown) return;
+      let paintedFrame: number | null = null;
+      return onAnimationTick(video, (seconds) => {
+        const frame = textFilterFrame(filter, seconds);
+        if (frame === paintedFrame) return;
+        paintedFrame = frame;
+        nodeRef.current?.getLayer()?.batchDraw();
+      });
+    },
+    [filter, isPlaying, isShown, nodeRef, video]
+  );
+
+  const hasFilter = filter !== null;
+  useEffect(
+    function releaseWithoutFilter() {
+      const node = nodeRef.current;
+      if (!hasFilter || !node) return;
+      return () => releaseFilteredText(node);
+    },
+    [hasFilter, nodeRef]
+  );
 };
