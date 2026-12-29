@@ -19,3 +19,7 @@ export const GOOEY_UNSUPPORTED_MESSAGE =
 /** El aviso al pulsar «Fondo líquido» en un texto sin caja de fondo. */
 export const GOOEY_NEEDS_BOX_MESSAGE =
   "El texto debe tener una caja de fondo para activar «Fondo líquido»";
+
+/** El aviso al pulsar «Fondo líquido» en un texto con «Fondo desenfocado». */
+export const GOOEY_NOT_WITH_BLUR_MESSAGE =
+  "Quita «Fondo desenfocado» para activar «Fondo líquido»";

@@ -10,12 +10,13 @@ import {
   paintedTextColor,
 } from "../../../../editor/elements/boxTextColor";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
-import type {
-  Gradient,
-  Rgba,
-  TextBackground,
-  TextElement,
-  TextStyle,
+import {
+  isBlurredText,
+  type Gradient,
+  type Rgba,
+  type TextBackground,
+  type TextElement,
+  type TextStyle,
 } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
@@ -27,19 +28,21 @@ import {
   BOX_TOGGLE_LABEL,
   MIN_BOX_ALPHA,
 } from "../../constants/textBackground";
+import { BLUR_TOGGLE_LABEL } from "../../constants/boxBlur";
 import { SHADOW_TOGGLE_LABEL } from "../../constants/textShadow";
 import {
   STROKE_AUTO_CONTRAST_LABEL,
   STROKE_TOGGLE_LABEL,
 } from "../../constants/textStroke";
+import { boxBlurObstacle, setBoxBlur } from "../../utils/boxBlur";
 import { activeTextFill, type TextFill } from "../../utils/textFill";
 
 const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
  * Sección «Estilo» del texto seleccionado: interlineado, interletrado, color
- * propio o degradado, contorno, sombra y caja de fondo. Las medidas van en % del
- * tamaño de letra.
+ * propio o degradado, contorno, sombra, caja de fondo y su desenfoque. Las
+ * medidas van en % del tamaño de letra (la intensidad del desenfoque, no).
  *
  * Arrastrar un slider o un selector de color crea un solo paso del historial
  * (mergeKey por ajuste).
@@ -273,6 +276,27 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
             edit(
               { background: { ...background, radius: value / 100 } },
               "backgroundRadius"
+            )
+          }
+        />
+      </ToggleSection>
+
+      <ToggleSection
+        title={BLUR_TOGGLE_LABEL}
+        isEnabled={isBlurredText(text)}
+        onToggle={(isBlurred) => setBoxBlur(text, isBlurred)}
+        unavailableReason={boxBlurObstacle(background)}
+      >
+        <Slider
+          label="Intensidad"
+          min={10}
+          max={100}
+          value={Math.round(background.blur * 100)}
+          valueText={percent(background.blur * 100)}
+          onChange={(value) =>
+            edit(
+              { background: { ...background, blur: value / 100 } },
+              "backgroundBlur"
             )
           }
         />

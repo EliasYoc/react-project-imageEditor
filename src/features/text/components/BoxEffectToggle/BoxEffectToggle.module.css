@@ -14,10 +14,9 @@
   color: var(--color-text-strong);
 }
 
-/* Sin WebGL 2, sin caja de fondo o con el máximo de textos con el efecto: se
-   ve desactivado (`aria-disabled`, con el aspecto que le da .button), y
-   tampoco con el fondo de activo al pasar el ratón o pulsarlo (este selector
-   pesa más que el de arriba). */
+/* Cuando no se puede usar, se ve desactivado (`aria-disabled`, con el aspecto
+   que le da .button), y tampoco con el fondo de activo al pasar el ratón o
+   pulsarlo (este selector pesa más que el de arriba). */
 .toggle[aria-disabled="true"]:is(:hover, :active):not(:disabled) {
   background: transparent;
 }

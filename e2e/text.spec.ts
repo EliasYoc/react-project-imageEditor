@@ -3,13 +3,18 @@ import {
   countPixels,
   documentRect,
   drag,
+  exportImage,
   fakeKeyboard,
+  fakeShareSheet,
   isColorful,
   isDark,
   isWhite,
   openBlankCanvas,
+  openPhoto,
+  photoRect,
   pinch,
   pointIn,
+  readPng,
   screenColor,
   screenPixels,
   setKeyboardHeight,
@@ -2014,6 +2019,50 @@ test.describe("Texto", () => {
       .poll(async () => isWhite(await screenColor(page, nearGap)))
       .toBe(true);
   });
+});
+
+test("con «Fondo desenfocado», la caja desenfoca la foto en el lienzo y en la imagen exportada", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await fakeShareSheet(page);
+  await openPhoto(page);
+  const photo = await photoRect(page);
+  const where = await addText(page, photo, isMobile);
+  // Una fila del margen de arriba de la caja, sin letras, alrededor del borde
+  // de la foto (mitad negra y mitad blanca). La caja negra al 50 % deja el
+  // blanco en gris: con el borde nítido, no hay tonos intermedios.
+  const row: Rect = {
+    x: photo.x + photo.width / 2 - where.width * 0.3,
+    y: centerOf(where).y - where.height * 0.4,
+    width: where.width * 0.6,
+    height: 1,
+  };
+  const isBetween = ({ r }: Rgba) => r > 15 && r < 112;
+  await expect.poll(() => countPixels(page, row, isBetween)).toBeLessThan(4);
+
+  await selectText(page, centerOf(where), isMobile);
+  const blur = page.getByRole("button", { name: "Fondo desenfocado" });
+  await blur.click();
+  await expect(blur).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => countPixels(page, row, isBetween)).toBeGreaterThan(5);
+  await deselect(page, belowText(photo), isMobile);
+  const onScreen = await screenPixels(page, row);
+
+  // En el archivo, los mismos tonos en los mismos puntos.
+  const { bytes } = await exportImage(page, isMobile);
+  const image = await readPng(page, bytes);
+  const scale = image.width / photo.width;
+  for (const fraction of [0.1, 0.35, 0.5, 0.65, 0.9]) {
+    const x = Math.floor(onScreen.width * fraction);
+    const inImage = image.at(
+      Math.floor(
+        (row.x + (row.width * (x + 0.5)) / onScreen.width - photo.x) * scale
+      ),
+      Math.floor((row.y + 0.5 - photo.y) * scale)
+    );
+    expect(Math.abs(inImage.r - onScreen.at(x, 0).r)).toBeLessThan(12);
+  }
 });
 
 test.describe("Texto con dos dedos", () => {
