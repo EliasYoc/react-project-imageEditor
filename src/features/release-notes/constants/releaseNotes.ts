@@ -35,6 +35,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     changes: [
       {
         kind: "new",
+        text: "Ahora las letras de un texto pueden brillar, arder o deshacerse: hay doce filtros animados. Selecciona el texto, pulsa «Filtros» y desliza la fila.",
+      },
+      {
+        kind: "new",
         text: "Ahora puedes ponerles marco a tus fotos: Polaroid, cuadro, tendedero y nueve más. Escribe un título y muestra la fecha en que se tomó. Está en + (Insertar) → Marco.",
       },
       {
