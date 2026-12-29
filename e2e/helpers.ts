@@ -959,3 +959,35 @@ export async function expectCanvasExportsAnimation(
   );
   expect(wrong).toEqual([]);
 }
+
+/** El dibujo guardado en el navegador (null si no hay ninguno). */
+export const readSavedDrawing = (page: Page) =>
+  page.evaluate(async () => {
+    // Abrir una base de datos que no existe la crearía, vacía.
+    const databases = await indexedDB.databases();
+    if (!databases.some(({ name }) => name === "lienzi")) return null;
+    const result = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await result(indexedDB.open("lienzi"));
+    const records = database.transaction("dibujos").objectStore("dibujos");
+    const keys = (await result(records.getAllKeys())) as [string, string][];
+    const drawingKey = keys.find(([, kind]) => kind === "drawing");
+    if (!drawingKey) return null;
+    const drawing = await result(records.get(drawingKey));
+    const entries = await Promise.all(
+      (drawing.current.log as number[]).map((number) =>
+        result(records.get([drawingKey[0], "entry", number]))
+      )
+    );
+    database.close();
+    return {
+      /** Cada entrada, por su tipo; de un texto, lo que dice. */
+      contents: entries.map(({ whatTask, text }) => text ?? whatTask),
+      /** El título de cada entrada que lo tiene (un marco, una notificación). */
+      titles: entries.flatMap(({ title }) => (title ? [title] : [])),
+      videoSeconds: drawing.videoSeconds as number,
+    };
+  });

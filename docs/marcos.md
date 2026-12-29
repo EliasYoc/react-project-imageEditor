@@ -46,6 +46,12 @@ Se abre al poner los marcos y con el lápiz de la barra (`PhotoFrameEditButton`)
 - **Tocarlo ya seleccionado** pasa al siguiente diseño sin mover su centro (`changeStickerLook`, `photoFrameDesignPatch`).
 - **Su barra** no lleva Voltear (el texto saldría al revés), pero sí Duplicar.
 
+## Al exportar
+
+- **En la imagen y en el video** (`features/export/utils/renderElements.ts`) se pinta con el mismo `photoFrameNodeConfig` que en el lienzo. Los 12, comparados píxel a píxel con el lienzo: menos de 1 de diferencia media (de 255).
+- **La foto se recorta otra vez de la original** (`cropOriginalPhoto`), con los píxeles que ocupa en el archivo y sin ampliarla: una foto grande sale más nítida que en el lienzo.
+- **No se mueve:** un lienzo con marcos y nada animado se exporta como imagen. En un video, el marco se pinta una vez y después solo se copia: 60 fotogramas con los 12 marcos, 5 ms en Edge.
+
 ## Modelo y store
 
 - **`PhotoFrameElement`** (`whatTask: "photoFrame"`): `src` (la foto original, entera), `crop` (qué cuadrado se ve: `x` e `y` de 0 a 1, y `zoom` desde 1), `design`, `color`, `title`, `photoDate`, `customDate` e `isDateShown`.
@@ -61,4 +67,5 @@ Se abre al poner los marcos y con el lápiz de la barra (`PhotoFrameEditButton`)
 - `movedCrop.test.ts`: la foto sigue al dedo, hasta su borde.
 - `changeStickerLook.test.ts`: los 12 diseños, sin mover el centro. `stickerRaster.test.ts`: el margen de la copia.
 - `editorStore.test.ts` («fotos con marco»): poner varias, cambiar varias, duplicar y el panel al deshacer.
+- `e2e/photo-frame.spec.ts`: poner una foto con fecha (`foto-con-fecha.jpg`), escribir el título y exportarla, y recargar la página con un marco puesto.
 - `drawingRecord.test.ts` y `watchUnusedFiles.test.ts`: la foto de un marco se guarda, vuelve y no se suelta mientras se usa.

@@ -72,6 +72,16 @@ const copyInTurn = (
   return copying;
 };
 
+/**
+ * La foto de un marco para exportar: de la original, a `maxSide` píxeles de
+ * lado como mucho y sin ampliarla. No se guarda.
+ */
+export const cropOriginalPhoto = (
+  src: string,
+  crop: PhotoCrop,
+  maxSide: number
+) => copyInTurn(src, (opened) => cropPhoto(opened, crop, maxSide));
+
 interface CachedCrop {
   loading: Promise<HTMLCanvasElement>;
   /** null mientras se recorta. */
@@ -94,9 +104,7 @@ export const loadFramePhoto = (src: string, crop: PhotoCrop) => {
   } else {
     const created: CachedCrop = {
       photo: null,
-      loading: copyInTurn(src, (opened) =>
-        cropPhoto(opened, crop, MAX_CANVAS_SIDE)
-      ).then(
+      loading: cropOriginalPhoto(src, crop, MAX_CANVAS_SIDE).then(
         (photo) => (created.photo = photo),
         (error: unknown) => {
           // Un fallo no se guarda: la próxima vez se vuelve a intentar.

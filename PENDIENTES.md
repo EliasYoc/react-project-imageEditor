@@ -6,11 +6,9 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 Las tareas que el dueño quiere hacer enseguida (28/12/2026), en este orden y antes que el resto de la lista. Cada rama sale de `dev` cuando la anterior ya está fusionada.
 
-1. **Marco** (`feat/marco-foto`, grande): una foto con diseño de marco, la fecha en que se tomó, un nombre y tal vez algo más.
-   - **Por decidir:** si es una foto que se inserta y se mueve, tipo Polaroid, o un marco alrededor de la foto abierta.
-2. **Efectos de texto** (`feat/efectos-texto`, mediano-grande): blur en la caja de fondo y filtro para el texto. Van juntos porque tocan los mismos archivos.
+1. **Efectos de texto** (`feat/efectos-texto`, mediano-grande): blur en la caja de fondo y filtro para el texto. Van juntos porque tocan los mismos archivos.
    - **Por decidir:** si el blur es un vidrio esmerilado que desenfoca lo que hay detrás de la caja, y si los filtros son fijos, con movimiento o de los dos tipos.
-3. **Animación de aparición de las palabras** de un texto (`feat/animacion-texto`, grande). Va al final para que funcione con textos que ya tengan sus efectos.
+2. **Animación de aparición de las palabras** de un texto (`feat/animacion-texto`, grande). Va al final para que funcione con textos que ya tengan sus efectos.
 
 ## Importante
 
