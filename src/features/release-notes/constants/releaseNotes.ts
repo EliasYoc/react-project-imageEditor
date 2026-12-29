@@ -38,6 +38,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         text: "Ahora puedes ponerles marco a tus fotos: Polaroid, cuadro, tendedero y nueve más. Escribe un título y muestra la fecha en que se tomó. Está en + (Insertar) → Marco.",
       },
       {
+        kind: "new",
+        text: "La caja de fondo de un texto ahora puede desenfocar lo que tiene detrás, como un vidrio esmerilado. Selecciona el texto y pulsa «Fondo desenfocado»; la intensidad está en «Fuente y estilo».",
+      },
+      {
         kind: "improvement",
         text: "El menú + (Insertar) ahora muestra cada opción con su propio sticker. Con el botón de la paleta eliges entre cuatro diseños: Mosaico, Cómic, Recortes y Plastilina.",
       },
