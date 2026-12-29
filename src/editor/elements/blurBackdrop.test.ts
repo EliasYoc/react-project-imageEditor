@@ -2,11 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { blurCells } from "../engine/blur/blurCells";
 import { createBlurBackdrop } from "./blurBackdrop";
 
-// jsdom no pinta: se cuenta cuántas veces se desenfoca.
-vi.mock("../engine/blur/blurCells", () => ({ blurCells: vi.fn() }));
+const context = vi.hoisted(
+  () =>
+    ({
+      scale: () => {},
+      drawImage: () => {},
+    }) as unknown as CanvasRenderingContext2D
+);
+
+// jsdom no pinta: se cuenta cuántas veces se desenfoca, y de dónde sale.
+vi.mock("../engine/blur/blurCells", () => ({
+  blurCells: vi.fn(({ draw }: { draw: (ctx: unknown) => void }) =>
+    draw(context)
+  ),
+  cleanContext: () => context,
+}));
 
 const SIZE = { width: 1000, height: 1000 };
 const BOX = { x: 100, y: 100, width: 300, height: 100 };
+const AMOUNTS = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1];
 
 const blurCount = () => vi.mocked(blurCells).mock.calls.length;
 
@@ -27,22 +41,32 @@ describe("createBlurBackdrop", () => {
     expect(blurCount()).toBe(2);
   });
 
-  it("cada intensidad tiene la suya, sin acumularlas al arrastrar el slider", () => {
+  it("con muchas intensidades, repintar los elementos no rehace ninguna copia", () => {
     const backdrop = createBlurBackdrop(SIZE, vi.fn());
-    const first = backdrop.whole(0.1);
-    for (const amount of [0.2, 0.3, 0.4, 0.5]) backdrop.whole(amount);
-    expect(blurCount()).toBe(5);
-    // La última sigue guardada; la primera se soltó.
-    backdrop.whole(0.5);
-    expect(blurCount()).toBe(5);
-    expect(backdrop.whole(0.1)).not.toBe(first);
+    for (let frame = 0; frame < 3; frame++) {
+      for (const amount of AMOUNTS) backdrop.whole(amount);
+      backdrop.releaseUnused();
+    }
+    expect(blurCount()).toBe(AMOUNTS.length);
   });
 
-  it("suelta una copia que nadie usa entre dos cambios", () => {
+  it("al cambiar lo de debajo, se pinta una sola vez para todas las intensidades", () => {
+    const drawBelow = vi.fn();
+    const backdrop = createBlurBackdrop(SIZE, drawBelow);
+    for (const amount of AMOUNTS) backdrop.whole(amount);
+    expect(drawBelow).toHaveBeenCalledTimes(1);
+
+    backdrop.invalidate();
+    for (const amount of AMOUNTS) backdrop.whole(amount);
+    expect(drawBelow).toHaveBeenCalledTimes(2);
+  });
+
+  it("suelta la copia de una intensidad que ya no usa nadie", () => {
     const backdrop = createBlurBackdrop(SIZE, vi.fn());
     const unused = backdrop.whole(0.1);
-    backdrop.invalidate();
-    backdrop.invalidate();
+    backdrop.releaseUnused();
+    backdrop.whole(0.4);
+    backdrop.releaseUnused();
     expect(backdrop.whole(0.1)).not.toBe(unused);
   });
 
@@ -50,8 +74,6 @@ describe("createBlurBackdrop", () => {
     const order: string[] = [];
     const backdrop = createBlurBackdrop(SIZE, () => order.push("fondo"));
     backdrop.around(BOX, 0.4, () => order.push("elementos"));
-    const [{ draw }] = vi.mocked(blurCells).mock.calls[0];
-    draw({} as CanvasRenderingContext2D);
     expect(order).toEqual(["fondo", "elementos"]);
   });
 

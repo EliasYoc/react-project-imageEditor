@@ -10,6 +10,11 @@ export interface BlurJob {
   /** Las celdas de `grid` que se desenfocan. */
   cells: PixelRect;
   draw: DrawSharp;
+  /**
+   * Lo que mide un píxel de lo que pinta `draw`, en píxeles del documento: más
+   * de 1 si parte de una copia ya reducida (`ReducedCopies`).
+   */
+  sourcePixel?: number;
   /** Donde queda el resultado, que toma el tamaño de `cells`. */
   into: HTMLCanvasElement;
 }
@@ -22,7 +27,7 @@ export type BlurScratch = HTMLCanvasElement[];
  * transformar. Con un canvas más grande, al ampliar su esquina el navegador
  * mezclaría en el borde lo vacío de al lado.
  */
-const cleanContext = (
+export const cleanContext = (
   canvas: HTMLCanvasElement,
   width: number,
   height: number
@@ -44,14 +49,14 @@ const cleanContext = (
 
 /**
  * Por cuánto es más grande que la copia reducida cada paso hasta llegar a
- * ella (p. ej. 4, 2 y 1). Al primero se dibuja el documento, reducido a la
+ * ella (p. ej. 4, 2 y 1). Al primero se dibuja lo de partida, reducido a la
  * mitad como mucho, y cada uno de los siguientes es la mitad justa del
  * anterior: de golpe, los detalles finos dejarían "dientes". Todos los pasos
  * caen en la cuadrícula de celdas del documento: la zona de una caja sale
  * igual que en la copia entera, y no tiembla al arrastrarla.
  */
-const reductionFactors = (cellSize: number) => {
-  const halvings = Math.max(0, Math.ceil(Math.log2(cellSize / 2)));
+const reductionFactors = (reduction: number) => {
+  const halvings = Math.max(0, Math.ceil(Math.log2(reduction / 2)));
   return Array.from({ length: halvings + 1 }, (_, i) => 2 ** (halvings - i));
 };
 
@@ -64,7 +69,7 @@ const reductionFactors = (cellSize: number) => {
  * navegadores (`ctx.filter` está desactivado en Safari).
  */
 export const blurCells = (
-  { grid, cells, draw, into }: BlurJob,
+  { grid, cells, draw, sourcePixel = 1, into }: BlurJob,
   scratch: BlurScratch
 ) => {
   const { cellWidth, cellHeight, sigma, reach } = grid;
@@ -73,7 +78,8 @@ export const blurCells = (
     (scratch[index] ??= document.createElement("canvas"));
 
   let small = canvasAt(1);
-  reductionFactors(Math.max(cellWidth, cellHeight)).forEach((factor, index) => {
+  const reduction = Math.max(cellWidth, cellHeight) / sourcePixel;
+  reductionFactors(reduction).forEach((factor, index) => {
     const target = canvasAt(1 + index);
     const ctx = cleanContext(target, width * factor, height * factor);
     if (index === 0) {

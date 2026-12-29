@@ -112,10 +112,13 @@ export const useBlurBackdrop = ({
           else refreshSoon();
         });
       }
+      const elementsLayer = elementsLayerRef.current;
+      elementsLayer?.on("draw.blurBackdrop", blurBackdrop.releaseUnused);
       refresh();
       return () => {
         window.clearTimeout(timer);
         for (const layer of layers) layer.off("draw.blurBackdrop");
+        elementsLayer?.off("draw.blurBackdrop");
       };
     },
     [
