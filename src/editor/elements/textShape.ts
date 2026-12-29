@@ -13,15 +13,14 @@ import { applyTextMaxWidth } from "./textWidth";
  * ven igual.
  *
  * `maxWidth` es lo máximo que puede medir un texto de ancho automático (ver
- * `maxTextWidth`). Con `isBackgroundShared`, su caja la pinta su grupo (ver
- * `textNodeConfig`).
+ * `maxTextWidth`). `box` dice cómo se pinta su caja (ver `textNodeConfig`).
  */
 export const createTextLabel = (
   element: TextNodeInput,
   maxWidth: number,
-  isBackgroundShared = false
+  box?: Parameters<typeof textNodeConfig>[1]
 ) => {
-  const config = textNodeConfig(element, isBackgroundShared);
+  const config = textNodeConfig(element, box);
   const label = new Label(config.label);
   const text = new Text(config.text);
   // Igual que en el lienzo: primero el tope de ancho y, con la caja ya

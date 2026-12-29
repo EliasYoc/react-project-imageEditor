@@ -31,6 +31,7 @@ import {
   Transformer,
 } from "react-konva/lib/ReactKonvaCore";
 import { gripRotation } from "../elements/angles";
+import type { BlurBackdrop } from "../elements/blurBackdrop";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
@@ -101,6 +102,7 @@ interface NodeProps<T extends EditorElement> {
 interface TextNodeProps extends NodeProps<TextElement> {
   /** Su caja la pinta su grupo de «Fondo líquido» (`GooeyBackgrounds`). */
   isBackgroundShared: boolean;
+  blurBackdrop: BlurBackdrop;
 }
 
 const TextNode = memo(function TextNode({
@@ -108,10 +110,14 @@ const TextNode = memo(function TextNode({
   isInteractive,
   isEditing,
   isBackgroundShared,
+  blurBackdrop,
   handlers,
 }: TextNodeProps) {
   const fontReady = useFontReady(element.fontId, element.fontWeight);
-  const config = textNodeConfig(element, isBackgroundShared);
+  const config = textNodeConfig(element, {
+    isBackgroundShared,
+    backdrop: blurBackdrop,
+  });
   const textRef = useRef<KonvaText>(null);
   const maxWidth = useMaxTextWidth();
 
@@ -266,6 +272,10 @@ interface ElementsLayerProps {
   overlay?: ReactNode;
   /** El marco de selección: lo sigue la barra de acciones del elemento. */
   transformerRef: RefObject<KonvaTransformer | null>;
+  /** La capa de los elementos. */
+  layerRef: RefObject<KonvaLayer | null>;
+  /** Lo que desenfocan las cajas con «Fondo desenfocado» (`useBlurBackdrop`). */
+  blurBackdrop: BlurBackdrop;
 }
 
 /**
@@ -279,11 +289,12 @@ const ElementsLayer = ({
   isInteractive,
   overlay,
   transformerRef,
+  layerRef,
+  blurBackdrop,
 }: ElementsLayerProps) => {
   const elements = useEditorStore(selectElements);
   const selectedId = useEditorStore((state) => state.selectedElementId);
   const editingId = useEditorStore((state) => state.editingTextId);
-  const layerRef = useRef<KonvaLayer>(null);
   const sideDragRef = useRef<TextSideDrag | null>(null);
   /** Lo que da `gripRotation` mientras se usa el asa de girar; si no, null. */
   const rotateGripRef = useRef<number | null>(null);
@@ -408,6 +419,7 @@ const ElementsLayer = ({
               isInteractive={isInteractive}
               isEditing={text.id === editingId}
               isBackgroundShared={isBackgroundShared}
+              blurBackdrop={blurBackdrop}
               handlers={handlers}
             />
           );

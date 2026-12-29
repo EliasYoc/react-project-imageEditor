@@ -144,7 +144,7 @@ describe("textNodeConfig", () => {
     ).not.toBe(drawTextLineBackground);
     // En un grupo con «Fondo líquido», la caja la pinta el grupo: el Tag no
     // la pinta, pero el margen y el radio (para el contorno) siguen igual.
-    const shared = textNodeConfig(element, true);
+    const shared = textNodeConfig(element, { isBackgroundShared: true });
     expect(shared.tag.fill).toBeUndefined();
     expect(shared.tag.cornerRadius).toBe(25);
     expect(shared.text.padding).toBe(30);

@@ -1,3 +1,4 @@
+import type { Layer as KonvaLayer } from "konva/lib/Layer";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Size } from "../model/types";
 import { editorStore } from "../store/editorStore";
@@ -5,6 +6,15 @@ import { viewStore } from "./viewStore";
 
 /** El nombre de las capas del lienzo que son el documento (no el marco de selección). */
 export const DOCUMENT_LAYER = "documento";
+
+/**
+ * Cómo se mezcla una capa con las de debajo: la del resaltador se multiplica
+ * (ver `HighlightLayer`), con el CSS de su <canvas>.
+ */
+export const layerBlend = (layer: KonvaLayer): GlobalCompositeOperation =>
+  layer.getNativeCanvasElement().style.mixBlendMode === "multiply"
+    ? "multiply"
+    : "source-over";
 
 let currentStage: KonvaStage | null = null;
 
@@ -52,10 +62,7 @@ export const drawDocumentSnapshot = (size: Size) => {
   if (!context) return null;
   for (const layer of currentStage.getLayers()) {
     if (!layer.hasName(DOCUMENT_LAYER) || !layer.visible()) continue;
-    // El resaltador se multiplica con lo de debajo (ver `HighlightLayer`).
-    const { mixBlendMode } = layer.getNativeCanvasElement().style;
-    context.globalCompositeOperation =
-      mixBlendMode === "multiply" ? "multiply" : "source-over";
+    context.globalCompositeOperation = layerBlend(layer);
     context.drawImage(layer.toCanvas(area), 0, 0, size.width, size.height);
   }
   return snapshot;

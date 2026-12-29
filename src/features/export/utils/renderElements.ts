@@ -278,7 +278,8 @@ export const createElementsRenderer = async (
 
   const addText = (element: TextElement, isBackgroundShared: boolean) =>
     layer.add(
-      createTextLabel(element, maxTextWidth(docSize), isBackgroundShared).label
+      createTextLabel(element, maxTextWidth(docSize), { isBackgroundShared })
+        .label
     );
   // Como en el lienzo: un texto con «Fondo líquido» lleva antes la forma que
   // pinta su caja, fundida con las de su grupo.

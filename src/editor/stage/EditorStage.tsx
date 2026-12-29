@@ -51,6 +51,7 @@ import TextEditorOverlay from "./textEditor/TextEditorOverlay";
 import { useAnimatedBackdrop } from "./useAnimatedBackdrop";
 import { useBackdropCanvas } from "./useBackdropCanvas";
 import { useBackgroundBlur } from "./useBackgroundBlur";
+import { useBlurBackdrop } from "./useBlurBackdrop";
 import { useActivity } from "../hooks/useActivity";
 import { usePaintRasters } from "./usePaintRasters";
 import { useViewTransform } from "./useViewTransform";
@@ -95,6 +96,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const paintLayerRef = useRef<KonvaLayer>(null);
   const highlightLayerRef = useRef<KonvaLayer>(null);
   const backgroundLayerRef = useRef<KonvaLayer>(null);
+  const elementsLayerRef = useRef<KonvaLayer>(null);
   const liveNodeRef = useRef<KonvaImageNode>(null);
   const paintRasterNodeRef = useRef<KonvaImageNode>(null);
   const highlightLiveNodeRef = useRef<KonvaImageNode>(null);
@@ -169,6 +171,15 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const hasHighlightLayer = useDeferredValue(
     needsHighlightLayer || highlightLayerDocument === canvasSize
   );
+
+  const blurBackdrop = useBlurBackdrop({
+    canvasSize,
+    backgroundLayerRef,
+    highlightLayerRef,
+    paintLayerRef,
+    elementsLayerRef,
+    hasHighlightLayer,
+  });
 
   useResizeObserver(containerRef, function measureStage({ contentRect }) {
     const { width, height } = contentRect;
@@ -382,6 +393,8 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
           <ElementsLayer
             isInteractive={isEditingElements}
             transformerRef={transformerRef}
+            layerRef={elementsLayerRef}
+            blurBackdrop={blurBackdrop}
             overlay={
               // Dos círculos (blanco y negro) para que se vea sobre cualquier color.
               <Group ref={cursorRef} visible={false} listening={false}>
