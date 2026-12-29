@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { setAdjusting } from "../../../../components/ui/adjusting";
 import { Checkbox } from "../../../../components/ui/Checkbox";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
@@ -299,6 +300,9 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
               "backgroundBlur"
             )
           }
+          // Al arrastrar, el panel se aparta: la vista previa no muestra el
+          // desenfoque, y en el móvil el panel puede tapar el texto.
+          onDraggingChange={setAdjusting}
         />
       </ToggleSection>
     </div>

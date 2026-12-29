@@ -1890,6 +1890,8 @@ panel con la fila abierta.
 - **unit:** `useBlurBackdrop` no escucha a las capas sin ningún texto con el
   efecto, y con la vista en movimiento espera 100 ms.
 - **unit:** una copia («Duplicar») lo conserva; un texto nuevo no lo hereda.
+- **e2e (móvil):** al arrastrar «Intensidad», el panel se aparta y se ve el
+  lienzo; al soltar, vuelve.
 - **unit:** «Restablecer» devuelve la intensidad y deja el botón como estaba.
 - **manual (iPhone y Android):** arrastrar, pellizcar y reproducir un video con
   1 y con 5 textos, y con ellos encima de una foto insertada.
