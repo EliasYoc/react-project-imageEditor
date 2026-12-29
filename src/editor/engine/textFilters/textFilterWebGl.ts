@@ -207,6 +207,12 @@ export const prepareTextFilters = (filters: readonly TextFilterId[]) => {
   for (const filter of filters) startFilter(current, filter);
 };
 
+/** El filtro compila en este equipo. Si no, el texto sale sin él. */
+export const isTextFilterUsable = (filter: TextFilterId) => {
+  const current = getRenderer();
+  return current !== null && startFilter(current, filter)() !== null;
+};
+
 /** Una textura suavizada: con `source`, con su dibujo; si no, vacía. */
 const createTexture = (
   gl: WebGLRenderingContext,

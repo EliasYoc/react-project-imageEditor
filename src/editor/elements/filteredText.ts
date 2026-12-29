@@ -11,6 +11,7 @@ import {
 import {
   areTextTexturesUsable,
   createTextTextures,
+  isTextFilterUsable,
   maxTextFilterSide,
   paintTextFilters,
   releaseTextTextures,
@@ -338,7 +339,7 @@ const isUpToDate = (text: PaintedText, shape: Shape, layer: Layer) => {
 
 const prepareText = (shape: Shape, layer: Layer): PaintedText | null => {
   const paint = filterPaintOf(shape);
-  if (!paint) return null;
+  if (!paint || !isTextFilterUsable(paint.filter)) return null;
   const source = sourceOf(shape, paint);
   const scale = scaleInLayer(shape, layer);
   const letters = lettersFor(shape, source, scale, layer);
