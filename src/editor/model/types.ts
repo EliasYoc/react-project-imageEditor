@@ -642,6 +642,12 @@ export const hasVisibleBlur = ({
   color,
 }: TextBackground) => isEnabled && isBlurred && color.a < 1;
 
+/** Si alguna caja desenfoca lo que tiene debajo: hay que seguir sus cambios. */
+export const hasBlurredBox = (entries: readonly LogEntry[]) =>
+  entries.some(
+    (entry) => isTextElement(entry) && hasVisibleBlur(entry.background)
+  );
+
 /**
  * Cuántos textos pueden tener «Fondo líquido» a la vez, en un móvil o una
  * tableta (`touch`) y en un ordenador. Cada píxel del efecto mira todas las

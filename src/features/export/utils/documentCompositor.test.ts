@@ -36,7 +36,8 @@ interface FakeContext {
 interface FakeRenderer {
   /** Hay algún GIF. */
   isAnimated: boolean;
-  render: Mock<(seconds: number) => Promise<unknown>>;
+  seekTo: Mock<(seconds: number) => Promise<void>>;
+  draw: Mock<() => unknown>;
   dispose: Mock<() => void>;
 }
 
@@ -51,7 +52,7 @@ const fakes = vi.hoisted(() => ({
     highlight: [] as { id: string }[],
     blur: [] as { id: string }[],
   },
-  elementList: [] as { id: string }[],
+  elementList: [] as object[],
 }));
 
 vi.mock("../../../lib/canvas", () => {
@@ -166,7 +167,8 @@ beforeEach(() => {
   vi.mocked(createElementsRenderer).mockClear();
   fakes.renderer = {
     isAnimated: false,
-    render: vi.fn(async () => fakes.elements),
+    seekTo: vi.fn(async () => {}),
+    draw: vi.fn(() => fakes.elements),
     dispose: vi.fn(),
   };
   paintWhite.mockClear();
@@ -218,6 +220,8 @@ describe("createDocumentCompositor", () => {
       null,
       // La notificación de cada segundo.
       expect.any(Function),
+      // Lo que desenfocan las cajas con «Fondo desenfocado».
+      expect.objectContaining({ invalidate: expect.any(Function) }),
     ]);
 
     const result = await compositor.render(paintWhite, 0);
@@ -268,7 +272,7 @@ describe("createDocumentCompositor", () => {
     ).toEqual(fixed);
     expect(paintFill).toHaveBeenCalledTimes(1);
     // Sin GIFs, los elementos se pintan una vez y su escena se suelta.
-    expect(fakes.renderer.render).toHaveBeenCalledTimes(1);
+    expect(fakes.renderer.draw).toHaveBeenCalledTimes(1);
     expect(fakes.renderer.dispose).toHaveBeenCalledTimes(1);
 
     // Por fotograma: el fondo y su desenfoque, reutilizando la copia.
@@ -358,11 +362,12 @@ describe("createDocumentCompositor", () => {
     const overlay = canvasAt(2);
     // La pintura sigue pintándose una vez; los elementos ya no van en ella.
     expect(steps(overlay)).toEqual(["stroke p"]);
-    expect(fakes.renderer.render).not.toHaveBeenCalled();
+    expect(fakes.renderer.draw).not.toHaveBeenCalled();
 
     const result = await compositor.render(paintWhite, 1.5);
     await compositor.render(paintWhite, 2);
-    expect(fakes.renderer.render.mock.calls).toEqual([[1.5], [2]]);
+    expect(fakes.renderer.seekTo.mock.calls).toEqual([[1.5], [2]]);
+    expect(fakes.renderer.draw).toHaveBeenCalledTimes(2);
     expect(steps(result).slice(-3)).toEqual([
       "rect white",
       `draw canvas${overlay.id} source-over 1`,
@@ -373,6 +378,31 @@ describe("createDocumentCompositor", () => {
     expect(fakes.renderer.dispose).not.toHaveBeenCalled();
     compositor.dispose();
     expect(fakes.renderer.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("con «Fondo desenfocado», los elementos se pintan en cada fotograma, con lo de debajo ya compuesto", async () => {
+    fakes.layers = { paint: [{ id: "p" }], highlight: [], blur: [] };
+    fakes.elementList = [
+      {
+        whatTask: "text",
+        background: { isEnabled: true, isBlurred: true, color: { a: 0.5 } },
+      },
+    ];
+    const compositor = await createDocumentCompositor(stateWith(), OUTPUT);
+    const overlay = canvasAt(2);
+    const composedBefore: string[][] = [];
+    fakes.renderer.draw.mockImplementation(() => {
+      composedBefore.push([...canvasAt(0).steps]);
+      return fakes.elements;
+    });
+
+    const result = await compositor.render(paintWhite, 0);
+    expect(composedBefore).toEqual([
+      ["rect white", `draw canvas${overlay.id} source-over 1`],
+    ]);
+    expect(steps(result).at(-1)).toBe("draw elementos source-over 1");
+    await compositor.render(paintWhite, 0.5);
+    expect(fakes.renderer.draw).toHaveBeenCalledTimes(2);
   });
 
   it("los textos e imágenes van en su capa aunque no haya pintura", async () => {

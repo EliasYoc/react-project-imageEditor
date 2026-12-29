@@ -1,5 +1,5 @@
 import {
-  hasVisibleBlur,
+  hasBlurredBox,
   isEditorElement,
   isGooeyLimitReached,
   isMusicCardElement,
@@ -135,11 +135,8 @@ export const selectSelectedText = (state: EditorStore) => {
 export const selectIsGooeyLimitReached = (state: EditorStore) =>
   isGooeyLimitReached(state.log);
 
-/** Si alguna caja desenfoca lo que tiene debajo: hay que seguir sus cambios. */
-export const selectHasVisibleBlur = (state: EditorStore) =>
-  state.log.some(
-    (entry) => isTextElement(entry) && hasVisibleBlur(entry.background)
-  );
+export const selectHasBlurredBox = (state: EditorStore) =>
+  hasBlurredBox(state.log);
 
 /** Ajustes (tamaño, opacidad, estabilización) del preset actual. */
 export const selectCurrentBrush = (state: EditorStore) =>

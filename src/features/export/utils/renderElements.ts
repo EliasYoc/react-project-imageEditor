@@ -7,6 +7,7 @@ import {
   openAnimationReader,
   type AnimationReader,
 } from "../../../editor/elements/animatedImage";
+import type { BlurBackdrop } from "../../../editor/elements/blurBackdrop";
 import { ensureFont } from "../../../editor/elements/fontLoader";
 import { gooeyDrawItems } from "../../../editor/elements/gooeyGroups";
 import { createGooeyShape } from "../../../editor/elements/gooeyShape";
@@ -53,7 +54,7 @@ import {
 } from "../../../editor/model/types";
 
 /**
- * La notificación que se ve en cada `render(seconds)`, y en qué segundo de su
+ * La notificación que se ve en cada `seekTo(seconds)`, y en qué segundo de su
  * animación (null: ninguna).
  */
 export type NotificationViewAt = (seconds: number) => NotificationView | null;
@@ -61,7 +62,7 @@ export type NotificationViewAt = (seconds: number) => NotificationView | null;
 /** El audio que muestra la tarjeta de la canción, y su tiempo al exportar. */
 export interface MusicCardExport {
   audio: AudioClip;
-  /** El segundo del trozo que muestra la tarjeta en `render(seconds)`. */
+  /** El segundo del trozo que muestra la tarjeta en `seekTo(seconds)`. */
   secondsAt: (seconds: number) => number;
 }
 
@@ -71,11 +72,13 @@ export interface ElementsRenderer {
    * notificación o clima «Animado»: lo que se pinta cambia con el tiempo.
    */
   isAnimated: boolean;
+  /** Prepara los elementos como se ven en el segundo `seconds`. */
+  seekTo: (seconds: number) => Promise<void>;
   /**
-   * Pinta los elementos como se ven en el segundo `seconds`. Devuelve
-   * SIEMPRE el mismo canvas: la siguiente llamada lo vuelve a pintar.
+   * Pinta los elementos en el segundo del último `seekTo`. Devuelve SIEMPRE
+   * el mismo canvas: la siguiente llamada lo vuelve a pintar.
    */
-  render: (seconds: number) => Promise<HTMLCanvasElement>;
+  draw: () => HTMLCanvasElement;
   /** Suelta la escena de Konva, los GIFs y los stickers. */
   dispose: () => void;
 }
@@ -187,20 +190,24 @@ const loadFramePhotos = async (
  * se rasterizaba el DOM con html2canvas) y no depende del zoom, de la
  * selección ni del marco de transformación.
  *
- * La escena se crea una vez. Con GIFs, cada `render` solo cambia el
- * fotograma de cada uno y vuelve a pintar la capa en su propio canvas (sin
- * crear otro en cada fotograma de un video). La tarjeta de la canción se
- * pinta en cada `render` con su segundo (`musicCard.secondsAt`); de las
+ * La escena se crea una vez. Con GIFs, cada `seekTo` solo cambia el
+ * fotograma de cada uno, y `draw` vuelve a pintar la capa en su propio canvas
+ * (sin crear otro en cada fotograma de un video). La tarjeta de la canción se
+ * pinta en cada `draw` con su segundo (`musicCard.secondsAt`); de las
  * notificaciones, solo la que toca, en su segundo (`notificationViewAt`);
- * y el clima y la hora, en el segundo de `render` (en un video, el del
+ * y el clima y la hora, en el segundo de `seekTo` (en un video, el del
  * video, como en el lienzo).
+ *
+ * `blurBackdrop` es lo que desenfocan las cajas con «Fondo desenfocado»:
+ * tiene que estar al día antes de cada `draw`.
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
   docSize: Size,
   output: Size,
   musicCard: MusicCardExport | null,
-  notificationViewAt: NotificationViewAt
+  notificationViewAt: NotificationViewAt,
+  blurBackdrop: BlurBackdrop
 ): Promise<ElementsRenderer> => {
   const ordered = [...elements].sort((a, b) => a.zIndex - b.zIndex);
   /** Píxeles de salida por píxel del documento. */
@@ -257,7 +264,7 @@ export const createElementsRenderer = async (
   let isCardAnimated = false;
   /** El segundo que pintan el clima y la hora. */
   let stickerSeconds = 0;
-  /** El nodo de cada notificación: en cada `render` solo se ve una. */
+  /** El nodo de cada notificación: en cada `seekTo` solo se ve una. */
   const notificationNodes = new Map<string, Shape>();
   const addNotification = (element: NotificationElement) => {
     const node = new Shape(
@@ -278,8 +285,10 @@ export const createElementsRenderer = async (
 
   const addText = (element: TextElement, isBackgroundShared: boolean) =>
     layer.add(
-      createTextLabel(element, maxTextWidth(docSize), { isBackgroundShared })
-        .label
+      createTextLabel(element, maxTextWidth(docSize), {
+        isBackgroundShared,
+        backdrop: blurBackdrop,
+      }).label
     );
   // Como en el lienzo: un texto con «Fondo líquido» lleva antes la forma que
   // pinta su caja, fundida con las de su grupo.
@@ -330,7 +339,7 @@ export const createElementsRenderer = async (
     }
   }
 
-  /** El segundo del `render` anterior: con él se adivina el siguiente. */
+  /** El segundo del `seekTo` anterior: con él se adivina el siguiente. */
   let previousSeconds: number | null = null;
   /**
    * Al exportar un video, los fotogramas van a paso fijo. Mientras se compone
@@ -359,12 +368,14 @@ export const createElementsRenderer = async (
       notificationNodes.size > 0 ||
       (weather?.isAnimated ?? false) ||
       times.some((time) => time.isAnimated),
-    render: async (seconds) => {
+    seekTo: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
       if (musicCard) cardSeconds = musicCard.secondsAt(seconds);
       showNotificationAt(seconds);
       stickerSeconds = seconds;
+    },
+    draw: () => {
       layer.draw();
       return layer.getNativeCanvasElement();
     },

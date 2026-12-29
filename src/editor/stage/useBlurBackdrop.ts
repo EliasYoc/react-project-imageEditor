@@ -6,7 +6,7 @@ import type { DrawSharp } from "../engine/blur/blurCells";
 import type { View } from "../engine/viewport";
 import type { Size } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
-import { selectHasVisibleBlur } from "../store/selectors";
+import { selectHasBlurredBox } from "../store/selectors";
 import { layerBlend } from "./documentSnapshot";
 import { viewStore } from "./viewStore";
 
@@ -72,7 +72,7 @@ export const useBlurBackdrop = ({
   elementsLayerRef,
   hasHighlightLayer,
 }: BlurBackdropOptions) => {
-  const hasVisibleBlur = useEditorStore(selectHasVisibleBlur);
+  const hasBlurredBox = useEditorStore(selectHasBlurredBox);
   const blurBackdrop = useMemo(
     () =>
       createBlurBackdrop(
@@ -88,7 +88,7 @@ export const useBlurBackdrop = ({
 
   useEffect(
     function followLayersBelow() {
-      if (!hasVisibleBlur) return;
+      if (!hasBlurredBox) return;
       let timer: number | undefined;
       const refresh = () => {
         window.clearTimeout(timer);
@@ -119,7 +119,7 @@ export const useBlurBackdrop = ({
       };
     },
     [
-      hasVisibleBlur,
+      hasBlurredBox,
       hasHighlightLayer,
       blurBackdrop,
       backgroundLayerRef,
