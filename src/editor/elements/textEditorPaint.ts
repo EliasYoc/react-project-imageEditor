@@ -1,12 +1,5 @@
 import type { Size, TextStyle } from "../model/types";
-import { textBleed } from "./textBleed";
-
-/**
- * Lo que puede salirse una letra de su línea, respecto al tamaño de letra:
- * los acentos de las mayúsculas, las colas de las cursivas o los adornos de
- * las fuentes decorativas (Kablammo), sobre todo con un interlineado corto.
- */
-const GLYPH_OVERFLOW_RATIO = 0.5;
+import { GLYPH_OVERFLOW_RATIO, textBleed } from "./textBleed";
 
 /**
  * Píxeles como mucho del dibujo del editor: Safari en iOS no pinta un canvas
@@ -17,10 +10,11 @@ const MAX_PAINT_PIXELS = 16_000_000;
 
 /**
  * Margen alrededor de la caja del texto en el dibujo del editor (en píxeles
- * del documento): lo que se salen el contorno, la sombra y las letras.
+ * del documento): lo que se salen el contorno, la sombra, el filtro y las
+ * letras.
  */
 export const editorPaintMargin = (
-  style: Pick<TextStyle, "fontSize" | "stroke" | "shadow">
+  style: Pick<TextStyle, "fontSize" | "stroke" | "shadow" | "filter">
 ) => textBleed(style) + style.fontSize * GLYPH_OVERFLOW_RATIO;
 
 /**

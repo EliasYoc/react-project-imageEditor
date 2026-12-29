@@ -1,4 +1,4 @@
-import type { PixelRect } from "../webgl/tiles";
+import type { PixelRect } from "./tiles";
 
 /** Dónde va un trozo en el canvas de WebGL (arriba a la izquierda, en píxeles). */
 export interface AtlasSlot {
@@ -6,9 +6,9 @@ export interface AtlasSlot {
   y: number;
 }
 
-/** Los trozos de todas las cajas de una escena, juntos en el canvas de WebGL. */
+/** Varios trozos juntos en el canvas de WebGL. */
 export interface AtlasLayout {
-  /** Por caja, dónde va su trozo; null si la caja no pinta nada (fuera del canvas). */
+  /** Dónde va cada trozo; null si no pinta nada (fuera del canvas). */
   slots: (AtlasSlot | null)[];
   /** Lo que ocupan todos. */
   width: number;
@@ -16,10 +16,10 @@ export interface AtlasLayout {
 }
 
 /**
- * Coloca los trozos de las cajas (`rects`, uno por caja) en filas, de
- * izquierda a derecha, en un cuadrado de `side` píxeles de lado como mucho.
- * Así se pintan todos una vez por escena, y cada texto solo copia el suyo
- * mientras la escena no cambie.
+ * Coloca los trozos (`rects`, uno por texto) en filas, de izquierda a derecha,
+ * en un cuadrado de `side` píxeles de lado como mucho. Así se pintan todos de
+ * una vez, y cada texto solo copia el suyo mientras no cambien. Lo usan
+ * «Fondo líquido» y los filtros de texto.
  *
  * null si no caben: entonces cada trozo se pinta cuando se copia.
  */

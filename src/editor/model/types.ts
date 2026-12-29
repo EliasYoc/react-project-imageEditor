@@ -220,6 +220,25 @@ export interface TextBarStyle {
   blurredOpacity?: number;
 }
 
+/**
+ * Filtro animado de las letras de un texto (ver `engine/textFilters`):
+ * Purpurina, Desintegrar, Destellos, Neón, Reflejo, Píxel, Glitch, Arcoíris,
+ * Fuego, Metal, Ondas o Garabato.
+ */
+export type TextFilterId =
+  | "glitter"
+  | "dissolve"
+  | "sparkles"
+  | "neon"
+  | "shine"
+  | "pixel"
+  | "glitch"
+  | "rainbow"
+  | "fire"
+  | "metal"
+  | "waves"
+  | "scribble";
+
 export interface TextStyle {
   /** Fuente (ver editor/elements/fonts.ts). */
   fontId: FontId;
@@ -252,6 +271,11 @@ export interface TextStyle {
    * sólido. La geometría es la de CSS dentro de la caja del texto.
    */
   gradient: Gradient | null;
+  /**
+   * Filtro de las letras; null = ninguno. La caja de fondo no lo lleva. Los
+   * dibujos guardados antes de que hubiera filtros no lo tienen.
+   */
+  filter?: TextFilterId | null;
   /**
    * No se pinta: es para que «Restablecer» de «Fuente y estilo» quite solo lo
    * cambiado en el panel y vuelva a esto. Lo que falta no se tocó en la barra.

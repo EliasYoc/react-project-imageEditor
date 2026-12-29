@@ -1,6 +1,6 @@
 # Lienzi
 
-Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
+Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto o a las letras de un texto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
 
 Producción: https://lienzi.com/
 
@@ -78,6 +78,8 @@ src/
       fill/     Fondo: color, degradados, manchas (estáticas y animadas con WebGL) y grano
       filters/  Filtros de foto: un programa WebGL con una rama por filtro
       gooey/    Fondo líquido de los textos (WebGL)
+      textFilters/  Filtros de las letras: un programa WebGL por filtro
+      webgl/    Lo que comparten: compilar un programa y repartir varios dibujos en un canvas
       blur/     Fondo desenfocado de los textos (canvas 2D)
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
@@ -162,7 +164,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado                    |
 | [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                                          |
 | [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                    |
-| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, color automático                                                   |
+| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros de las letras, color automático                            |
 | [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
 | [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                                          |
 | [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |

@@ -1831,8 +1831,31 @@ panel con la fila abierta.
   cambiar la del texto; y al girar el móvil, la elegida sigue en el centro.
 - **e2e (escritorio):** cada flecha pasa a la fuente de al lado, y desde la
   última no vuelve a la primera.
-- **unit (`useFontRow`):** si una fuente tarda en descargarse y se elige otra, la
+- **unit (`useWheelRow`):** si una fuente tarda en descargarse y se elige otra, la
   primera no se aplica al llegar.
+
+## Los filtros de texto
+
+Comprobado a mano en Edge (390 y 1100 px de ancho) con scripts de Playwright:
+los doce con contorno, degradado, transparencia, sombra, emojis, girados y
+volteados; que cada uno cierra su vuelta de 15 s; el editor quieto y en
+movimiento con la fila abierta; y los fotogramas de un video exportado.
+
+- **e2e:** en el video exportado, un texto con filtro cambia de un segundo a
+  otro, y el segundo 0 y el 15 son iguales.
+- **e2e:** mientras se escribe, el filtro está quieto; con la fila abierta se
+  mueve, y al cerrarla se para.
+- **e2e:** pellizcar un texto con filtro lo estira y, al soltar, sale nítido.
+- **e2e:** duplicar un texto copia su filtro; un texto nuevo no lo lleva.
+- **e2e:** un dibujo guardado con un filtro se abre con él.
+- **unit:** con «Color propio» o un degradado, el filtro usa el del texto, y con
+  el automático, el suyo.
+- **unit:** si la GPU pierde el contexto, los textos se pintan con el nuevo.
+- **unit:** aunque el tiempo avance mientras se dibuja la capa, los filtros se
+  pintan una sola vez por dibujo.
+- **e2e:** la miniatura de «Seguir editando» muestra el filtro.
+- **manual (iPhone y Android):** varios textos con filtro a la vez van fluidos,
+  también al arrastrarlos y con «Fondo desenfocado» o «Fondo líquido».
 
 ## El teclado del móvil no tapa los diálogos
 

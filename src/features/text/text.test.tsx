@@ -29,7 +29,7 @@ import { Toolbar } from "../../components/ui/Toolbar";
 import { TooltipProvider } from "../../components/ui/Tooltip";
 import { GRADIENT_STOPS_HINT } from "../../components/ui/GradientStopsBar";
 import AddTextButton from "./components/AddTextButton/AddTextButton";
-import FontRow from "./components/FontRow/FontRow";
+import TextRow from "./components/TextRow/TextRow";
 import TextToolbar from "./components/TextToolbar/TextToolbar";
 import TextStylePanel from "./components/TextStylePanel/TextStylePanel";
 import { fakeMeasureTextBox } from "../../test/fakeTextMeasure";
@@ -44,6 +44,7 @@ import {
   gooeyLimitMessage,
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
+import { FILTERS_UNSUPPORTED_MESSAGE } from "./constants/textFilters";
 import {
   BLUR_NEEDS_BOX_MESSAGE,
   BLUR_NOT_WITH_GOOEY_MESSAGE,
@@ -788,7 +789,7 @@ describe("TextToolbar", () => {
     const white = { r: 255, g: 255, b: 255, a: 1 };
     renderInToolbar(<TextToolbar />);
     // Todo lo que también está en el panel, desde la barra. (La fuente, desde
-    // la fila: ver `useFontRow`.)
+    // la fila: ver `FontRow`.)
     await user.click(screen.getByRole("button", { name: "Contorno" }));
     await user.click(screen.getByRole("button", { name: "Sombra" }));
     await user.click(screen.getByRole("button", { name: "Color de la caja" }));
@@ -842,7 +843,7 @@ describe("TextToolbar", () => {
     const user = userEvent.setup();
     renderWithTooltips(
       <>
-        <FontRow />
+        <TextRow />
         <Toolbar label="Herramientas de texto">
           <TextToolbar />
         </Toolbar>
@@ -862,6 +863,29 @@ describe("TextToolbar", () => {
 
     await user.click(fontButton);
     expect(screen.queryByRole("radiogroup", { name: "Fuente" })).toBeNull();
+  });
+
+  it("sin WebGL (jsdom), «Filtros» avisa y no abre su fila", async () => {
+    const user = userEvent.setup();
+    renderWithTooltips(
+      <>
+        <TextRow />
+        <Toolbar label="Herramientas de texto">
+          <TextToolbar />
+        </Toolbar>
+      </>
+    );
+    const button = screen.getByRole("button", { name: "Filtros: Sin filtro" });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("radiogroup", { name: "Filtros" })).toBeNull();
+    expect(toastStore.getState().toasts).toContainEqual(
+      expect.objectContaining({
+        kind: "error",
+        title: FILTERS_UNSUPPORTED_MESSAGE,
+      })
+    );
+    act(() => toastStore.setState({ toasts: [] }));
   });
 
   it("el botón de la fuente muestra su nombre y, en pantallas estrechas, «Aa»", () => {

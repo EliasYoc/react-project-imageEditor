@@ -151,6 +151,16 @@ describe("textNodeConfig", () => {
     expect(shared.text.padding).toBe(30);
   });
 
+  it("sin WebGL (jsdom), un texto con filtro sale sin él, con su sombra", () => {
+    const { shadow } = createDefaultTextStyle();
+    const element = text({
+      filter: "neon",
+      shadow: { ...shadow, isEnabled: true },
+    });
+    const config = textNodeConfig(element).text;
+    expect(config).toMatchObject({ shadowEnabled: true, sceneFunc: undefined });
+  });
+
   it("las imágenes llevan su tamaño en píxeles del documento", () => {
     expect(
       imageNodeConfig({

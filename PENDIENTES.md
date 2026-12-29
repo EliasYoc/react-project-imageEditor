@@ -4,11 +4,9 @@ Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026)
 
 ## Lo siguiente
 
-Las tareas que el dueño quiere hacer enseguida (28/12/2026), en este orden y antes que el resto de la lista. Cada rama sale de `dev` cuando la anterior ya está fusionada.
+Lo que el dueño quiere hacer enseguida (28/12/2026), antes que el resto de la lista. La rama sale de `dev` cuando la anterior ya está fusionada.
 
-1. **Filtros para el texto** (`feat/filtros-texto`, mediano-grande).
-   - **Por decidir:** si los filtros son fijos, con movimiento o de los dos tipos.
-2. **Animación de aparición de las palabras** de un texto (`feat/animacion-texto`, grande). Va al final para que funcione con textos que ya tengan sus efectos.
+1. **Animación de aparición de las palabras** de un texto (`feat/animacion-texto`, grande). Va al final para que funcione con textos que ya tengan sus efectos.
 
 ## Importante
 
