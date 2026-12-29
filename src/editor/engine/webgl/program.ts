@@ -1,37 +1,51 @@
 /** Un contexto de WebGL 1 o 2: estas ayudas sirven para los dos. */
 export type AnyWebGl = WebGLRenderingContext | WebGL2RenderingContext;
 
-const compileShader = (gl: AnyWebGl, type: GLenum, source: string) => {
+const startShader = (gl: AnyWebGl, type: GLenum, source: string) => {
   const shader = gl.createShader(type);
   if (!shader) return null;
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  // Un shader que no compila es un error del código: que se vea.
-  console.error(gl.getShaderInfoLog(shader));
-  return null;
+  return shader;
 };
 
 /**
- * Compila los dos shaders y los enlaza en un programa. null si algo falla
- * (el error sale en la consola): quien lo llama sigue sin WebGL.
+ * Empieza a compilar los dos shaders y a enlazarlos en un programa, sin
+ * esperar: el navegador lo hace aparte. Devuelve cómo obtener el programa, que
+ * espera si aún no está. null si algo falla (el error sale en la consola):
+ * quien lo llama sigue sin WebGL.
  */
-export const createProgram = (
+export const startProgram = (
   gl: AnyWebGl,
   vertexSource: string,
   fragmentSource: string
 ) => {
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
+  const shaders = [
+    startShader(gl, gl.VERTEX_SHADER, vertexSource),
+    startShader(gl, gl.FRAGMENT_SHADER, fragmentSource),
+  ].filter((shader) => shader !== null);
   const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
+  for (const shader of shaders) gl.attachShader(program, shader);
   gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
-  console.error(gl.getProgramInfoLog(program));
-  return null;
+  return () => {
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+    // Un shader que no compila es un error del código: que se vea.
+    for (const shader of shaders) {
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(shader));
+      }
+    }
+    console.error(gl.getProgramInfoLog(program));
+    return null;
+  };
 };
+
+/** Compila los dos shaders y espera al programa (ver `startProgram`). */
+export const createProgram = (
+  gl: AnyWebGl,
+  vertexSource: string,
+  fragmentSource: string
+) => startProgram(gl, vertexSource, fragmentSource)();
 
 /**
  * Un solo triángulo que cubre todo lo que se pinta (más barato que dos), en

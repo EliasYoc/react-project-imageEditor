@@ -642,7 +642,8 @@ export const setKeyboardHeight = (page: Page, height: number) =>
 /**
  * Exporta con el diálogo (con otro nombre si se pasa `fileName`) y devuelve
  * el archivo: en escritorio se descarga; en el móvil va a la hoja de
- * compartir (falsa, ver `fakeShareSheet`).
+ * compartir (falsa, ver `fakeShareSheet`). Con algo que se mueve, el diálogo
+ * deja elegir entre imagen y video: elige imagen.
  */
 export async function exportImage(
   page: Page,
@@ -650,7 +651,10 @@ export async function exportImage(
   fileName?: string
 ) {
   await openMenuItem(page, "Exportar");
-  const dialog = page.getByRole("dialog", { name: "Exportar imagen" });
+  const dialog = page.getByRole("dialog", { name: /^Exportar( imagen)?$/ });
+  await expect(dialog).toBeVisible();
+  const imageOption = dialog.getByRole("radio", { name: "Imagen" });
+  if (await imageOption.isVisible()) await imageOption.click();
   if (fileName !== undefined) {
     await dialog
       .getByRole("textbox", { name: "Nombre del archivo" })

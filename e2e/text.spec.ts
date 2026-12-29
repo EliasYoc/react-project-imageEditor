@@ -159,15 +159,16 @@ const openNewText = async (page: Page) => {
   return editor;
 };
 
-const openFontRow = async (page: Page) => {
-  await page.getByRole("button", { name: /^Fuente:/ }).click();
-  const row = page.getByRole("radiogroup", { name: "Fuente", exact: true });
+/** Abre la fila de fuentes o la de filtros, encima de la barra. */
+const openTextRow = async (page: Page, name: "Fuente" | "Filtros") => {
+  await page.getByRole("button", { name: new RegExp(`^${name}:`) }).click();
+  const row = page.getByRole("radiogroup", { name, exact: true });
   await expect(row).toBeVisible();
   return row;
 };
 
-/** Desliza la fila de fuentes con el dedo o con la rueda del ratón. */
-const scrollFontRow = async (page: Page, row: Locator, touch: boolean) => {
+/** Desliza la fila con el dedo o con la rueda del ratón. */
+const scrollTextRow = async (page: Page, row: Locator, touch: boolean) => {
   const center = centerOf((await row.boundingBox()) as Rect);
   if (touch) {
     await drag(page, [center, { x: center.x - 170, y: center.y }], true);
@@ -177,8 +178,8 @@ const scrollFontRow = async (page: Page, row: Locator, touch: boolean) => {
   for (let notch = 0; notch < 3; notch++) await page.mouse.wheel(0, 100);
 };
 
-/** La fuente que está más cerca del centro de la fila. */
-const centeredFont = (row: Locator) =>
+/** La opción que está más cerca del centro de la fila. */
+const centeredOption = (row: Locator) =>
   row.evaluate((list) => {
     const { left, width } = list.getBoundingClientRect();
     const distance = (item: Element) => {
@@ -191,10 +192,10 @@ const centeredFont = (row: Locator) =>
     return distance(nearest) < 2 ? nearest.textContent : null;
   });
 
-const expectChosenFontCentered = (row: Locator) =>
+const expectChosenCentered = (row: Locator) =>
   expect(async () => {
     const chosen = await row.getByRole("radio", { checked: true }).innerText();
-    expect(await centeredFont(row)).toBe(chosen);
+    expect(await centeredOption(row)).toBe(chosen);
   }).toPass();
 
 /** El fondo, debajo del texto que se agrega en el centro. */
@@ -372,21 +373,53 @@ test.describe("Texto", () => {
     await page.getByRole("button", { name: "Agregar texto" }).click();
     await waitForFooterToolbar(page, "Herramientas de texto");
 
-    const row = await openFontRow(page);
-    await expect.poll(() => centeredFont(row)).toBe("Sistema");
-    await scrollFontRow(page, row, isMobile);
+    const row = await openTextRow(page, "Fuente");
+    await expect.poll(() => centeredOption(row)).toBe("Sistema");
+    await scrollTextRow(page, row, isMobile);
     // Pasa por varias fuentes: la de al lado es Caveat.
     await expect(row.getByRole("radio", { checked: true })).not.toHaveText(
       /Sistema|Caveat/
     );
-    await expectChosenFontCentered(row);
+    await expectChosenCentered(row);
 
     await page.getByRole("button", { name: "Deshacer" }).click();
     await expect(row.getByRole("radio", { name: "Sistema" })).toBeChecked();
-    await expectChosenFontCentered(row);
+    await expectChosenCentered(row);
 
     await page.getByRole("button", { name: /^Fuente:/ }).click();
     await expect(row).toBeHidden();
+  });
+
+  test("la fila de filtros: deslizarla pone el del centro, en un solo paso de «Deshacer», y no sale a la vez que la de fuentes", async ({
+    page,
+    isMobile,
+  }) => {
+    await openNewText(page);
+    await page.keyboard.type("Hola");
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await waitForFooterToolbar(page, "Herramientas de texto");
+
+    const fonts = await openTextRow(page, "Fuente");
+    const row = await openTextRow(page, "Filtros");
+    await expect(fonts).toBeHidden();
+    const noFilter = row.getByRole("radio", { name: "Sin filtro" });
+    await expect(noFilter).toBeChecked();
+
+    await scrollTextRow(page, row, isMobile);
+    // Pasa por varios filtros: el de al lado es Purpurina.
+    const chosen = row.getByRole("radio", { checked: true });
+    await expect(chosen).toHaveText(/./);
+    await expect(chosen).not.toHaveText("Purpurina");
+    await expectChosenCentered(row);
+    await expect(
+      page.getByRole("button", {
+        name: `Filtros: ${await chosen.innerText()}`,
+      })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(noFilter).toBeChecked();
+    await expectChosenCentered(row);
   });
 
   test("en escritorio, un nombre largo se ve entero en «Fuente», que no cambia de tamaño", async ({
@@ -403,7 +436,7 @@ test.describe("Texto", () => {
     };
     const systemSize = await size();
 
-    const row = await openFontRow(page);
+    const row = await openTextRow(page, "Fuente");
     await row.getByRole("radio", { name: "Press Start 2P" }).click();
     await expect(button).toHaveAccessibleName("Fuente: Press Start 2P");
     // Lo que sobresale del botón (al descargarse la fuente, se ajusta).
@@ -428,14 +461,14 @@ test.describe("Texto", () => {
   }) => {
     const editor = await openNewText(page);
     await page.keyboard.type("Hola");
-    const row = await openFontRow(page);
-    await scrollFontRow(page, row, isMobile);
+    const row = await openTextRow(page, "Fuente");
+    await scrollTextRow(page, row, isMobile);
     await expect(row.getByRole("radio", { name: "Sistema" })).not.toBeChecked();
     await expect(editor).toBeFocused();
 
     await row.getByRole("radio", { name: "Sistema" }).click();
     await expect(row.getByRole("radio", { name: "Sistema" })).toBeChecked();
-    await expectChosenFontCentered(row);
+    await expectChosenCentered(row);
     await expect(editor).toBeFocused();
   });
 
@@ -2063,6 +2096,54 @@ test("con «Fondo desenfocado», la caja desenfoca la foto en el lienzo y en la 
     );
     expect(Math.abs(inImage.r - onScreen.at(x, 0).r)).toBeLessThan(12);
   }
+});
+
+test("un filtro cambia las letras y no su caja: se mueve en el lienzo, y sale en la imagen exportada", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await fakeShareSheet(page);
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const where = await addText(page, doc, isMobile);
+  // Las letras de «Píxel», naranjas: con el color automático usa el suyo.
+  const isPixelOrange = ({ r, g, b }: Rgba) =>
+    r > 200 && g > 60 && g < 200 && b < 90;
+  // El margen de la izquierda de la caja, donde no llegan las letras.
+  const boxEdge = { x: where.x + 4, y: centerOf(where).y };
+  await expect
+    .poll(async () => isBoxGray(await screenColor(page, boxEdge)))
+    .toBe(true);
+  const boxColor = await screenColor(page, boxEdge);
+  expect(await countPixels(page, where, isPixelOrange)).toBe(0);
+
+  await selectText(page, centerOf(where), isMobile);
+  const row = await openTextRow(page, "Filtros");
+  await row.getByRole("radio", { name: "Píxel" }).click();
+  // Abierta, taparía el punto del lienzo que se toca para quitar la selección.
+  await page.getByRole("button", { name: "Filtros: Píxel" }).click();
+  await expect(row).toBeHidden();
+  await deselect(page, belowText(doc), isMobile);
+  await expect
+    .poll(() => countPixels(page, where, isPixelOrange))
+    .toBeGreaterThan(50);
+  expect(await screenColor(page, boxEdge)).toEqual(boxColor);
+
+  const shot = () => page.screenshot({ clip: where });
+  const first = await shot();
+  await expect.poll(async () => (await shot()).equals(first)).toBe(false);
+
+  const { bytes } = await exportImage(page, isMobile);
+  const image = await readPng(page, bytes);
+  const scale = image.width / doc.width;
+  const toImage = (x: number, y: number) =>
+    image.at(Math.floor((x - doc.x) * scale), Math.floor((y - doc.y) * scale));
+  expect(toImage(boxEdge.x, boxEdge.y)).toEqual(boxColor);
+  let orange = 0;
+  for (let x = where.x; x < where.x + where.width; x++) {
+    if (isPixelOrange(toImage(x, centerOf(where).y))) orange++;
+  }
+  expect(orange).toBeGreaterThan(5);
 });
 
 test.describe("Texto con dos dedos", () => {

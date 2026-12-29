@@ -3,7 +3,7 @@ import { Toolbar } from "../components/ui/Toolbar";
 import { useEditorStore, type EditorStore } from "../editor/store/editorStore";
 import { selectSelectedText } from "../editor/store/selectors";
 import { DrawingTools } from "../features/drawing";
-import { AddTextButton, FontRow, TextToolbar } from "../features/text";
+import { AddTextButton, TextRow, TextToolbar } from "../features/text";
 import styles from "./FooterToolbar.module.css";
 
 type ToolbarKind = "draw" | "text";
@@ -23,7 +23,7 @@ const TOOLBARS: Record<ToolbarKind, ToolbarContent> = {
   text: {
     label: "Herramientas de texto",
     Tools: TextToolbar,
-    TopRow: FontRow,
+    TopRow: TextRow,
     SideButton: AddTextButton,
   },
 };

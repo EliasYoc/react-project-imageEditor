@@ -1,13 +1,13 @@
 /*
  * De lado a lado de la pantalla en el móvil (sin el relleno del pie). Al
- * soltarla, la fuente más cercana se queda en el centro.
+ * soltarla, la opción más cercana se queda en el centro.
  */
 .row {
   --row-width: 34rem;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* Para medir dónde está cada fuente dentro de la fila (`offsetLeft`). */
+  /* Para medir dónde está cada opción dentro de la fila (`offsetLeft`). */
   position: relative;
   box-sizing: border-box;
   width: min(100vw, var(--row-width));
@@ -28,7 +28,7 @@
   flex: 0 0 50%;
 }
 
-.row .font {
+.row .item {
   height: 40px;
   margin: 0;
   padding: 0 0.875rem;
@@ -43,7 +43,7 @@
 
 /* La elegida, la del centro. Radix la marca con data-state. El borde la
    separa del lienzo en blanco. */
-.row .font[data-state="on"] {
+.row .item[data-state="on"] {
   border-color: var(--color-surface-strong);
   background: var(--color-text-strong);
   color: var(--color-bg-start);

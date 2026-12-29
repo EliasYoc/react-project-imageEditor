@@ -24,6 +24,7 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import FilterButton from "../FilterButton/FilterButton";
 import FontButton from "../FontButton/FontButton";
 import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
 import TextPanel from "../TextPanel/TextPanel";
@@ -32,7 +33,8 @@ import styles from "./TextToolbar.module.css";
 
 /**
  * Barra del modo Texto: «Fuente», que abre y cierra la fila de fuentes
- * (`FontRow`); grosor, alineación, contorno, sombra y color de la caja de fondo
+ * (`FontRow`); «Filtros», que hace lo mismo con la de filtros (`FilterRow`);
+ * grosor, alineación, contorno, sombra y color de la caja de fondo
  * (`TextBoxColorControl`) del texto seleccionado; y, al final, el engranaje que
  * abre «Fuente y estilo», donde está lo demás (también el degradado).
  * Solo sale con un texto seleccionado, como el slider de tamaño
@@ -69,6 +71,7 @@ const TextToolbar = () => {
   return (
     <TextEditingControls>
       <FontButton fontId={selectedText.fontId} />
+      <FilterButton filter={selectedText.filter} />
       <div
         role="group"
         aria-label="Estilo del texto"

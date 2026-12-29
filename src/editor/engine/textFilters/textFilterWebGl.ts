@@ -1,6 +1,6 @@
 import type { TextFilterId } from "../../model/types";
 import { layoutAtlas, type AtlasSlot } from "../webgl/atlas";
-import { bindFullScreenTriangle, createProgram } from "../webgl/program";
+import { bindFullScreenTriangle, startProgram } from "../webgl/program";
 import { fitCanvas, readTileSide } from "../webgl/tiles";
 import {
   BLUR_FRAGMENT_SHADER,
@@ -106,23 +106,31 @@ interface TextFilterRenderer {
   maxSide: number;
   blur: Program<(typeof BLUR_UNIFORMS)[number]>;
   framebuffer: WebGLFramebuffer;
-  /** Los programas de los filtros, que se compilan al usarlos. null: no compila. */
-  filters: Map<TextFilterId, Program<(typeof FILTER_UNIFORMS)[number]> | null>;
+  /** Cómo obtener el programa de cada filtro que ya se empezó a compilar. */
+  filters: Map<TextFilterId, PendingProgram<(typeof FILTER_UNIFORMS)[number]>>;
 }
 
-const createNamedProgram = <Uniform extends string>(
+/** Espera a que el programa esté compilado, si no lo está. null: no compila. */
+type PendingProgram<Uniform extends string> = () => Program<Uniform> | null;
+
+const startNamedProgram = <Uniform extends string>(
   gl: WebGLRenderingContext,
   fragmentShader: string,
   names: readonly Uniform[]
-): Program<Uniform> | null => {
-  const program = createProgram(gl, TEXT_FILTER_VERTEX_SHADER, fragmentShader);
-  if (!program) return null;
-  bindFullScreenTriangle(gl, gl.getAttribLocation(program, "position"));
-  return {
-    program,
-    uniforms: Object.fromEntries(
-      names.map((name) => [name, gl.getUniformLocation(program, name)])
-    ) as Program<Uniform>["uniforms"],
+): PendingProgram<Uniform> => {
+  const finish = startProgram(gl, TEXT_FILTER_VERTEX_SHADER, fragmentShader);
+  let result: Program<Uniform> | null | undefined;
+  return () => {
+    if (result !== undefined) return result;
+    const program = finish();
+    if (!program) return (result = null);
+    bindFullScreenTriangle(gl, gl.getAttribLocation(program, "position"));
+    return (result = {
+      program,
+      uniforms: Object.fromEntries(
+        names.map((name) => [name, gl.getUniformLocation(program, name)])
+      ) as Program<Uniform>["uniforms"],
+    });
   };
 };
 
@@ -146,7 +154,7 @@ const createRenderer = (): TextFilterRenderer | null => {
     preserveDrawingBuffer: true,
   });
   if (!gl) return null;
-  const blur = createNamedProgram(gl, BLUR_FRAGMENT_SHADER, BLUR_UNIFORMS);
+  const blur = startNamedProgram(gl, BLUR_FRAGMENT_SHADER, BLUR_UNIFORMS)();
   if (!blur) return null;
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   return {
@@ -175,25 +183,28 @@ export const canPaintTextFilters = () => getRenderer() !== null;
 /** Lado mayor que puede tener el dibujo de un texto. */
 export const maxTextFilterSide = () => getRenderer()?.maxSide ?? MAX_SIDE;
 
-const filterProgram = (
+/** Empieza a compilar el filtro si aún no se usó. */
+const startFilter = (
   { gl, filters }: TextFilterRenderer,
   filter: TextFilterId
 ) => {
   let program = filters.get(filter);
-  if (program === undefined) {
-    program = createNamedProgram(gl, textFilterShader(filter), FILTER_UNIFORMS);
+  if (!program) {
+    program = startNamedProgram(gl, textFilterShader(filter), FILTER_UNIFORMS);
     filters.set(filter, program);
   }
   return program;
 };
 
 /**
- * Compila el filtro si aún no se usó. Compilarlo tarda unos milisegundos: al
- * deslizar la fila, el primer paso por cada uno daría un tirón.
+ * Compila los filtros que aún no se usaron, sin bloquear la página. Cada uno
+ * tarda decenas de milisegundos: al deslizar la fila por primera vez, el paso
+ * por cada uno daría un tirón.
  */
-export const prepareTextFilter = (filter: TextFilterId) => {
+export const prepareTextFilters = (filters: readonly TextFilterId[]) => {
   const current = getRenderer();
-  if (current) filterProgram(current, filter);
+  if (!current) return;
+  for (const filter of filters) startFilter(current, filter);
 };
 
 /** Una textura suavizada: con `source`, con su dibujo; si no, vacía. */
@@ -321,7 +332,7 @@ const paintJob = (
   slot: AtlasSlot
 ) => {
   const { gl, canvas } = current;
-  const filter = filterProgram(current, job.filter);
+  const filter = startFilter(current, job.filter)();
   if (!filter) return;
   const { program, uniforms } = filter;
   const { textures, textColor, shadow } = job;

@@ -7,7 +7,7 @@ import { useFontReady } from "../../../../editor/stage/elementHooks";
 import { useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { classNames } from "../../../../lib/classNames";
 import { FONT_LABEL, NARROW_TOOLBAR_QUERY } from "../../constants/textToolbar";
-import { useFontRowStore } from "../../stores/fontRowStore";
+import { useTextRowStore } from "../../stores/textRowStore";
 import {
   FONT_NAME_SIZE,
   fitFontName,
@@ -64,8 +64,8 @@ const FontName = ({ fontId }: FontIdProps) => {
  */
 const FontButton = ({ fontId }: FontIdProps) => {
   const isNarrow = useMediaQuery(NARROW_TOOLBAR_QUERY);
-  const isRowOpen = useFontRowStore((state) => state.isOpen);
-  const toggleRow = useFontRowStore((state) => state.toggle);
+  const isRowOpen = useTextRowStore((state) => state.openRow === "font");
+  const toggleRow = useTextRowStore((state) => state.toggle);
   const font = getFont(fontId);
   return (
     <Tooltip label={FONT_LABEL}>
@@ -79,7 +79,7 @@ const FontButton = ({ fontId }: FontIdProps) => {
           style={{ fontFamily: font.family }}
           aria-expanded={isRowOpen}
           aria-label={`${FONT_LABEL}: ${font.label}`}
-          onClick={toggleRow}
+          onClick={() => toggleRow("font")}
         >
           {isNarrow ? "Aa" : <FontName fontId={fontId} />}
         </Button>

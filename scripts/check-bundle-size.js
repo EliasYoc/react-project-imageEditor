@@ -368,12 +368,15 @@
 //   336,0 (antes 327,1, +8,9): los shaders de los 12 filtros y su pintor. No
 //   hay bibliotecas nuevas. Cargarlos bajo demanda no ayuda: el lienzo, la
 //   exportación y un dibujo guardado los esperarían.
+// - 131 / 339 / Video 139 / Stickers 121: el botón «Filtros» y su fila. Editor
+//   mide 337,6 (antes 336,0, +1,6): la fila, que comparte la rueda con la de
+//   fuentes, los iconos y el dibujo del filtro en el editor de texto.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 337, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 339, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
