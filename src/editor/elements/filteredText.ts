@@ -38,8 +38,11 @@ import { filteredTextReach } from "./textBleed";
 
 /** Cuándo y con cuánto detalle se pinta un filtro. */
 export interface TextFilterView {
-  /** El segundo de la animación en cada repintado. Sin él, el filtro no se mueve. */
-  seconds?: () => number;
+  /**
+   * El segundo de la animación en cada repintado. null, o sin la función: el
+   * filtro está quieto en su mejor momento (`stillSeconds`).
+   */
+  seconds?: () => number | null;
   /** Los píxeles que puede ocupar un texto; si pasa, se pinta menor y se estira. */
   maxPixels: number;
 }
@@ -61,7 +64,7 @@ const SETTLE_MS = 120;
 type SceneFunc = (context: Context, shape: Shape) => void;
 
 /** Lo que lleva el nodo de un texto con filtro para pintarse. */
-interface TextFilterPaint extends Required<TextFilterView> {
+interface TextFilterPaint extends TextFilterView {
   filter: TextFilterId;
   /** Pinta las letras sin filtro ni sombra. */
   drawLetters: SceneFunc;
@@ -125,7 +128,7 @@ export const filteredTextConfig = (
   const textColor = toUnit(paintedTextColor(element));
   const margin = Math.max(0, filteredTextReach(element, filter) - padding);
   const paint: TextFilterPaint = {
-    seconds: seconds ?? (() => TEXT_FILTER_TRAITS[filter].stillSeconds),
+    seconds,
     maxPixels,
     filter,
     drawLetters,
@@ -316,7 +319,10 @@ const lettersFor = (
 };
 
 const frameNow = ({ filter, seconds }: TextFilterPaint) =>
-  textFilterFrame(filter, seconds());
+  textFilterFrame(
+    filter,
+    seconds?.() ?? TEXT_FILTER_TRAITS[filter].stillSeconds
+  );
 
 /** Lo pintado de este nodo es lo que toca ahora. */
 const isUpToDate = (text: PaintedText, shape: Shape, layer: Layer) => {

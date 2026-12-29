@@ -296,7 +296,7 @@ export const createElementsRenderer = async (
         isBackgroundShared,
         backdrop: blurBackdrop,
         filterView: {
-          seconds: areTextFiltersStill ? undefined : () => stickerSeconds,
+          seconds: () => (areTextFiltersStill ? null : stickerSeconds),
           maxPixels: EXPORT_FILTER_PIXELS,
         },
       }).label

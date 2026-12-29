@@ -1,15 +1,22 @@
 import { Layer } from "konva/lib/Layer";
 import type { Text as KonvaText } from "konva/lib/shapes/Text";
 import { Stage } from "konva/lib/Stage";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { CANVAS_FILTER_PIXELS } from "../../elements/filteredText";
 import {
   editorPaintMargin,
   editorPaintPixelRatio,
 } from "../../elements/textEditorPaint";
 import { applyTextFill } from "../../elements/textGradient";
 import { createTextLabel } from "../../elements/textShape";
+import {
+  TEXT_FILTER_TRAITS,
+  textFilterFrame,
+} from "../../engine/textFilters/textFilterTraits";
 import type { Gradient, Size, TextElement } from "../../model/types";
+import { onPageFrame } from "../../../lib/onPageFrame";
 import { useFontReady } from "../elementHooks";
+import { useIsFilterMoving } from "./filterMotionStore";
 
 interface PaintOptions {
   element: TextElement;
@@ -57,6 +64,9 @@ const growToEditor = (
  * hacia arriba y hacia la izquierda. Si el texto se desplaza dentro del
  * textarea (no cabe a lo alto), el dibujo se desplaza con él.
  *
+ * El filtro está quieto, en un momento en que el texto se lee; con la fila
+ * «Filtros» abierta, se mueve desde ahí.
+ *
  * Devuelve `margin`, en píxeles del texto sin escalar.
  */
 export const useTextEditorPaint = (
@@ -68,6 +78,10 @@ export const useTextEditorPaint = (
   // Sin la fuente cargada se dibuja con la de reserva; al llegar, de nuevo.
   const isFontReady = useFontReady(element.fontId, element.fontWeight);
   const margin = editorPaintMargin(element);
+  const filter = element.filter ?? null;
+  const isFilterMoving = useIsFilterMoving();
+  /** El segundo del filtro; null: quieto. */
+  const filterSecondsRef = useRef<number | null>(null);
 
   useLayoutEffect(
     function createScene() {
@@ -100,7 +114,13 @@ export const useTextEditorPaint = (
           scale: 1,
           isFlipped: false,
         },
-        maxWidth
+        maxWidth,
+        {
+          filterView: {
+            seconds: () => filterSecondsRef.current,
+            maxPixels: CANVAS_FILTER_PIXELS,
+          },
+        }
       );
       growToEditor(textNode, element.gradient, contentSize);
       const size = {
@@ -119,6 +139,32 @@ export const useTextEditorPaint = (
       layer.draw();
     },
     [element, text, contentSize, screenScale, maxWidth, margin, isFontReady]
+  );
+
+  useEffect(
+    function moveFilter() {
+      if (!filter || !isFilterMoving) return;
+      const { stillSeconds } = TEXT_FILTER_TRAITS[filter];
+      let startedAt: number | null = null;
+      let paintedFrame: number | null = null;
+      const paintFrameAt = (seconds: number | null) => {
+        filterSecondsRef.current = seconds;
+        sceneRef.current?.layer.batchDraw();
+      };
+      const stop = onPageFrame((now) => {
+        startedAt ??= now;
+        const seconds = stillSeconds + now - startedAt;
+        const frame = textFilterFrame(filter, seconds);
+        if (frame === paintedFrame) return;
+        paintedFrame = frame;
+        paintFrameAt(seconds);
+      });
+      return () => {
+        stop();
+        paintFrameAt(null);
+      };
+    },
+    [filter, isFilterMoving]
   );
 
   useLayoutEffect(
