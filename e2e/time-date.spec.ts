@@ -4,6 +4,7 @@ import {
   documentRect,
   exportImage,
   fakeShareSheet,
+  insertedPanel,
   isDark,
   isRed,
   openBlankCanvas,
@@ -15,19 +16,11 @@ import {
 /** El 23 de diciembre de 2026 a las 9:41: la hora de «Ahora» y la fecha de «Hoy». */
 const NOW = new Date(2026, 11, 23, 9, 41);
 
-/**
- * «Insertar» → «Hora» o «Fecha»: pone el sticker y abre su panel. Espera a
- * que el panel tenga el foco: se lo da Radix después de pintarse, y si el
- * test ya estaba escribiendo en un campo, ese campo lo pierde y vuelve a su
- * número (pasaba con varios tests a la vez).
- */
+/** «Insertar» → «Hora» o «Fecha»: pone el sticker y abre su panel. */
 async function addSticker(page: Page, name: "Hora" | "Fecha") {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name }).click();
-  const panel = page.getByRole("dialog", { name });
-  await expect(panel).toBeVisible();
-  await expect(panel).toBeFocused();
-  return panel;
+  return insertedPanel(page, name);
 }
 
 /** Cuántos píxeles de `pixels` cumplen `predicate`. */

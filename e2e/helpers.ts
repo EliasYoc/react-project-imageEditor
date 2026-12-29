@@ -440,6 +440,26 @@ export async function insertFile(page: Page, path: string | string[]) {
 }
 
 /**
+ * El panel que se abre al insertar algo (p. ej. «Hora»), cuando ya atiende lo
+ * que se escribe. Tiene que tener el foco, que Radix le da después de
+ * pintarse. Y la barra de Dibujar tiene que haberse ido: sale con una View
+ * Transition y, hasta que el navegador la prepara (unos 200 ms), React no
+ * recibe ningún evento y después devuelve el foco a donde estaba.
+ */
+export async function insertedPanel(page: Page, name: string) {
+  const panel = page.getByRole("dialog", { name });
+  await expect(panel).toBeFocused();
+  await expect(
+    page.getByRole("toolbar", {
+      name: "Herramientas de dibujo",
+      // En el móvil, el panel tapa lo demás para el lector de pantalla.
+      includeHidden: true,
+    })
+  ).toHaveCount(0);
+  return panel;
+}
+
+/**
  * Mira el punto una y otra vez hasta ver los dos colores de los archivos
  * animados de prueba (el GIF y el sticker: rojo y azul, 200 ms cada uno).
  */
