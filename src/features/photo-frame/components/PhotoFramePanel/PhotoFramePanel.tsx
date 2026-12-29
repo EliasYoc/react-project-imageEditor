@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "../../../../components/ui/Button";
 import { Panel } from "../../../../components/ui/Panel";
 import { Slider } from "../../../../components/ui/Slider";
+import { InfoTooltip } from "../../../../components/ui/Tooltip";
 import type { PhotoFrameElement } from "../../../../editor/model/types";
 import { useFramePhoto } from "../../../../editor/stage/elementHooks";
 import { useSheetInset } from "../../../../editor/stage/useSheetInset";
@@ -55,6 +56,11 @@ const FrameControls = ({ frame, onChangePhoto }: FrameControlsProps) => {
       </div>
       <Slider
         label={PHOTO_FRAME_TEXTS.zoom}
+        labelAction={
+          <InfoTooltip label={PHOTO_FRAME_TEXTS.aboutMoving}>
+            {PHOTO_FRAME_TEXTS.movingHelp}
+          </InfoTooltip>
+        }
         value={zoom}
         min={1}
         max={MAX_ZOOM}

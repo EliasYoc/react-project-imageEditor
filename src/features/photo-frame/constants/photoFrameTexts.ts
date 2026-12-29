@@ -13,6 +13,10 @@ export const PHOTO_FRAME_TEXTS = {
   /** El nombre de la vista previa para el lector de pantalla (no se ve). */
   movePhoto: "Mover la foto (arrastra o usa las flechas)",
   zoom: "Acercar la foto",
+  /** El nombre del icono de ayuda para el lector de pantalla (no se ve). */
+  aboutMoving: "Sobre mover la foto",
+  movingHelp:
+    "Arrastra la foto en la vista previa para moverla dentro del marco. Si la acercas, se mueve en todas las direcciones.",
   showDate: "Mostrar la fecha",
   noPhotoDate: "Esta foto no trae su fecha: puedes ponerla tú.",
   date: "Fecha",

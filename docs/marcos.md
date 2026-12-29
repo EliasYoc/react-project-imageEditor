@@ -30,7 +30,7 @@ Una foto con marco es un elemento del lienzo: una foto cuadrada con un marco, un
 
 Se abre al poner los marcos y con el lápiz de la barra (`PhotoFrameEditButton`). Con él abierto, tocar otro marco pasa a ese.
 
-- **La vista previa** (`PhotoFramePreview`): arrastrar sobre ella mueve la foto dentro del marco; con el teclado, las flechas (con Mayús, 10 veces más). La foto sigue al dedo (`movedCrop`); en el eje donde no sobra foto no se mueve. «Acercar la foto» va del 100 al 300 %.
+- **La vista previa** (`PhotoFramePreview`): arrastrar sobre ella mueve la foto dentro del marco; con el teclado, las flechas (con Mayús, 10 veces más). La foto sigue al dedo (`movedCrop`); en el eje donde no sobra foto no se mueve. «Acercar la foto» va del 100 al 300 %, y el icono de al lado (`InfoTooltip`) explica que la foto se puede mover.
 - **Mientras se mueve no se abre la foto original.** Con el panel abierto hay una copia pequeña de la foto entera (768 px de lado corto; `openFrameDraft`), y de ella salen la vista previa y el lienzo (`editFrameCrop`). El recorte nítido se hace al parar 150 ms (`useFramePhoto`). Medido en Edge, en la versión compilada y con la CPU 4 veces más lenta: unos 14 ms por cuadro y 28 el peor. En el modo de desarrollo va mucho más lento: no sirve para medir.
 - **«Título»:** 30 letras como mucho. **«Cambiar foto»** deja el título, el marco y el color, y empieza de nuevo el recorte y la fecha.
 - **«Mostrar la fecha»:** la que trae la foto solo se muestra o se esconde. Si no la trae, sale el campo «Fecha» (`DateInput`, el mismo del sticker de fecha).

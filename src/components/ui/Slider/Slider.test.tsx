@@ -37,6 +37,21 @@ describe("Slider", () => {
     ).toHaveAccessibleDescription("Lo rápido que se mueve.");
   });
 
+  it("lo que va junto al nombre no entra en él", () => {
+    render(
+      <Slider
+        label="Acercar"
+        labelAction={<button type="button">Ayuda</button>}
+        value={50}
+        min={0}
+        max={100}
+        onChange={() => {}}
+      />
+    );
+    expect(screen.getByRole("slider", { name: "Acercar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ayuda" })).toBeInTheDocument();
+  });
+
   it("avisa del valor nuevo como número", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
