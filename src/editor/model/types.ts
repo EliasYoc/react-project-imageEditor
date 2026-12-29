@@ -192,6 +192,14 @@ export interface TextBackground {
    * tiene, las dos se funden.
    */
   isGooey: boolean;
+  /**
+   * «Fondo desenfocado»: lo que hay debajo de la caja se ve desenfocado, como
+   * a través de un vidrio esmerilado. No se combina con `isGooey`: el botón de
+   * cada uno se desactiva con el otro.
+   */
+  isBlurred: boolean;
+  /** Intensidad del desenfoque, de 0 a 1 (ver `blurGrid`). */
+  blur: number;
 }
 
 /**
@@ -618,6 +626,14 @@ export const isGooeyText = (
   isTextElement(entry) &&
   entry.background.isEnabled &&
   entry.background.isGooey;
+
+/** Un texto con caja de fondo y «Fondo desenfocado». */
+export const isBlurredText = (
+  entry: LogEntry | null | undefined
+): entry is TextElement =>
+  isTextElement(entry) &&
+  entry.background.isEnabled &&
+  entry.background.isBlurred;
 
 /**
  * Cuántos textos pueden tener «Fondo líquido» a la vez, en un móvil o una

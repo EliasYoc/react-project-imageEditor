@@ -195,7 +195,7 @@ describe("guardar y volver a abrir un dibujo", () => {
     expect(document.past.map(comparable)).toEqual(before.past.map(comparable));
   });
 
-  it("a un texto guardado antes de haber interletrado le pone el normal", async () => {
+  it("a un texto guardado antes de haber interletrado y fondo desenfocado le pone los normales", async () => {
     const textId = state().addText({ x: 5, y: 6 }, 40);
     state().fillNewText(textId, () => ({ text: "hola", x: 5, y: 6 }));
     state().stopTextEditing();
@@ -203,6 +203,9 @@ describe("guardar y volver a abrir un dibujo", () => {
     const oldEntries = [...changes.newEntries].map(([number, entry]) => {
       const old: Partial<TextElement> = { ...(entry as TextElement) };
       delete old.letterSpacing;
+      const { isBlurred, blur, ...oldBox } = (entry as TextElement).background;
+      expect([isBlurred, blur]).toEqual([false, 0.4]);
+      old.background = oldBox as TextElement["background"];
       return [number, old] as [number, SavedEntry];
     });
 

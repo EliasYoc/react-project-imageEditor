@@ -126,6 +126,8 @@ describe("textNodeConfig", () => {
         padding: 0.3,
         radius: 0.25,
         isGooey: false,
+        isBlurred: false,
+        blur: 0.4,
       },
     });
     const config = textNodeConfig(element);
