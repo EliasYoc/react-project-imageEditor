@@ -203,8 +203,10 @@ describe("guardar y volver a abrir un dibujo", () => {
     const oldEntries = [...changes.newEntries].map(([number, entry]) => {
       const old: Partial<TextElement> = { ...(entry as TextElement) };
       delete old.letterSpacing;
-      const { isBlurred, blur, ...oldBox } = (entry as TextElement).background;
-      expect([isBlurred, blur]).toEqual([false, 0.4]);
+      const { isBlurred, blur, blurredOpacity, ...oldBox } = (
+        entry as TextElement
+      ).background;
+      expect([isBlurred, blur, blurredOpacity]).toEqual([false, 0.4, 0.5]);
       old.background = oldBox as TextElement["background"];
       return [number, old] as [number, SavedEntry];
     });

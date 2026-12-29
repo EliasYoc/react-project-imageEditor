@@ -1,12 +1,7 @@
-import { toast } from "../../../components/ui/Toast";
-import {
-  hasVisibleBlur,
-  type TextBackground,
-  type TextElement,
-} from "../../../editor/model/types";
+import { createDefaultTextStyle } from "../../../editor/model/factories";
+import type { TextBackground, TextElement } from "../../../editor/model/types";
 import { editorStore } from "../../../editor/store/editorStore";
 import {
-  BLUR_HIDDEN_MESSAGE,
   BLUR_NEEDS_BOX_MESSAGE,
   BLUR_NOT_WITH_GOOEY_MESSAGE,
 } from "../constants/boxBlur";
@@ -18,14 +13,18 @@ export const boxBlurObstacle = ({ isEnabled, isGooey }: TextBackground) => {
 };
 
 /**
- * Activa o quita «Fondo desenfocado», en la barra y en «Fuente y estilo». Si
- * al activarlo no se va a ver, porque el color de la caja es opaco, avisa.
+ * Activa o quita «Fondo desenfocado», en la barra y en «Fuente y estilo». Al
+ * activarlo, la caja se pone al 50 %, para que se note; al quitarlo, vuelve a
+ * la opacidad que tenía.
  */
 export const setBoxBlur = (
   { id, background }: Pick<TextElement, "id" | "background">,
   isBlurred: boolean
 ) => {
-  const next = { ...background, isBlurred };
-  editorStore.getState().editElement(id, { background: next });
-  if (isBlurred && !hasVisibleBlur(next)) toast.success(BLUR_HIDDEN_MESSAGE);
+  const { blurredOpacity } = createDefaultTextStyle().background;
+  editorStore.getState().editElement(id, {
+    background: { ...background, isBlurred, blurredOpacity },
+    // «Restablecer» vuelve a la opacidad con la que se activó.
+    barStyle: { blurredOpacity },
+  });
 };

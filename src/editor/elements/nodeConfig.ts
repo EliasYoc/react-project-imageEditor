@@ -7,7 +7,6 @@ import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLineBackground";
 import { rgbaToCss } from "../model/color";
 import {
-  hasVisibleBlur,
   type AudioClip,
   type DateElement,
   type MusicCardElement,
@@ -19,7 +18,11 @@ import {
 } from "../model/types";
 import type { BlurBackdrop } from "./blurBackdrop";
 import { drawBlurredBackground } from "./blurredBackground";
-import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
+import {
+  paintedBoxColor,
+  paintedStrokeColor,
+  paintedTextColor,
+} from "./boxTextColor";
 import { drawTextKeepingEmojis } from "./emojiFill";
 import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
@@ -151,7 +154,8 @@ const backgroundSceneFuncFor = (
   const drawBox = isFlipped
     ? drawMirroredLineBackground
     : drawTextLineBackground;
-  if (!backdrop || !hasVisibleBlur(background)) return drawBox;
+  const isBlurred = background.isEnabled && background.isBlurred;
+  if (!backdrop || !isBlurred) return drawBox;
   const blur = { amount: background.blur, isFlipped, backdrop };
   return (context, tag) => {
     drawBlurredBackground(context, tag, blur);
@@ -222,7 +226,9 @@ export const textNodeConfig = (
     label: transformConfig(element),
     tag: {
       listening: false,
-      fill: hasOwnBackground ? rgbaToCss(background.color) : undefined,
+      fill: hasOwnBackground
+        ? rgbaToCss(paintedBoxColor(background))
+        : undefined,
       cornerRadius: fontSize * background.radius,
       sceneFunc: backgroundSceneFuncFor(element, backdrop),
     },

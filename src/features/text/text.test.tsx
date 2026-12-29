@@ -45,12 +45,16 @@ import {
   GOOEY_UNSUPPORTED_MESSAGE,
 } from "./constants/gooey";
 import {
-  BLUR_HIDDEN_MESSAGE,
   BLUR_NEEDS_BOX_MESSAGE,
   BLUR_NOT_WITH_GOOEY_MESSAGE,
 } from "./constants/boxBlur";
 import { toastStore } from "../../components/ui/Toast/toastStore";
-import { paintedTextColor } from "../../editor/elements/boxTextColor";
+import {
+  paintedBoxColor,
+  paintedTextColor,
+} from "../../editor/elements/boxTextColor";
+import { withPaintedBoxColor } from "./utils/boxColor";
+import { startingTextStyle } from "./utils/startingTextStyle";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
 
 // Como en la app (`App`): el icono de ayuda de «Color propio» (`InfoTooltip`)
@@ -1128,21 +1132,64 @@ describe("ElementActions", () => {
     );
   });
 
-  it("al activar «Fondo desenfocado» con un color opaco, avisa de que no se nota", async () => {
+  it("al activar «Fondo desenfocado», una caja opaca pasa al 50 %; al quitarlo, vuelve a la que tenía", async () => {
+    const user = userEvent.setup();
+    const { id, background } = text();
+    const opaque = { r: 0, g: 0, b: 0, a: 1 };
+    act(() => {
+      editorStore.getState().editElement(id, {
+        background: { ...background, color: opaque },
+      });
+    });
+    const paintedAlpha = () => paintedBoxColor(text().background).a;
+    render(<ElementActions />);
+    const blur = button("Fondo desenfocado") as HTMLElement;
+    await user.click(blur);
+    expect(paintedAlpha()).toBe(0.5);
+
+    // Aunque se suba, la próxima vez empieza otra vez en el 50 %.
+    act(() => {
+      editorStore.getState().editElement(id, {
+        background: withPaintedBoxColor(text().background, {
+          ...opaque,
+          a: 0.8,
+        }),
+      });
+    });
+    expect(paintedAlpha()).toBe(0.8);
+    await user.click(blur);
+    expect(paintedAlpha()).toBe(1);
+    await user.click(blur);
+    expect(paintedAlpha()).toBe(0.5);
+
+    // Un solo paso del historial devuelve las dos cosas.
+    act(() => editorStore.getState().undo());
+    expect(text().background.isBlurred).toBe(false);
+    expect(paintedAlpha()).toBe(1);
+  });
+
+  it("con «Fondo desenfocado», un color rápido de la barra conserva la opacidad, y «Restablecer» no la quita", async () => {
     const user = userEvent.setup();
     const { id, background } = text();
     act(() => {
-      toastStore.setState({ toasts: [] });
       editorStore.getState().editElement(id, {
-        background: { ...background, color: { r: 0, g: 0, b: 0, a: 1 } },
+        background: { ...background, isBlurred: true, blurredOpacity: 0.7 },
       });
     });
-    render(<ElementActions />);
-    await user.click(button("Fondo desenfocado") as HTMLElement);
-    expect(text().background.isBlurred).toBe(true);
-    expect(toastStore.getState().toasts).toEqual([
-      expect.objectContaining({ kind: "success", title: BLUR_HIDDEN_MESSAGE }),
-    ]);
+    renderInToolbar(<TextToolbar />);
+    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
+    await user.click(screen.getByRole("button", { name: "Color #ffffff" }));
+    expect(paintedBoxColor(text().background)).toEqual({
+      r: 255,
+      g: 255,
+      b: 255,
+      a: 0.7,
+    });
+    // La de sin desenfoque sigue siendo la suya.
+    expect(text().background.color.a).toBe(background.color.a);
+    expect(startingTextStyle(text()).background).toMatchObject({
+      blurredOpacity: 0.7,
+    });
   });
 
   it("sin WebGL 2, «Fondo líquido» se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {

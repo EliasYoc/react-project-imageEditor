@@ -10,6 +10,17 @@ export const paintedTextColor = ({
   customColor,
 }: Pick<TextStyle, "color" | "customColor">): Rgba => customColor ?? color;
 
+/**
+ * El color con que se pinta la caja de fondo: con «Fondo desenfocado», con su
+ * propia opacidad, que siempre lo deja ver.
+ */
+export const paintedBoxColor = ({
+  color,
+  isBlurred,
+  blurredOpacity,
+}: TextBackground): Rgba =>
+  isBlurred ? { ...color, a: blurredOpacity } : color;
+
 const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 

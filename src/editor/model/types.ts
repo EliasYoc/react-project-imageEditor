@@ -200,6 +200,11 @@ export interface TextBackground {
   isBlurred: boolean;
   /** Intensidad del desenfoque, de 0 a 1 (ver `blurGrid`). */
   blur: number;
+  /**
+   * La opacidad de la caja mientras tiene «Fondo desenfocado», en vez de la de
+   * `color`: así, al quitarlo, vuelve la que tenía (ver `paintedBoxColor`).
+   */
+  blurredOpacity: number;
 }
 
 /**
@@ -212,6 +217,7 @@ export interface TextBarStyle {
   hasShadow?: boolean;
   hasBox?: boolean;
   boxColor?: Rgba;
+  blurredOpacity?: number;
 }
 
 export interface TextStyle {
@@ -635,18 +641,9 @@ export const isBlurredText = (
   entry.background.isEnabled &&
   entry.background.isBlurred;
 
-/** Si el desenfoque de la caja se ve: con un color opaco, la caja lo tapa. */
-export const hasVisibleBlur = ({
-  isEnabled,
-  isBlurred,
-  color,
-}: TextBackground) => isEnabled && isBlurred && color.a < 1;
-
 /** Si alguna caja desenfoca lo que tiene debajo: hay que seguir sus cambios. */
 export const hasBlurredBox = (entries: readonly LogEntry[]) =>
-  entries.some(
-    (entry) => isTextElement(entry) && hasVisibleBlur(entry.background)
-  );
+  entries.some(isBlurredText);
 
 /**
  * Cuántos textos pueden tener «Fondo líquido» a la vez, en un móvil o una

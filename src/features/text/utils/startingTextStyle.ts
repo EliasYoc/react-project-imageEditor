@@ -19,6 +19,7 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
     hasShadow = shadow.isEnabled,
     hasBox = background.isEnabled,
     boxColor = background.color,
+    blurredOpacity = background.blurredOpacity,
   } = text.barStyle ?? {};
   return {
     fontId,
@@ -36,6 +37,7 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
       color: boxColor,
       isGooey: text.background.isGooey,
       isBlurred: text.background.isBlurred,
+      blurredOpacity,
     },
   };
 };

@@ -11,10 +11,6 @@ export const BLUR_NEEDS_BOX_MESSAGE =
 export const BLUR_NOT_WITH_GOOEY_MESSAGE =
   "Quita «Fondo líquido» para activar «Fondo desenfocado»";
 
-/** El aviso al activarlo con un color opaco: la caja tapa el desenfoque. */
-export const BLUR_HIDDEN_MESSAGE =
-  "«Fondo desenfocado» activado: baja la opacidad del color de la caja para que se note";
-
 /** Los puntos del icono: [x, y, radio]. Se encogen hacia una esquina. */
 const DOTS = [
   [8, 8, 1.7],

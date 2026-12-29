@@ -584,7 +584,7 @@ describe("color", () => {
     );
   });
 
-  it("con minAlpha, la transparencia no baja del mínimo (barra y muestras)", async () => {
+  it("con minAlpha y maxAlpha, la transparencia no sale de ellos (barra y muestras)", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const Harness = () => {
@@ -598,6 +598,7 @@ describe("color", () => {
           }}
           hasAlpha
           minAlpha={0.5}
+          maxAlpha={0.9}
           swatches={[{ r: 0, g: 0, b: 255, a: 0.2 }]}
         />
       );
@@ -609,6 +610,10 @@ describe("color", () => {
     }
     expect(onChange).toHaveBeenLastCalledWith({ r: 255, g: 0, b: 0, a: 0.5 });
     expect(alpha).toHaveAttribute("aria-valuenow", "50");
+    for (let step = 0; step < 20; step++) {
+      fireEvent.keyDown(alpha, { key: "ArrowRight", keyCode: 39 });
+    }
+    expect(onChange).toHaveBeenLastCalledWith({ r: 255, g: 0, b: 0, a: 0.9 });
 
     await user.click(screen.getByRole("button", { name: "Color #0000ff" }));
     expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 0.5 });

@@ -14,6 +14,8 @@ export interface ColorPickerProps {
    * baja de ahí (el punto se para en ella).
    */
   minAlpha?: number;
+  /** Opacidad máxima con `hasAlpha`, igual que la mínima. */
+  maxAlpha?: number;
   /** Con el campo «Hex» para escribir el código del color (por defecto, sí). */
   hasHexInput?: boolean;
   /** Muestras rápidas debajo del selector. */
@@ -45,6 +47,7 @@ export function ColorPicker({
   onChange,
   hasAlpha = false,
   minAlpha = 0,
+  maxAlpha = 1,
   hasHexInput = true,
   swatches = [],
   swatchesKeepAlpha = false,
@@ -53,9 +56,9 @@ export function ColorPicker({
   footer,
 }: ColorPickerProps) {
   const [isDragging, setIsDragging] = useState(false);
-  const withMinAlpha = (next: Rgba): Rgba => ({
+  const withAlphaInRange = (next: Rgba): Rgba => ({
     ...next,
-    a: Math.max(minAlpha, next.a),
+    a: Math.min(maxAlpha, Math.max(minAlpha, next.a)),
   });
 
   const chooseSwatch = (swatch: Rgba) => {
@@ -63,7 +66,7 @@ export function ColorPicker({
     // Con el color invisible (0 %) se usa la de la muestra: si no, tocarla
     // parecería no hacer nada.
     const alpha = swatchesKeepAlpha && color.a > 0 ? color.a : swatch.a;
-    onChange(withMinAlpha({ ...swatch, a: alpha }));
+    onChange(withAlphaInRange({ ...swatch, a: alpha }));
   };
 
   // react-colorful no avisa de cuándo se suelta: se escucha en la ventana,
@@ -100,7 +103,7 @@ export function ColorPicker({
         {hasAlpha ? (
           <RgbaColorPicker
             color={color}
-            onChange={(next) => onChange(withMinAlpha(next))}
+            onChange={(next) => onChange(withAlphaInRange(next))}
           />
         ) : (
           <RgbColorPicker

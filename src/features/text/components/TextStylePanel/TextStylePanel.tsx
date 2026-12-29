@@ -27,7 +27,6 @@ import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 import {
   BOX_COLOR_LABEL,
   BOX_TOGGLE_LABEL,
-  MIN_BOX_ALPHA,
 } from "../../constants/textBackground";
 import { BLUR_TOGGLE_LABEL } from "../../constants/boxBlur";
 import { SHADOW_TOGGLE_LABEL } from "../../constants/textShadow";
@@ -36,6 +35,7 @@ import {
   STROKE_TOGGLE_LABEL,
 } from "../../constants/textStroke";
 import { boxBlurObstacle, setBoxBlur } from "../../utils/boxBlur";
+import { boxColorPickerProps, withPaintedBoxColor } from "../../utils/boxColor";
 import { activeTextFill, type TextFill } from "../../utils/textFill";
 
 const percent = (value: number) => `${Math.round(value)} %`;
@@ -243,15 +243,16 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
       >
-        {/* Como el de la barra (`TextBoxColorControl`): mismos colores rápidos
-            y mínimo de opacidad, y el texto pasa solo a blanco o negro. */}
+        {/* Como el de la barra (`TextBoxColorControl`), y el texto pasa solo
+            a blanco o negro. */}
         <ColorField
           label={BOX_COLOR_LABEL}
-          color={background.color}
-          minAlpha={MIN_BOX_ALPHA}
-          swatches={COLOR_PRESETS}
+          {...boxColorPickerProps(background)}
           onChange={(color) =>
-            edit({ background: { ...background, color } }, "backgroundColor")
+            edit(
+              { background: withPaintedBoxColor(background, color) },
+              "backgroundColor"
+            )
           }
         />
         <Slider
