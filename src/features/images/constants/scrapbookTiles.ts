@@ -3,10 +3,12 @@ import date from "../components/ScrapbookTile/images/insert-scrapbook-date.webp?
 import nameAudio from "../components/ScrapbookTile/images/insert-scrapbook-name-audio.webp?no-inline";
 import nameDate from "../components/ScrapbookTile/images/insert-scrapbook-name-date.webp?no-inline";
 import nameFiles from "../components/ScrapbookTile/images/insert-scrapbook-name-files.webp?no-inline";
+import namePhotoFrame from "../components/ScrapbookTile/images/insert-scrapbook-name-photo-frame.webp?no-inline";
 import nameNotification from "../components/ScrapbookTile/images/insert-scrapbook-name-notification.webp?no-inline";
 import nameTime from "../components/ScrapbookTile/images/insert-scrapbook-name-time.webp?no-inline";
 import nameWeather from "../components/ScrapbookTile/images/insert-scrapbook-name-weather.webp?no-inline";
 import notification from "../components/ScrapbookTile/images/insert-scrapbook-notification.webp?no-inline";
+import photoFrame from "../components/ScrapbookTile/images/insert-scrapbook-photo-frame.webp?no-inline";
 import photoBack from "../components/ScrapbookTile/images/insert-scrapbook-photo-back.webp?no-inline";
 import photoFront from "../components/ScrapbookTile/images/insert-scrapbook-photo-front.webp?no-inline";
 import time from "../components/ScrapbookTile/images/insert-scrapbook-time.webp?no-inline";
@@ -31,6 +33,10 @@ export interface ScrapbookTileLook {
 /** Papel de cuaderno: una raya `line` cada 14 px sobre `base`. */
 const lined = (base: string, line: string) =>
   `repeating-linear-gradient(180deg, ${base} 0 13px, ${line} 13px 14px)`;
+
+/** Papel cuadriculado: una línea `line` cada 12 px sobre `base`, en los dos sentidos. */
+const squared = (base: string, line: string) =>
+  `linear-gradient(${line} 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, ${line} 1px, transparent 1px) 0 0 / 12px 12px, ${base}`;
 
 /** Recortes: papeles rasgados y pegados con cinta. */
 export const SCRAPBOOK_TILES: Record<InsertOptionId, ScrapbookTileLook> = {
@@ -62,6 +68,13 @@ export const SCRAPBOOK_TILES: Record<InsertOptionId, ScrapbookTileLook> = {
       { src: audio, width: 122, height: 84, top: 20, right: -4, tilt: -7 },
     ],
     name: { src: nameAudio, width: 54 },
+  },
+  photoFrame: {
+    paper: squared("#f8fafd", "#cfdcf0"),
+    edge: tornEdge(37, ["left", "bottom"]),
+    tilt: -0.6,
+    stickers: [{ src: photoFrame, width: 256, height: 108, top: -4, right: 6 }],
+    name: { src: namePhotoFrame, width: 65 },
   },
   notification: {
     paper: "#ffc3d2",

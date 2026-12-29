@@ -9,16 +9,9 @@ import {
   documentSizeInView,
 } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
-import {
-  selectHasPhoto,
-  selectHasVideo,
-} from "../../../editor/store/selectors";
-import {
-  notInsertableMessage,
-  type InsertTarget,
-} from "../constants/insertableFiles";
 import { isInsertableFile } from "./isInsertableFile";
 import { isStickerFile } from "./isStickerFile";
+import { notInsertableHereMessage } from "./notInsertableHereMessage";
 import { objectUrlFor, type ObjectUrl } from "./objectUrlFor";
 
 /**
@@ -121,14 +114,6 @@ const cascadeCenter = (start: Point, offset: Point, index: number): Point => ({
   y: start.y + offset.y * index,
 });
 
-/** Sobre qué fondo se inserta ahora: un video, una foto o un lienzo en blanco. */
-const currentInsertTarget = (): InsertTarget => {
-  const state = editorStore.getState();
-  if (selectHasVideo(state)) return "video";
-  if (selectHasPhoto(state)) return "photo";
-  return "canvas";
-};
-
 /**
  * Inserta los archivos, en su orden, en cascada desde `start` (un punto del
  * documento; si no se da, el centro de la vista). Los que no son de un tipo
@@ -139,10 +124,9 @@ export const insertFiles = async (files: File[], start?: Point) => {
   // Cada aviso, una sola vez: diez archivos que no se abren por lo mismo no
   // son diez avisos iguales.
   const messages = new Set<string>();
-  const target = currentInsertTarget();
   const insertable = files.filter((file) => {
     if (isInsertableFile(file)) return true;
-    messages.add(notInsertableMessage(file.name, target));
+    messages.add(notInsertableHereMessage(file.name));
     return false;
   });
   // Se abren todos a la vez: con varios, se espera solo al más lento.

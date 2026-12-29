@@ -352,12 +352,20 @@
 // - 131 / 310 / Video 139 / Stickers 121: el diseño «Recortes» del menú
 //   «Insertar». Editor mide 308,0 (antes 306,9, +1,1): su tabla (colores,
 //   sitio y nombre de sus 13 imágenes) y el borde rasgado de los papeles.
+// - 131 / 321 / Video 139 / Stickers 121: los marcos de foto en el lienzo.
+//   Editor mide 319,0 (antes 308,4, +10,6). Los 12 pintores son 10,2; el
+//   resto, el recorte de la foto y sus fuentes. Cargarlos bajo demanda no
+//   ayuda: el lienzo, la exportación y un dibujo guardado los esperarían.
+// - 131 / 326 / Video 139 / Stickers 121: poner los marcos y su panel. Editor
+//   mide 324,0 (antes 319,0, +5,0): la opción del menú con sus imágenes (1,7)
+//   y el panel, con la copia pequeña para mover la foto (3,3). No hay
+//   bibliotecas nuevas.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 310, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 326, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

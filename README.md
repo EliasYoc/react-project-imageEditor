@@ -168,6 +168,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado         |
 | [Clima](docs/clima.md)                              | El sticker de clima: la temperatura a mano, las 8 escenas WebGL, el panel y la exportación                           |
 | [Hora y fecha](docs/hora-fecha.md)                  | Los stickers de hora y fecha: 8 diseños cada uno, la hora a mano, el panel y la exportación                          |
+| [Marcos de foto](docs/marcos.md)                    | Una foto con marco: los 12 diseños, el recorte, el título y la fecha                                                 |
 | [Guardado automático](docs/guardado-automatico.md)  | Qué se guarda en el navegador, cuándo, cómo se vuelve a abrir y qué hacer al cambiar el documento                    |
 | [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                                           |
 | [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                                           |

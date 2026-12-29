@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { classNames } from "../../../lib/classNames";
 import { SliderBar } from "../SliderBar";
 import styles from "./Slider.module.css";
@@ -6,6 +6,8 @@ import styles from "./Slider.module.css";
 export interface SliderProps {
   /** Texto visible y nombre accesible del control. */
   label: string;
+  /** Va junto al texto, p. ej. un icono de ayuda (`InfoTooltip`). */
+  labelAction?: ReactNode;
   value: number;
   min: number;
   max: number;
@@ -36,6 +38,7 @@ export interface SliderProps {
  */
 export function Slider({
   label,
+  labelAction,
   value,
   min,
   max,
@@ -60,7 +63,14 @@ export function Slider({
       className={classNames(styles.field, className)}
       data-dragging={isDragging || undefined}
     >
-      <span className={styles.label}>{label}</span>
+      {labelAction ? (
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{label}</span>
+          {labelAction}
+        </div>
+      ) : (
+        <span className={styles.label}>{label}</span>
+      )}
       <output className={styles.value}>{valueText ?? value}</output>
       <SliderBar
         className={styles.bar}

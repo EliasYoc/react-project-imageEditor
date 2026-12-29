@@ -1,8 +1,9 @@
 import { DESKTOP_QUERY } from "../../hooks/useMediaQuery";
-import { fitView, type Insets } from "../engine/viewport";
+import { fitView, screenToDocument, type Insets } from "../engine/viewport";
 import type { Point, Size } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import {
+  cascadeOffset,
   documentPointAtViewCenter,
   documentSizeInView,
   viewStore,
@@ -53,6 +54,38 @@ export const centerInsideDocument = (
   };
 };
 
+/** Cuántas veces se mueve, como mucho, un sticker nuevo que cae encima de otro. */
+const MAX_CASCADE_STEPS = 20;
+
+/**
+ * El centro de un sticker nuevo de `size`: el más cercano a `center` con el
+ * que cabe en el documento. Si ya hay otro justo ahí (`takenCenters`), se
+ * mueve como al duplicar, para que no queden uno encima de otro.
+ */
+export const freeStickerSpot = (
+  center: Point,
+  size: Size,
+  takenCenters: readonly Point[]
+) => {
+  const { canvasSize } = editorStore.getState();
+  const offset = cascadeOffset();
+  const isTaken = (spot: Point) =>
+    takenCenters.some(
+      (other) =>
+        Math.abs(other.x - spot.x) < offset.x / 2 &&
+        Math.abs(other.y - spot.y) < offset.y / 2
+    );
+  let spot = centerInsideDocument(center, size, canvasSize);
+  for (let step = 0; step < MAX_CASCADE_STEPS && isTaken(spot); step++) {
+    spot = centerInsideDocument(
+      { x: spot.x + offset.x, y: spot.y + offset.y },
+      size,
+      canvasSize
+    );
+  }
+  return spot;
+};
+
 /** Cuánto ocupa un sticker nuevo (el clima, la hora, la fecha) del lado más corto de lo que se ve. */
 export const NEW_STICKER_SHARE = 0.4;
 
@@ -93,6 +126,42 @@ const viewWithPanelOpen = (): ViewState => {
       editorStore.getState().canvasSize,
       view.insets
     ),
+  };
+};
+
+/**
+ * La parte del documento que se verá junto al panel: su centro y su tamaño.
+ * Lo que ocupa casi todo el ancho se centra aquí y no en la ventana: en
+ * escritorio, el centro de lo que deja libre el panel queda cerca del borde
+ * izquierdo del documento. Si no se ve nada de él, el documento entero.
+ */
+export const visibleDocumentBesidePanel = (): {
+  center: Point;
+  size: Size;
+} => {
+  const { stageSize, insets, view } = viewWithPanelOpen();
+  const { canvasSize } = editorStore.getState();
+  const start = screenToDocument({ x: insets.left, y: insets.top }, view);
+  const end = screenToDocument(
+    {
+      x: stageSize.width - insets.right,
+      y: stageSize.height - insets.bottom,
+    },
+    view
+  );
+  const left = Math.max(0, start.x);
+  const top = Math.max(0, start.y);
+  const width = Math.min(canvasSize.width, end.x) - left;
+  const height = Math.min(canvasSize.height, end.y) - top;
+  if (width <= 0 || height <= 0) {
+    return {
+      center: { x: canvasSize.width / 2, y: canvasSize.height / 2 },
+      size: canvasSize,
+    };
+  }
+  return {
+    center: { x: left + width / 2, y: top + height / 2 },
+    size: { width, height },
   };
 };
 

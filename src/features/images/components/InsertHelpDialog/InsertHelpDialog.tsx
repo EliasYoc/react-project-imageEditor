@@ -96,6 +96,12 @@ const InsertHelpDialog = ({ open, onOpenChange }: InsertHelpDialogProps) => (
             </FileType>
           </div>
         </AccordionItem>
+        <InsertedElement title="Marco">
+          Una foto con marco: Polaroid, cuadro, tendedero… Elige una o varias.
+          Puedes ponerle título y mostrar la fecha en que se tomó; si la foto no
+          la trae, la pones tú. Si ya está seleccionado, al tocarlo cambia de
+          diseño.
+        </InsertedElement>
         <InsertedElement title="Notificaciones">
           Avisos como los de un teléfono: aparecen, se quedan unos segundos y se
           van. Puedes poner hasta 10, uno detrás de otro, y salen animados al

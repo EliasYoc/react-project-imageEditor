@@ -75,6 +75,33 @@ describe("watchUnusedFiles", () => {
     expect(revokeObjectURL).not.toHaveBeenCalled();
   });
 
+  it("no suelta la foto de un marco mientras la use, y la suelta al cambiarla y salir del historial", async () => {
+    const url = await objectUrlFor(createFile());
+    const [id] = store.getState().addPhotoFrames([
+      {
+        src: url.src,
+        crop: { x: 0.5, y: 0.5, zoom: 1 },
+        design: "polaroid",
+        color: 0,
+        photoDate: null,
+        x: 0,
+        y: 0,
+        scale: 1,
+      },
+    ]);
+    url.keep();
+    store.getState().editElement(id, { title: "Toby" });
+    releasePending();
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    // Deshecha su inserción, otro cambio la saca del historial.
+    store.getState().undo();
+    store.getState().undo();
+    makeOtherChange();
+    releasePending();
+    expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(url.src);
+  });
+
   it("suelta el archivo al hacer otro cambio después de deshacer su inserción", async () => {
     const src = await insert(createFile());
     store.getState().undo();

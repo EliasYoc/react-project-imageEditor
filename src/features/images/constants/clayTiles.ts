@@ -4,10 +4,12 @@ import files from "../components/ClayTile/images/insert-clay-files.webp?no-inlin
 import nameAudio from "../components/ClayTile/images/insert-clay-name-audio.webp?no-inline";
 import nameDate from "../components/ClayTile/images/insert-clay-name-date.webp?no-inline";
 import nameFiles from "../components/ClayTile/images/insert-clay-name-files.webp?no-inline";
+import namePhotoFrame from "../components/ClayTile/images/insert-clay-name-photo-frame.webp?no-inline";
 import nameNotification from "../components/ClayTile/images/insert-clay-name-notification.webp?no-inline";
 import nameTime from "../components/ClayTile/images/insert-clay-name-time.webp?no-inline";
 import nameWeather from "../components/ClayTile/images/insert-clay-name-weather.webp?no-inline";
 import notification from "../components/ClayTile/images/insert-clay-notification.webp?no-inline";
+import photoFrame from "../components/ClayTile/images/insert-clay-photo-frame.webp?no-inline";
 import time from "../components/ClayTile/images/insert-clay-time.webp?no-inline";
 import weather from "../components/ClayTile/images/insert-clay-weather.webp?no-inline";
 import type { InsertOptionId } from "./insertOptions";
@@ -35,6 +37,11 @@ export const CLAY_TILES: Record<InsertOptionId, ClayTileLook> = {
     color: "#ffd9a0",
     sticker: { src: audio, width: 126, height: 96, top: 14, right: -6 },
     name: { src: nameAudio, width: 47 },
+  },
+  photoFrame: {
+    color: "#ff9d8a",
+    sticker: { src: photoFrame, width: 256, height: 108, top: 0, right: 4 },
+    name: { src: namePhotoFrame, width: 50 },
   },
   notification: {
     color: "#9fe5bd",

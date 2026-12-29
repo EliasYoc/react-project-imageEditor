@@ -2,10 +2,10 @@ import type {
   AudioClip,
   Backdrop,
   BrushState,
-  ImageElement,
   LogEntry,
   Mode,
   Size,
+  SourceFileElement,
 } from "../../../editor/model/types";
 
 /**
@@ -14,17 +14,23 @@ import type {
  * deben abrirse igual (con un valor por defecto en `restoreDrawing`). Se sube
  * solo si una versión anterior de la app no podría abrir lo que se guarda:
  * así, en vez de abrirlo mal, no lo abre.
+ *
+ * - 2: las fotos con marco. La versión anterior no sabe que llevan un archivo
+ *   y lo borraría.
  */
-export const DRAWING_VERSION = 1;
+export const DRAWING_VERSION = 2;
 
-/** Una imagen guardada: su URL deja de valer al recargar; va su archivo. */
-export interface SavedImage extends Omit<ImageElement, "src"> {
-  /** El número de su archivo (null si no se pudo guardar). */
-  file: number | null;
-}
+/**
+ * Un elemento guardado que se pinta con un archivo: su URL deja de valer al
+ * recargar, así que va el número de su archivo (null si no se pudo guardar).
+ */
+type WithSavedFile<E> = E extends SourceFileElement
+  ? Omit<E, "src"> & { file: number | null }
+  : never;
 
 /** Un trazo o un elemento guardado. */
-export type SavedEntry = Exclude<LogEntry, ImageElement> | SavedImage;
+export type SavedEntry =
+  Exclude<LogEntry, SourceFileElement> | WithSavedFile<SourceFileElement>;
 
 /** El audio, con los números de sus archivos. */
 export interface SavedAudio extends Omit<AudioClip, "file" | "cover"> {

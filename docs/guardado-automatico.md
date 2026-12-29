@@ -17,18 +17,18 @@ Todo queda en el equipo del usuario: no se envía a ningún servidor.
 
 En IndexedDB, la base de datos del navegador, con `idb-keyval`. Cada dibujo son varios registros (`utils/drawingStorage.ts`):
 
-| Registro    | Qué lleva                                                           |
-| ----------- | ------------------------------------------------------------------- |
-| `info`      | La versión del formato y la fecha: basta para saber que hay uno     |
-| `drawing`   | Qué entradas y archivos forman el documento y cada paso de deshacer |
-| `entry`     | Un trazo o una versión de un elemento                               |
-| `file`      | La foto, el video, una imagen, un GIF, un sticker o el audio        |
-| `thumbnail` | La miniatura                                                        |
+| Registro    | Qué lleva                                                                         |
+| ----------- | --------------------------------------------------------------------------------- |
+| `info`      | La versión del formato y la fecha: basta para saber que hay uno                   |
+| `drawing`   | Qué entradas y archivos forman el documento y cada paso de deshacer               |
+| `entry`     | Un trazo o una versión de un elemento                                             |
+| `file`      | La foto, el video, una imagen, un GIF, un sticker, la foto de un marco o el audio |
+| `thumbnail` | La miniatura                                                                      |
 
 - **Solo se escribe lo nuevo.** Los trazos y los elementos no cambian nunca (un cambio crea otro objeto) y el historial comparte los suyos con el documento. Cada uno se guarda una vez, con un número, y cada paso de deshacer es una lista de números (`utils/drawingRecorder.ts`).
 - **Nunca queda un dibujo a medias.** Los archivos se escriben primero; las entradas nuevas y la lista que las usa, juntas en una transacción: o quedan las dos cosas o ninguna. Lo que sobra se borra después.
 - **Cuándo** (`utils/drawingSaver.ts`): medio segundo después del último cambio, cada 3 s si los cambios no paran, y enseguida al ocultarse la página, que en el móvil es el último momento seguro.
-- **Las imágenes insertadas** usan direcciones `blob:`, que dejan de valer al recargar: se guarda su archivo y al abrir tienen una dirección nueva (`features/images/utils/objectUrlFor.ts`).
+- **Las imágenes insertadas** y las fotos con marco usan direcciones `blob:`, que dejan de valer al recargar: se guarda su archivo y al abrir tienen una dirección nueva (`features/images/utils/objectUrlFor.ts`).
 
 ## Qué dibujo se ofrece
 
@@ -76,5 +76,6 @@ Los dibujos guardados con la versión anterior de la app se abren con la nueva. 
 
 - **Un campo nuevo** en un elemento o un trazo: los guardados no lo tienen. Tiene que ser opcional, o ponerse su valor de partida en `utils/restoreDrawing.ts`, como hace `restoreBrush` con los pinceles nuevos.
 - **Un campo del store que haya que conservar:** añadirlo a `SavedDrawing`, a `RestoredDocument` y a `SAVED_KEYS`.
-- **Un cambio que la versión anterior no sabría leer:** subir `DRAWING_VERSION`. Un dibujo de una versión más nueva no se ofrece ni se borra antes de los 7 días.
+- **Un elemento nuevo que se pinta con un archivo del usuario** (`src`): añadirlo a `SourceFileElement` y a `hasSourceFile` (`editor/model/types.ts`). Con eso se guarda su archivo, al abrirlo tiene una URL nueva y no se suelta mientras se usa.
+- **Un cambio que la versión anterior no sabría leer:** subir `DRAWING_VERSION`. Va por la 2, por las fotos con marco: la anterior no sabía que llevan un archivo y lo habría borrado. Un dibujo de una versión más nueva no se ofrece ni se borra antes de los 7 días.
 - **Quitar un pincel, una fuente o un filtro** también afecta a los guardados: hay que decidir qué se pone en su lugar.

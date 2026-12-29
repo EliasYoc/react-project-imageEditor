@@ -1,5 +1,6 @@
 import { releaseImageAnimation } from "../../../editor/elements/imageAnimations";
 import { releaseImage } from "../../../editor/elements/imageCache";
+import { releaseFramePhotos } from "../../../editor/elements/photoFrame/framePhotos";
 
 interface InsertedFile {
   file: File;
@@ -49,11 +50,12 @@ export interface ObjectUrl {
   release: () => void;
 }
 
-/** Suelta la URL y lo que se abrió de su archivo (la imagen o la animación). */
+/** Suelta la URL y lo que se abrió de su archivo (la imagen, la animación o sus recortes). */
 const releaseUrl = (src: string) => {
   URL.revokeObjectURL(src);
   releaseImage(src);
   releaseImageAnimation(src);
+  releaseFramePhotos(src);
 };
 
 /** Una URL ya insertada que se vuelve a insertar: no se suelta mientras tanto. */

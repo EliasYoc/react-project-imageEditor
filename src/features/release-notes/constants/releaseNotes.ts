@@ -31,8 +31,12 @@ export const MAX_RELEASE_NOTES = 10;
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    date: "2026-12-27",
+    date: "2026-12-28",
     changes: [
+      {
+        kind: "new",
+        text: "Ahora puedes ponerles marco a tus fotos: Polaroid, cuadro, tendedero y nueve más. Escribe un título y muestra la fecha en que se tomó. Está en + (Insertar) → Marco.",
+      },
       {
         kind: "improvement",
         text: "El menú + (Insertar) ahora muestra cada opción con su propio sticker. Con el botón de la paleta eliges entre cuatro diseños: Mosaico, Cómic, Recortes y Plastilina.",

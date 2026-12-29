@@ -29,11 +29,18 @@ const setUp = () => {
     drawImage: vi.fn(),
     getTransform: vi.fn(),
   };
-  const paint = ({ scale = 1, x = 0, y = 0, key = "26" } = {}) => {
+  const paint = ({
+    scale = 1,
+    x = 0,
+    y = 0,
+    key = "26",
+    bleed = undefined as number | undefined,
+  } = {}) => {
     ctx.getTransform.mockReturnValue({ a: scale, b: 0, c: 0, d: scale, e: x, f: y }); // prettier-ignore
     paintWithRaster(ctx as unknown as CanvasRenderingContext2D, shape, {
-      key,
+      key: [key],
       box: BOX,
+      bleed,
       draw,
     });
   };
@@ -84,9 +91,21 @@ describe("paintWithRaster", () => {
   });
 });
 
+describe("el margen de la copia", () => {
+  it("es el que pide el sticker: una sombra grande no sale cortada", () => {
+    const { ctx, paint } = setUp();
+    paint({ bleed: 24 });
+    expect(ctx.drawImage).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 248, height: 148 }),
+      -24,
+      -24
+    );
+  });
+});
+
 describe("pixelBounds", () => {
-  it("la caja girada 90°, con su margen, en píxeles enteros", () => {
-    expect(pixelBounds({ a: 0, b: 2, c: -2, d: 0 }, BOX)).toEqual({
+  it("la caja girada 90°, con el margen que pide el sticker, en píxeles enteros", () => {
+    expect(pixelBounds({ a: 0, b: 2, c: -2, d: 0 }, BOX, 6)).toEqual({
       left: -212,
       top: -12,
       width: 224,

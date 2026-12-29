@@ -19,6 +19,7 @@ import {
   imageNodeConfig,
   musicCardNodeConfig,
   notificationNodeConfig,
+  photoFrameNodeConfig,
   setNotificationSeconds,
   timeDateNodeConfig,
   weatherNodeConfig,
@@ -28,6 +29,9 @@ import {
   notificationLayout,
 } from "../../../editor/elements/notification/notificationPaint";
 import type { NotificationView } from "../../../editor/elements/notification/notificationTimeline";
+import { PHOTO_FRAME_PAINTERS } from "../../../editor/elements/photoFrame/drawPhotoFrame";
+import { cropOriginalPhoto } from "../../../editor/elements/photoFrame/framePhotos";
+import { ensurePhotoFrameFonts } from "../../../editor/elements/photoFrame/photoFrameFonts";
 import { createTextLabel } from "../../../editor/elements/textShape";
 import { maxTextWidth } from "../../../editor/elements/textWidth";
 import { ensureTimeDateFonts } from "../../../editor/elements/timeDate/timeDateFonts";
@@ -36,12 +40,14 @@ import {
   isDateElement,
   isMusicCardElement,
   isNotificationElement,
+  isPhotoFrameElement,
   isTimeElement,
   isWeatherElement,
   type AudioClip,
   type EditorElement,
   type ImageElement,
   type NotificationElement,
+  type PhotoFrameElement,
   type Size,
   type TextElement,
 } from "../../../editor/model/types";
@@ -151,6 +157,27 @@ const loadImages = async (
 };
 
 /**
+ * La foto de cada marco, recortada de la original con los píxeles que ocupa en
+ * el archivo de salida: una grande sale más nítida que en el lienzo.
+ */
+const loadFramePhotos = async (
+  frames: readonly PhotoFrameElement[],
+  outputScale: number
+) =>
+  new Map(
+    await Promise.all(
+      frames.map(async ({ id, src, crop, design, scale }) => {
+        const { photoSide } = PHOTO_FRAME_PAINTERS[design];
+        const [photo] = await Promise.all([
+          cropOriginalPhoto(src, crop, photoSide * scale * outputScale),
+          ensurePhotoFrameFonts(design),
+        ]);
+        return [id, photo] as const;
+      })
+    )
+  );
+
+/**
  * Prepara los textos e imágenes para pintarlos en una escena de Konva
  * aparte, fuera de pantalla, del tamaño del documento y a la resolución de
  * salida.
@@ -190,26 +217,29 @@ export const createElementsRenderer = async (
   const weather = ordered.find(isWeatherElement);
   const times = ordered.filter(isTimeElement);
   const hasDates = ordered.some(isDateElement);
-  const [{ sources, animations }, , cardCover] = await Promise.all([
-    loadImages(images, outputScale),
-    Promise.all(
-      ordered.map((element) =>
-        element.whatTask === "text"
-          ? ensureFont(element.fontId, element.fontWeight)
-          : null
-      )
-    ),
-    card && musicCard.audio.cover
-      ? loadMusicCardCover(musicCard.audio.cover)
-      : null,
-    card && ensureMusicCardFonts(),
-    // Se miden con su fuente: hay que esperarla antes de crear los nodos.
-    hasNotifications && ensureNotificationFonts(),
-    weather && ensureWeatherFonts(),
-    // Sus cajas se miden con el texto, al crear el nodo.
-    times.length > 0 && ensureTimeDateFonts("time"),
-    hasDates && ensureTimeDateFonts("date"),
-  ]);
+  const [{ sources, animations }, framePhotos, , cardCover] = await Promise.all(
+    [
+      loadImages(images, outputScale),
+      loadFramePhotos(ordered.filter(isPhotoFrameElement), outputScale),
+      Promise.all(
+        ordered.map((element) =>
+          element.whatTask === "text"
+            ? ensureFont(element.fontId, element.fontWeight)
+            : null
+        )
+      ),
+      card && musicCard.audio.cover
+        ? loadMusicCardCover(musicCard.audio.cover)
+        : null,
+      card && ensureMusicCardFonts(),
+      // Se miden con su fuente: hay que esperarla antes de crear los nodos.
+      hasNotifications && ensureNotificationFonts(),
+      weather && ensureWeatherFonts(),
+      // Sus cajas se miden con el texto, al crear el nodo.
+      times.length > 0 && ensureTimeDateFonts("time"),
+      hasDates && ensureTimeDateFonts("date"),
+    ]
+  );
 
   const stage = new Stage({
     container: document.createElement("div"),
@@ -289,6 +319,9 @@ export const createElementsRenderer = async (
       );
     } else if (element.whatTask === "time" || element.whatTask === "date") {
       layer.add(new Shape(timeDateNodeConfig(element, () => stickerSeconds)));
+    } else if (element.whatTask === "photoFrame") {
+      const photo = framePhotos.get(element.id) ?? null;
+      layer.add(new Shape(photoFrameNodeConfig(element, photo)));
     } else if (element.whatTask === "image") {
       const image = sources.get(element.id);
       if (image)

@@ -22,42 +22,13 @@ import {
   screenPixels,
   tapAt,
   videoRect,
+  readSavedDrawing,
   type Pixels,
   type Rect,
 } from "./helpers";
 
 /** Un sticker de Telegram de prueba: rojo y azul, como el GIF. */
 const STICKER_PATH = "e2e/fixtures/sticker.tgs";
-
-/** El dibujo guardado en el navegador (null si no hay ninguno). */
-const readSavedDrawing = (page: Page) =>
-  page.evaluate(async () => {
-    // Abrir una base de datos que no existe la crearía, vacía.
-    const databases = await indexedDB.databases();
-    if (!databases.some(({ name }) => name === "lienzi")) return null;
-    const result = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const database = await result(indexedDB.open("lienzi"));
-    const records = database.transaction("dibujos").objectStore("dibujos");
-    const keys = (await result(records.getAllKeys())) as [string, string][];
-    const drawingKey = keys.find(([, kind]) => kind === "drawing");
-    if (!drawingKey) return null;
-    const drawing = await result(records.get(drawingKey));
-    const entries = await Promise.all(
-      (drawing.current.log as number[]).map((number) =>
-        result(records.get([drawingKey[0], "entry", number]))
-      )
-    );
-    database.close();
-    return {
-      /** Cada entrada, por su tipo; de un texto, lo que dice. */
-      contents: entries.map(({ whatTask, text }) => text ?? whatTask),
-      videoSeconds: drawing.videoSeconds as number,
-    };
-  });
 
 const savedContents = async (page: Page) =>
   (await readSavedDrawing(page))?.contents ?? [];

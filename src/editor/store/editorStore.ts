@@ -19,6 +19,7 @@ import {
   createInitialBrushState,
   createMusicCardElement,
   createNotificationElement,
+  createPhotoFrameElement,
   createInitialBackdrop,
   createStroke,
   createTextElement,
@@ -32,6 +33,7 @@ import {
   isGooeyText,
   isMusicCardElement,
   isNotificationElement,
+  isPhotoFrameElement,
   isStroke,
   isTextElement,
   isTimeDateElement,
@@ -51,10 +53,12 @@ import {
   type NewDate,
   type NewImage,
   type NewMusicCard,
+  type NewPhotoFrame,
   type NewTime,
   type NewWeather,
   type NotificationElement,
   type Photo,
+  type PhotoFrameElement,
   type Point,
   type Rgba,
   type Size,
@@ -123,6 +127,8 @@ export interface EditorState {
    * Qué panel es se sabe por su tipo.
    */
   editingTimeDateId: string | null;
+  /** La foto con marco cuyo panel está abierto (null = ninguna). */
+  editingPhotoFrameId: string | null;
   /**
    * La última notificación elegida: en una foto o un lienzo, es la que se ve
    * en el lienzo, quieta y abierta, y la que sale en la imagen exportada (ver
@@ -138,6 +144,11 @@ export interface EditorState {
   brush: BrushState;
 }
 
+/** Campos editables de una foto con marco. */
+export type PhotoFramePatch = Partial<
+  Omit<PhotoFrameElement, "id" | "whatTask">
+>;
+
 /** Campos editables de un elemento (el id y el tipo no cambian). */
 export type ElementPatch =
   | Partial<Omit<TextElement, "id" | "whatTask">>
@@ -146,7 +157,8 @@ export type ElementPatch =
   | Partial<Omit<NotificationElement, "id" | "whatTask">>
   | Partial<Omit<WeatherElement, "id" | "whatTask">>
   | Partial<Omit<TimeElement, "id" | "whatTask">>
-  | Partial<Omit<DateElement, "id" | "whatTask">>;
+  | Partial<Omit<DateElement, "id" | "whatTask">>
+  | PhotoFramePatch;
 
 /** Un documento guardado, listo para seguir editándolo donde se dejó. */
 export type RestoredDocument = Pick<
@@ -272,7 +284,8 @@ export interface EditorActions {
    * documento), por encima de los demás, y la selecciona. Es un paso del
    * historial. Devuelve el id de la copia (null si el elemento no existe o
    * es la tarjeta de la canción o el clima, que son únicos, o una
-   * notificación, que va en su propio momento). La hora y la fecha sí.
+   * notificación, que va en su propio momento). La hora, la fecha y las fotos
+   * con marco, sí.
    */
   duplicateElement: (id: string, offset: Point) => string | null;
   /** Quita un elemento (se puede deshacer). Las notificaciones de después no se mueven. */
@@ -321,6 +334,18 @@ export interface EditorActions {
   /** Abre el panel del sticker de hora o de fecha `id`. */
   startTimeDateEditing: (id: string) => void;
   stopTimeDateEditing: () => void;
+  /**
+   * Fotos con marco nuevas, por encima de todo y en orden, en un solo paso del
+   * historial. Selecciona la última. Devuelve sus ids.
+   */
+  addPhotoFrames: (frames: readonly NewPhotoFrame[]) => string[];
+  /** Cambia varias fotos con marco a la vez, en un solo paso del historial. */
+  editPhotoFrames: (
+    changes: readonly { id: string; patch: PhotoFramePatch }[]
+  ) => void;
+  /** Abre el panel de la foto con marco `id`. */
+  startPhotoFrameEditing: (id: string) => void;
+  stopPhotoFrameEditing: () => void;
   /**
    * Quita un texto que se acaba de crear y se dejó vacío, sin dejar rastro en
    * el historial (como si no se hubiera creado), aunque se le cambiara el
@@ -463,6 +488,7 @@ const keepElementUi = (
     editingNotificationId,
     isEditingWeather,
     editingTimeDateId,
+    editingPhotoFrameId,
   }: Pick<
     EditorState,
     | "mode"
@@ -471,6 +497,7 @@ const keepElementUi = (
     | "editingNotificationId"
     | "isEditingWeather"
     | "editingTimeDateId"
+    | "editingPhotoFrameId"
   >
 ) => {
   const keptSelectionId = hasElement(log, selectedElementId)
@@ -486,6 +513,9 @@ const keepElementUi = (
     isEditingWeather: isEditingWeather && log.some(isWeatherElement),
     editingTimeDateId: hasElement(log, editingTimeDateId)
       ? editingTimeDateId
+      : null,
+    editingPhotoFrameId: hasElement(log, editingPhotoFrameId)
+      ? editingPhotoFrameId
       : null,
   };
 };
@@ -528,6 +558,7 @@ const openStickerPanel = (
   if (isMusicCardElement(element)) return { isEditingAudio: true };
   if (isWeatherElement(element)) return { isEditingWeather: true };
   if (isTimeDateElement(element)) return { editingTimeDateId: element.id };
+  if (isPhotoFrameElement(element)) return { editingPhotoFrameId: element.id };
   return {};
 };
 
@@ -543,7 +574,8 @@ const keepStickerPanelOpen = (
     state.editingNotificationId !== null ||
     state.isEditingAudio ||
     state.isEditingWeather ||
-    state.editingTimeDateId !== null;
+    state.editingTimeDateId !== null ||
+    state.editingPhotoFrameId !== null;
   return isPanelOpen ? openStickerPanel(element) : {};
 };
 
@@ -641,6 +673,7 @@ const createDocumentReset = () => ({
   isEditingAudio: false,
   isEditingWeather: false,
   editingTimeDateId: null,
+  editingPhotoFrameId: null,
   shownNotificationId: null,
   lastMergeKey: null,
 });
@@ -662,6 +695,7 @@ export const createInitialState = (): EditorState => ({
   isEditingAudio: false,
   isEditingWeather: false,
   editingTimeDateId: null,
+  editingPhotoFrameId: null,
   shownNotificationId: null,
   lastMergeKey: null,
   brush: createInitialBrushState(),
@@ -1241,6 +1275,66 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           stopTimeDateEditing: () =>
             set({ editingTimeDateId: null }, false, "stopTimeDateEditing"),
+
+          addPhotoFrames: (frames) => {
+            // Como en `addImages`: sin fotos no hay paso.
+            if (frames.length === 0) return [];
+            const ids = frames.map(() => createId());
+            set(
+              (state) => {
+                const topZIndex = getMaxZIndex(state.log);
+                const elements = frames.map((frame, index) =>
+                  createPhotoFrameElement({
+                    ...frame,
+                    id: ids[index],
+                    zIndex: topZIndex + 1 + index,
+                  })
+                );
+                return {
+                  ...commit(state, [...state.log, ...elements]),
+                  selectedElementId: ids[ids.length - 1],
+                };
+              },
+              false,
+              "addPhotoFrames"
+            );
+            return ids;
+          },
+
+          editPhotoFrames: (changes) =>
+            set(
+              (state) => {
+                if (changes.length === 0) return {};
+                const patches = new Map(
+                  changes.map(({ id, patch }) => [id, patch])
+                );
+                return commit(
+                  state,
+                  state.log.map((entry) =>
+                    isPhotoFrameElement(entry) && patches.has(entry.id)
+                      ? { ...entry, ...patches.get(entry.id) }
+                      : entry
+                  )
+                );
+              },
+              false,
+              "editPhotoFrames"
+            ),
+
+          startPhotoFrameEditing: (id) =>
+            set(
+              (state) => {
+                const element = findElement(state.log, id);
+                return isPhotoFrameElement(element)
+                  ? openStickerPanel(element)
+                  : {};
+              },
+              false,
+              "startPhotoFrameEditing"
+            ),
+
+          stopPhotoFrameEditing: () =>
+            set({ editingPhotoFrameId: null }, false, "stopPhotoFrameEditing"),
 
           duplicateElement: (id, offset) => {
             const original = findElement(get().log, id);

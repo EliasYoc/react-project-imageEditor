@@ -1855,3 +1855,23 @@ panel con la fila abierta.
   coinciden), con interletrado positivo y negativo.
 - **manual (iPhone con iOS anterior al 18.4):** el slider separa las letras y el
   cursor cae en su sitio.
+
+## Marcos de foto
+
+- **unit:** `openPhotoFrames` con más de 10 fotos pone 10 y avisa; con una
+  rota o un archivo que no es una foto, avisa y pone las demás.
+- **unit:** el segundo marco copia el diseño y el color del primero, y no cae
+  encima.
+- **unit:** `visibleDocumentBesidePanel` con zoom, y con el documento fuera
+  de la vista.
+- **e2e (móvil):** en una pantalla baja, el menú «Insertar» se desliza hasta
+  «Hora» y «Fecha».
+- **e2e:** «Marco» también sale en un video.
+- **unit:** «Usar en todos» no sale con 3 marcos; con 4 pregunta, cambia los
+  demás sin mover su centro y se deshace de una vez.
+- **unit:** «Cambiar foto» deja el título, el marco y el color, y empieza de
+  nuevo el recorte y la fecha; con un archivo roto, avisa y no cambia nada.
+- **unit:** `DateInput` vacío: en el marco quita la fecha; en el sticker de
+  fecha, al salir vuelve la que había.
+- **e2e:** arrastrar la vista previa y «Acercar la foto» son un paso del
+  historial cada uno, y el lienzo cambia igual que la vista previa.

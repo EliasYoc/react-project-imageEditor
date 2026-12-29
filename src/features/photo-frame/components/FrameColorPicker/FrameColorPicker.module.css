@@ -1,0 +1,12 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 400;
+}

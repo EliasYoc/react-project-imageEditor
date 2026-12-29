@@ -10,6 +10,17 @@
   color: var(--color-text);
 }
 
+/*
+ * El nombre con algo al lado (`labelAction`). El margen negativo deja la fila
+ * con el alto del texto solo, como en `Section`: el área de toque del icono
+ * (--size-touch) es más alta.
+ */
+.labelRow {
+  display: flex;
+  align-items: center;
+  margin-block: calc((20px - var(--size-touch)) / 2);
+}
+
 .value {
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;

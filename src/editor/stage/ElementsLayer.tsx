@@ -61,6 +61,7 @@ import { DOCUMENT_LAYER } from "./documentSnapshot";
 import { useGuidesStore } from "./guidesStore";
 import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
+import { PhotoFrameNode } from "./PhotoFrameNode";
 import { fitRotateHandle } from "./rotateHandle";
 import {
   fitSideHandle,
@@ -456,6 +457,16 @@ const ElementsLayer = ({
           if (element.whatTask === "time" || element.whatTask === "date") {
             return (
               <TimeDateNode
+                key={element.id}
+                element={element}
+                isInteractive={isInteractive}
+                handlers={handlers}
+              />
+            );
+          }
+          if (element.whatTask === "photoFrame") {
+            return (
+              <PhotoFrameNode
                 key={element.id}
                 element={element}
                 isInteractive={isInteractive}

@@ -12,9 +12,12 @@ import type { Size } from "../../model/types";
 /** El giro y la escala de una transformación, sin la posición. */
 type Linear = Pick<DOMMatrix, "a" | "b" | "c" | "d">;
 
+/** Los valores de los que sale el dibujo: con uno distinto, es otro. */
+type StickerKey = readonly unknown[];
+
 interface Raster {
   /** Qué sticker es (lo que cambia su dibujo). */
-  key: string;
+  key: StickerKey;
   canvas: HTMLCanvasElement;
   /** Con qué giro y escala se pintó. */
   linear: Linear;
@@ -25,8 +28,8 @@ interface Raster {
   shown: Linear;
 }
 
-/** Lo que el dibujo puede salirse de su caja, respecto a su lado mayor. */
-const MARGIN = 0.03;
+/** Si el sticker no dice cuánto se sale de su caja: esta parte de su lado mayor. */
+const DEFAULT_BLEED = 0.03;
 /** Mientras cambia de tamaño se estira la copia; pasado esto se pinta otra. */
 const MAX_STRETCH = 1.5;
 /** Cuánto esperar sin cambios de tamaño ni de giro para volver a pintarlo nítido. */
@@ -34,6 +37,10 @@ const SETTLE_MS = 120;
 
 const rasters = new WeakMap<Shape, Raster>();
 const settleTimers = new WeakMap<Shape, ReturnType<typeof setTimeout>>();
+
+const isSameKey = (one: StickerKey, other: StickerKey) =>
+  one.length === other.length &&
+  one.every((value, index) => value === other[index]);
 
 const isSameLinear = (one: Linear, other: Linear) =>
   (["a", "b", "c", "d"] as const).every(
@@ -47,14 +54,17 @@ const isTooStretched = (from: Linear, to: Linear) => {
   return Math.max(stretch, 1 / stretch) > MAX_STRETCH;
 };
 
-/** Los píxeles enteros que ocupa la caja (con su margen) girada y escalada. */
+/**
+ * Los píxeles enteros que ocupa la caja, con `bleed` unidades más por cada
+ * lado, girada y escalada.
+ */
 export const pixelBounds = (
   { a, b, c, d }: Linear,
-  { width, height }: Size
+  { width, height }: Size,
+  bleed: number
 ) => {
-  const margin = Math.max(width, height) * MARGIN;
-  const corners = [-margin, width + margin].flatMap((x) =>
-    [-margin, height + margin].map((y) => [a * x + c * y, b * x + d * y])
+  const corners = [-bleed, width + bleed].flatMap((x) =>
+    [-bleed, height + bleed].map((y) => [a * x + c * y, b * x + d * y])
   );
   const xs = corners.map(([x]) => x);
   const ys = corners.map(([, y]) => y);
@@ -70,19 +80,26 @@ export const pixelBounds = (
 
 interface StickerPaint {
   /** Lo que identifica el dibujo: con otra, se vuelve a pintar. */
-  key: string;
+  key: StickerKey;
   /** Lo que mide el sticker, en sus unidades. */
   box: Size;
+  /** Lo que el dibujo (su sombra) puede salirse de la caja, en sus unidades. */
+  bleed?: number;
   draw: (ctx: CanvasRenderingContext2D) => void;
 }
 
 /** Pinta el sticker en un canvas aparte; null si ocuparía más que el lienzo (muy ampliado). */
 const createRaster = (
-  { key, box, draw }: StickerPaint,
+  {
+    key,
+    box,
+    bleed = Math.max(box.width, box.height) * DEFAULT_BLEED,
+    draw,
+  }: StickerPaint,
   linear: Linear,
   target: HTMLCanvasElement
 ): Raster | null => {
-  const { left, top, ...size } = pixelBounds(linear, box);
+  const { left, top, ...size } = pixelBounds(linear, box, bleed);
   if (size.width * size.height > target.width * target.height) return null;
   const canvas = createCanvas(size);
   const ctx = get2dContext(canvas);
@@ -120,13 +137,14 @@ export const paintWithRaster = (
   }
   const matrix = ctx.getTransform();
   let raster = rasters.get(shape) ?? null;
-  const isSharp =
-    raster?.key === paint.key && isSameLinear(raster.linear, matrix);
-  const isChanging =
-    raster?.key === paint.key &&
-    !isSameLinear(raster.shown, matrix) &&
-    !isTooStretched(raster.linear, matrix);
-  if (!isSharp && !isChanging) {
+  const isReusable =
+    raster !== null &&
+    isSameKey(raster.key, paint.key) &&
+    // Nítida, o cambiando de tamaño o de giro ahora mismo.
+    (isSameLinear(raster.linear, matrix) ||
+      (!isSameLinear(raster.shown, matrix) &&
+        !isTooStretched(raster.linear, matrix)));
+  if (!isReusable) {
     raster = createRaster(paint, matrix, ctx.canvas);
     if (raster) rasters.set(shape, raster);
     else rasters.delete(shape);

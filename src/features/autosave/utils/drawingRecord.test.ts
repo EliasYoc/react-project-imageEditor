@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAudioClip } from "../../../editor/model/audioClip";
 import { createStroke } from "../../../editor/model/factories";
-import type {
-  MusicCardElement,
-  TextElement,
+import {
+  hasSourceFile,
+  type MusicCardElement,
+  type TextElement,
 } from "../../../editor/model/types";
 import type { SavedAudio, SavedEntry } from "./savedDrawing";
 import {
@@ -36,6 +37,7 @@ vi.mock("../../home", () => ({
 
 const photoFile = new File(["foto"], "playa.png", { type: "image/png" });
 const stickerFile = new File(["sticker"], "sol.png", { type: "image/png" });
+const framedFile = new File(["toby"], "toby.jpg", { type: "image/jpeg" });
 const songFile = new File(["canción"], "tema.mp3", { type: "audio/mpeg" });
 const coverFile = new Blob(["carátula"], { type: "image/png" });
 
@@ -69,6 +71,26 @@ const insertSticker = async () => {
   ]);
 };
 
+const insertPhotoFrame = async () => {
+  const src = await reinsertFile(framedFile);
+  const [id] = state().addPhotoFrames([
+    {
+      src,
+      crop: { x: 0.2, y: 0.4, zoom: 1.5 },
+      design: "clothesline",
+      color: 1,
+      photoDate: null,
+      x: 3,
+      y: 4,
+      scale: 2,
+    },
+  ]);
+  state().editElement(id, {
+    title: "Playa",
+    customDate: { year: 2025, month: 8, day: 15 },
+  });
+};
+
 const addSong = () =>
   state().setAudio(
     createAudioClip({
@@ -96,10 +118,10 @@ const saveAndReopen = async (
   return restoreDrawing(saved.drawing, new Map(saved.entries), files);
 };
 
-/** Un paso del historial, con las imágenes por su archivo y no por su URL. */
+/** Un paso del historial, con las imágenes y los marcos por su archivo y no por su URL. */
 const comparable = ({ log, backdrop, audio }: DocumentSnapshot) => ({
   log: log.map((entry) =>
-    entry.whatTask === "image"
+    hasSourceFile(entry)
       ? { ...entry, src: insertedFile(entry.src)?.name }
       : entry
   ),
@@ -107,12 +129,14 @@ const comparable = ({ log, backdrop, audio }: DocumentSnapshot) => ({
   audio,
 });
 
+/** Sigue de un test a otro: `objectUrlFor` recuerda las URL que ya dio. */
+let urlCount = 0;
+
 beforeEach(() => {
-  let count = 0;
   vi.stubGlobal(
     "URL",
     Object.assign(URL, {
-      createObjectURL: () => `blob:${++count}`,
+      createObjectURL: () => `blob:${++urlCount}`,
       revokeObjectURL: () => {},
     })
   );
@@ -155,6 +179,20 @@ describe("guardar y volver a abrir un dibujo", () => {
     // El historial comparte los objetos, como antes: no ocupa de más.
     expect(document.past.at(-1)?.log[0]).toBe(document.log[0]);
     expect(document.future[0].audio).toBe(document.audio);
+  });
+
+  it("una foto con marco vuelve igual, con su foto, su título y su fecha", async () => {
+    openPhoto();
+    await insertPhotoFrame();
+    const before = state();
+
+    const { document } = await saveAndReopen(
+      createDrawingRecorder().record(before, null)
+    );
+
+    expect(comparable(document)).toEqual(comparable(before));
+    expect(comparable(document).log).toMatchObject([{ src: "toby.jpg" }]);
+    expect(document.past.map(comparable)).toEqual(before.past.map(comparable));
   });
 
   it("a un texto guardado antes de haber interletrado le pone el normal", async () => {
@@ -286,6 +324,7 @@ describe("guardar y volver a abrir un dibujo", () => {
     openPhoto();
     state().addStroke(stroke());
     await insertSticker();
+    await insertPhotoFrame();
     addSong();
     state().undo();
     const { drawing, newEntries, newFiles } = createDrawingRecorder().record(
