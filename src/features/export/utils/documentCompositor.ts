@@ -117,7 +117,7 @@ const drawLayer = (
  * Lo que no depende del fondo (el degradado, la máscara del desenfoque,
  * el resaltador, la pintura y los elementos) se pinta UNA vez, aquí. `render`
  * solo repite lo que cambia con el fondo, así que sirve igual para una imagen
- * (una llamada) que para cada fotograma de un video. Con GIFs o
+ * (una llamada) que para cada fotograma de un video. Con GIFs, filtros de texto o
  * notificaciones, los elementos cambian con el tiempo: se vuelven a pintar
  * en cada `render`. También con «Fondo desenfocado» en algún texto, que
  * desenfoca lo que ya hay compuesto debajo. Lo mismo la
@@ -136,7 +136,12 @@ export const createDocumentCompositor = async (
    * La notificación que se ve en cada `render(seconds)`. Por omisión, la de
    * un video: la que sale en ese segundo.
    */
-  notificationViewAt?: NotificationViewAt
+  notificationViewAt?: NotificationViewAt,
+  /**
+   * Los filtros de los textos salen quietos: es para una imagen. En la de
+   * cualquier momento, uno que se deshace o que parpadea podría no leerse.
+   */
+  areTextFiltersStill = false
 ): Promise<DocumentCompositor> => {
   const { backdrop, canvasSize } = state;
   const strokes = selectStrokeLayers(state);
@@ -224,7 +229,8 @@ export const createDocumentCompositor = async (
         : null,
       notificationViewAt ??
         ((seconds) => notificationAt(selectNotifications(state), seconds)),
-      blurBackdrop
+      blurBackdrop,
+      areTextFiltersStill
     );
     if (renderer.isAnimated || hasBlurredBox(elements)) {
       liveElements = renderer;

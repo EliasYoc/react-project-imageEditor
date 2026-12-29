@@ -222,6 +222,8 @@ describe("createDocumentCompositor", () => {
       expect.any(Function),
       // Lo que desenfocan las cajas con «Fondo desenfocado».
       expect.objectContaining({ invalidate: expect.any(Function) }),
+      // En un video, los filtros de los textos se mueven.
+      false,
     ]);
 
     const result = await compositor.render(paintWhite, 0);

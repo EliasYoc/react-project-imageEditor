@@ -25,7 +25,11 @@ import {
   paintedTextColor,
 } from "./boxTextColor";
 import { drawTextKeepingEmojis } from "./emojiFill";
-import { filteredTextConfig, type TextFilterView } from "./filteredText";
+import {
+  CANVAS_FILTER_PIXELS,
+  filteredTextConfig,
+  type TextFilterView,
+} from "./filteredText";
 import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
@@ -223,7 +227,7 @@ export const textNodeConfig = (
   {
     isBackgroundShared = false,
     backdrop,
-    filterView,
+    filterView = { maxPixels: CANVAS_FILTER_PIXELS },
   }: {
     isBackgroundShared?: boolean;
     backdrop?: BlurBackdrop;

@@ -26,7 +26,7 @@ interface TextFilterTraits {
 export const TEXT_FILTER_TRAITS: Record<TextFilterId, TextFilterTraits> = {
   glitter: { framesPerSecond: 30, stillSeconds: 2.2, reach: 0.25 },
   // A los 2 s empieza a deshacerse, por la izquierda.
-  dissolve: { framesPerSecond: 30, stillSeconds: 2.6, reach: 0.8 },
+  dissolve: { framesPerSecond: 30, stillSeconds: 2.4, reach: 0.8 },
   sparkles: { framesPerSecond: 30, stillSeconds: 2.2, reach: 0.8 },
   neon: { framesPerSecond: 30, stillSeconds: 1, reach: 0.6 },
   shine: { framesPerSecond: 30, stillSeconds: 1.2, reach: 0.6 },

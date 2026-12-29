@@ -38,8 +38,8 @@ import { filteredTextReach } from "./textBleed";
 
 /** Cuándo y con cuánto detalle se pinta un filtro. */
 export interface TextFilterView {
-  /** El segundo de la animación en cada repintado. */
-  seconds: () => number;
+  /** El segundo de la animación en cada repintado. Sin él, el filtro no se mueve. */
+  seconds?: () => number;
   /** Los píxeles que puede ocupar un texto; si pasa, se pinta menor y se estira. */
   maxPixels: number;
 }
@@ -61,7 +61,7 @@ const SETTLE_MS = 120;
 type SceneFunc = (context: Context, shape: Shape) => void;
 
 /** Lo que lleva el nodo de un texto con filtro para pintarse. */
-interface TextFilterPaint extends TextFilterView {
+interface TextFilterPaint extends Required<TextFilterView> {
   filter: TextFilterId;
   /** Pinta las letras sin filtro ni sombra. */
   drawLetters: SceneFunc;
@@ -119,15 +119,14 @@ export const filteredTextConfig = (
   filter: TextFilterId,
   padding: number,
   drawLetters: SceneFunc,
-  view: TextFilterView | undefined
+  { seconds, maxPixels }: TextFilterView
 ) => {
   const { fontSize, shadow, gradient } = element;
   const textColor = toUnit(paintedTextColor(element));
   const margin = Math.max(0, filteredTextReach(element, filter) - padding);
   const paint: TextFilterPaint = {
-    seconds: () => TEXT_FILTER_TRAITS[filter].stillSeconds,
-    maxPixels: CANVAS_FILTER_PIXELS,
-    ...view,
+    seconds: seconds ?? (() => TEXT_FILTER_TRAITS[filter].stillSeconds),
+    maxPixels,
     filter,
     drawLetters,
     fontSize,
@@ -258,16 +257,16 @@ const forgetLetters = (shape: Shape, letters: Letters) => {
   lettersByNode.delete(shape);
 };
 
-/** Suelta lo que guarda la GPU de un nodo que ya no se va a pintar con filtro. */
-export const releaseFilteredText = (shape: Shape) => {
-  const letters = lettersByNode.get(shape);
-  if (letters) forgetLetters(shape, letters);
-};
-
-/** Suelta lo de los nodos que se quitaron de su capa (el editor, una exportación). */
-const releaseRemovedTexts = () => {
+/**
+ * Suelta lo que guarda la GPU de los textos que ya no se pintan con filtro: se
+ * les quitó, se eliminaron o eran de una escena que se cerró (el editor, una
+ * exportación).
+ */
+export const releaseUnusedTexts = () => {
   for (const [shape, letters] of lettersByNode) {
-    if (!shape.getLayer()) forgetLetters(shape, letters);
+    if (!shape.getLayer() || !filterPaintOf(shape)) {
+      forgetLetters(shape, letters);
+    }
   }
 };
 
@@ -368,7 +367,7 @@ const isSamePainting = (
 
 /** Pinta juntos todos los textos con filtro que se ven en la capa. */
 const paintLayer = (layer: Layer): PaintedLayer => {
-  releaseRemovedTexts();
+  releaseUnusedTexts();
   const nodes = layer.find<Shape>(
     (node: Node) =>
       node instanceof Shape &&

@@ -8,6 +8,10 @@ import {
   type AnimationReader,
 } from "../../../editor/elements/animatedImage";
 import type { BlurBackdrop } from "../../../editor/elements/blurBackdrop";
+import {
+  EXPORT_FILTER_PIXELS,
+  releaseUnusedTexts,
+} from "../../../editor/elements/filteredText";
 import { ensureFont } from "../../../editor/elements/fontLoader";
 import { gooeyDrawItems } from "../../../editor/elements/gooeyGroups";
 import { createGooeyShape } from "../../../editor/elements/gooeyShape";
@@ -68,8 +72,9 @@ export interface MusicCardExport {
 
 export interface ElementsRenderer {
   /**
-   * Hay algún GIF, sticker, tarjeta de la canción que se mueve,
-   * notificación o clima «Animado»: lo que se pinta cambia con el tiempo.
+   * Hay algún GIF, sticker, tarjeta de la canción o filtro de texto que se
+   * mueve, notificación o clima «Animado»: lo que se pinta cambia con el
+   * tiempo.
    */
   isAnimated: boolean;
   /** Prepara los elementos como se ven en el segundo `seconds`. */
@@ -195,11 +200,12 @@ const loadFramePhotos = async (
  * (sin crear otro en cada fotograma de un video). La tarjeta de la canción se
  * pinta en cada `draw` con su segundo (`musicCard.secondsAt`); de las
  * notificaciones, solo la que toca, en su segundo (`notificationViewAt`);
- * y el clima y la hora, en el segundo de `seekTo` (en un video, el del
- * video, como en el lienzo).
+ * y el clima, la hora y los filtros de los textos, en el segundo de `seekTo`
+ * (en un video, el del video, como en el lienzo).
  *
  * `blurBackdrop` es lo que desenfocan las cajas con «Fondo desenfocado»:
- * tiene que estar al día antes de cada `draw`.
+ * tiene que estar al día antes de cada `draw`. Con `areTextFiltersStill`, los
+ * filtros de los textos salen quietos, en su mejor momento.
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
@@ -207,7 +213,8 @@ export const createElementsRenderer = async (
   output: Size,
   musicCard: MusicCardExport | null,
   notificationViewAt: NotificationViewAt,
-  blurBackdrop: BlurBackdrop
+  blurBackdrop: BlurBackdrop,
+  areTextFiltersStill: boolean
 ): Promise<ElementsRenderer> => {
   const ordered = [...elements].sort((a, b) => a.zIndex - b.zIndex);
   /** Píxeles de salida por píxel del documento. */
@@ -262,7 +269,7 @@ export const createElementsRenderer = async (
   /** El segundo del trozo que muestra la tarjeta, y si cambia con el tiempo. */
   let cardSeconds = 0;
   let isCardAnimated = false;
-  /** El segundo que pintan el clima y la hora. */
+  /** El segundo que pintan el clima, la hora y los filtros de los textos. */
   let stickerSeconds = 0;
   /** El nodo de cada notificación: en cada `seekTo` solo se ve una. */
   const notificationNodes = new Map<string, Shape>();
@@ -288,6 +295,10 @@ export const createElementsRenderer = async (
       createTextLabel(element, maxTextWidth(docSize), {
         isBackgroundShared,
         backdrop: blurBackdrop,
+        filterView: {
+          seconds: areTextFiltersStill ? undefined : () => stickerSeconds,
+          maxPixels: EXPORT_FILTER_PIXELS,
+        },
       }).label
     );
   // Como en el lienzo: un texto con «Fondo líquido» lleva antes la forma que
@@ -367,7 +378,11 @@ export const createElementsRenderer = async (
       isCardAnimated ||
       notificationNodes.size > 0 ||
       (weather?.isAnimated ?? false) ||
-      times.some((time) => time.isAnimated),
+      times.some((time) => time.isAnimated) ||
+      (!areTextFiltersStill &&
+        ordered.some(
+          (element) => element.whatTask === "text" && Boolean(element.filter)
+        )),
     seekTo: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
@@ -381,6 +396,7 @@ export const createElementsRenderer = async (
     },
     dispose: () => {
       stage.destroy();
+      releaseUnusedTexts();
       for (const gif of animations) gif.close();
     },
   };

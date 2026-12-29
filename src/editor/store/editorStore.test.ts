@@ -1601,3 +1601,13 @@ describe("hora y fecha", () => {
     expect(selectHasAnimation(state())).toBe(false);
   });
 });
+
+describe("filtro de un texto", () => {
+  it("se mueve: deja exportar como video; al deshacer, se quita", () => {
+    const id = state().addText({ x: 10, y: 20 }, 80);
+    state().editElement(id, { text: "Hola", filter: "neon" });
+    expect(selectHasAnimation(state())).toBe(true);
+    state().undo();
+    expect(selectHasAnimation(state())).toBe(false);
+  });
+});

@@ -17,7 +17,7 @@ import {
   arePhotoFrameFontsReady,
   ensurePhotoFrameFonts,
 } from "../elements/photoFrame/photoFrameFonts";
-import { releaseFilteredText } from "../elements/filteredText";
+import { releaseUnusedTexts } from "../elements/filteredText";
 import { maxTextWidth } from "../elements/textWidth";
 import {
   areWeatherFontsReady,
@@ -268,10 +268,8 @@ export const useTextFilterMotion = (
   const hasFilter = filter !== null;
   useEffect(
     function releaseWithoutFilter() {
-      const node = nodeRef.current;
-      if (!hasFilter || !node) return;
-      return () => releaseFilteredText(node);
+      if (hasFilter) return releaseUnusedTexts;
     },
-    [hasFilter, nodeRef]
+    [hasFilter]
   );
 };
