@@ -4,7 +4,7 @@ import { useResizeObserver } from "../../../hooks/useResizeObserver";
 /** Sin moverse este rato (ms), la fila ya está quieta. Safari no tenía `scrollend`. */
 const SETTLE_MS = 150;
 /** Lo que puede separarse del centro la elegida, en píxeles, por el redondeo. */
-const CENTER_TOLERANCE = 2;
+const CENTER_TOLERANCE = 1;
 /** Lo que gira la rueda, en píxeles, para pasar a la opción de al lado. */
 const WHEEL_STEP = 40;
 /** `WheelEvent.DOM_DELTA_LINE`: algunos navegadores miden la rueda en líneas. */
