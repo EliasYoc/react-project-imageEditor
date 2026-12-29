@@ -118,6 +118,7 @@ describe("InsertMenu", () => {
     const sections = within(dialog).getAllByRole("button");
     expect(sections.map((section) => section.textContent)).toEqual([
       "Archivos",
+      "Marco",
       "Notificaciones",
       "Audio",
       "Clima",

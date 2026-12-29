@@ -424,7 +424,7 @@ export const photoFrameNodeConfig = (
   element: PhotoFrameElement,
   photo: HTMLCanvasElement | null
 ) => {
-  const { design, color, title } = element;
+  const { crop, design, color, title } = element;
   const box = photoFrameBox(design);
   return {
     ...transformConfig(element),
@@ -432,7 +432,9 @@ export const photoFrameNodeConfig = (
     sceneFunc: (context: Context, shape: Shape) => {
       if (!photo) return;
       paintWithRaster(context._context, shape, {
-        key: [photo, design, color, title, shownFrameDate(element)],
+        // El recorte también cuenta: al moverlo en el panel, el canvas de la
+        // foto es siempre el mismo.
+        key: [photo, crop, design, color, title, shownFrameDate(element)],
         box,
         bleed: FRAME_BLEED,
         draw: (ctx) => drawPhotoFrame(ctx, element, photo),

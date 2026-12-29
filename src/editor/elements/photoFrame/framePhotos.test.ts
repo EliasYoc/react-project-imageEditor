@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  closeFrameDraft,
+  cropFrameDraft,
   croppedSquare,
+  getFrameDraft,
   getFramePhoto,
   loadFramePhoto,
+  openFrameDraft,
   releaseFramePhotos,
 } from "./framePhotos";
 
@@ -11,7 +15,7 @@ vi.mock("../../../lib/loadImageElement", () => ({ loadImageElement }));
 vi.mock("../../../lib/canvas", () => ({
   createCanvas: (size: object) => ({ ...size }),
   // jsdom no tiene canvas 2D.
-  get2dContext: () => ({ drawImage: vi.fn() }),
+  get2dContext: () => ({ clearRect: vi.fn(), drawImage: vi.fn() }),
 }));
 
 const CENTERED = { x: 0.5, y: 0.5, zoom: 1 };
@@ -20,6 +24,7 @@ const PHOTO = { naturalWidth: 3000, naturalHeight: 4000 };
 afterEach(() => {
   releaseFramePhotos("blob:a");
   releaseFramePhotos("blob:b");
+  closeFrameDraft();
   loadImageElement.mockReset();
 });
 
@@ -82,5 +87,34 @@ describe("loadFramePhoto", () => {
     expect(getFramePhoto("blob:a", crops[1])).not.toBeNull();
     releaseFramePhotos("blob:a");
     expect(getFramePhoto("blob:a", crops[3])).toBeNull();
+  });
+});
+
+describe("la copia pequeña para mover la foto", () => {
+  it("enseña el último recorte pedido, sin volver a abrir la foto", async () => {
+    loadImageElement.mockResolvedValue(PHOTO);
+    expect(await openFrameDraft("blob:a")).toEqual({
+      width: 768,
+      height: 1024,
+    });
+    const moved = { ...CENTERED, y: 0.2 };
+    cropFrameDraft("blob:a", CENTERED);
+    cropFrameDraft("blob:a", moved);
+    expect(getFrameDraft("blob:a", moved)).not.toBeNull();
+    expect(getFrameDraft("blob:a", CENTERED)).toBeNull();
+    expect(getFrameDraft("blob:b", moved)).toBeNull();
+    expect(loadImageElement).toHaveBeenCalledTimes(1);
+    closeFrameDraft();
+    expect(getFrameDraft("blob:a", moved)).toBeNull();
+  });
+
+  it("si se pasa a otra foto mientras se abre, solo queda la última", async () => {
+    loadImageElement.mockResolvedValue(PHOTO);
+    const first = openFrameDraft("blob:a");
+    await Promise.all([first, openFrameDraft("blob:b")]);
+    cropFrameDraft("blob:a", CENTERED);
+    cropFrameDraft("blob:b", CENTERED);
+    expect(getFrameDraft("blob:a", CENTERED)).toBeNull();
+    expect(getFrameDraft("blob:b", CENTERED)).not.toBeNull();
   });
 });

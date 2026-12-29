@@ -1,11 +1,8 @@
 import { toast } from "../../../components/ui/Toast";
 import { photoFrameBox } from "../../../editor/elements/photoFrame/drawPhotoFrame";
-import { loadFramePhoto } from "../../../editor/elements/photoFrame/framePhotos";
 import { ensurePhotoFrameFonts } from "../../../editor/elements/photoFrame/photoFrameFonts";
 import {
   isPhotoFrameElement,
-  type CalendarDay,
-  type PhotoCrop,
   type PhotoFrameDesign,
 } from "../../../editor/model/types";
 import { stickerCenter } from "../../../editor/stage/editTimeDate";
@@ -16,60 +13,30 @@ import {
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectElements } from "../../../editor/store/selectors";
 import { IMAGE_OPEN_ERROR_MESSAGE } from "../../../lib/messages";
-import {
-  notInsertableHereMessage,
-  objectUrlFor,
-  type ObjectUrl,
-} from "../../images";
+import { notInsertableHereMessage } from "../../images";
 import { frameGrid } from "./frameGrid";
-import { readPhotoDate } from "./readPhotoDate";
+import { openFramePhoto, START_CROP, type OpenedPhoto } from "./openFramePhoto";
 
 /** Las fotos que se pueden poner a la vez: más no caben a la vista. */
 const MAX_PHOTOS = 10;
 const TOO_MANY_PHOTOS_MESSAGE = `Solo se pueden poner ${MAX_PHOTOS} fotos a la vez`;
-
-/**
- * Cómo empieza una foto: el cuadrado más grande que cabe. En una vertical, un
- * poco más arriba de la mitad, para no cortar las cabezas.
- */
-const START_CROP: PhotoCrop = { x: 0.5, y: 0.4, zoom: 1 };
 
 /** El lado mayor de un marco nuevo, del lado más corto de lo que se ve. */
 const NEW_FRAME_SHARE = 0.6;
 /** Lo que ocupan varios marcos a la vez de lo que se ve. */
 const GRID_SHARE = 0.94;
 
-interface OpenedPhoto {
-  url: ObjectUrl;
-  photoDate: CalendarDay | null;
-}
-
-/** Abre una foto y deja listo su recorte. null si no se puede abrir. */
-const openPhoto = async (file: File): Promise<OpenedPhoto | null> => {
-  let url: ObjectUrl | null = null;
-  try {
-    url = await objectUrlFor(file);
-    const photoDate = await readPhotoDate(file);
-    await loadFramePhoto(url.src, START_CROP);
-    return { url, photoDate };
-  } catch (error) {
-    url?.release();
-    console.error(error);
-    return null;
-  }
-};
-
 /** De una en una: un móvil no tiene memoria para 10 fotos grandes abiertas. */
 const openPhotosInTurn = async (files: readonly File[]) => {
   const opened: (OpenedPhoto | null)[] = [];
-  for (const file of files) opened.push(await openPhoto(file));
+  for (const file of files) opened.push(await openFramePhoto(file));
   return opened;
 };
 
 /**
  * La esquina y la escala de `count` marcos nuevos: en el centro de lo que se
- * verá del documento junto al panel, repartidos sin taparse. Si ya hay otro justo ahí, se
- * mueven todos como al duplicar.
+ * verá del documento junto al panel, repartidos sin taparse. Si ya hay otro
+ * justo ahí, se mueven todos como al duplicar.
  */
 const newPlacements = (count: number, design: PhotoFrameDesign) => {
   const { center, size: visible } = visibleDocumentBesidePanel();
@@ -97,8 +64,8 @@ const newPlacements = (count: number, design: PhotoFrameDesign) => {
 };
 
 /**
- * Pone cada foto con su marco, en un solo paso del historial y con la última
- * seleccionada. Empiezan en Polaroid blanco, o con el marco y el color del
+ * Pone cada foto con su marco, en un solo paso del historial, y abre el panel
+ * de la última. Empiezan en Polaroid blanco, o con el marco y el color del
  * último que se puso. Las que no son fotos o no se pueden abrir se avisan, y
  * las demás se ponen igual.
  */
@@ -127,8 +94,9 @@ export const openPhotoFrames = async (files: File[]) => {
   if (ready.length === 0) return;
 
   const placements = newPlacements(ready.length, design);
-  const { addPhotoFrames, setMode } = editorStore.getState();
-  addPhotoFrames(
+  const { addPhotoFrames, setMode, startPhotoFrameEditing } =
+    editorStore.getState();
+  const ids = addPhotoFrames(
     ready.map(({ url, photoDate }, index) => ({
       ...placements[index],
       src: url.src,
@@ -139,5 +107,6 @@ export const openPhotoFrames = async (files: File[]) => {
     }))
   );
   setMode("text");
+  startPhotoFrameEditing(ids[ids.length - 1]);
   for (const { url } of ready) url.keep();
 };

@@ -9,6 +9,10 @@ import type { PhotoCrop, Size } from "../../model/types";
 
 /** El lado máximo del cuadrado que se guarda para el lienzo, en píxeles. */
 const MAX_CANVAS_SIDE = 1024;
+/** El lado corto de la copia pequeña con la que se mueve la foto en el panel. */
+const DRAFT_PHOTO_SIDE = 768;
+/** El lado del cuadrado que se ve mientras se mueve. */
+const DRAFT_SQUARE_SIDE = 512;
 /** Los recortes de una misma foto que se guardan (para deshacer sin esperar). */
 const MAX_CROPS_PER_PHOTO = 3;
 
@@ -21,14 +25,18 @@ export const croppedSquare = (
   return { x: (width - side) * x, y: (height - side) * y, side };
 };
 
+const naturalSize = ({ naturalWidth, naturalHeight }: HTMLImageElement) => ({
+  width: naturalWidth,
+  height: naturalHeight,
+});
+
 /** Recorta la foto en un canvas de `maxSide` como mucho, sin ampliarla. */
 const cropPhoto = (
   photo: HTMLImageElement,
   crop: PhotoCrop,
   maxSide: number
 ) => {
-  const size = { width: photo.naturalWidth, height: photo.naturalHeight };
-  const { x, y, side } = croppedSquare(size, crop);
+  const { x, y, side } = croppedSquare(naturalSize(photo), crop);
   const outputSide = Math.max(1, Math.round(Math.min(side, maxSide)));
   const canvas = createCanvas({ width: outputSide, height: outputSide });
   const ctx = get2dContext(canvas);
@@ -37,19 +45,31 @@ const cropPhoto = (
   return canvas;
 };
 
+/** La foto entera, encogida. */
+const shrinkPhoto = (photo: HTMLImageElement) => {
+  const { width, height } = naturalSize(photo);
+  const scale = Math.min(1, DRAFT_PHOTO_SIDE / Math.min(width, height));
+  const canvas = createCanvas({ width: width * scale, height: height * scale });
+  get2dContext(canvas).drawImage(photo, 0, 0, canvas.width, canvas.height);
+  return canvas;
+};
+
 let lastInLine: Promise<unknown> = Promise.resolve();
 
 /**
- * Abre la foto y la recorta. Van de una en una: con varias fotos grandes
- * abiertas a la vez, un móvil puede quedarse sin memoria.
+ * Abre la foto y saca de ella un canvas (`copy`). Van de una en una: con
+ * varias fotos grandes abiertas a la vez, un móvil puede quedarse sin memoria.
  */
-const openAndCrop = (src: string, crop: PhotoCrop, maxSide: number) => {
-  const cropping = lastInLine.then(async () =>
-    cropPhoto(await loadImageElement(src), crop, maxSide)
+const copyInTurn = (
+  src: string,
+  copy: (photo: HTMLImageElement) => HTMLCanvasElement
+) => {
+  const copying = lastInLine.then(async () =>
+    copy(await loadImageElement(src))
   );
   // Un fallo es de quien la pidió: la siguiente sigue igual.
-  lastInLine = cropping.catch(() => undefined);
-  return cropping;
+  lastInLine = copying.catch(() => undefined);
+  return copying;
 };
 
 interface CachedCrop {
@@ -74,7 +94,9 @@ export const loadFramePhoto = (src: string, crop: PhotoCrop) => {
   } else {
     const created: CachedCrop = {
       photo: null,
-      loading: openAndCrop(src, crop, MAX_CANVAS_SIDE).then(
+      loading: copyInTurn(src, (opened) =>
+        cropPhoto(opened, crop, MAX_CANVAS_SIDE)
+      ).then(
         (photo) => (created.photo = photo),
         (error: unknown) => {
           // Un fallo no se guarda: la próxima vez se vuelve a intentar.
@@ -101,3 +123,58 @@ export const getFramePhoto = (src: string, crop: PhotoCrop) =>
 export const releaseFramePhotos = (src: string) => {
   cropsBySource.delete(src);
 };
+
+/*
+ * Mover o acercar la foto en su panel cambia el recorte muchas veces por
+ * segundo, y abrir la original cada vez lo haría ir a tirones. Mientras el
+ * panel está abierto hay una copia pequeña de la foto entera: de ella sale lo
+ * que se ve al mover, y el recorte nítido se hace al parar.
+ */
+interface FrameDraft {
+  photo: HTMLCanvasElement;
+  square: HTMLCanvasElement;
+  /** El recorte que hay ahora en `square`; null, ninguno. */
+  shownCrop: string | null;
+}
+
+/** La foto que se está moviendo (una a la vez); `draft` es null mientras se abre. */
+let moving: { src: string; draft: FrameDraft | null } | null = null;
+
+/**
+ * Prepara la copia pequeña de una foto para moverla. Devuelve sus medidas,
+ * que tienen la forma de la original.
+ */
+export const openFrameDraft = async (src: string): Promise<Size> => {
+  const opening: typeof moving = { src, draft: null };
+  moving = opening;
+  const photo = await copyInTurn(src, shrinkPhoto);
+  const square = createCanvas({
+    width: DRAFT_SQUARE_SIDE,
+    height: DRAFT_SQUARE_SIDE,
+  });
+  opening.draft = { photo, square, shownCrop: null };
+  return { width: photo.width, height: photo.height };
+};
+
+/** Suelta la copia pequeña: el panel se cerró o pasó a otra foto. */
+export const closeFrameDraft = () => {
+  moving = null;
+};
+
+/** Pone en la copia pequeña el recorte que se está eligiendo. */
+export const cropFrameDraft = (src: string, crop: PhotoCrop) => {
+  if (moving?.src !== src || !moving.draft) return;
+  const { photo, square } = moving.draft;
+  const { x, y, side } = croppedSquare(photo, crop);
+  const ctx = get2dContext(square);
+  // Sin borrar, lo transparente de un PNG dejaría ver el recorte anterior.
+  ctx.clearRect(0, 0, square.width, square.height);
+  ctx.drawImage(photo, x, y, side, side, 0, 0, square.width, square.height);
+  moving.draft.shownCrop = cropKey(crop);
+};
+
+/** El recorte que se está eligiendo, a partir de la copia pequeña. */
+export const getFrameDraft = (src: string, crop: PhotoCrop) =>
+  moving?.src === src && moving.draft?.shownCrop === cropKey(crop)
+    ? moving.draft.square
+    : null;

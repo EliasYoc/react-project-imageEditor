@@ -1,5 +1,5 @@
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
-import { useEffect, useReducer, useState, type RefObject } from "react";
+import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
 import { ensureFont, isFontReady } from "../elements/fontLoader";
 import type { FontId } from "../elements/fonts";
 import {
@@ -8,6 +8,7 @@ import {
 } from "../elements/imageAnimations";
 import { getLoadedImage, loadImage } from "../elements/imageCache";
 import {
+  getFrameDraft,
   getFramePhoto,
   loadFramePhoto,
 } from "../elements/photoFrame/framePhotos";
@@ -127,24 +128,37 @@ export const usePhotoFrameFonts = (design: PhotoFrameDesign) => {
   return isSettled;
 };
 
+/** Sin mover la foto de un marco este rato (en ms), se recorta la original. */
+const CROP_SETTLE_MS = 150;
+
 /**
  * La foto de un marco, recortada. Con otro recorte sigue la anterior hasta
- * que está la nueva, para que no parpadee. null: aún no hay ninguna.
+ * que está la nueva, para que no parpadee; si se está moviendo en su panel, se
+ * ve la copia pequeña. null: aún no hay ninguna.
  */
 export const useFramePhoto = (src: string, crop: PhotoCrop) => {
   const [latest, setLatest] = useState(() => getFramePhoto(src, crop));
+  const shownSrcRef = useRef<string | null>(null);
   useEffect(() => {
     let isActive = true;
-    loadFramePhoto(src, crop)
-      .then((photo) => {
-        if (isActive) setLatest(photo);
-      })
-      .catch((error) => console.error(error));
+    const load = () =>
+      loadFramePhoto(src, crop)
+        .then((photo) => {
+          if (!isActive) return;
+          shownSrcRef.current = src;
+          setLatest(photo);
+        })
+        .catch((error) => console.error(error));
+    // Otro recorte de la misma foto: puede haber más enseguida (un arrastre).
+    const isMoving =
+      shownSrcRef.current === src && getFramePhoto(src, crop) === null;
+    const timer = setTimeout(load, isMoving ? CROP_SETTLE_MS : 0);
     return () => {
       isActive = false;
+      clearTimeout(timer);
     };
   }, [src, crop]);
-  return getFramePhoto(src, crop) ?? latest;
+  return getFramePhoto(src, crop) ?? getFrameDraft(src, crop) ?? latest;
 };
 
 /** La imagen cargada (null mientras carga, o sin `src`: un sticker no lo es). */

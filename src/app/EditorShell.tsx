@@ -35,7 +35,11 @@ import {
   NotificationStepButton,
   useAddNotification,
 } from "../features/notification";
-import { useAddPhotoFrames } from "../features/photo-frame";
+import {
+  PhotoFrameEditButton,
+  PhotoFramePanel,
+  useAddPhotoFrames,
+} from "../features/photo-frame";
 import { ElementActions } from "../features/text";
 import {
   openDate,
@@ -202,6 +206,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                       <NotificationEditButton />
                       <WeatherEditButton />
                       <TimeDateEditButton />
+                      <PhotoFrameEditButton />
                     </>
                   }
                 />
@@ -237,6 +242,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           <NotificationPanel />
           <WeatherPanel />
           <TimeDatePanel />
+          <PhotoFramePanel />
         </>
       )}
       {addAudio.fileInput}
