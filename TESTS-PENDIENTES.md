@@ -1119,9 +1119,10 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## Los campos de texto en el iPhone
 
-- **e2e (móvil):** ningún campo en el que se escribe («Hex», el nombre al
+- **e2e (móvil):** ningún campo («Hex», «Modo de fusión», el nombre al
   exportar, los de las notificaciones, la hora…) tiene letra de menos de 16 px:
-  Safari de iOS ampliaría la página al tocarlo.
+  Safari de iOS ampliaría la página al tocarlo. El editor de texto no cuenta: lo
+  evita el `maximum-scale` de `index.html`.
 
 ## «Color principal» y diseños del texto
 
