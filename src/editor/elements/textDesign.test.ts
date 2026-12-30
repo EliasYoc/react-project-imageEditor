@@ -12,6 +12,7 @@ import { partnerColor } from "./partnerColor";
 import {
   boxColorPatch,
   boxTogglePatch,
+  isTextMatchedToBox,
   mainColorPatch,
   mainTextColor,
   textDesignOf,
@@ -214,6 +215,24 @@ describe("los colores de «Fuente y estilo»", () => {
       text: RED,
       box: BLUE,
     });
+  });
+
+  it("`isTextMatchedToBox` dice si las letras cambian de verdad con la caja", () => {
+    const inBox = styled("coloredBox");
+    expect(isTextMatchedToBox(inBox)).toBe(true);
+    expect(look(paintBoxByHand(inBox, BLUE)).text).not.toEqual(
+      look(inBox).text
+    );
+
+    for (const style of [
+      styled("coloredText"),
+      paintTextByHand(inBox, GREEN),
+    ]) {
+      expect(isTextMatchedToBox(style)).toBe(false);
+      expect(look(paintBoxByHand(style, BLUE)).text).toEqual(look(style).text);
+    }
+    // Con un degradado, el color de debajo cambia, pero no se ve.
+    expect(isTextMatchedToBox({ ...inBox, gradient: GRADIENT })).toBe(false);
   });
 
   it("«Color propio» en las letras: es el principal si va en ellas, y la caja lo sigue; al quitarlo vuelve el de antes", () => {

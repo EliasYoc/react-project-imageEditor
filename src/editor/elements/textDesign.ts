@@ -144,6 +144,13 @@ export const mainColorPatch = (
 };
 
 /**
+ * Al cambiar el color de la caja, las letras cambian solas para ir a juego. No
+ * si llevan el color principal, un «Color propio» o un degradado.
+ */
+export const isTextMatchedToBox = (style: TextDesignStyle): boolean =>
+  textDesignOf(style) === "coloredBox" && !style.customColor && !style.gradient;
+
+/**
  * Lo que cambia al elegir el color (o la opacidad) de la caja en «Fuente y
  * estilo». Si es el principal, las letras llevan su pareja; si no, solo cambia
  * la caja.

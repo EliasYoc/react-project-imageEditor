@@ -14,6 +14,7 @@ import {
 import {
   boxColorPatch,
   boxTogglePatch,
+  isTextMatchedToBox,
   textDesignOf,
   textDesignPatch,
   textFillPatch,
@@ -32,6 +33,7 @@ import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 import {
+  BOX_COLOR_HELP,
   BOX_COLOR_LABEL,
   BOX_TOGGLE_LABEL,
 } from "../../constants/textBackground";
@@ -278,8 +280,9 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
           label={BOX_COLOR_LABEL}
           labelAction={
             <InfoTooltip label="Sobre Color de la caja" side="top">
-              Si la caja lleva el color principal, las letras se ponen a juego.
-              Si lo llevan las letras, la caja se queda con este color.
+              {isTextMatchedToBox(text)
+                ? BOX_COLOR_HELP.textMatched
+                : BOX_COLOR_HELP.boxOnly}
             </InfoTooltip>
           }
           {...boxColorPickerProps(background)}

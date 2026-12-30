@@ -16,3 +16,13 @@ export const BOX_TOGGLE_LABEL = "Caja de fondo";
 
 /** Selector del color de la caja, en «Fuente y estilo». */
 export const BOX_COLOR_LABEL = "Color de la caja";
+
+/**
+ * Su ayuda ⓘ. Dice solo lo que pasa con el texto tal como está ahora
+ * (`isTextMatchedToBox`): explicar los dos casos a la vez no se entendía.
+ */
+export const BOX_COLOR_HELP = {
+  textMatched:
+    "Si cambias este color, las letras cambian solas para combinar con la caja.",
+  boxOnly: "Este color solo cambia la caja. Las letras se quedan como están.",
+} as const;
