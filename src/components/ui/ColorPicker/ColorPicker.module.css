@@ -42,6 +42,13 @@
   text-transform: uppercase;
 }
 
+/* 16 px: con menos, Safari de iOS amplía la página al escribir. */
+@media (pointer: coarse) {
+  .hex {
+    font-size: var(--font-size-md);
+  }
+}
+
 .hex:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;

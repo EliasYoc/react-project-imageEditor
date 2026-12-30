@@ -1117,6 +1117,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
   al atlas (con un WebGL de mentira).
 
+## Los campos de texto en el iPhone
+
+- **e2e (móvil):** ningún campo en el que se escribe («Hex», el nombre al
+  exportar, los de las notificaciones, la hora…) tiene letra de menos de 16 px:
+  Safari de iOS ampliaría la página al tocarlo.
+
 ## «Color principal» y diseños del texto
 
 - **unit:** arrastrar en el selector de «Color principal» es un solo paso del
