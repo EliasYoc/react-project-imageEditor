@@ -175,6 +175,18 @@ const openTextRow = async (page: Page, name: "Fuente" | "Filtros") => {
   return row;
 };
 
+/** Abre y cierra la fila de colores. */
+const mainColorButton = (page: Page) =>
+  page.getByRole("button", { name: "Color principal", exact: true });
+
+/** Abre la fila de colores de «Color principal», encima de la barra. */
+const openColorRow = async (page: Page) => {
+  await mainColorButton(page).click();
+  const row = page.getByRole("radiogroup", { name: "Color principal" });
+  await expect(row).toBeVisible();
+  return row;
+};
+
 /** Desliza la fila con el dedo o con la rueda del ratón. */
 const scrollTextRow = async (page: Page, row: Locator, touch: boolean) => {
   const center = centerOf((await row.boundingBox()) as Rect);
@@ -1127,13 +1139,8 @@ test.describe("Texto", () => {
     await selectText(page, centerOf(area), isMobile);
     const design = page.getByRole("button", { name: /^Diseño:/ });
     await expect(design).toHaveAccessibleName("Diseño: solo texto");
-    await page
-      .getByRole("button", { name: "Color principal", exact: true })
-      .click();
-    const picker = page.getByRole("dialog", { name: "Color principal" });
-    await picker.getByRole("button", { name: "Color #ff3b60" }).click();
-    await page.keyboard.press("Escape");
-    await expect(picker).toBeHidden();
+    const colors = await openColorRow(page);
+    await colors.getByRole("radio", { name: "Rojo" }).click();
 
     const redPixels = () => countPixels(page, area, isSwatchRed);
     const pastelPixels = () => countPixels(page, area, isPastelRed);
@@ -1151,6 +1158,34 @@ test.describe("Texto", () => {
     expect(await redPixels()).toBeGreaterThan(50);
   });
 
+  test("la fila de «Color principal»: deslizarla no elige, y pulsar un color lo pone sin cerrar el editor, en un paso de «Deshacer»", async ({
+    page,
+    isMobile,
+  }) => {
+    const editor = await openNewText(page, { hasBox: false });
+    await page.keyboard.type("Hola");
+    const row = await openColorRow(page);
+    const black = row.getByRole("radio", { name: "Negro" });
+    await expect(black).toBeChecked();
+
+    await scrollTextRow(page, row, isMobile);
+    await expect
+      .poll(() => row.evaluate((list) => list.scrollLeft))
+      .toBeGreaterThan(50);
+    await expect(black).toBeChecked();
+
+    const turquoise = row.getByRole("radio", { name: "Turquesa" });
+    await turquoise.click();
+    await expect(turquoise).toBeChecked();
+    await expect(editor).toBeFocused();
+
+    await page.getByRole("button", { name: "Agregar texto" }).click();
+    await expect(editor).toBeHidden();
+    await expect(turquoise).toBeChecked();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(black).toBeChecked();
+  });
+
   test("«Color principal»: con una caja clara, las letras pasan solas a un tono oscuro", async ({
     page,
     isMobile,
@@ -1159,13 +1194,15 @@ test.describe("Texto", () => {
     const area = await addText(page, doc, isMobile);
 
     await tapAt(page, centerOf(area), isMobile);
-    await page
-      .getByRole("button", { name: "Color principal", exact: true })
-      .click();
+    const row = await openColorRow(page);
+    await page.getByRole("button", { name: "Más colores" }).click();
     const picker = page.getByRole("dialog", { name: "Color principal" });
     await picker.getByLabel("Hex").fill("ffe066");
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
+    // En escritorio, la fila tapa el sitio donde se toca el fondo.
+    await mainColorButton(page).click();
+    await expect(row).toBeHidden();
     await deselect(page, belowText(doc), isMobile);
 
     // La caja es amarilla. Lo oscuro son las letras: antes eran blancas.

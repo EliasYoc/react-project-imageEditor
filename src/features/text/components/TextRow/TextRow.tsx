@@ -4,13 +4,15 @@ import { useToolbarText } from "../../hooks/useToolbarText";
 import { useTextRowStore, type TextRowId } from "../../stores/textRowStore";
 import FilterRow from "../FilterRow/FilterRow";
 import FontRow from "../FontRow/FontRow";
+import MainColorRow from "../MainColorRow/MainColorRow";
 
 const ROWS: Record<TextRowId, ComponentType<{ text: TextElement }>> = {
   font: FontRow,
   filter: FilterRow,
+  mainColor: MainColorRow,
 };
 
-/** La fila abierta encima de la barra del texto: la de fuentes o la de filtros. */
+/** La fila abierta encima de la barra del texto: fuentes, filtros o colores. */
 const TextRow = () => {
   const openRow = useTextRowStore((state) => state.openRow);
   const text = useToolbarText();

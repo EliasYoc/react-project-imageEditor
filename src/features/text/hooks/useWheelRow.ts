@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, type WheelEvent } from "react";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
+import { verticalWheelTurn } from "../utils/verticalWheelTurn";
 
 /** Sin moverse este rato (ms), la fila ya está quieta. Safari no tenía `scrollend`. */
 const SETTLE_MS = 150;
@@ -7,9 +8,6 @@ const SETTLE_MS = 150;
 const CENTER_TOLERANCE = 1;
 /** Lo que gira la rueda, en píxeles, para pasar a la opción de al lado. */
 const WHEEL_STEP = 40;
-/** `WheelEvent.DOM_DELTA_LINE`: algunos navegadores miden la rueda en líneas. */
-const WHEEL_LINE_MODE = 1;
-const WHEEL_LINE_HEIGHT = 16;
 
 export interface WheelRowOptions<Id extends string> {
   /** Las opciones, en el orden de la fila. */
@@ -172,17 +170,14 @@ export const useWheelRow = <Id extends string>({
     onPointerDown: () => {
       isUserScrolling.current = true;
     },
-    /**
-     * De lado (panel táctil, Mayús + rueda) la desliza el navegador. La rueda
-     * de un ratón va de arriba abajo, y no la movería: pasa a la de al lado.
-     */
-    onWheel: ({ deltaX, deltaY, deltaMode, shiftKey }: WheelEvent) => {
-      if (shiftKey || Math.abs(deltaX) >= Math.abs(deltaY)) {
+    /** La rueda de un ratón pasa a la opción de al lado. */
+    onWheel: (event: WheelEvent) => {
+      const turn = verticalWheelTurn(event);
+      if (turn === null) {
         isUserScrolling.current = true;
         return;
       }
-      const isInLines = deltaMode === WHEEL_LINE_MODE;
-      wheelTurn.current += deltaY * (isInLines ? WHEEL_LINE_HEIGHT : 1);
+      wheelTurn.current += turn;
       if (Math.abs(wheelTurn.current) < WHEEL_STEP) return;
       const step = Math.sign(wheelTurn.current);
       wheelTurn.current = 0;

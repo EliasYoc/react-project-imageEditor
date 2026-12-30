@@ -1121,8 +1121,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 - **unit:** arrastrar en el selector de «Color principal» es un solo paso del
   historial.
-- **e2e:** elegir el color principal mientras se escribe el texto no termina la
-  edición.
+- **e2e:** al abrir la fila de colores con uno del final (Azul marino), ya se
+  ve; al pulsar uno medio tapado, la fila se mueve lo justo.
+- **e2e:** al elegir otro texto con la fila de colores abierta, marca el suyo.
+- **e2e:** «Más colores» mientras se escribe, en el móvil: al cerrar la hoja se
+  puede seguir escribiendo.
+- **e2e (escritorio):** con las flechas se pasa de un color a otro sin elegirlo,
+  y con Intro se elige.
 - **e2e:** quitar la caja de fondo en «Fuente y estilo» no mueve el centro del
   texto cuando el color principal iba en ella (las letras cambian de color).
 - **e2e:** un dibujo guardado con una versión de antes se ve igual al abrirlo.

@@ -2,7 +2,7 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
 /** Las filas que se abren encima de la barra del texto. */
-export type TextRowId = "font" | "filter";
+export type TextRowId = "font" | "filter" | "mainColor";
 
 interface TextRowState {
   /** La que está abierta: solo cabe una. */
@@ -12,8 +12,8 @@ interface TextRowState {
 }
 
 /**
- * Lo comparten los botones «Fuente» y «Filtros», dentro de la barra, y las
- * filas, fuera de ella. Solo lo cambian los botones: al elegir otro texto, la
+ * Lo comparten los botones «Fuente», «Filtros» y «Color principal», dentro de
+ * la barra, y las filas, fuera de ella. Solo lo cambian los botones: al elegir otro texto, la
  * fila sigue como estaba.
  */
 export const textRowStore = createStore<TextRowState>()((set) => ({
