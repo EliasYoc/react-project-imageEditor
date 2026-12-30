@@ -1,11 +1,23 @@
-import { contrastingBlackOrWhite, WHITE } from "../elements/boxTextColor";
-import { relativeLuminance } from "../model/color";
+import { BLACK, WHITE } from "../elements/boxTextColor";
+import { contrastRatio, relativeLuminance } from "../model/color";
 import type { Point, Rgba, Size } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import { drawDocumentSnapshot } from "./documentSnapshot";
 
 /** El lado largo de la miniatura en la que se mira: basta para una media. */
 const SNAPSHOT_SIDE = 64;
+
+/** El contraste (WCAG) con que se lee la letra grande. */
+const MIN_CONTRAST = 3;
+
+/**
+ * Blanco mientras se lea, aunque el negro contraste algo más: sobre una foto
+ * de tonos medios (césped, un atardecer) es lo que se espera.
+ */
+export const whiteIfReadable = (luminance: number): Rgba =>
+  contrastRatio(luminance, relativeLuminance(WHITE)) >= MIN_CONTRAST
+    ? WHITE
+    : BLACK;
 
 const averageLuminance = ({ data }: ImageData) => {
   let sum = 0;
@@ -17,7 +29,7 @@ const averageLuminance = ({ data }: ImageData) => {
 };
 
 /**
- * Blanco o negro: el que se lee mejor sobre lo que se ve ahora en el documento
+ * Blanco o negro: el que se lee sobre lo que se ve ahora en el documento
  * alrededor de `center`, en una zona de `size` (en píxeles del documento). Sin
  * lienzo todavía, blanco.
  */
@@ -42,7 +54,7 @@ export const readableColorAt = (center: Point, size: Size): Rgba => {
     );
   const left = startWithin(center.x, width, snapshot.width);
   const top = startWithin(center.y, height, snapshot.height);
-  return contrastingBlackOrWhite(
+  return whiteIfReadable(
     averageLuminance(context.getImageData(left, top, width, height))
   );
 };
