@@ -13,6 +13,7 @@ import {
 import {
   boxColorPatch,
   boxTogglePatch,
+  textDesignOf,
   textFillPatch,
 } from "../../../../editor/elements/textDesign";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
@@ -32,11 +33,16 @@ import {
   BOX_COLOR_LABEL,
   BOX_TOGGLE_LABEL,
 } from "../../constants/textBackground";
-import { BLUR_TOGGLE_LABEL } from "../../constants/boxBlur";
-import { SHADOW_TOGGLE_LABEL } from "../../constants/textShadow";
+import { BLUR_TOGGLE_LABEL, BoxBlurIcon } from "../../constants/boxBlur";
+import { TEXT_DESIGN_OPTIONS } from "../../constants/textDesign";
+import {
+  SHADOW_TOGGLE_LABEL,
+  TextShadowIcon,
+} from "../../constants/textShadow";
 import {
   STROKE_AUTO_CONTRAST_LABEL,
   STROKE_TOGGLE_LABEL,
+  TextStrokeIcon,
 } from "../../constants/textStroke";
 import { boxBlurObstacle, setBoxBlur } from "../../utils/boxBlur";
 import { boxColorPickerProps, withPaintedBoxColor } from "../../utils/boxColor";
@@ -171,6 +177,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={STROKE_TOGGLE_LABEL}
+        icon={TextStrokeIcon}
         isEnabled={stroke.isEnabled}
         onToggle={(isEnabled) => edit({ stroke: { ...stroke, isEnabled } })}
       >
@@ -208,6 +215,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={SHADOW_TOGGLE_LABEL}
+        icon={TextShadowIcon}
         isEnabled={shadow.isEnabled}
         onToggle={(isEnabled) => edit({ shadow: { ...shadow, isEnabled } })}
       >
@@ -242,6 +250,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={BOX_TOGGLE_LABEL}
+        // El de «Diseño», que cambia con él: dice si hay caja y qué lleva.
+        icon={TEXT_DESIGN_OPTIONS[textDesignOf(text)].icon}
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) =>
           editKeepingCenter(boxTogglePatch(text, isEnabled))
@@ -293,6 +303,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={BLUR_TOGGLE_LABEL}
+        icon={BoxBlurIcon}
         isEnabled={isBlurredText(text)}
         onToggle={(isBlurred) => setBoxBlur(text, isBlurred)}
         unavailableReason={boxBlurObstacle(background)}
