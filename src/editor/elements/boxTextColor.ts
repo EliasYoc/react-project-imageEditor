@@ -21,8 +21,8 @@ export const paintedBoxColor = ({
 }: TextBackground): Rgba =>
   isBlurred ? { ...color, a: blurredOpacity } : color;
 
-const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+export const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+export const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 
 /** Blanco o negro: el que tiene más contraste (WCAG) con `luminance`. */
 export const contrastingBlackOrWhite = (luminance: number): Rgba => {
@@ -30,13 +30,6 @@ export const contrastingBlackOrWhite = (luminance: number): Rgba => {
   const withBlack = contrastRatio(luminance, relativeLuminance(BLACK));
   return withWhite > withBlack ? WHITE : BLACK;
 };
-
-/**
- * El color automático del texto: blanco o negro, el que se lee sobre la caja.
- * La transparencia de la caja no cuenta: no se sabe qué hay debajo.
- */
-export const readableTextColor = (boxColor: Rgba): Rgba =>
-  contrastingBlackOrWhite(relativeLuminance(boxColor));
 
 const average = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;

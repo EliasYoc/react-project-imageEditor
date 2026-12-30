@@ -4,6 +4,7 @@ import {
   documentSizeInView,
 } from "../../../editor/stage/viewStore";
 import { editorStore } from "../../../editor/store/editorStore";
+import { newTextStyle } from "./newTextStyle";
 
 /**
  * Crea un texto y abre el editor para escribirlo. La posición de partida es
@@ -12,9 +13,8 @@ import { editorStore } from "../../../editor/store/editorStore";
  */
 export const addTextAtViewCenter = () => {
   const { addText, startTextEditing, canvasSize } = editorStore.getState();
-  const id = addText(
-    documentPointAtViewCenter(),
-    defaultFontSize(documentSizeInView(), canvasSize)
-  );
+  const center = documentPointAtViewCenter();
+  const fontSize = defaultFontSize(documentSizeInView(), canvasSize);
+  const id = addText(center, fontSize, newTextStyle(center, fontSize));
   startTextEditing(id);
 };

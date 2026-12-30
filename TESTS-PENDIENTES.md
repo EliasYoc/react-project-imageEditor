@@ -236,10 +236,12 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e (escritorio):** un texto muy largo, sin teclado, sube y se desplaza
   por dentro en vez de salirse por abajo.
 
-## Un texto nuevo es negro con caja de fondo blanca
+## Un texto nuevo sale sin caja, en blanco o negro
 
-- **e2e:** un texto nuevo sobre una foto se ve: letras negras dentro de la
-  caja blanca, también exportado.
+- **e2e:** sobre un fondo oscuro, una foto oscura o un video, sale blanco.
+- **e2e:** con zoom en una zona clara de una foto oscura, sale negro.
+- **unit:** `readableColorAt` con el centro fuera del documento mira el borde
+  más cercano (con un lienzo de mentira).
 - **e2e:** al quitar la caja a un texto negro mientras se escribe, la capa
   pasa de oscura a clara.
 

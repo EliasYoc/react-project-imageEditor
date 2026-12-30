@@ -69,6 +69,13 @@ export const selectElements = memoizeByLog<EditorElement[]>(
   hasSameItems
 );
 
+/** El elemento de más arriba (null si no hay ninguno). */
+export const selectTopElement = (state: EditorStore) =>
+  selectElements(state).reduce<EditorElement | null>(
+    (top, element) => (top && top.zIndex > element.zIndex ? top : element),
+    null
+  );
+
 /** Trazos del documento, en el orden en que se pintan. */
 export const selectStrokes = memoizeByLog<StrokeEntry[]>((log) =>
   log.filter(isStroke)

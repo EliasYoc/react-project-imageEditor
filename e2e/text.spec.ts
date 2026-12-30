@@ -29,16 +29,20 @@ import {
 const isLight = ({ r, g, b }: Rgba) => r > 200 && g > 200 && b > 200;
 
 /**
- * La caja de un texto nuevo (negra al 50 %) es un gris neutro: 127 sobre el
- * lienzo blanco y 79 sobre la capa que lo oscurece mientras se escribe (160).
- * Las letras (blancas) y el lienzo, con o sin capa, quedan fuera.
+ * La caja de los textos de `openNewText`: negra. Las letras (blancas) y el
+ * lienzo, con o sin la capa que lo oscurece mientras se escribe, quedan fuera.
  */
-const isBoxGray = ({ r, g, b }: Rgba) =>
-  r > 60 && r < 145 && Math.max(r, g, b) - Math.min(r, g, b) < 12;
+const isBox = isDark;
 
 /** El azul de los colores rápidos (#007aff). */
 const isSwatchBlue = ({ r, g, b }: Rgba) =>
   b > 200 && r < 60 && g > 90 && g < 160;
+
+/** El rojo de los colores rápidos (#ff3b60) y su pastel (#ffe6e8). */
+const isSwatchRed = ({ r, g, b }: Rgba) =>
+  r > 235 && g > 40 && g < 80 && b > 75 && b < 120;
+const isPastelRed = ({ r, g, b }: Rgba) =>
+  r > 245 && g > 220 && g < 240 && b > 220;
 
 /**
  * Espera a que el editor llegue a su sitio: al volver a editar un texto, sale
@@ -102,7 +106,7 @@ const boundsOf = async (
  * las letras: son blancas, y sobre el lienzo blanco solo se ven dentro de ella.
  * La caja crece con el texto y siempre está centrada en él.
  */
-const boxBounds = (page: Page, area: Rect) => boundsOf(page, area, isBoxGray);
+const boxBounds = (page: Page, area: Rect) => boundsOf(page, area, isBox);
 
 /**
  * Espera a la barra del pie del modo nuevo. Es lo último que cambia al pasar
@@ -120,7 +124,7 @@ const MIN_BOX_SPAN = 8;
 
 /**
  * Los tramos de la fila `y`, de `left` a `right`, que son la caja de un
- * texto (gris sobre el lienzo blanco).
+ * texto (negra sobre el lienzo blanco).
  */
 const boxSpans = async (page: Page, y: number, left: number, right: number) => {
   const pixels = await screenPixels(page, {
@@ -132,9 +136,9 @@ const boxSpans = async (page: Page, y: number, left: number, right: number) => {
   const spans: { start: number; end: number }[] = [];
   let spanStart: number | null = null;
   for (let x = 0; x <= pixels.width; x++) {
-    const isBox = x < pixels.width && isBoxGray(pixels.at(x, 0));
-    if (isBox && spanStart === null) spanStart = x;
-    if (!isBox && spanStart !== null) {
+    const isInBox = x < pixels.width && isBox(pixels.at(x, 0));
+    if (isInBox && spanStart === null) spanStart = x;
+    if (!isInBox && spanStart !== null) {
       spans.push({ start: left + spanStart, end: left + x });
       spanStart = null;
     }
@@ -150,12 +154,16 @@ const textButton = (page: Page) => page.getByRole("radio", { name: "Texto" });
  * para cerrarse. Espera también a la barra de Texto: mientras React prepara
  * su transición descarta los eventos, y un toque fuera del editor en ese
  * momento se perdía y lo dejaba abierto.
+ *
+ * Sobre el lienzo blanco sale con letras negras y sin caja. Con `hasBox`, pulsa
+ * «Diseño» una vez: caja negra y letras blancas.
  */
-const openNewText = async (page: Page) => {
+const openNewText = async (page: Page, { hasBox = true } = {}) => {
   await textButton(page).click();
   const editor = page.getByRole("textbox", { name: "Texto" });
   await expect(editor).toBeFocused();
   await waitForFooterToolbar(page, "Herramientas de texto");
+  if (hasBox) await page.getByRole("button", { name: /^Diseño:/ }).click();
   return editor;
 };
 
@@ -219,8 +227,13 @@ const deselect = async (page: Page, background: Point, touch: boolean) => {
  * Devuelve dónde quedó: el sitio donde estaba el editor mientras se escribía
  * (un texto nuevo se queda donde se escribe, no donde se crea).
  */
-const addText = async (page: Page, doc: Rect, touch: boolean) => {
-  const editor = await openNewText(page);
+const addText = async (
+  page: Page,
+  doc: Rect,
+  touch: boolean,
+  { hasBox = true } = {}
+) => {
+  const editor = await openNewText(page, { hasBox });
   await page.keyboard.type("Hola");
   const where = (await editor.boundingBox()) as Rect;
   // Tocar fuera confirma el texto, que sigue seleccionado en modo Texto.
@@ -325,7 +338,7 @@ test.describe("Texto", () => {
     const where = await addText(page, doc, isMobile);
     const center = centerOf(where);
     await expect
-      .poll(() => countPixels(page, where, isBoxGray))
+      .poll(() => countPixels(page, where, isBox))
       .toBeGreaterThan(50);
 
     // Desde Dibujar, un toque lo selecciona y otro, ya seleccionado, abre su
@@ -494,7 +507,8 @@ test.describe("Texto", () => {
     expect(await textBoxWidth(page, band)).toBeGreaterThan(band.height);
 
     await undo.click();
-    // Ya no hay caja que medir.
+    // El paso de la caja («Diseño») y el del texto: ya no hay nada que medir.
+    await undo.click();
     await expect.poll(() => textBoxWidth(page, band)).toBeLessThan(0);
     await expect(undo).toBeDisabled();
   });
@@ -769,7 +783,7 @@ test.describe("Texto", () => {
       const { left, right, top, bottom } = await boundsOf(
         page,
         band,
-        isSwatchBlue
+        isSwatchRed
       );
       return {
         width: right - left,
@@ -794,14 +808,15 @@ test.describe("Texto", () => {
 
     await tapAt(page, centerOf(where), isMobile); // lo selecciona
 
-    // Las letras se pintan de azul («Color propio»): así se distinguen de la
-    // caja de fondo y del lienzo, y siguen azules al quitarla (al final).
+    // Las letras se pintan de rojo («Color propio»): así se distinguen de la
+    // caja de fondo, del lienzo y del marco de selección (azul), y siguen rojas
+    // al quitarla (al final).
     await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Color propio" }).check();
     await panel.getByRole("button", { name: "Color del texto" }).click();
     const picker = page.getByRole("dialog", { name: "Color del texto" });
-    await picker.getByRole("button", { name: "Color #007aff" }).click();
+    await picker.getByRole("button", { name: "Color #ff3b60" }).click();
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
     await panel.getByRole("button", { name: "Cerrar" }).click();
@@ -898,9 +913,7 @@ test.describe("Texto", () => {
 
     await tapAt(page, pointIn(doc, 0.5, 0.9), isMobile);
     await expect(editor).toBeHidden();
-    await expect
-      .poll(() => countPixels(page, area, isBoxGray))
-      .toBeGreaterThan(50);
+    await expect.poll(() => countPixels(page, area, isBox)).toBeGreaterThan(50);
 
     // Ya como texto del lienzo, la caja está en el mismo sitio (con un
     // margen: el navegador y Konva no dibujan la letra idéntica).
@@ -958,7 +971,7 @@ test.describe("Texto", () => {
         ...rows,
       };
       await expect
-        .poll(() => countPixels(page, innerRight, isBoxGray))
+        .poll(() => countPixels(page, innerRight, isBox))
         .toBeGreaterThan(20);
       const outsideLeft: Rect = {
         x: doc.x,
@@ -970,8 +983,8 @@ test.describe("Texto", () => {
         width: doc.x + doc.width - (box.x + box.width + 3),
         ...rows,
       };
-      expect(await countPixels(page, outsideLeft, isBoxGray)).toBe(0);
-      expect(await countPixels(page, outsideRight, isBoxGray)).toBe(0);
+      expect(await countPixels(page, outsideLeft, isBox)).toBe(0);
+      expect(await countPixels(page, outsideRight, isBox)).toBe(0);
       // Varias líneas: la caja cubre a lo alto casi todo el editor (el texto
       // sale centrado, así que sus líneas no empiezan todas en el borde
       // izquierdo).
@@ -999,7 +1012,7 @@ test.describe("Texto", () => {
     await drag(page, [start, far], isMobile);
     const moved = shifted(where, start, far);
     await expect
-      .poll(() => countPixels(page, moved, isBoxGray))
+      .poll(() => countPixels(page, moved, isBox))
       .toBeGreaterThan(50);
 
     // Se edita desde donde está. Tras arrastrarlo ya está seleccionado: en el
@@ -1025,18 +1038,16 @@ test.describe("Texto", () => {
     await tapAt(page, pointIn(doc, 0.15, 0.15), isMobile);
     await expect(editor).toBeHidden();
     await expect
-      .poll(() => countPixels(page, moved, isBoxGray))
+      .poll(() => countPixels(page, moved, isBox))
       .toBeGreaterThan(50);
-    expect(await countPixels(page, where, isBoxGray)).toBe(0);
+    expect(await countPixels(page, where, isBox)).toBe(0);
   });
 
   test("aplica un degradado al texto", async ({ page, isMobile }) => {
     const doc = await documentRect(page);
     const area = await addText(page, doc, isMobile);
     // Blanco sobre la caja gris: sin color todavía.
-    await expect
-      .poll(() => countPixels(page, area, isBoxGray))
-      .toBeGreaterThan(50);
+    await expect.poll(() => countPixels(page, area, isBox)).toBeGreaterThan(50);
     expect(await countPixels(page, area, isColorful)).toBeLessThan(10);
 
     await tapAt(page, centerOf(area), isMobile);
@@ -1102,17 +1113,50 @@ test.describe("Texto", () => {
     expect(await lines()).toMatchObject({ withShadow: 0, withEmoji: 0 });
   });
 
+  test("«Diseño»: el color principal pasa de las letras a la caja y otra vez a las letras, y el otro es su pastel", async ({
+    page,
+    isMobile,
+  }) => {
+    const doc = await documentRect(page);
+    const area = await addText(page, doc, isMobile, { hasBox: false });
+    // Sobre el lienzo blanco, un texto nuevo es negro y va sin caja.
+    expect(await countPixels(page, area, isDark)).toBeGreaterThan(50);
+    expect(await countPixels(page, area, isLight)).toBeGreaterThan(
+      await countPixels(page, area, isDark)
+    );
+    await selectText(page, centerOf(area), isMobile);
+    const design = page.getByRole("button", { name: /^Diseño:/ });
+    await expect(design).toHaveAccessibleName("Diseño: solo texto");
+    await page
+      .getByRole("button", { name: "Color principal", exact: true })
+      .click();
+    const picker = page.getByRole("dialog", { name: "Color principal" });
+    await picker.getByRole("button", { name: "Color #ff3b60" }).click();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+
+    const redPixels = () => countPixels(page, area, isSwatchRed);
+    const pastelPixels = () => countPixels(page, area, isPastelRed);
+    await expect.poll(redPixels).toBeGreaterThan(50);
+    const letters = await redPixels();
+    expect(await pastelPixels()).toBeLessThan(letters / 2);
+
+    // La caja ocupa más que las letras: así se sabe qué lleva cada color.
+    await design.click();
+    await expect.poll(redPixels).toBeGreaterThan(letters * 1.5);
+    expect(await pastelPixels()).toBeGreaterThan(50);
+
+    await design.click();
+    await expect.poll(pastelPixels).toBeGreaterThan(letters * 1.5);
+    expect(await redPixels()).toBeGreaterThan(50);
+  });
+
   test("«Color principal»: con una caja clara, las letras pasan solas a un tono oscuro", async ({
     page,
     isMobile,
   }) => {
     const doc = await documentRect(page);
     const area = await addText(page, doc, isMobile);
-    // Un texto nuevo es blanco sobre su caja negra: no hay letras oscuras.
-    await expect
-      .poll(() => countPixels(page, area, isBoxGray))
-      .toBeGreaterThan(50);
-    expect(await countPixels(page, area, isDark)).toBeLessThan(10);
 
     await tapAt(page, centerOf(area), isMobile);
     await page
@@ -1124,11 +1168,14 @@ test.describe("Texto", () => {
     await expect(picker).toBeHidden();
     await deselect(page, belowText(doc), isMobile);
 
-    // La caja es translúcida sobre el lienzo blanco: si las letras siguieran
-    // blancas, no quedarían píxeles oscuros.
+    // La caja es amarilla. Lo oscuro son las letras: antes eran blancas.
     await expect
-      .poll(() => countPixels(page, area, isDark))
+      .poll(() => countPixels(page, area, isColorful))
       .toBeGreaterThan(50);
+    expect(await countPixels(page, area, isDark)).toBeGreaterThan(50);
+    expect(await countPixels(page, area, isLight)).toBeLessThan(
+      await countPixels(page, area, isDark)
+    );
   });
 
   test("con «Color propio» en «Fuente y estilo», el texto se pinta del color elegido", async ({
@@ -1322,7 +1369,7 @@ test.describe("Texto", () => {
     // sobre ese blanco) queda en un gris medio.
     await expect.poll(async () => isLight(await backdrop())).toBe(true);
     await expect
-      .poll(async () => countPixels(page, await previewRect(), isBoxGray))
+      .poll(async () => countPixels(page, await previewRect(), isBox))
       .toBeGreaterThan(50);
 
     // Sin la caja, un texto blanco («Color propio») no se vería sobre blanco: el
@@ -1421,9 +1468,9 @@ test.describe("Texto", () => {
     const target = pointIn(doc, 0.2, 0.5);
     await drag(page, [start, target], isMobile);
     await expect
-      .poll(() => countPixels(page, shifted(where, start, target), isBoxGray))
+      .poll(() => countPixels(page, shifted(where, start, target), isBox))
       .toBeGreaterThan(50);
-    expect(await countPixels(page, where, isBoxGray)).toBe(0);
+    expect(await countPixels(page, where, isBox)).toBe(0);
   });
 
   test("el asa lateral estrecha y ensancha el texto sin partir palabras ni moverlo", async ({
@@ -1590,7 +1637,7 @@ test.describe("Texto", () => {
     await expect(size).toHaveAttribute("aria-valuetext", "270 px");
     const area = { ...doc, height: doc.height * 0.8 };
     await expect
-      .poll(() => countPixels(page, area, isBoxGray))
+      .poll(() => countPixels(page, area, isBox))
       .toBeGreaterThan(1000);
   });
 
@@ -1944,16 +1991,14 @@ test.describe("Texto", () => {
     }
     await expect(actions).toBeVisible();
     const copy = shifted(where, start, target);
-    await expect
-      .poll(() => countPixels(page, copy, isBoxGray))
-      .toBeGreaterThan(50);
-    expect(await countPixels(page, where, isBoxGray)).toBeGreaterThan(50);
+    await expect.poll(() => countPixels(page, copy, isBox)).toBeGreaterThan(50);
+    expect(await countPixels(page, where, isBox)).toBeGreaterThan(50);
 
     // «Eliminar» quita la copia (la seleccionada) y el original se queda.
     await actions.getByRole("button", { name: "Eliminar" }).click();
     await expect(actions).toBeHidden();
-    await expect.poll(() => countPixels(page, copy, isBoxGray)).toBe(0);
-    expect(await countPixels(page, where, isBoxGray)).toBeGreaterThan(50);
+    await expect.poll(() => countPixels(page, copy, isBox)).toBe(0);
+    expect(await countPixels(page, where, isBox)).toBeGreaterThan(50);
   });
 
   test("la barra del elemento seleccionado sigue a la vista con las barras ocultas", async ({
@@ -1987,10 +2032,8 @@ test.describe("Texto", () => {
     const target = pointIn(doc, 0.5, 0.75);
     await drag(page, [{ x: start.x + 24, y: start.y + 24 }, target], false);
     const copy = shifted(where, start, target);
-    await expect
-      .poll(() => countPixels(page, copy, isBoxGray))
-      .toBeGreaterThan(50);
-    expect(await countPixels(page, where, isBoxGray)).toBeGreaterThan(50);
+    await expect.poll(() => countPixels(page, copy, isBox)).toBeGreaterThan(50);
+    expect(await countPixels(page, where, isBox)).toBeGreaterThan(50);
   });
 
   test("con «Fondo líquido», las cajas de dos textos se funden al acercarse", async ({
@@ -2045,7 +2088,7 @@ test.describe("Texto", () => {
       y: start.y + where.height * 0.25,
     };
     await expect
-      .poll(async () => isBoxGray(await screenColor(page, nearGap)))
+      .poll(async () => isBox(await screenColor(page, nearGap)))
       .toBe(true);
 
     // Sin el efecto en la copia (la seleccionada), el hueco vuelve.
@@ -2115,7 +2158,7 @@ test("un filtro cambia las letras y no su caja: se mueve en el lienzo, y sale en
   // El margen de la izquierda de la caja, donde no llegan las letras.
   const boxEdge = { x: where.x + 4, y: centerOf(where).y };
   await expect
-    .poll(async () => isBoxGray(await screenColor(page, boxEdge)))
+    .poll(async () => isBox(await screenColor(page, boxEdge)))
     .toBe(true);
   const boxColor = await screenColor(page, boxEdge);
   expect(await countPixels(page, where, isPixelOrange)).toBe(0);
@@ -2462,7 +2505,7 @@ test.describe("Transición del editor de texto", () => {
     await drag(page, [start, far], isMobile);
     const moved = shifted(where, start, far);
     await expect
-      .poll(() => countPixels(page, moved, isBoxGray))
+      .poll(() => countPixels(page, moved, isBox))
       .toBeGreaterThan(50);
 
     // A cámara lenta (× 0,05, veinte veces más lenta): se puede mirar a mitad
@@ -2504,7 +2547,7 @@ test.describe("Transición del editor de texto", () => {
     // Al llegar, se va y el texto del lienzo vuelve a verse en su sitio.
     await expect(editor).toBeHidden();
     await expect
-      .poll(() => countPixels(page, moved, isBoxGray))
+      .poll(() => countPixels(page, moved, isBox))
       .toBeGreaterThan(50);
     await cdp.detach();
   });

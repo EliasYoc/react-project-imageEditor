@@ -590,24 +590,6 @@ describe("elementos", () => {
     expect(state().selectedElementId).toBe(id);
   });
 
-  it("un texto nuevo hereda «Fondo líquido» si el elemento de más arriba es un texto con él", () => {
-    // addText selecciona el texto nuevo.
-    const isNewTextGooey = () => {
-      addText();
-      return selectSelectedText(state())?.background.isGooey;
-    };
-    expect(isNewTextGooey()).toBe(false);
-    const { background } = createDefaultTextStyle();
-    state().editElement(state().selectedElementId as string, {
-      background: { ...background, isGooey: true },
-    });
-    expect(isNewTextGooey()).toBe(true);
-
-    // Una imagen encima los separaría: el nuevo no lo hereda.
-    addImage();
-    expect(isNewTextGooey()).toBe(false);
-  });
-
   it.each([
     { device: "un ordenador", isTouch: false, limit: MAX_GOOEY_TEXTS.desktop },
     { device: "un móvil", isTouch: true, limit: MAX_GOOEY_TEXTS.touch },
@@ -617,17 +599,14 @@ describe("elementos", () => {
       mockMediaQueries((query) => isTouch && query === TOUCH_QUERY);
       const gooeyCount = () => state().log.filter(isGooeyText).length;
       const { background } = createDefaultTextStyle();
-      const gooey = { ...background, isGooey: true };
-      addText();
-      state().editElement(state().selectedElementId as string, {
-        background: gooey,
-      });
-      // Los demás lo heredan del de más arriba.
-      for (let index = 1; index < limit; index++) addText();
+      const gooey = { ...background, isEnabled: true, isGooey: true };
+      const addGooeyText = () =>
+        state().addText({ x: 0, y: 0 }, 50, { background: gooey });
+      for (let index = 0; index < limit; index++) addGooeyText();
       expect(gooeyCount()).toBe(limit);
 
-      // Con el máximo, el texto nuevo no lo hereda.
-      const extra = addText();
+      // Con el máximo, el texto nuevo sale sin él.
+      const extra = addGooeyText();
       expect(gooeyCount()).toBe(limit);
       state().editElement(extra, { background: gooey });
       expect(gooeyCount()).toBe(limit);

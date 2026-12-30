@@ -1,5 +1,5 @@
 import { createId } from "../../lib/createId";
-import { readableTextColor } from "../elements/boxTextColor";
+import { BLACK, WHITE } from "../elements/boxTextColor";
 import { DEFAULT_FONT_ID } from "../elements/fonts";
 import { musicCardCorner } from "../elements/musicCard/musicCardLayout";
 import {
@@ -54,20 +54,15 @@ import type {
 export const DEFAULT_CANVAS_SIZE: Size = { width: 1440, height: 2560 };
 
 /**
- * Caja de fondo de un texto nuevo: negra al 50 %, se lee sobre cualquier
- * foto.
- */
-const DEFAULT_BOX_COLOR: Rgba = { r: 0, g: 0, b: 0, a: 0.5 };
-
-/**
- * Estilo de un texto nuevo (el tamaño depende del documento): sobre la caja
- * negra semitransparente, con el color automático que le toca (blanco) y el
- * contorno con «Contraste automático» (negro, ver `paintedStrokeColor`).
+ * Estilo de un texto nuevo (el tamaño depende del documento): sin caja, blanco
+ * (negro si detrás hay algo claro, ver `newTextStyle`) y el contorno con
+ * «Contraste automático» (ver `paintedStrokeColor`). La caja que no se ve
+ * lleva el color que acompaña al blanco.
  */
 export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   fontId: DEFAULT_FONT_ID,
   fontWeight: 500,
-  color: readableTextColor(DEFAULT_BOX_COLOR),
+  color: WHITE,
   customColor: null,
   isMainColorInText: false,
   align: "center",
@@ -85,8 +80,8 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
     offset: 0.05,
   },
   background: {
-    isEnabled: true,
-    color: DEFAULT_BOX_COLOR,
+    isEnabled: false,
+    color: BLACK,
     padding: 0.3,
     radius: 0.35,
     isGooey: false,
@@ -182,19 +177,18 @@ export const createTextElement = ({
   zIndex,
   position,
   fontSize,
-  isGooey = false,
+  style = {},
 }: {
   id: string;
   zIndex: number;
   position: Point;
   fontSize: number;
-  /** Con «Fondo líquido» (y su caja de fondo, que ya sale activada). */
-  isGooey?: boolean;
+  /** Lo que cambia respecto a `createDefaultTextStyle`. */
+  style?: Partial<TextStyle>;
 }): TextElement => {
-  const style = createDefaultTextStyle();
   return {
+    ...createDefaultTextStyle(),
     ...style,
-    background: { ...style.background, isGooey },
     whatTask: "text",
     id,
     zIndex,

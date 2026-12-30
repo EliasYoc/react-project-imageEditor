@@ -65,6 +65,7 @@ import {
   type Status,
   type StrokeEntry,
   type TextElement,
+  type TextStyle,
   type TimeElement,
   type WeatherElement,
 } from "../model/types";
@@ -261,8 +262,15 @@ export interface EditorActions {
    */
   resetDrawing: () => void;
 
-  /** Texto nuevo (vacío) con su esquina en `position`; lo selecciona. */
-  addText: (position: Point, fontSize: number) => string;
+  /**
+   * Texto nuevo (vacío) con su esquina en `position`; lo selecciona. En
+   * `style`, lo que cambia del estilo de partida.
+   */
+  addText: (
+    position: Point,
+    fontSize: number,
+    style?: Partial<TextStyle>
+  ) => string;
   /**
    * Imágenes nuevas, por encima de todo y en orden (la última, arriba), en un
    * solo paso del historial: «Deshacer» las quita todas. Selecciona la
@@ -406,15 +414,6 @@ const getMaxZIndex = (log: LogEntry[]) =>
   log
     .filter(isEditorElement)
     .reduce((max, element) => Math.max(max, element.zIndex), BASE_Z_INDEX - 1);
-
-/** El elemento de más arriba (null si no hay ninguno). */
-const getTopElement = (log: LogEntry[]) =>
-  log
-    .filter(isEditorElement)
-    .reduce<EditorElement | null>(
-      (top, element) => (top && top.zIndex > element.zIndex ? top : element),
-      null
-    );
 
 /** La versión actual del documento, para guardarla en el historial. */
 const snapshotOf = ({
@@ -939,7 +938,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "resetDrawing"
             ),
 
-          addText: (position, fontSize) => {
+          addText: (position, fontSize, style) => {
             const id = createId();
             set(
               (state) => ({
@@ -953,10 +952,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                         zIndex: getMaxZIndex(state.log) + 1,
                         position,
                         fontSize,
-                        // Si el de más arriba es un texto con «Fondo
-                        // líquido», el nuevo lo hereda: se suele escribir
-                        // uno detrás de otro con el mismo estilo.
-                        isGooey: isGooeyText(getTopElement(state.log)),
+                        style,
                       }),
                     ],
                     id

@@ -19,7 +19,12 @@ const text = (
   });
   return {
     ...element,
-    background: { ...element.background, isGooey: true, ...background },
+    background: {
+      ...element.background,
+      isEnabled: true,
+      isGooey: true,
+      ...background,
+    },
   };
 };
 

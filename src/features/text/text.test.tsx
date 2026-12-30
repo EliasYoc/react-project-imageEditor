@@ -13,6 +13,7 @@ import {
 import {
   MAX_GOOEY_TEXTS,
   type Rgba,
+  type TextBackground,
   type TextDesign,
   type TextElement,
 } from "../../editor/model/types";
@@ -107,6 +108,7 @@ vi.mock("./components/TextPreview/TextPreview", async () => {
 const text = () => selectSelectedText(editorStore.getState()) as TextElement;
 
 const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 /** Uno de los colores rápidos (#ff3b60). */
 const RED: Rgba = { r: 255, g: 59, b: 96, a: 1 };
 
@@ -114,6 +116,14 @@ const setDesign = (design: TextDesign, mainColor: Rgba) =>
   editorStore
     .getState()
     .editElement(text().id, withTextDesign(text(), design, mainColor));
+
+/** Otro texto, seleccionado y con caja. */
+const addTextWithBox = (background: Partial<TextBackground> = {}) => {
+  const { addText, editElement } = editorStore.getState();
+  const id = addText({ x: 10, y: 10 }, 100);
+  setDesign("coloredBox", BLACK);
+  editElement(id, { background: { ...text().background, ...background } });
+};
 
 beforeEach(() => {
   // Konva no puede medir texto en jsdom: el tamaño de la caja es de mentira (el
@@ -186,6 +196,7 @@ describe("TextPanel", () => {
 describe("TextStylePanel", () => {
   it("«Fondo desenfocado» muestra su intensidad al activarlo; sin caja de fondo, la casilla está desactivada y dice por qué", async () => {
     const user = userEvent.setup();
+    setDesign("coloredBox", BLACK);
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const section = () =>
       within(screen.getByRole("region", { name: "Fondo desenfocado" }));
@@ -280,6 +291,7 @@ describe("TextStylePanel", () => {
 
   it("en «Caja de fondo», «Color de la caja» cambia su color y el del texto, que se lee sobre ella, en un solo paso", async () => {
     const user = userEvent.setup();
+    setDesign("coloredBox", BLACK);
     renderWithTooltips(<TextStylePanel text={text()} />);
     const pastBefore = editorStore.getState().past.length;
 
@@ -314,10 +326,12 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
-  it("caja de fondo: viene activada, se cambia el margen y se desactiva", async () => {
+  it("caja de fondo: viene desactivada, se activa, se cambia el margen y se desactiva", async () => {
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Caja de fondo" });
-    expect(toggle).toBeChecked();
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    rerender(<TextStylePanel text={text()} />);
     screen.getByRole("slider", { name: "Margen" }).focus();
     await userEvent.keyboard("{End}");
     expect(text().background).toMatchObject({ isEnabled: true, padding: 0.75 });
@@ -337,6 +351,7 @@ describe("TextStylePanel", () => {
   });
 
   it("caja de fondo: el margen y activarla o quitarla no mueven el centro del texto, y cada ajuste del slider es un solo paso", async () => {
+    setDesign("coloredBox", BLACK);
     editorStore.getState().editElement(text().id, { text: "Hola" });
     const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
     const before = centerX();
@@ -1008,6 +1023,8 @@ describe("TextToolbar", () => {
 describe("ElementActions", () => {
   const button = (name: string) => screen.queryByRole("button", { name });
 
+  beforeEach(() => setDesign("coloredBox", BLACK));
+
   it("«Traer al frente» y «Enviar atrás» solo salen si hacen algo; con el teclado, el foco pasa al contrario", async () => {
     const user = userEvent.setup();
     render(<ElementActions />);
@@ -1093,9 +1110,8 @@ describe("ElementActions", () => {
     const user = userEvent.setup();
     act(() => toastStore.setState({ toasts: [] }));
     const first = text();
-    // Otro texto, seleccionado (no lo hereda: nadie lo tiene todavía).
     act(() => {
-      editorStore.getState().addText({ x: 10, y: 10 }, 100);
+      addTextWithBox();
       editorStore.getState().stopTextEditing();
     });
     render(<ElementActions />);
@@ -1119,9 +1135,9 @@ describe("ElementActions", () => {
       editorStore.getState().editElement(first.id, {
         background: { ...first.background, isGooey: true },
       });
-      // Los demás lo heredan; el último, con el máximo, ya no.
+      // El último, con el máximo, sale sin él.
       for (let index = 0; index < MAX_GOOEY_TEXTS.touch; index++) {
-        editorStore.getState().addText({ x: 0, y: 0 }, 100);
+        addTextWithBox({ isGooey: true });
       }
       editorStore.getState().stopTextEditing();
       toastStore.setState({ toasts: [] });
