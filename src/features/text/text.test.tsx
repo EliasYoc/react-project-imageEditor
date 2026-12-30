@@ -1019,7 +1019,7 @@ describe("TextToolbar", () => {
     expect(within(picker).queryByRole("slider", { name: "Alpha" })).toBeNull();
     const hex = within(picker).getByLabelText("Hex");
     await user.clear(hex);
-    await user.paste("336699");
+    await user.type(hex, "336699");
     await user.keyboard("{Escape}");
     expect(mainTextColor(text())).toEqual({ r: 51, g: 102, b: 153, a: 1 });
     expect(within(row).queryByRole("radio", { checked: true })).toBeNull();
