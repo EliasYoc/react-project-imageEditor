@@ -794,8 +794,8 @@ test.describe("Texto", () => {
 
     await tapAt(page, centerOf(where), isMobile); // lo selecciona
 
-    // Las letras se pintan de azul («Color propio»): son blancas y, al quitar
-    // la caja de fondo (al final), se perderían sobre el lienzo blanco.
+    // Las letras se pintan de azul («Color propio»): así se distinguen de la
+    // caja de fondo y del lienzo, y siguen azules al quitarla (al final).
     await page.getByRole("button", { name: "Fuente y estilo" }).click();
     const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
     await panel.getByRole("checkbox", { name: "Color propio" }).check();
@@ -1102,7 +1102,7 @@ test.describe("Texto", () => {
     expect(await lines()).toMatchObject({ withShadow: 0, withEmoji: 0 });
   });
 
-  test("sin botón de color del texto: con una caja clara (desde la barra), el texto pasa a negro", async ({
+  test("«Color principal»: con una caja clara, las letras pasan solas a un tono oscuro", async ({
     page,
     isMobile,
   }) => {
@@ -1115,11 +1115,8 @@ test.describe("Texto", () => {
     expect(await countPixels(page, area, isDark)).toBeLessThan(10);
 
     await tapAt(page, centerOf(area), isMobile);
-    await expect(
-      page.getByRole("button", { name: "Color del texto" })
-    ).toHaveCount(0);
-    await page.getByRole("button", { name: "Color de la caja" }).click();
-    const picker = page.getByRole("dialog", { name: "Color de la caja" });
+    await page.getByRole("button", { name: "Color principal" }).click();
+    const picker = page.getByRole("dialog", { name: "Color principal" });
     await picker.getByLabel("Hex").fill("ffe066");
     await page.keyboard.press("Escape");
     await expect(picker).toBeHidden();
@@ -1326,9 +1323,10 @@ test.describe("Texto", () => {
       .poll(async () => countPixels(page, await previewRect(), isBoxGray))
       .toBeGreaterThan(50);
 
-    // Sin la caja, el texto blanco no se vería sobre blanco: el fondo se
-    // oscurece. Solo se cuentan las letras blancas bien dentro de la vista
+    // Sin la caja, un texto blanco («Color propio») no se vería sobre blanco: el
+    // fondo se oscurece. Solo se cuentan las letras blancas bien dentro de la vista
     // previa: las esquinas redondeadas dejan ver blanco fuera de ella.
+    await panel.getByRole("checkbox", { name: "Color propio" }).check();
     await panel.getByRole("checkbox", { name: "Caja de fondo" }).uncheck();
     await expect.poll(async () => isDark(await backdrop())).toBe(true);
     const insidePreview = async (): Promise<Rect> => {
@@ -1798,7 +1796,7 @@ test.describe("Texto", () => {
     await page.keyboard.type("Hola");
     const bar = page.getByRole("toolbar", { name: "Herramientas de texto" });
     const addTextButton = page.getByRole("button", { name: "Agregar texto" });
-    const boxColor = bar.getByRole("button", { name: "Color de la caja" });
+    const lastButton = bar.getByRole("button", { name: "Fuente y estilo" });
     const boxOf = async (locator: Locator) =>
       (await locator.boundingBox()) as Rect;
     const rightOf = ({ x, width }: Rect) => x + width;
@@ -1807,15 +1805,18 @@ test.describe("Texto", () => {
     const addTextBox = await boxOf(addTextButton);
     // Una fila: tan alta como el botón redondo (que aquí va sin su borde).
     expect(Math.abs(barBox.height - addTextBox.height)).toBeLessThan(3);
-    expect(rightOf(await boxOf(boxColor))).toBeGreaterThan(rightOf(barBox));
+    expect(rightOf(await boxOf(lastButton))).toBeGreaterThan(rightOf(barBox));
 
-    // El dedo sale de un botón: desliza la barra y no lo pulsa.
+    // El dedo sale de un botón: desliza la barra y no lo pulsa. Dos veces: con
+    // una no llega al final.
     const start = centerOf(
       await boxOf(bar.getByRole("button", { name: /^Alineación/ }))
     );
-    await drag(page, [start, { x: start.x - 90, y: start.y }], true);
+    for (let slide = 0; slide < 2; slide++) {
+      await drag(page, [start, { x: start.x - 90, y: start.y }], true);
+    }
     await expect
-      .poll(async () => rightOf(await boxOf(boxColor)))
+      .poll(async () => rightOf(await boxOf(lastButton)))
       .toBeLessThan(rightOf(barBox));
     await expect(
       bar.getByRole("button", { name: "Alineación: centrado" })

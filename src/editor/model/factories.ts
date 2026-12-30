@@ -69,6 +69,7 @@ export const createDefaultTextStyle = (): Omit<TextStyle, "fontSize"> => ({
   fontWeight: 500,
   color: readableTextColor(DEFAULT_BOX_COLOR),
   customColor: null,
+  isMainColorInText: false,
   align: "center",
   lineHeight: 1.3,
   letterSpacing: 0,

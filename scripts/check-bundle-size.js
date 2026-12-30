@@ -371,12 +371,16 @@
 // - 131 / 339 / Video 139 / Stickers 121: el botón «Filtros» y su fila. Editor
 //   mide 337,6 (antes 336,0, +1,6): la fila, que comparte la rueda con la de
 //   fuentes, los iconos y el dibujo del filtro en el editor de texto.
+// - 131 / 341 / Video 139 / Stickers 121: «Color principal» de los textos.
+//   Editor mide 339,3 (antes 337,8, +1,5): el cálculo del color que lo
+//   acompaña (OKLCH, sin biblioteca) y las reglas de los tres diseños. En el
+//   inicio no entra nada: el store ya no calcula el color de las letras.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 339, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 341, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

@@ -1115,30 +1115,15 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
   al atlas (con un WebGL de mentira).
 
-## Color del texto según la caja de fondo
+## «Color principal» y diseños del texto
 
-- **unit:** `readableTextColor` da negro con la caja blanca por defecto y
-  blanco con una caja de luminosidad justo por debajo del cruce (~0,18).
-- **unit:** activar «Fondo líquido» en un texto sin caja (la activa) pone el
-  texto blanco o negro según su caja.
-- **unit:** cambiar solo la transparencia de la caja no cambia el color
-  elegido (la transparencia no cuenta), y un texto con degradado guarda el
-  color para cuando se quite el degradado.
-- **e2e (móvil):** con la barra del texto sin el círculo de color, la barra
-  sigue cabiendo en una fila con la pantalla más estrecha.
-
-## «Color de la caja» en la barra del texto
-
-- **unit:** con la caja ya activada, arrastrar en el selector de la barra es
-  un solo paso del historial, y se junta con el mismo ajuste del panel.
-- **e2e:** elegir un color en la barra mientras se escribe el texto no
-  termina la edición.
-
-## Casilla «Caja de fondo» en el selector de la barra
-
-- **unit:** al quitar la caja desde la casilla de la barra, el texto
-  conserva su color; al volver a ponerla, pasa a blanco o negro según la caja.
-- **e2e:** quitar la caja desde la casilla no mueve el centro del texto.
+- **unit:** arrastrar en el selector de «Color principal» es un solo paso del
+  historial.
+- **e2e:** elegir el color principal mientras se escribe el texto no termina la
+  edición.
+- **e2e:** quitar la caja de fondo en «Fuente y estilo» no mueve el centro del
+  texto cuando el color principal iba en ella (las letras cambian de color).
+- **e2e:** un dibujo guardado con una versión de antes se ve igual al abrirlo.
 
 ## «Color propio» en «Fuente y estilo»
 
@@ -1255,8 +1240,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## «Contraste automático» del contorno
 
-- **e2e:** con el contorno activado, al elegir una caja clara desde la barra
-  el texto pasa a negro y el contorno se ve blanco en el lienzo.
+- **e2e:** con el contorno activado y caja, al elegir un color principal claro
+  las letras se oscurecen y el contorno se ve blanco en el lienzo.
 - **e2e:** con «Color propio» amarillo y el contorno activado, el contorno
   se ve negro; al elegir azul marino, blanco.
 - **e2e:** una imagen exportada lleva el contorno automático (el mismo color

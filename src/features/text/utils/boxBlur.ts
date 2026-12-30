@@ -24,7 +24,5 @@ export const setBoxBlur = (
   const { blurredOpacity } = createDefaultTextStyle().background;
   editorStore.getState().editElement(id, {
     background: { ...background, isBlurred, blurredOpacity },
-    // «Restablecer» vuelve a la opacidad con la que se activó.
-    barStyle: { blurredOpacity },
   });
 };

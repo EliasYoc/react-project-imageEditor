@@ -3,7 +3,7 @@ import type { Rgba, TextBackground, TextStyle } from "../model/types";
 
 /**
  * El color con que se pinta el texto: el propio si lo tiene («Color propio»
- * en «Fuente y estilo»); si no, el automático, blanco o negro según la caja.
+ * en «Fuente y estilo»); si no, el que toca según su diseño (`textDesign.ts`).
  */
 export const paintedTextColor = ({
   color,
@@ -63,22 +63,3 @@ export const paintedStrokeColor = (
   style: Pick<TextStyle, "color" | "customColor" | "gradient" | "stroke">
 ): Rgba =>
   style.stroke.customColor ?? contrastingBlackOrWhite(fillLuminance(style));
-
-const isSameColor = (a: Rgba, b: Rgba) =>
-  a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
-
-/**
- * El color automático que toma el texto al cambiar su caja de fondo: si la
- * caja se activa o cambia de color, blanco o negro según la caja. Si no,
- * null: el texto conserva el suyo (al cambiar el margen o las esquinas, o al
- * quitar la caja). Con «Color propio» también cambia, pero no se ve: se pinta
- * el propio (ver `paintedTextColor`), y al quitarlo ya está el que toca.
- */
-export const textColorForBoxChange = (
-  before: TextBackground,
-  after: TextBackground
-): Rgba | null => {
-  if (!after.isEnabled) return null;
-  if (before.isEnabled && isSameColor(before.color, after.color)) return null;
-  return readableTextColor(after.color);
-};

@@ -2,7 +2,6 @@ import { useStore } from "zustand";
 import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
-import { textColorForBoxChange } from "../elements/boxTextColor";
 import type { AudioWaveform } from "../../lib/audio/audioFile";
 import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import {
@@ -273,10 +272,7 @@ export interface EditorActions {
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
    * cambios seguidos con la misma clave se juntan en un solo paso mientras
-   * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
-   * color, el color automático del texto pasa a blanco o negro, el que mejor
-   * se lea sobre ella (con `customColor`, el que se pinta es ese otro). El
-   * `barStyle` de un texto se suma al que tenía.
+   * dura el gesto. El `barStyle` de un texto se suma al que tenía.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -585,28 +581,6 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
-
-/**
- * `patch` con el color del texto que se lee sobre su caja de fondo, si el
- * cambio la activa o le cambia el color (ver `textColorForBoxChange`). Va en
- * el mismo cambio: un solo paso del historial.
- */
-const withBoxTextColor = (
-  log: LogEntry[],
-  id: string,
-  patch: ElementPatch
-): ElementPatch => {
-  const element = findElement(log, id);
-  if (
-    !isTextElement(element) ||
-    !("background" in patch) ||
-    !patch.background
-  ) {
-    return patch;
-  }
-  const color = textColorForBoxChange(element.background, patch.background);
-  return color ? { ...patch, color } : patch;
-};
 
 /** `patch` con lo que ya se había elegido en la barra del texto. */
 const withPreviousBarStyle = (
@@ -1030,11 +1004,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   patchElement(
                     state.log,
                     id,
-                    withPreviousBarStyle(
-                      state.log,
-                      id,
-                      withBoxTextColor(state.log, id, patch)
-                    )
+                    withPreviousBarStyle(state.log, id, patch)
                   ),
                   id
                 );

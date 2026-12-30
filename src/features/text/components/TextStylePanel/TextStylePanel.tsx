@@ -10,12 +10,16 @@ import {
   paintedStrokeColor,
   paintedTextColor,
 } from "../../../../editor/elements/boxTextColor";
+import {
+  boxColorPatch,
+  boxTogglePatch,
+  textFillPatch,
+} from "../../../../editor/elements/textDesign";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import {
   isBlurredText,
   type Gradient,
   type Rgba,
-  type TextBackground,
   type TextElement,
   type TextStyle,
 } from "../../../../editor/model/types";
@@ -59,15 +63,11 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
   const edit = (patch: Partial<TextStyle>, mergeKey?: string) =>
     editElement(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
-  // El margen de la caja de fondo y activarla o quitarla cambian el tamaño de
-  // la caja del texto: se hace sin mover su centro. Las esquinas no lo
-  // cambian, y van por `edit`.
-  const editBox = (background: TextBackground, mergeKey?: string) =>
-    editTextStyle(
-      text.id,
-      { background },
-      mergeKey && `${mergeKey}:${text.id}`
-    );
+  // El interletrado, el margen de la caja de fondo y activarla o quitarla
+  // cambian el tamaño de la caja del texto: se hace sin mover su centro. Las
+  // esquinas no lo cambian, y van por `edit`.
+  const editKeepingCenter = (patch: Partial<TextStyle>, mergeKey?: string) =>
+    editTextStyle(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
   // Igual con el color propio: al volver a activarlo sale el último elegido.
   // La primera vez, el que ya se ve, para que activarlo no cambie nada.
   const [lastCustomColor, setLastCustomColor] = useState<Rgba>(
@@ -78,10 +78,12 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   const changeFill = (fill: TextFill | null) => {
     if (text.gradient) setLastGradient(text.gradient);
     if (text.customColor) setLastCustomColor(text.customColor);
-    edit({
-      customColor: fill === "customColor" ? lastCustomColor : null,
-      gradient: fill === "gradient" ? lastGradient : null,
-    });
+    edit(
+      textFillPatch(text, {
+        customColor: fill === "customColor" ? lastCustomColor : null,
+        gradient: fill === "gradient" ? lastGradient : null,
+      })
+    );
   };
 
   const { stroke, shadow, background } = text;
@@ -122,11 +124,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         value={Math.round(text.letterSpacing * 100)}
         valueText={percent(text.letterSpacing * 100)}
         onChange={(value) =>
-          editTextStyle(
-            text.id,
-            { letterSpacing: value / 100 },
-            `letterSpacing:${text.id}`
-          )
+          editKeepingCenter({ letterSpacing: value / 100 }, "letterSpacing")
         }
       />
 
@@ -140,9 +138,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
             title: "Color propio",
             titleAction: (
               <InfoTooltip label="Sobre Color propio" side="top">
-                Al activarlo, se desactiva el contraste automático: el texto ya
-                no cambia solo a blanco o negro según el color de la caja de
-                fondo.
+                Al activarlo, las letras llevan siempre este color: ya no
+                cambian con el color principal ni con el de la caja de fondo.
               </InfoTooltip>
             ),
             content: text.customColor && (
@@ -150,7 +147,12 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
                 label="Color del texto"
                 color={text.customColor}
                 swatches={COLOR_PRESETS}
-                onChange={(customColor) => edit({ customColor }, "customColor")}
+                onChange={(customColor) =>
+                  edit(
+                    textFillPatch(text, { customColor, gradient: null }),
+                    "customColor"
+                  )
+                }
               />
             ),
           },
@@ -241,16 +243,16 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       <ToggleSection
         title={BOX_TOGGLE_LABEL}
         isEnabled={background.isEnabled}
-        onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
+        onToggle={(isEnabled) =>
+          editKeepingCenter(boxTogglePatch(text, isEnabled))
+        }
       >
-        {/* Como el de la barra (`TextBoxColorControl`), y el texto pasa solo
-            a blanco o negro. */}
         <ColorField
           label={BOX_COLOR_LABEL}
           {...boxColorPickerProps(background)}
           onChange={(color) =>
             edit(
-              { background: withPaintedBoxColor(background, color) },
+              boxColorPatch(text, withPaintedBoxColor(background, color)),
               "backgroundColor"
             )
           }
@@ -262,8 +264,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
           value={Math.round(background.padding * 100)}
           valueText={percent(background.padding * 100)}
           onChange={(value) =>
-            editBox(
-              { ...background, padding: value / 100 },
+            editKeepingCenter(
+              { background: { ...background, padding: value / 100 } },
               "backgroundPadding"
             )
           }
