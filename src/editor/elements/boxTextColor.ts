@@ -21,8 +21,26 @@ export const paintedBoxColor = ({
 }: TextBackground): Rgba =>
   isBlurred ? { ...color, a: blurredOpacity } : color;
 
+/** Si son el mismo color, sin contar la transparencia. */
+export const isSameRgb = (one: Rgba, other: Rgba) =>
+  one.r === other.r && one.g === other.g && one.b === other.b;
+
 export const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 export const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+
+/**
+ * Si las letras van en el blanco o el negro que salen solos: los filtros que
+ * lo necesitan (Neón, Purpurina…) usan entonces su propio color. Un color
+ * principal, su pareja, «Color propio» o un degradado se respetan.
+ */
+export const isAutomaticBlackOrWhite = ({
+  color,
+  customColor,
+  gradient,
+}: Pick<TextStyle, "color" | "customColor" | "gradient">) =>
+  !customColor &&
+  !gradient &&
+  (isSameRgb(color, WHITE) || isSameRgb(color, BLACK));
 
 /** Blanco o negro: el que tiene más contraste (WCAG) con `luminance`. */
 export const contrastingBlackOrWhite = (luminance: number): Rgba => {

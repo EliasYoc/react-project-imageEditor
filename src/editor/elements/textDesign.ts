@@ -4,7 +4,7 @@ import type {
   TextDesign,
   TextStyle,
 } from "../model/types";
-import { paintedTextColor } from "./boxTextColor";
+import { isSameRgb, paintedTextColor } from "./boxTextColor";
 import { partnerColor } from "./partnerColor";
 
 /** Lo que cambia el diseño de un texto. */
@@ -28,9 +28,6 @@ export const mainTextColor = (style: TextDesignStyle): Rgba => ({
     : paintedTextColor(style)),
   a: 1,
 });
-
-const isSameRgb = (one: Rgba, other: Rgba) =>
-  one.r === other.r && one.g === other.g && one.b === other.b;
 
 /** La caja con otro color y su opacidad de siempre. */
 const paintBox = (
