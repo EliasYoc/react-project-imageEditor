@@ -249,6 +249,12 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       >
         <ColorField
           label={BOX_COLOR_LABEL}
+          labelAction={
+            <InfoTooltip label="Sobre Color de la caja" side="top">
+              Si la caja lleva el color principal, las letras se ponen a juego.
+              Si lo llevan las letras, la caja se queda con este color.
+            </InfoTooltip>
+          }
           {...boxColorPickerProps(background)}
           onChange={(color) =>
             edit(
