@@ -138,8 +138,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
             title: "Color propio",
             titleAction: (
               <InfoTooltip label="Sobre Color propio" side="top">
-                Al activarlo, las letras llevan siempre este color: ya no
-                cambian con el color principal ni con el de la caja de fondo.
+                Pinta las letras de este color. Si la caja lleva el color
+                principal, las letras ya no cambian con él.
               </InfoTooltip>
             ),
             content: text.customColor && (
