@@ -25,7 +25,7 @@ const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 
 /** Blanco o negro: el que tiene más contraste (WCAG) con `luminance`. */
-const contrastingBlackOrWhite = (luminance: number): Rgba => {
+export const contrastingBlackOrWhite = (luminance: number): Rgba => {
   const withWhite = contrastRatio(luminance, relativeLuminance(WHITE));
   const withBlack = contrastRatio(luminance, relativeLuminance(BLACK));
   return withWhite > withBlack ? WHITE : BLACK;
