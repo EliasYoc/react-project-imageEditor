@@ -66,6 +66,7 @@ import {
   withTextDesign,
 } from "../../editor/elements/textDesign";
 import { withPaintedBoxColor } from "./utils/boxColor";
+import { startingTextStyle } from "./utils/startingTextStyle";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
 
 // Como en la app (`App`): el icono de ayuda de «Color propio» (`InfoTooltip`)
@@ -921,6 +922,43 @@ describe("TextToolbar", () => {
     expect(font).toHaveTextContent("Aa");
     // El nombre accesible sigue diciendo qué fuente es.
     expect(font).toHaveAccessibleName("Fuente: Sistema");
+  });
+
+  it("«Diseño» pasa de solo texto a caja y a los colores al revés, sin mover el centro, y «Restablecer» no lo cuenta", async () => {
+    const user = userEvent.setup();
+    setDesign("textOnly", RED);
+    renderInToolbar(<TextToolbar />);
+    const design = screen.getByRole("button", { name: /^Diseño:/ });
+    expect(design).toHaveAccessibleName("Diseño: solo texto");
+    const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
+    const center = centerX();
+    const pastBefore = editorStore.getState().past.length;
+
+    await user.click(design);
+    expect(design).toHaveAccessibleName(
+      "Diseño: con caja, el color principal en la caja"
+    );
+    expect(text().background).toMatchObject({ isEnabled: true });
+    expect(mainTextColor(text())).toEqual(RED);
+    expect(paintedTextColor(text())).toEqual(partnerColor(RED));
+    expect(centerX()).toBeCloseTo(center);
+
+    await user.click(design);
+    expect(design).toHaveAccessibleName(
+      "Diseño: con caja, el color principal en las letras"
+    );
+    expect(paintedTextColor(text())).toEqual(RED);
+    expect(startingTextStyle(text())).toMatchObject({
+      isMainColorInText: true,
+      background: { isEnabled: true },
+    });
+
+    await user.click(design);
+    expect(design).toHaveAccessibleName("Diseño: solo texto");
+    expect(text().background.isEnabled).toBe(false);
+    expect(centerX()).toBeCloseTo(center);
+    // Un paso del historial por clic.
+    expect(editorStore.getState().past).toHaveLength(pastBefore + 3);
   });
 
   it("«Color principal» pinta las letras sin caja y la caja si la tiene, con el otro color a juego y en un solo paso", async () => {
