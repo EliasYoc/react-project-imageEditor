@@ -1,4 +1,5 @@
 import { createLucideIcon, type LucideIcon } from "lucide-react";
+import type { SegmentedItem } from "../../../components/ui/Segmented";
 import type { TextDesign } from "../../../editor/model/types";
 
 /** El color que se elige en la barra: el de las letras o el de la caja. */
@@ -64,6 +65,25 @@ export const TEXT_DESIGN_OPTIONS: Record<
     label: "con caja, el color principal en las letras",
   },
 };
+
+/**
+ * Los diseños con caja, para elegir uno en «Fuente y estilo» → «Caja de fondo».
+ * Con los iconos del botón de la barra, para que se relacionen.
+ */
+export const BOX_DESIGN_ITEMS: readonly SegmentedItem<
+  Exclude<TextDesign, "textOnly">
+>[] = [
+  {
+    value: "coloredBox",
+    label: "Color principal en la caja",
+    icon: TEXT_DESIGN_OPTIONS.coloredBox.icon,
+  },
+  {
+    value: "coloredText",
+    label: "Color principal en las letras",
+    icon: TEXT_DESIGN_OPTIONS.coloredText.icon,
+  },
+];
 
 /** Cada clic pasa al siguiente; tras el último vuelve al primero. */
 export const TEXT_DESIGN_CYCLE: readonly TextDesign[] = [

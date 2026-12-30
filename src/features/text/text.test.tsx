@@ -320,6 +320,32 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
+  it("en «Caja de fondo» se elige dónde va el color principal, como con «Diseño», en un solo paso; sin caja no sale", async () => {
+    const user = userEvent.setup();
+    setDesign("textOnly", RED);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    expect(screen.queryByRole("radiogroup", { name: "Diseño" })).toBeNull();
+
+    await user.click(screen.getByRole("checkbox", { name: "Caja de fondo" }));
+    refresh();
+    expect(
+      screen.getByRole("radio", { name: "Color principal en la caja" })
+    ).toBeChecked();
+    const pastBefore = editorStore.getState().past.length;
+
+    await user.click(
+      screen.getByRole("radio", { name: "Color principal en las letras" })
+    );
+    refresh();
+    expect(
+      screen.getByRole("radio", { name: "Color principal en las letras" })
+    ).toBeChecked();
+    expect(paintedTextColor(text())).toEqual(RED);
+    expect(paintedBoxColor(text().background)).toEqual(partnerColor(RED));
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+  });
+
   it("activar el contorno muestra sus ajustes; el grosor es un solo paso del historial", async () => {
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     expect(screen.queryByRole("slider", { name: "Grosor" })).toBeNull();

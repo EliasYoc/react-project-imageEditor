@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { Checkbox } from "../../../../components/ui/Checkbox";
+import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
 import { ToggleSectionGroup } from "../../../../components/ui/ToggleSectionGroup";
@@ -14,6 +15,7 @@ import {
   boxColorPatch,
   boxTogglePatch,
   textDesignOf,
+  textDesignPatch,
   textFillPatch,
 } from "../../../../editor/elements/textDesign";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
@@ -34,7 +36,11 @@ import {
   BOX_TOGGLE_LABEL,
 } from "../../constants/textBackground";
 import { BLUR_TOGGLE_LABEL, BoxBlurIcon } from "../../constants/boxBlur";
-import { TEXT_DESIGN_OPTIONS } from "../../constants/textDesign";
+import {
+  BOX_DESIGN_ITEMS,
+  DESIGN_LABEL,
+  TEXT_DESIGN_OPTIONS,
+} from "../../constants/textDesign";
 import {
   SHADOW_TOGGLE_LABEL,
   TextShadowIcon,
@@ -93,6 +99,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   };
 
   const { stroke, shadow, background } = text;
+  const design = textDesignOf(text);
 
   // El último color elegido para el contorno: sale al desmarcar «Contraste
   // automático». Hasta elegir uno (null), sale el que ya se ve, para que
@@ -251,12 +258,22 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
       <ToggleSection
         title={BOX_TOGGLE_LABEL}
         // El de «Diseño», que cambia con él: dice si hay caja y qué lleva.
-        icon={TEXT_DESIGN_OPTIONS[textDesignOf(text)].icon}
+        icon={TEXT_DESIGN_OPTIONS[design].icon}
         isEnabled={background.isEnabled}
         onToggle={(isEnabled) =>
           editKeepingCenter(boxTogglePatch(text, isEnabled))
         }
       >
+        {/* Como el botón «Diseño» de la barra, sin el de «solo texto»: esa es
+            la casilla. */}
+        <Segmented
+          label={DESIGN_LABEL}
+          className={styles.boxDesign}
+          isIconOnly
+          value={design === "textOnly" ? null : design}
+          onChange={(nextDesign) => edit(textDesignPatch(text, nextDesign))}
+          items={BOX_DESIGN_ITEMS}
+        />
         <ColorField
           label={BOX_COLOR_LABEL}
           labelAction={
