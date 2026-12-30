@@ -1,0 +1,122 @@
+/* Una cápsula como la de la barra: sin su fondo, el blanco no se vería sobre un
+   lienzo blanco. */
+.row {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(100%, 34rem);
+  padding: 3px 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  animation: arrive 0.2s ease-out;
+}
+
+.list {
+  /* Para medir dónde está cada color dentro de la fila (`offsetLeft`). */
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
+  overflow: auto hidden;
+  border-left: 1px solid var(--color-border);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Se desvanece a la derecha: hay más colores. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+/* El último color sale del desvanecido. */
+.list::after {
+  content: "";
+  flex: 0 0 32px;
+}
+
+.option {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.swatch,
+.rainbow {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.swatch {
+  border: 2px solid rgba(255, 255, 255, 0.24);
+}
+
+.rainbow {
+  display: grid;
+  place-items: center;
+  background: conic-gradient(
+    #ff3b60,
+    #ffcc00,
+    #34c759,
+    #00bebe,
+    #007aff,
+    #af52de,
+    #ff3b60
+  );
+}
+
+/* El hueco del centro: el color del texto, si no está en la fila. */
+.rainbow > span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: var(--color-surface-strong);
+}
+
+/* El elegido, con un anillo blanco. Con `aria-checked`: el tooltip cambia el
+   `data-state` de Radix por el suyo. */
+.option[aria-checked="true"] > .swatch,
+.option[data-chosen] > .rainbow {
+  box-shadow: 0 0 0 2.5px var(--color-text-strong);
+}
+
+.option[aria-checked="true"] > .swatch {
+  border: 3px solid var(--color-surface-strong);
+}
+
+.option:focus-visible {
+  outline: none;
+}
+
+.option:focus-visible > span {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    animation: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

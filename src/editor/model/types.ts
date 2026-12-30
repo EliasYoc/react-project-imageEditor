@@ -208,6 +208,14 @@ export interface TextBackground {
 }
 
 /**
+ * Los tres diseños de un texto, por dónde va su color principal:
+ * - "textOnly": sin caja, en las letras;
+ * - "coloredBox": en la caja, y las letras llevan el que lo acompaña;
+ * - "coloredText": en las letras, y la caja lleva el que lo acompaña.
+ */
+export type TextDesign = "textOnly" | "coloredBox" | "coloredText";
+
+/**
  * Lo último que se eligió en la barra del texto de lo que también está en el
  * panel «Fuente y estilo».
  */
@@ -215,9 +223,8 @@ export interface TextBarStyle {
   fontId?: FontId;
   hasStroke?: boolean;
   hasShadow?: boolean;
-  hasBox?: boolean;
-  boxColor?: Rgba;
-  blurredOpacity?: number;
+  design?: TextDesign;
+  mainColor?: Rgba;
 }
 
 /**
@@ -246,8 +253,8 @@ export interface TextStyle {
   fontSize: number;
   fontWeight: number;
   /**
-   * Color automático: blanco o negro según la caja de fondo (lo pone
-   * `editElement` del store). Se pinta solo si no hay `customColor`.
+   * El color de las letras según el diseño (ver `textDesign.ts`): el
+   * principal o el que lo acompaña. Se pinta solo si no hay `customColor`.
    */
   color: Rgba;
   /**
@@ -255,6 +262,8 @@ export interface TextStyle {
    * `color`, y la caja ya no lo cambia. null = color automático.
    */
   customColor: Rgba | null;
+  /** Con caja, si el color principal va en las letras; si no, va en la caja. */
+  isMainColorInText: boolean;
   align: TextAlign;
   /** Interlineado (1 = líneas pegadas). */
   lineHeight: number;

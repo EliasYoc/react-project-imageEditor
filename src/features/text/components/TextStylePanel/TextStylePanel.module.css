@@ -4,3 +4,8 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+/* De lado a lado: solo son iconos, y así se aciertan con el dedo. */
+.panel .boxDesign {
+  align-self: stretch;
+}

@@ -8,8 +8,7 @@ import {
 } from "../constants/textBackground";
 
 /**
- * El selector de «Color de la caja», igual en la barra y en «Fuente y estilo».
- * Con «Fondo desenfocado», la opacidad no llega a taparlo, y un color rápido
+ * El selector de «Color de la caja», en «Fuente y estilo». Con «Fondo desenfocado», la opacidad no llega a taparlo, y un color rápido
  * no la cambia (son opacos).
  */
 export const boxColorPickerProps = (

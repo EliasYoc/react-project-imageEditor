@@ -164,7 +164,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado                    |
 | [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                                          |
 | [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                    |
-| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros de las letras, color automático                            |
+| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros de las letras, diseños y color principal                   |
 | [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
 | [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                                          |
 | [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |

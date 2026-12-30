@@ -28,6 +28,12 @@
   accent-color: rgb(68, 171, 255);
 }
 
+.icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
 /* No se puede activar: atenuada como un botón desactivado (.button). */
 .unavailable {
   opacity: 0.4;

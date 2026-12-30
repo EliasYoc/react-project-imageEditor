@@ -523,6 +523,25 @@ describe("color", () => {
     expect(onChange).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 255, a: 1 });
   });
 
+  it("el código hex se escribe dígito a dígito; con tres, se completa al salir del campo", async () => {
+    const user = userEvent.setup();
+    const Picker = () => {
+      const [color, setColor] = useState(red);
+      return <ColorPicker color={color} onChange={setColor} />;
+    };
+    render(<Picker />);
+    const hex = screen.getByLabelText("Hex");
+    await user.clear(hex);
+    await user.type(hex, "336699");
+    expect(hex).toHaveValue("#336699");
+
+    await user.clear(hex);
+    await user.type(hex, "f80");
+    expect(hex).toHaveValue("#f80");
+    await user.tab();
+    expect(hex).toHaveValue("#ff8800");
+  });
+
   it("con swatchesKeepAlpha, una muestra conserva la transparencia, salvo que el color sea invisible", async () => {
     const onChange = vi.fn();
     const picker = (a: number) => (

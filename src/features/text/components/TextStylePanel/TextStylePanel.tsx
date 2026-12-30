@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { setAdjusting } from "../../../../components/ui/adjusting";
 import { Checkbox } from "../../../../components/ui/Checkbox";
+import { Segmented } from "../../../../components/ui/Segmented";
 import { Slider } from "../../../../components/ui/Slider";
 import { ToggleSection } from "../../../../components/ui/ToggleSection";
 import { ToggleSectionGroup } from "../../../../components/ui/ToggleSectionGroup";
@@ -10,12 +11,19 @@ import {
   paintedStrokeColor,
   paintedTextColor,
 } from "../../../../editor/elements/boxTextColor";
+import {
+  boxColorPatch,
+  boxTogglePatch,
+  isTextMatchedToBox,
+  textDesignOf,
+  textDesignPatch,
+  textFillPatch,
+} from "../../../../editor/elements/textDesign";
 import { COLOR_PRESETS } from "../../../../editor/engine/fill/presets";
 import {
   isBlurredText,
   type Gradient,
   type Rgba,
-  type TextBackground,
   type TextElement,
   type TextStyle,
 } from "../../../../editor/model/types";
@@ -25,14 +33,24 @@ import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
 import {
+  BOX_COLOR_HELP,
   BOX_COLOR_LABEL,
   BOX_TOGGLE_LABEL,
 } from "../../constants/textBackground";
-import { BLUR_TOGGLE_LABEL } from "../../constants/boxBlur";
-import { SHADOW_TOGGLE_LABEL } from "../../constants/textShadow";
+import { BLUR_TOGGLE_LABEL, BoxBlurIcon } from "../../constants/boxBlur";
+import {
+  BOX_DESIGN_ITEMS,
+  DESIGN_LABEL,
+  TEXT_DESIGN_OPTIONS,
+} from "../../constants/textDesign";
+import {
+  SHADOW_TOGGLE_LABEL,
+  TextShadowIcon,
+} from "../../constants/textShadow";
 import {
   STROKE_AUTO_CONTRAST_LABEL,
   STROKE_TOGGLE_LABEL,
+  TextStrokeIcon,
 } from "../../constants/textStroke";
 import { boxBlurObstacle, setBoxBlur } from "../../utils/boxBlur";
 import { boxColorPickerProps, withPaintedBoxColor } from "../../utils/boxColor";
@@ -59,15 +77,11 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
   const edit = (patch: Partial<TextStyle>, mergeKey?: string) =>
     editElement(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
-  // El margen de la caja de fondo y activarla o quitarla cambian el tamaño de
-  // la caja del texto: se hace sin mover su centro. Las esquinas no lo
-  // cambian, y van por `edit`.
-  const editBox = (background: TextBackground, mergeKey?: string) =>
-    editTextStyle(
-      text.id,
-      { background },
-      mergeKey && `${mergeKey}:${text.id}`
-    );
+  // El interletrado, el margen de la caja de fondo y activarla o quitarla
+  // cambian el tamaño de la caja del texto: se hace sin mover su centro. Las
+  // esquinas no lo cambian, y van por `edit`.
+  const editKeepingCenter = (patch: Partial<TextStyle>, mergeKey?: string) =>
+    editTextStyle(text.id, patch, mergeKey && `${mergeKey}:${text.id}`);
   // Igual con el color propio: al volver a activarlo sale el último elegido.
   // La primera vez, el que ya se ve, para que activarlo no cambie nada.
   const [lastCustomColor, setLastCustomColor] = useState<Rgba>(
@@ -78,13 +92,16 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
   const changeFill = (fill: TextFill | null) => {
     if (text.gradient) setLastGradient(text.gradient);
     if (text.customColor) setLastCustomColor(text.customColor);
-    edit({
-      customColor: fill === "customColor" ? lastCustomColor : null,
-      gradient: fill === "gradient" ? lastGradient : null,
-    });
+    edit(
+      textFillPatch(text, {
+        customColor: fill === "customColor" ? lastCustomColor : null,
+        gradient: fill === "gradient" ? lastGradient : null,
+      })
+    );
   };
 
   const { stroke, shadow, background } = text;
+  const design = textDesignOf(text);
 
   // El último color elegido para el contorno: sale al desmarcar «Contraste
   // automático». Hasta elegir uno (null), sale el que ya se ve, para que
@@ -122,11 +139,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
         value={Math.round(text.letterSpacing * 100)}
         valueText={percent(text.letterSpacing * 100)}
         onChange={(value) =>
-          editTextStyle(
-            text.id,
-            { letterSpacing: value / 100 },
-            `letterSpacing:${text.id}`
-          )
+          editKeepingCenter({ letterSpacing: value / 100 }, "letterSpacing")
         }
       />
 
@@ -140,9 +153,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
             title: "Color propio",
             titleAction: (
               <InfoTooltip label="Sobre Color propio" side="top">
-                Al activarlo, se desactiva el contraste automático: el texto ya
-                no cambia solo a blanco o negro según el color de la caja de
-                fondo.
+                Pinta las letras de este color. Si la caja lleva el color
+                principal, las letras ya no cambian con él.
               </InfoTooltip>
             ),
             content: text.customColor && (
@@ -150,7 +162,12 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
                 label="Color del texto"
                 color={text.customColor}
                 swatches={COLOR_PRESETS}
-                onChange={(customColor) => edit({ customColor }, "customColor")}
+                onChange={(customColor) =>
+                  edit(
+                    textFillPatch(text, { customColor, gradient: null }),
+                    "customColor"
+                  )
+                }
               />
             ),
           },
@@ -169,6 +186,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={STROKE_TOGGLE_LABEL}
+        icon={TextStrokeIcon}
         isEnabled={stroke.isEnabled}
         onToggle={(isEnabled) => edit({ stroke: { ...stroke, isEnabled } })}
       >
@@ -206,6 +224,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={SHADOW_TOGGLE_LABEL}
+        icon={TextShadowIcon}
         isEnabled={shadow.isEnabled}
         onToggle={(isEnabled) => edit({ shadow: { ...shadow, isEnabled } })}
       >
@@ -240,17 +259,36 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={BOX_TOGGLE_LABEL}
+        // El de «Diseño», que cambia con él: dice si hay caja y qué lleva.
+        icon={TEXT_DESIGN_OPTIONS[design].icon}
         isEnabled={background.isEnabled}
-        onToggle={(isEnabled) => editBox({ ...background, isEnabled })}
+        onToggle={(isEnabled) =>
+          editKeepingCenter(boxTogglePatch(text, isEnabled))
+        }
       >
-        {/* Como el de la barra (`TextBoxColorControl`), y el texto pasa solo
-            a blanco o negro. */}
+        {/* Como el botón «Diseño» de la barra, sin el de «solo texto»: esa es
+            la casilla. */}
+        <Segmented
+          label={DESIGN_LABEL}
+          className={styles.boxDesign}
+          isIconOnly
+          value={design === "textOnly" ? null : design}
+          onChange={(nextDesign) => edit(textDesignPatch(text, nextDesign))}
+          items={BOX_DESIGN_ITEMS}
+        />
         <ColorField
           label={BOX_COLOR_LABEL}
+          labelAction={
+            <InfoTooltip label="Sobre Color de la caja" side="top">
+              {isTextMatchedToBox(text)
+                ? BOX_COLOR_HELP.textMatched
+                : BOX_COLOR_HELP.boxOnly}
+            </InfoTooltip>
+          }
           {...boxColorPickerProps(background)}
           onChange={(color) =>
             edit(
-              { background: withPaintedBoxColor(background, color) },
+              boxColorPatch(text, withPaintedBoxColor(background, color)),
               "backgroundColor"
             )
           }
@@ -262,8 +300,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
           value={Math.round(background.padding * 100)}
           valueText={percent(background.padding * 100)}
           onChange={(value) =>
-            editBox(
-              { ...background, padding: value / 100 },
+            editKeepingCenter(
+              { background: { ...background, padding: value / 100 } },
               "backgroundPadding"
             )
           }
@@ -285,6 +323,7 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
 
       <ToggleSection
         title={BLUR_TOGGLE_LABEL}
+        icon={BoxBlurIcon}
         isEnabled={isBlurredText(text)}
         onToggle={(isBlurred) => setBoxBlur(text, isBlurred)}
         unavailableReason={boxBlurObstacle(background)}

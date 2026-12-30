@@ -236,10 +236,12 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e (escritorio):** un texto muy largo, sin teclado, sube y se desplaza
   por dentro en vez de salirse por abajo.
 
-## Un texto nuevo es negro con caja de fondo blanca
+## Un texto nuevo sale sin caja, en blanco o negro
 
-- **e2e:** un texto nuevo sobre una foto se ve: letras negras dentro de la
-  caja blanca, también exportado.
+- **e2e:** sobre un fondo oscuro, una foto oscura o un video, sale blanco.
+- **e2e:** con zoom en una zona clara de una foto oscura, sale negro.
+- **unit:** `readableColorAt` con el centro fuera del documento mira el borde
+  más cercano (con un lienzo de mentira).
 - **e2e:** al quitar la caja a un texto negro mientras se escribe, la capa
   pasa de oscura a clara.
 
@@ -1115,30 +1117,27 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   doble, sin suavizar, y al cambiar de resolución ajusta el canvas de WebGL
   al atlas (con un WebGL de mentira).
 
-## Color del texto según la caja de fondo
+## Los campos de texto en el iPhone
 
-- **unit:** `readableTextColor` da negro con la caja blanca por defecto y
-  blanco con una caja de luminosidad justo por debajo del cruce (~0,18).
-- **unit:** activar «Fondo líquido» en un texto sin caja (la activa) pone el
-  texto blanco o negro según su caja.
-- **unit:** cambiar solo la transparencia de la caja no cambia el color
-  elegido (la transparencia no cuenta), y un texto con degradado guarda el
-  color para cuando se quite el degradado.
-- **e2e (móvil):** con la barra del texto sin el círculo de color, la barra
-  sigue cabiendo en una fila con la pantalla más estrecha.
+- **e2e (móvil):** ningún campo («Hex», «Modo de fusión», el nombre al
+  exportar, los de las notificaciones, la hora…) tiene letra de menos de 16 px:
+  Safari de iOS ampliaría la página al tocarlo. El editor de texto no cuenta: lo
+  evita el `maximum-scale` de `index.html`.
 
-## «Color de la caja» en la barra del texto
+## «Color principal» y diseños del texto
 
-- **unit:** con la caja ya activada, arrastrar en el selector de la barra es
-  un solo paso del historial, y se junta con el mismo ajuste del panel.
-- **e2e:** elegir un color en la barra mientras se escribe el texto no
-  termina la edición.
-
-## Casilla «Caja de fondo» en el selector de la barra
-
-- **unit:** al quitar la caja desde la casilla de la barra, el texto
-  conserva su color; al volver a ponerla, pasa a blanco o negro según la caja.
-- **e2e:** quitar la caja desde la casilla no mueve el centro del texto.
+- **unit:** arrastrar en el selector de «Color principal» es un solo paso del
+  historial.
+- **e2e:** al abrir la fila de colores con uno del final (Azul marino), ya se
+  ve; al pulsar uno medio tapado, la fila se mueve lo justo.
+- **e2e:** al elegir otro texto con la fila de colores abierta, marca el suyo.
+- **e2e:** «Más colores» mientras se escribe, en el móvil: al cerrar la hoja se
+  puede seguir escribiendo.
+- **e2e (escritorio):** con las flechas se pasa de un color a otro sin elegirlo,
+  y con Intro se elige.
+- **e2e:** quitar la caja de fondo en «Fuente y estilo» no mueve el centro del
+  texto cuando el color principal iba en ella (las letras cambian de color).
+- **e2e:** un dibujo guardado con una versión de antes se ve igual al abrirlo.
 
 ## «Color propio» en «Fuente y estilo»
 
@@ -1255,8 +1254,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 
 ## «Contraste automático» del contorno
 
-- **e2e:** con el contorno activado, al elegir una caja clara desde la barra
-  el texto pasa a negro y el contorno se ve blanco en el lienzo.
+- **e2e:** con el contorno activado y caja, al elegir un color principal claro
+  las letras se oscurecen y el contorno se ve blanco en el lienzo.
 - **e2e:** con «Color propio» amarillo y el contorno activado, el contorno
   se ve negro; al elegir azul marino, blanco.
 - **e2e:** una imagen exportada lleva el contorno automático (el mismo color

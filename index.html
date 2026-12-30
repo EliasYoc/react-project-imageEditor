@@ -4,7 +4,14 @@
     <meta charset="utf-8" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- maximum-scale: al tocar un campo con letra de menos de 16 px, Safari de
+         iOS ampliaría la página, y no se podría volver atrás: el pellizco ya
+         no la mueve (`blockPinchZoom`). También en el editor de texto, donde
+         la letra depende del tamaño de la foto. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1"
+    />
     <meta name="theme-color" content="#111111" />
     <!-- Los %SITE_…% los rellena vite.config.js con las constantes de
          src/lib/site.ts. -->

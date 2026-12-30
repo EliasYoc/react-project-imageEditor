@@ -24,9 +24,10 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import DesignButton from "../DesignButton/DesignButton";
 import FilterButton from "../FilterButton/FilterButton";
 import FontButton from "../FontButton/FontButton";
-import TextBoxColorControl from "../TextBoxColorControl/TextBoxColorControl";
+import MainColorButton from "../MainColorButton/MainColorButton";
 import TextPanel from "../TextPanel/TextPanel";
 import TextResetButton from "../TextResetButton/TextResetButton";
 import styles from "./TextToolbar.module.css";
@@ -34,14 +35,12 @@ import styles from "./TextToolbar.module.css";
 /**
  * Barra del modo Texto: «Fuente», que abre y cierra la fila de fuentes
  * (`FontRow`); «Filtros», que hace lo mismo con la de filtros (`FilterRow`);
- * grosor, alineación, contorno, sombra y color de la caja de fondo
- * (`TextBoxColorControl`) del texto seleccionado; y, al final, el engranaje que
- * abre «Fuente y estilo», donde está lo demás (también el degradado).
+ * «Diseño» (`DesignButton`); «Color principal», con la de colores
+ * (`MainColorRow`); grosor, alineación, contorno y sombra del texto
+ * seleccionado; y, al final, el engranaje que abre «Fuente y estilo», donde está
+ * lo demás (también el degradado y los colores a mano).
  * Solo sale con un texto seleccionado, como el slider de tamaño
- * (`FooterToolbar` no la muestra sin él). El color sólido del texto no se
- * elige aquí: es blanco o negro según su caja de fondo (ver `editElement` en
- * el store), salvo con «Color propio» en «Fuente y estilo». Un texto nuevo
- * se agrega con el botón redondo de al lado (`AddTextButton`) o con «Texto»
+ * (`FooterToolbar` no la muestra sin él). Un texto nuevo se agrega con el botón redondo de al lado (`AddTextButton`) o con «Texto»
  * del selector de modo (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar
  * van en la barra de debajo del elemento (`ElementActions`), y el menú
  * "Insertar", en la cabecera (`InsertMenu`, de `features/images`). Grosor y
@@ -72,6 +71,8 @@ const TextToolbar = () => {
     <TextEditingControls>
       <FontButton fontId={selectedText.fontId} />
       <FilterButton filter={selectedText.filter} />
+      <DesignButton text={selectedText} />
+      <MainColorButton text={selectedText} />
       <div
         role="group"
         aria-label="Estilo del texto"
@@ -132,7 +133,6 @@ const TextToolbar = () => {
           />
         </ToolbarButton>
       </div>
-      <TextBoxColorControl text={selectedText} />
       <ToolbarButton>
         <IconButton
           icon={Settings}

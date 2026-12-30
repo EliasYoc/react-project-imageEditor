@@ -1,4 +1,9 @@
 import {
+  mainTextColor,
+  textDesignOf,
+  textFillPatch,
+} from "../../../editor/elements/textDesign";
+import {
   createDefaultTextStyle,
   createInitialBrushState,
 } from "../../../editor/model/factories";
@@ -51,12 +56,28 @@ export const fileNumbersIn = (
  */
 const restoreText = (text: TextElement): TextElement => {
   const start = createDefaultTextStyle();
-  return {
+  const restored = {
     ...start,
     ...text,
     background: { ...start.background, ...text.background },
   };
+  return "isMainColorInText" in text ? restored : withFirstDesign(restored);
 };
+
+/**
+ * Un texto de antes de «Color principal»: se ve igual. Si no tiene caja, la que
+ * guarda pasa al color que acompaña al de sus letras, el que llevará al ponerla.
+ * «Restablecer» lo deja con el diseño y el color con que se abre.
+ */
+const withFirstDesign = (text: TextElement): TextElement => ({
+  ...text,
+  ...(!text.background.isEnabled && textFillPatch(text, text)),
+  barStyle: {
+    ...text.barStyle,
+    design: textDesignOf(text),
+    mainColor: mainTextColor(text),
+  },
+});
 
 /** Una tarjeta guardada antes de tener lista de colores: en blanco o negro. */
 const FIRST_CARD_COLOR: Pick<MusicCardElement, "color"> = { color: 0 };

@@ -1,4 +1,8 @@
-import { readableTextColor } from "../../../editor/elements/boxTextColor";
+import {
+  mainTextColor,
+  textDesignOf,
+  withTextDesign,
+} from "../../../editor/elements/textDesign";
 import { createDefaultTextStyle } from "../../../editor/model/factories";
 import type { TextElement, TextStyle } from "../../../editor/model/types";
 import { isDeepEqual } from "../../../lib/isDeepEqual";
@@ -8,7 +12,7 @@ import { isDeepEqual } from "../../../lib/isDeepEqual";
  * que se eligió en la barra (`barStyle`) y, lo demás, como en un texto nuevo.
  * Lo que no está en ese panel no se toca: el grosor, la alineación, el tamaño
  * y los efectos de la caja («Fondo líquido» y «Fondo desenfocado»; la
- * intensidad de este sí vuelve a la de un texto nuevo).
+ * intensidad y la opacidad de este sí vuelven a las de un texto nuevo).
  */
 export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
   const start = createDefaultTextStyle();
@@ -17,29 +21,26 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
     fontId = start.fontId,
     hasStroke = stroke.isEnabled,
     hasShadow = shadow.isEnabled,
-    hasBox = background.isEnabled,
-    boxColor = background.color,
-    blurredOpacity = background.blurredOpacity,
+    design = textDesignOf(start),
+    mainColor = mainTextColor(start),
   } = text.barStyle ?? {};
-  return {
-    fontId,
-    lineHeight: start.lineHeight,
-    letterSpacing: start.letterSpacing,
-    // Sin caja, el store no recalcula el color automático.
-    color: readableTextColor(boxColor),
-    customColor: start.customColor,
-    gradient: start.gradient,
-    stroke: { ...stroke, isEnabled: hasStroke },
-    shadow: { ...shadow, isEnabled: hasShadow },
-    background: {
-      ...background,
-      isEnabled: hasBox,
-      color: boxColor,
-      isGooey: text.background.isGooey,
-      isBlurred: text.background.isBlurred,
-      blurredOpacity,
+  const { isGooey, isBlurred } = text.background;
+  return withTextDesign(
+    {
+      fontId,
+      lineHeight: start.lineHeight,
+      letterSpacing: start.letterSpacing,
+      color: start.color,
+      customColor: start.customColor,
+      gradient: start.gradient,
+      isMainColorInText: start.isMainColorInText,
+      stroke: { ...stroke, isEnabled: hasStroke },
+      shadow: { ...shadow, isEnabled: hasShadow },
+      background: { ...background, isGooey, isBlurred },
     },
-  };
+    design,
+    mainColor
+  );
 };
 
 /** Si no hay nada cambiado desde el panel: «Restablecer» no haría nada. */

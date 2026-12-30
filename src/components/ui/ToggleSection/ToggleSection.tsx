@@ -1,10 +1,16 @@
 import { useId, type ReactNode } from "react";
 import { classNames } from "../../../lib/classNames";
+import type { IconComponent } from "../Button";
 import styles from "./ToggleSection.module.css";
 
 export interface ToggleSectionProps {
   /** Título visible; también es el nombre de la casilla y de la sección. */
   title: string;
+  /**
+   * Delante del título: el del botón de una barra que hace lo mismo, para que
+   * se relacionen (solo a la vista; el nombre es el título).
+   */
+  icon?: IconComponent;
   isEnabled: boolean;
   onToggle: (isEnabled: boolean) => void;
   /**
@@ -29,6 +35,7 @@ export interface ToggleSectionProps {
 /** Sección que se activa con una casilla (contorno, sombra, caja de fondo). */
 export const ToggleSection = ({
   title,
+  icon: Icon,
   isEnabled,
   onToggle,
   titleAction,
@@ -52,6 +59,7 @@ export const ToggleSection = ({
         aria-describedby={isUnavailable ? reasonId : undefined}
         onChange={(event) => onToggle(event.target.checked)}
       />
+      {Icon && <Icon aria-hidden="true" className={styles.icon} />}
       {title}
     </label>
   );

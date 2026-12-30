@@ -2,7 +2,6 @@ import { useStore } from "zustand";
 import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { createId } from "../../lib/createId";
-import { textColorForBoxChange } from "../elements/boxTextColor";
 import type { AudioWaveform } from "../../lib/audio/audioFile";
 import { restyleMusicCard } from "../elements/musicCard/musicCardLayout";
 import {
@@ -66,6 +65,7 @@ import {
   type Status,
   type StrokeEntry,
   type TextElement,
+  type TextStyle,
   type TimeElement,
   type WeatherElement,
 } from "../model/types";
@@ -262,8 +262,15 @@ export interface EditorActions {
    */
   resetDrawing: () => void;
 
-  /** Texto nuevo (vacío) con su esquina en `position`; lo selecciona. */
-  addText: (position: Point, fontSize: number) => string;
+  /**
+   * Texto nuevo (vacío) con su esquina en `position`; lo selecciona. En
+   * `style`, lo que cambia del estilo de partida.
+   */
+  addText: (
+    position: Point,
+    fontSize: number,
+    style?: Partial<TextStyle>
+  ) => string;
   /**
    * Imágenes nuevas, por encima de todo y en orden (la última, arriba), en un
    * solo paso del historial: «Deshacer» las quita todas. Selecciona la
@@ -273,10 +280,7 @@ export interface EditorActions {
   /**
    * Cambia un elemento creando un paso del historial. Con `mergeKey`, los
    * cambios seguidos con la misma clave se juntan en un solo paso mientras
-   * dura el gesto. Si activa la caja de fondo de un texto o le cambia el
-   * color, el color automático del texto pasa a blanco o negro, el que mejor
-   * se lea sobre ella (con `customColor`, el que se pinta es ese otro). El
-   * `barStyle` de un texto se suma al que tenía.
+   * dura el gesto. El `barStyle` de un texto se suma al que tenía.
    */
   editElement: (id: string, patch: ElementPatch, mergeKey?: string) => void;
   /**
@@ -410,15 +414,6 @@ const getMaxZIndex = (log: LogEntry[]) =>
   log
     .filter(isEditorElement)
     .reduce((max, element) => Math.max(max, element.zIndex), BASE_Z_INDEX - 1);
-
-/** El elemento de más arriba (null si no hay ninguno). */
-const getTopElement = (log: LogEntry[]) =>
-  log
-    .filter(isEditorElement)
-    .reduce<EditorElement | null>(
-      (top, element) => (top && top.zIndex > element.zIndex ? top : element),
-      null
-    );
 
 /** La versión actual del documento, para guardarla en el historial. */
 const snapshotOf = ({
@@ -585,28 +580,6 @@ const patchElement = (log: LogEntry[], id: string, patch: ElementPatch) =>
       ? ({ ...entry, ...patch } as LogEntry)
       : entry
   );
-
-/**
- * `patch` con el color del texto que se lee sobre su caja de fondo, si el
- * cambio la activa o le cambia el color (ver `textColorForBoxChange`). Va en
- * el mismo cambio: un solo paso del historial.
- */
-const withBoxTextColor = (
-  log: LogEntry[],
-  id: string,
-  patch: ElementPatch
-): ElementPatch => {
-  const element = findElement(log, id);
-  if (
-    !isTextElement(element) ||
-    !("background" in patch) ||
-    !patch.background
-  ) {
-    return patch;
-  }
-  const color = textColorForBoxChange(element.background, patch.background);
-  return color ? { ...patch, color } : patch;
-};
 
 /** `patch` con lo que ya se había elegido en la barra del texto. */
 const withPreviousBarStyle = (
@@ -965,7 +938,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               "resetDrawing"
             ),
 
-          addText: (position, fontSize) => {
+          addText: (position, fontSize, style) => {
             const id = createId();
             set(
               (state) => ({
@@ -979,10 +952,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                         zIndex: getMaxZIndex(state.log) + 1,
                         position,
                         fontSize,
-                        // Si el de más arriba es un texto con «Fondo
-                        // líquido», el nuevo lo hereda: se suele escribir
-                        // uno detrás de otro con el mismo estilo.
-                        isGooey: isGooeyText(getTopElement(state.log)),
+                        style,
                       }),
                     ],
                     id
@@ -1030,11 +1000,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   patchElement(
                     state.log,
                     id,
-                    withPreviousBarStyle(
-                      state.log,
-                      id,
-                      withBoxTextColor(state.log, id, patch)
-                    )
+                    withPreviousBarStyle(state.log, id, patch)
                   ),
                   id
                 );

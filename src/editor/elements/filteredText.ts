@@ -26,7 +26,11 @@ import type {
   TextFilterId,
   TextStyle,
 } from "../model/types";
-import { paintedStrokeColor, paintedTextColor } from "./boxTextColor";
+import {
+  isAutomaticBlackOrWhite,
+  paintedStrokeColor,
+  paintedTextColor,
+} from "./boxTextColor";
 import { filteredTextReach } from "./textBleed";
 
 /*
@@ -141,7 +145,7 @@ export const filteredTextConfig = (
       lines: [(margin + padding) / fontSize, element.lineHeight],
       textColor,
       strokeColor: visibleStrokeColor(element, textColor),
-      isAutoColor: element.customColor === null && gradient === null,
+      isAutoColor: isAutomaticBlackOrWhite(element),
       isGradient: gradient !== null,
       maxAlpha: maxAlphaOf(element),
       seed: seedOf(element.id),

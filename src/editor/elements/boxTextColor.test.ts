@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultTextStyle } from "../model/factories";
 import type { Gradient, Rgba, TextStyle } from "../model/types";
-import { paintedStrokeColor } from "./boxTextColor";
+import { isAutomaticBlackOrWhite, paintedStrokeColor } from "./boxTextColor";
 
 const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
@@ -22,6 +22,20 @@ const gradient = (from: Rgba, to: Rgba): Gradient => ({
     { id: "a", color: from, offset: 0 },
     { id: "b", color: to, offset: 1 },
   ],
+});
+
+describe("isAutomaticBlackOrWhite", () => {
+  it("solo con el blanco o el negro que salen solos", () => {
+    expect(isAutomaticBlackOrWhite(style({ color: WHITE }))).toBe(true);
+    expect(isAutomaticBlackOrWhite(style({ color: BLACK }))).toBe(true);
+    // El color principal, o el que lo acompaña.
+    expect(isAutomaticBlackOrWhite(style({ color: RED }))).toBe(false);
+    // Elegidos a mano: también un «Color propio» blanco.
+    expect(isAutomaticBlackOrWhite(style({ customColor: WHITE }))).toBe(false);
+    expect(
+      isAutomaticBlackOrWhite(style({ gradient: gradient(RED, NAVY) }))
+    ).toBe(false);
+  });
 });
 
 describe("paintedStrokeColor", () => {

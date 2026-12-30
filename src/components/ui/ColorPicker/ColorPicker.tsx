@@ -41,6 +41,42 @@ export interface ColorPickerProps {
   footer?: ReactNode;
 }
 
+interface HexFieldProps {
+  color: Rgba;
+  /** El color escrito, sin transparencia. */
+  onChange: (rgb: Pick<Rgba, "r" | "g" | "b">) => void;
+}
+
+/**
+ * El campo «Hex». Con tres dígitos ya hay un color (`#336`), y su forma larga
+ * (`#333366`) no se puede poner aún en el campo: ocuparía el sitio de los que
+ * faltan por escribir. Hasta salir de él se ve lo escrito, si es ese color.
+ */
+const HexField = ({ color, onChange }: HexFieldProps) => {
+  const [typedHex, setTypedHex] = useState("");
+  const hex = rgbaToHex(color);
+  const typedRgb = hexToRgb(typedHex);
+  const isTypedColor = typedRgb !== null && rgbaToHex(typedRgb) === hex;
+
+  return (
+    <label className={styles.hexField}>
+      <span>Hex</span>
+      <HexColorInput
+        className={styles.hex}
+        color={isTypedColor ? typedHex : hex}
+        prefixed
+        onChange={(nextHex) => {
+          const rgb = hexToRgb(nextHex);
+          if (!rgb) return;
+          setTypedHex(nextHex);
+          onChange(rgb);
+        }}
+        onBlur={() => setTypedHex("")}
+      />
+    </label>
+  );
+};
+
 /** Selector de color: área de tono, código hex y muestras rápidas. */
 export function ColorPicker({
   color,
@@ -113,18 +149,10 @@ export function ColorPicker({
         )}
       </div>
       {hasHexInput && (
-        <label className={styles.hexField}>
-          <span>Hex</span>
-          <HexColorInput
-            className={styles.hex}
-            color={rgbaToHex(color)}
-            prefixed
-            onChange={(hex) => {
-              const rgb = hexToRgb(hex);
-              if (rgb) onChange({ ...rgb, a: hasAlpha ? color.a : 1 });
-            }}
-          />
-        </label>
+        <HexField
+          color={color}
+          onChange={(rgb) => onChange({ ...rgb, a: hasAlpha ? color.a : 1 })}
+        />
       )}
       {swatches.length > 0 && (
         <div

@@ -39,6 +39,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
+        text: "Los textos tienen un botón «Diseño»: solo letras, con caja o con los colores al revés. Elige un «Color principal» y el otro se pone a juego solo. Los dos están en la barra del texto.",
+      },
+      {
+        kind: "new",
         text: "Ahora puedes ponerles marco a tus fotos: Polaroid, cuadro, tendedero y nueve más. Escribe un título y muestra la fecha en que se tomó. Está en + (Insertar) → Marco.",
       },
       {

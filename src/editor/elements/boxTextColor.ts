@@ -3,7 +3,7 @@ import type { Rgba, TextBackground, TextStyle } from "../model/types";
 
 /**
  * El color con que se pinta el texto: el propio si lo tiene («Color propio»
- * en «Fuente y estilo»); si no, el automático, blanco o negro según la caja.
+ * en «Fuente y estilo»); si no, el que toca según su diseño (`textDesign.ts`).
  */
 export const paintedTextColor = ({
   color,
@@ -21,22 +21,33 @@ export const paintedBoxColor = ({
 }: TextBackground): Rgba =>
   isBlurred ? { ...color, a: blurredOpacity } : color;
 
-const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+/** Si son el mismo color, sin contar la transparencia. */
+export const isSameRgb = (one: Rgba, other: Rgba) =>
+  one.r === other.r && one.g === other.g && one.b === other.b;
+
+export const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+export const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+
+/**
+ * Si las letras van en el blanco o el negro que salen solos: los filtros que
+ * lo necesitan (Neón, Purpurina…) usan entonces su propio color. Un color
+ * principal, su pareja, «Color propio» o un degradado se respetan.
+ */
+export const isAutomaticBlackOrWhite = ({
+  color,
+  customColor,
+  gradient,
+}: Pick<TextStyle, "color" | "customColor" | "gradient">) =>
+  !customColor &&
+  !gradient &&
+  (isSameRgb(color, WHITE) || isSameRgb(color, BLACK));
 
 /** Blanco o negro: el que tiene más contraste (WCAG) con `luminance`. */
-const contrastingBlackOrWhite = (luminance: number): Rgba => {
+export const contrastingBlackOrWhite = (luminance: number): Rgba => {
   const withWhite = contrastRatio(luminance, relativeLuminance(WHITE));
   const withBlack = contrastRatio(luminance, relativeLuminance(BLACK));
   return withWhite > withBlack ? WHITE : BLACK;
 };
-
-/**
- * El color automático del texto: blanco o negro, el que se lee sobre la caja.
- * La transparencia de la caja no cuenta: no se sabe qué hay debajo.
- */
-export const readableTextColor = (boxColor: Rgba): Rgba =>
-  contrastingBlackOrWhite(relativeLuminance(boxColor));
 
 const average = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -63,22 +74,3 @@ export const paintedStrokeColor = (
   style: Pick<TextStyle, "color" | "customColor" | "gradient" | "stroke">
 ): Rgba =>
   style.stroke.customColor ?? contrastingBlackOrWhite(fillLuminance(style));
-
-const isSameColor = (a: Rgba, b: Rgba) =>
-  a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
-
-/**
- * El color automático que toma el texto al cambiar su caja de fondo: si la
- * caja se activa o cambia de color, blanco o negro según la caja. Si no,
- * null: el texto conserva el suyo (al cambiar el margen o las esquinas, o al
- * quitar la caja). Con «Color propio» también cambia, pero no se ve: se pinta
- * el propio (ver `paintedTextColor`), y al quitarlo ya está el que toca.
- */
-export const textColorForBoxChange = (
-  before: TextBackground,
-  after: TextBackground
-): Rgba | null => {
-  if (!after.isEnabled) return null;
-  if (before.isEnabled && isSameColor(before.color, after.color)) return null;
-  return readableTextColor(after.color);
-};

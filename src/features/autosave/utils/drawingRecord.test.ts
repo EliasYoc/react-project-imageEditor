@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAudioClip } from "../../../editor/model/audioClip";
-import { createStroke } from "../../../editor/model/factories";
+import { partnerColor } from "../../../editor/elements/partnerColor";
+import {
+  createDefaultTextStyle,
+  createStroke,
+} from "../../../editor/model/factories";
 import {
   hasSourceFile,
   type MusicCardElement,
@@ -217,6 +221,46 @@ describe("guardar y volver a abrir un dibujo", () => {
     });
     expect(document.log[0]).toEqual(state().log[0]);
     expect(document.log[0]).toHaveProperty("letterSpacing", 0);
+  });
+
+  it("un texto guardado antes de «Color principal» se ve igual, y su caja oculta va a juego con las letras", async () => {
+    const red = { r: 255, g: 59, b: 96, a: 1 };
+    const black = { r: 0, g: 0, b: 0, a: 0.5 };
+    const addOldText = (isEnabled: boolean) => {
+      const id = state().addText({ x: 5, y: 6 }, 40);
+      state().fillNewText(id, () => ({ text: "hola", x: 5, y: 6 }));
+      state().stopTextEditing();
+      const { background } = createDefaultTextStyle();
+      state().editElement(id, {
+        customColor: red,
+        background: { ...background, isEnabled, color: black },
+      });
+    };
+    addOldText(true);
+    addOldText(false);
+    const changes = createDrawingRecorder().record(state(), null);
+    const oldEntries = [...changes.newEntries].map(([number, entry]) => {
+      const old: Partial<TextElement> = { ...(entry as TextElement) };
+      delete old.isMainColorInText;
+      return [number, old] as [number, SavedEntry];
+    });
+
+    const { document } = await saveAndReopen({
+      ...changes,
+      newEntries: new Map(oldEntries),
+    });
+    const [withBox, withoutBox] = document.log as TextElement[];
+    expect(withBox).toMatchObject({
+      customColor: red,
+      background: { isEnabled: true, color: black },
+    });
+    expect(withoutBox).toMatchObject({
+      customColor: red,
+      background: {
+        isEnabled: false,
+        color: { ...partnerColor(red), a: black.a },
+      },
+    });
   });
 
   it("una tarjeta guardada antes de haber lista de colores vuelve en el primero", async () => {

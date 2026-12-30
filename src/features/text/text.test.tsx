@@ -10,7 +10,13 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
-import { MAX_GOOEY_TEXTS, type TextElement } from "../../editor/model/types";
+import {
+  MAX_GOOEY_TEXTS,
+  type Rgba,
+  type TextBackground,
+  type TextDesign,
+  type TextElement,
+} from "../../editor/model/types";
 import {
   createInitialState,
   editorStore,
@@ -54,7 +60,14 @@ import {
   paintedBoxColor,
   paintedTextColor,
 } from "../../editor/elements/boxTextColor";
+import { partnerColor } from "../../editor/elements/partnerColor";
+import {
+  boxColorPatch,
+  mainTextColor,
+  withTextDesign,
+} from "../../editor/elements/textDesign";
 import { withPaintedBoxColor } from "./utils/boxColor";
+import { textRowStore } from "./stores/textRowStore";
 import { startingTextStyle } from "./utils/startingTextStyle";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
 
@@ -66,6 +79,17 @@ const renderWithTooltips = (ui: ReactElement) =>
 // Los botones de la barra solo funcionan dentro de una Toolbar, como en la app.
 const renderInToolbar = (ui: ReactElement) =>
   renderWithTooltips(<Toolbar label="Herramientas de texto">{ui}</Toolbar>);
+
+/** La barra con sus filas encima, como en `FooterToolbar`. */
+const renderWithRows = () =>
+  renderWithTooltips(
+    <>
+      <TextRow />
+      <Toolbar label="Herramientas de texto">
+        <TextToolbar />
+      </Toolbar>
+    </>
+  );
 
 // Las fuentes no se descargan en los tests.
 // jsdom no tiene WebGL: cada test dice si el navegador puede pintar el
@@ -95,7 +119,26 @@ vi.mock("./components/TextPreview/TextPreview", async () => {
 
 const text = () => selectSelectedText(editorStore.getState()) as TextElement;
 
+const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+/** Uno de los colores rápidos (#ff3b60). */
+const RED: Rgba = { r: 255, g: 59, b: 96, a: 1 };
+
+const setDesign = (design: TextDesign, mainColor: Rgba) =>
+  editorStore
+    .getState()
+    .editElement(text().id, withTextDesign(text(), design, mainColor));
+
+/** Otro texto, seleccionado y con caja. */
+const addTextWithBox = (background: Partial<TextBackground> = {}) => {
+  const { addText, editElement } = editorStore.getState();
+  const id = addText({ x: 10, y: 10 }, 100);
+  setDesign("coloredBox", BLACK);
+  editElement(id, { background: { ...text().background, ...background } });
+};
+
 beforeEach(() => {
+  textRowStore.setState({ openRow: null });
   // Konva no puede medir texto en jsdom: el tamaño de la caja es de mentira (el
   // real se comprueba en el e2e).
   setTextBoxMeasurer(fakeMeasureTextBox);
@@ -166,6 +209,7 @@ describe("TextPanel", () => {
 describe("TextStylePanel", () => {
   it("«Fondo desenfocado» muestra su intensidad al activarlo; sin caja de fondo, la casilla está desactivada y dice por qué", async () => {
     const user = userEvent.setup();
+    setDesign("coloredBox", BLACK);
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const section = () =>
       within(screen.getByRole("region", { name: "Fondo desenfocado" }));
@@ -258,8 +302,9 @@ describe("TextStylePanel", () => {
     expect(text().stroke.customColor).toEqual(green);
   });
 
-  it("en «Caja de fondo», «Color de la caja» cambia su color y el texto pasa a negro o blanco, en un solo paso", async () => {
+  it("en «Caja de fondo», «Color de la caja» cambia su color y el del texto, que se lee sobre ella, en un solo paso", async () => {
     const user = userEvent.setup();
+    setDesign("coloredBox", BLACK);
     renderWithTooltips(<TextStylePanel text={text()} />);
     const pastBefore = editorStore.getState().past.length;
 
@@ -272,6 +317,32 @@ describe("TextStylePanel", () => {
     );
     expect(text().background.color).toEqual({ r: 255, g: 255, b: 255, a: 1 });
     expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(editorStore.getState().past.length).toBe(pastBefore + 1);
+  });
+
+  it("en «Caja de fondo» se elige dónde va el color principal, como con «Diseño», en un solo paso; sin caja no sale", async () => {
+    const user = userEvent.setup();
+    setDesign("textOnly", RED);
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const refresh = () => rerender(<TextStylePanel text={text()} />);
+    expect(screen.queryByRole("radiogroup", { name: "Diseño" })).toBeNull();
+
+    await user.click(screen.getByRole("checkbox", { name: "Caja de fondo" }));
+    refresh();
+    expect(
+      screen.getByRole("radio", { name: "Color principal en la caja" })
+    ).toBeChecked();
+    const pastBefore = editorStore.getState().past.length;
+
+    await user.click(
+      screen.getByRole("radio", { name: "Color principal en las letras" })
+    );
+    refresh();
+    expect(
+      screen.getByRole("radio", { name: "Color principal en las letras" })
+    ).toBeChecked();
+    expect(paintedTextColor(text())).toEqual(RED);
+    expect(paintedBoxColor(text().background)).toEqual(partnerColor(RED));
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
@@ -294,10 +365,12 @@ describe("TextStylePanel", () => {
     expect(editorStore.getState().past.length).toBe(pastBefore + 1);
   });
 
-  it("caja de fondo: viene activada, se cambia el margen y se desactiva", async () => {
+  it("caja de fondo: viene desactivada, se activa, se cambia el margen y se desactiva", async () => {
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Caja de fondo" });
-    expect(toggle).toBeChecked();
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    rerender(<TextStylePanel text={text()} />);
     screen.getByRole("slider", { name: "Margen" }).focus();
     await userEvent.keyboard("{End}");
     expect(text().background).toMatchObject({ isEnabled: true, padding: 0.75 });
@@ -317,6 +390,7 @@ describe("TextStylePanel", () => {
   });
 
   it("caja de fondo: el margen y activarla o quitarla no mueven el centro del texto, y cada ajuste del slider es un solo paso", async () => {
+    setDesign("coloredBox", BLACK);
     editorStore.getState().editElement(text().id, { text: "Hola" });
     const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
     const before = centerX();
@@ -371,6 +445,7 @@ describe("TextStylePanel", () => {
     const black = { r: 0, g: 0, b: 0, a: 1 };
     const white = { r: 255, g: 255, b: 255, a: 1 };
     const pink = { r: 255, g: 59, b: 96, a: 1 };
+    setDesign("coloredBox", black);
     const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
     const refresh = () => rerender(<TextStylePanel text={text()} />);
     const toggle = screen.getByRole("checkbox", { name: "Color propio" });
@@ -380,8 +455,8 @@ describe("TextStylePanel", () => {
     );
     expect(toggle).not.toBeChecked();
 
-    // Al activarlo sale el color que ya se ve (blanco, sobre la caja negra
-    // de un texto nuevo): nada cambia todavía.
+    // Al activarlo sale el color que ya se ve (blanco, sobre la caja negra):
+    // nada cambia todavía.
     await user.click(toggle);
     expect(text().customColor).toEqual(white);
     refresh();
@@ -396,12 +471,13 @@ describe("TextStylePanel", () => {
 
     // Una caja clara cambia el color automático, pero se sigue viendo el propio.
     act(() => {
-      editorStore.getState().editElement(text().id, {
-        background: {
-          ...text().background,
-          color: { r: 250, g: 220, b: 60, a: 1 },
-        },
-      });
+      const { id, background } = text();
+      editorStore
+        .getState()
+        .editElement(
+          id,
+          boxColorPatch(text(), { ...background, color: white })
+        );
     });
     expect(paintedTextColor(text())).toEqual(pink);
 
@@ -785,26 +861,19 @@ describe("TextToolbar", () => {
 
   it("«Restablecer» no cuenta lo elegido en la barra: ni lo activa ni se pierde", async () => {
     const user = userEvent.setup();
-    const { editElement } = editorStore.getState();
-    const white = { r: 255, g: 255, b: 255, a: 1 };
-    renderInToolbar(<TextToolbar />);
+    renderWithRows();
     // Todo lo que también está en el panel, desde la barra. (La fuente, desde
     // la fila: ver `FontRow`.)
     await user.click(screen.getByRole("button", { name: "Contorno" }));
     await user.click(screen.getByRole("button", { name: "Sombra" }));
-    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Color #ffffff" })
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Caja de fondo" }));
-    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Color principal" }));
+    await user.click(screen.getByRole("radio", { name: "Rojo" }));
     const fromBar = text();
     expect(fromBar).toMatchObject({
       stroke: { isEnabled: true },
       shadow: { isEnabled: true },
-      background: { isEnabled: false, color: white },
-      color: { r: 0, g: 0, b: 0, a: 1 },
     });
+    expect(mainTextColor(fromBar)).toEqual(RED);
 
     await user.click(screen.getByRole("button", { name: "Fuente y estilo" }));
     const panel = await screen.findByRole("dialog", {
@@ -816,15 +885,18 @@ describe("TextToolbar", () => {
     expect(resetButton).toBeDisabled();
 
     // Los mismos ajustes, ahora desde el panel.
-    for (const name of ["Contorno", "Caja de fondo"]) {
+    for (const name of ["Contorno", "Color propio"]) {
       await user.click(within(panel).getByRole("checkbox", { name }));
     }
     act(() => {
-      editElement(text().id, {
-        background: { ...text().background, color: { ...white, r: 0, g: 0 } },
-      });
+      const { id, background } = text();
+      editorStore
+        .getState()
+        .editElement(
+          id,
+          boxColorPatch(text(), { ...background, color: WHITE })
+        );
     });
-    expect(text().color).toEqual(white);
     await user.click(resetButton);
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -841,14 +913,7 @@ describe("TextToolbar", () => {
 
   it("«Fuente» abre y cierra la fila de fuentes, y pulsar una la elige", async () => {
     const user = userEvent.setup();
-    renderWithTooltips(
-      <>
-        <TextRow />
-        <Toolbar label="Herramientas de texto">
-          <TextToolbar />
-        </Toolbar>
-      </>
-    );
+    renderWithRows();
     const fontButton = screen.getByRole("button", { name: /^Fuente:/ });
     expect(fontButton).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("radiogroup", { name: "Fuente" })).toBeNull();
@@ -867,14 +932,7 @@ describe("TextToolbar", () => {
 
   it("sin WebGL (jsdom), «Filtros» avisa y no abre su fila", async () => {
     const user = userEvent.setup();
-    renderWithTooltips(
-      <>
-        <TextRow />
-        <Toolbar label="Herramientas de texto">
-          <TextToolbar />
-        </Toolbar>
-      </>
-    );
+    renderWithRows();
     const button = screen.getByRole("button", { name: "Filtros: Sin filtro" });
     await user.click(button);
     expect(button).toHaveAttribute("aria-expanded", "false");
@@ -903,56 +961,102 @@ describe("TextToolbar", () => {
     expect(font).toHaveAccessibleName("Fuente: Sistema");
   });
 
-  it("«Color de la caja» de la barra pone la caja si no la tiene, y el texto pasa a blanco, en un solo paso", async () => {
+  it("«Diseño» pasa de solo texto a caja y a los colores al revés, sin mover el centro, y «Restablecer» no lo cuenta", async () => {
     const user = userEvent.setup();
-    const { background } = text();
-    // Sin caja y en negro: al ponerle la caja negra, el texto cambia a blanco.
-    act(() => {
-      editorStore.getState().editElement(text().id, {
-        background: { ...background, isEnabled: false },
-        color: { r: 0, g: 0, b: 0, a: 1 },
-      });
-    });
+    setDesign("textOnly", RED);
     renderInToolbar(<TextToolbar />);
+    const design = screen.getByRole("button", { name: /^Diseño:/ });
+    expect(design).toHaveAccessibleName("Diseño: solo texto");
+    const centerX = () => text().x + fakeMeasureTextBox(text()).width / 2;
+    const center = centerX();
+    const pastBefore = editorStore.getState().past.length;
 
-    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Color de la caja",
-    });
-    await user.click(
-      within(dialog).getByRole("button", { name: "Color #000000" })
+    await user.click(design);
+    expect(design).toHaveAccessibleName(
+      "Diseño: con caja, el color principal en la caja"
     );
-    expect(text().background).toMatchObject({
-      isEnabled: true,
-      color: { r: 0, g: 0, b: 0, a: 1 },
-    });
-    expect(text().color).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(text().background).toMatchObject({ isEnabled: true });
+    expect(mainTextColor(text())).toEqual(RED);
+    expect(paintedTextColor(text())).toEqual(partnerColor(RED));
+    expect(centerX()).toBeCloseTo(center);
 
-    act(() => editorStore.getState().undo());
+    await user.click(design);
+    expect(design).toHaveAccessibleName(
+      "Diseño: con caja, el color principal en las letras"
+    );
+    expect(paintedTextColor(text())).toEqual(RED);
+    expect(startingTextStyle(text())).toMatchObject({
+      isMainColorInText: true,
+      background: { isEnabled: true },
+    });
+
+    await user.click(design);
+    expect(design).toHaveAccessibleName("Diseño: solo texto");
     expect(text().background.isEnabled).toBe(false);
-    expect(text().color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(centerX()).toBeCloseTo(center);
+    // Un paso del historial por clic.
+    expect(editorStore.getState().past).toHaveLength(pastBefore + 3);
   });
 
-  it("debajo del selector de «Color de la caja», la casilla «Caja de fondo» la quita y la pone", async () => {
+  it("«Color principal» pinta las letras sin caja y la caja si la tiene, con el otro color a juego y en un solo paso", async () => {
     const user = userEvent.setup();
-    renderInToolbar(<TextToolbar />);
+    setDesign("textOnly", WHITE);
+    renderWithRows();
+    await user.click(screen.getByRole("button", { name: "Color principal" }));
+    const pickRed = () =>
+      user.click(screen.getByRole("radio", { name: "Rojo" }));
 
-    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Color de la caja",
-    });
-    const toggle = within(dialog).getByRole("checkbox", {
-      name: "Caja de fondo",
-    });
-    expect(toggle).toBeChecked();
-
-    await user.click(toggle);
+    const pastBefore = editorStore.getState().past.length;
+    await pickRed();
+    expect(paintedTextColor(text())).toEqual(RED);
     expect(text().background.isEnabled).toBe(false);
-    expect(toggle).not.toBeChecked();
+    expect(editorStore.getState().past).toHaveLength(pastBefore + 1);
 
-    await user.click(toggle);
-    expect(text().background.isEnabled).toBe(true);
-    expect(toggle).toBeChecked();
+    act(() => setDesign("coloredBox", WHITE));
+    await pickRed();
+    expect(paintedBoxColor(text().background)).toMatchObject({
+      ...RED,
+      a: text().background.color.a,
+    });
+    expect(paintedTextColor(text())).toEqual(partnerColor(RED));
+  });
+
+  it("la fila de «Color principal» marca el del texto; uno que no está se elige y se ve en «Más colores»", async () => {
+    const user = userEvent.setup();
+    setDesign("textOnly", RED);
+    renderWithRows();
+    const button = screen.getByRole("button", { name: "Color principal" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const row = screen.getByRole("radiogroup", { name: "Color principal" });
+    const red = within(row).getByRole("radio", { name: "Rojo" });
+    expect(red).toBeChecked();
+    // Volver a pulsarlo no lo quita.
+    await user.click(red);
+    expect(red).toBeChecked();
+    expect(mainTextColor(text())).toEqual(RED);
+
+    await user.click(screen.getByRole("button", { name: "Más colores" }));
+    const picker = await screen.findByRole("dialog", {
+      name: "Color principal",
+    });
+    // La transparencia está en «Fuente y estilo».
+    expect(within(picker).queryByRole("slider", { name: "Alpha" })).toBeNull();
+    const hex = within(picker).getByLabelText("Hex");
+    await user.clear(hex);
+    await user.type(hex, "336699");
+    await user.keyboard("{Escape}");
+    expect(mainTextColor(text())).toEqual({ r: 51, g: 102, b: 153, a: 1 });
+    expect(within(row).queryByRole("radio", { checked: true })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Más colores: #336699" })
+    ).toBeVisible();
+
+    await user.click(button);
+    expect(
+      screen.queryByRole("radiogroup", { name: "Color principal" })
+    ).toBeNull();
   });
 
   it("un solo botón abre «Fuente y estilo»; ya no hay un botón aparte de estilo", async () => {
@@ -972,6 +1076,8 @@ describe("TextToolbar", () => {
 
 describe("ElementActions", () => {
   const button = (name: string) => screen.queryByRole("button", { name });
+
+  beforeEach(() => setDesign("coloredBox", BLACK));
 
   it("«Traer al frente» y «Enviar atrás» solo salen si hacen algo; con el teclado, el foco pasa al contrario", async () => {
     const user = userEvent.setup();
@@ -1058,9 +1164,8 @@ describe("ElementActions", () => {
     const user = userEvent.setup();
     act(() => toastStore.setState({ toasts: [] }));
     const first = text();
-    // Otro texto, seleccionado (no lo hereda: nadie lo tiene todavía).
     act(() => {
-      editorStore.getState().addText({ x: 10, y: 10 }, 100);
+      addTextWithBox();
       editorStore.getState().stopTextEditing();
     });
     render(<ElementActions />);
@@ -1084,9 +1189,9 @@ describe("ElementActions", () => {
       editorStore.getState().editElement(first.id, {
         background: { ...first.background, isGooey: true },
       });
-      // Los demás lo heredan; el último, con el máximo, ya no.
+      // El último, con el máximo, sale sin él.
       for (let index = 0; index < MAX_GOOEY_TEXTS.touch; index++) {
-        editorStore.getState().addText({ x: 0, y: 0 }, 100);
+        addTextWithBox({ isGooey: true });
       }
       editorStore.getState().stopTextEditing();
       toastStore.setState({ toasts: [] });
@@ -1192,7 +1297,7 @@ describe("ElementActions", () => {
     expect(paintedAlpha()).toBe(1);
   });
 
-  it("con «Fondo desenfocado», un color rápido de la barra conserva la opacidad, y «Restablecer» no la quita", async () => {
+  it("con «Fondo desenfocado», «Color principal» conserva la opacidad de la caja", async () => {
     const user = userEvent.setup();
     const { id, background } = text();
     act(() => {
@@ -1200,20 +1305,12 @@ describe("ElementActions", () => {
         background: { ...background, isBlurred: true, blurredOpacity: 0.7 },
       });
     });
-    renderInToolbar(<TextToolbar />);
-    await user.click(screen.getByRole("button", { name: "Color de la caja" }));
-    await user.click(screen.getByRole("button", { name: "Color #ffffff" }));
-    expect(paintedBoxColor(text().background)).toEqual({
-      r: 255,
-      g: 255,
-      b: 255,
-      a: 0.7,
-    });
+    renderWithRows();
+    await user.click(screen.getByRole("button", { name: "Color principal" }));
+    await user.click(screen.getByRole("radio", { name: "Blanco" }));
+    expect(paintedBoxColor(text().background)).toEqual({ ...WHITE, a: 0.7 });
     // La de sin desenfoque sigue siendo la suya.
     expect(text().background.color.a).toBe(background.color.a);
-    expect(startingTextStyle(text()).background).toMatchObject({
-      blurredOpacity: 0.7,
-    });
   });
 
   it("sin WebGL 2, «Fondo líquido» se ve desactivado y al pulsarlo avisa sin cambiar nada", async () => {

@@ -590,58 +590,6 @@ describe("elementos", () => {
     expect(state().selectedElementId).toBe(id);
   });
 
-  it("un texto nuevo hereda «Fondo líquido» si el elemento de más arriba es un texto con él", () => {
-    // addText selecciona el texto nuevo.
-    const isNewTextGooey = () => {
-      addText();
-      return selectSelectedText(state())?.background.isGooey;
-    };
-    expect(isNewTextGooey()).toBe(false);
-    const { background } = createDefaultTextStyle();
-    state().editElement(state().selectedElementId as string, {
-      background: { ...background, isGooey: true },
-    });
-    expect(isNewTextGooey()).toBe(true);
-
-    // Una imagen encima los separaría: el nuevo no lo hereda.
-    addImage();
-    expect(isNewTextGooey()).toBe(false);
-  });
-
-  it("al cambiar el color de la caja o activarla, el texto pasa a blanco o negro en el mismo paso; el margen no lo toca", () => {
-    const white = { r: 255, g: 255, b: 255, a: 1 };
-    const black = { r: 0, g: 0, b: 0, a: 1 };
-    const id = addText();
-    const text = () => selectSelectedText(state()) as TextElement;
-    const editBox = (patch: Partial<TextElement["background"]>) =>
-      state().editElement(id, {
-        background: { ...text().background, ...patch },
-      });
-
-    // Un texto nuevo es blanco (su caja es negra).
-    expect(text().color).toEqual(white);
-    editBox({ color: { r: 250, g: 220, b: 60, a: 1 } });
-    expect(text().color).toEqual(black);
-    // Un solo paso: deshacer devuelve la caja y el color juntos.
-    state().undo();
-    expect(text().color).toEqual(white);
-    state().redo();
-
-    editBox({ color: { r: 30, g: 40, b: 120, a: 0.6 } });
-    expect(text().color).toEqual(white);
-
-    // Sin caja, o cambiando solo el margen, el texto conserva su color.
-    editBox({ color: { r: 20, g: 20, b: 20, a: 1 } });
-    editBox({ isEnabled: false });
-    expect(text().color).toEqual(white);
-    state().editElement(id, { color: black });
-    editBox({ padding: 0.5 });
-    expect(text().color).toEqual(black);
-    // Volver a activarla lo pone según la caja.
-    editBox({ isEnabled: true });
-    expect(text().color).toEqual(white);
-  });
-
   it.each([
     { device: "un ordenador", isTouch: false, limit: MAX_GOOEY_TEXTS.desktop },
     { device: "un móvil", isTouch: true, limit: MAX_GOOEY_TEXTS.touch },
@@ -651,17 +599,14 @@ describe("elementos", () => {
       mockMediaQueries((query) => isTouch && query === TOUCH_QUERY);
       const gooeyCount = () => state().log.filter(isGooeyText).length;
       const { background } = createDefaultTextStyle();
-      const gooey = { ...background, isGooey: true };
-      addText();
-      state().editElement(state().selectedElementId as string, {
-        background: gooey,
-      });
-      // Los demás lo heredan del de más arriba.
-      for (let index = 1; index < limit; index++) addText();
+      const gooey = { ...background, isEnabled: true, isGooey: true };
+      const addGooeyText = () =>
+        state().addText({ x: 0, y: 0 }, 50, { background: gooey });
+      for (let index = 0; index < limit; index++) addGooeyText();
       expect(gooeyCount()).toBe(limit);
 
-      // Con el máximo, el texto nuevo no lo hereda.
-      const extra = addText();
+      // Con el máximo, el texto nuevo sale sin él.
+      const extra = addGooeyText();
       expect(gooeyCount()).toBe(limit);
       state().editElement(extra, { background: gooey });
       expect(gooeyCount()).toBe(limit);
