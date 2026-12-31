@@ -23,6 +23,7 @@ import { HOVER_QUERY, useMediaQuery } from "../../../../hooks/useMediaQuery";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { GRID_SIZE_ITEMS } from "../../constants/gridSizes";
 import { useFullscreen } from "../../hooks/useFullscreen";
+import { useGridStore } from "../../stores/gridStore";
 import styles from "./ViewMenu.module.css";
 
 /**
@@ -51,8 +52,8 @@ const ViewMenu = () => {
   const toggleBars = useUiStore((state) => state.toggleBars);
   const isGridVisible = useUiStore((state) => state.isGridVisible);
   const toggleGrid = useUiStore((state) => state.toggleGrid);
-  const gridSize = useUiStore((state) => state.gridSize);
-  const setGridSize = useUiStore((state) => state.setGridSize);
+  const gridSize = useGridStore((state) => state.size);
+  const setGridSize = useGridStore((state) => state.setSize);
   // Los atajos solo tienen sentido con teclado y ratón (no en el móvil).
   const hasKeyboard = useMediaQuery(HOVER_QUERY);
   const shortcut = (label: string) => (hasKeyboard ? label : undefined);

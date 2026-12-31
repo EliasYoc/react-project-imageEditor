@@ -13,6 +13,11 @@ import { mockMediaQueries } from "../../test/media";
 import { EditorHeader } from "../editor-header";
 import { SHORTCUT_LABELS } from "../shortcuts";
 import ViewMenu from "./components/ViewMenu/ViewMenu";
+import { gridStore } from "./stores/gridStore";
+import {
+  GRID_SIZE_STORAGE_KEY,
+  readSavedGridSize,
+} from "./utils/savedGridSize";
 
 const view = () => viewStore.getState();
 
@@ -29,11 +34,9 @@ beforeEach(() => {
     mode: "draw",
     canvasSize: { width: 1000, height: 1000 },
   });
-  uiStore.setState({
-    areBarsHidden: false,
-    isGridVisible: false,
-    gridSize: "medium",
-  });
+  uiStore.setState({ areBarsHidden: false, isGridVisible: false });
+  localStorage.clear();
+  gridStore.setState({ size: "medium" });
   view().setInsets(NO_INSETS);
   view().setStageSize({ width: 500, height: 500 });
   view().fitToScreen();
@@ -143,18 +146,23 @@ describe("ViewMenu", () => {
     ).toBeChecked();
 
     await user.click(screen.getByRole("menuitemradio", { name: "Pequeña" }));
-    expect(uiStore.getState().gridSize).toBe("small");
+    expect(gridStore.getState().size).toBe("small");
+    // Se recuerda para la próxima visita.
+    expect(readSavedGridSize()).toBe("small");
     expect(
       screen.getByRole("menuitemradio", { name: "Pequeña" })
     ).toBeChecked();
 
-    // Apagarla guarda los tamaños y recuerda el elegido.
+    // Apagarla esconde los tamaños, pero no cambia el elegido.
     await user.click(grid());
-    expect(uiStore.getState()).toMatchObject({
-      isGridVisible: false,
-      gridSize: "small",
-    });
+    expect(uiStore.getState().isGridVisible).toBe(false);
+    expect(gridStore.getState().size).toBe("small");
     expect(screen.queryByRole("menuitemradio")).toBeNull();
+  });
+
+  it("si el tamaño guardado de la cuadrícula ya no existe, empieza en «Mediana»", () => {
+    localStorage.setItem(GRID_SIZE_STORAGE_KEY, "uno-que-se-quito");
+    expect(readSavedGridSize()).toBe("medium");
   });
 
   it("«Pantalla completa» pide la del navegador; donde no existe, no sale", async () => {

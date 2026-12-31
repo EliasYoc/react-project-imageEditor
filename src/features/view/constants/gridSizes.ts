@@ -1,4 +1,4 @@
-import type { GridSize } from "../../../app/uiStore";
+export type GridSize = "large" | "medium" | "small";
 
 /**
  * Los tamaños de la cuadrícula: cuántos cuadros caben en el lado corto del

@@ -5,11 +5,12 @@ import { useViewStore } from "../../../../editor/stage/viewStore";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { GRID_SIZES } from "../../constants/gridSizes";
 import { useGridTone } from "../../hooks/useGridTone";
+import { useGridStore } from "../../stores/gridStore";
 import { gridPaths } from "../../utils/gridPaths";
 import styles from "./GridOverlay.module.css";
 
 const Grid = () => {
-  const size = useUiStore((state) => state.gridSize);
+  const size = useGridStore((state) => state.size);
   const view = useViewStore((state) => state.view);
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const tone = useGridTone();
