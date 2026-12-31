@@ -7,6 +7,8 @@ import { onVideoFrame } from "./videoFrames";
 let pageClockPausedAt: number | null = null;
 /** Lo que el reloj de la página lleva en pausa en total, en ms. */
 let pageClockPausedTotal = 0;
+/** A quién se avisa cuando se pausa (`onPageClockPause`). */
+const pauseListeners = new Set<() => void>();
 
 /**
  * El reloj de la página en segundos, sin el tiempo que estuvo en pausa: al
@@ -75,10 +77,26 @@ export const onAnimationTick = (
   };
 };
 
+/** Si el reloj de la página está en pausa. */
+export const isPageClockPaused = () => pageClockPausedAt !== null;
+
+/**
+ * Avisa cuando el reloj de la página se pausa: se aprieta el lienzo, se abre un
+ * panel, se empieza a escribir o se cambia de pestaña. Devuelve cómo dejar de
+ * escuchar.
+ */
+export const onPageClockPause = (listener: () => void) => {
+  pauseListeners.add(listener);
+  return () => {
+    pauseListeners.delete(listener);
+  };
+};
+
 /** Para el reloj de la página. Devuelve cómo ponerlo en marcha otra vez. */
 const pausePageClock = () => {
   const pausedAt = performance.now();
   pageClockPausedAt = pausedAt;
+  for (const onPause of pauseListeners) onPause();
   return () => {
     pageClockPausedTotal += performance.now() - pausedAt;
     pageClockPausedAt = null;

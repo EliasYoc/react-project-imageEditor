@@ -38,6 +38,7 @@ import { CANVAS_FILTER_PIXELS } from "../elements/filteredText";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
+import { CANVAS_ENTRANCE_PIXELS } from "../elements/textAnimation/enteringText";
 import { applyTextFill } from "../elements/textGradient";
 import { applyTextMaxWidth, maxTextWidth } from "../elements/textWidth";
 import {
@@ -59,6 +60,7 @@ import {
   useImageAnimation,
   useLoadedImage,
   useMaxTextWidth,
+  useTextEntrance,
   useTextFilterMotion,
 } from "./elementHooks";
 import { DOCUMENT_LAYER } from "./documentSnapshot";
@@ -67,6 +69,7 @@ import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
 import { PhotoFrameNode } from "./PhotoFrameNode";
 import { fitRotateHandle } from "./rotateHandle";
+import { paintedTextEntranceSeconds } from "./textEntranceClock";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -118,6 +121,8 @@ const TextNode = memo(function TextNode({
 }: TextNodeProps) {
   const fontReady = useFontReady(element.fontId, element.fontWeight);
   const video = useEditorStore(selectVideo);
+  const textRef = useRef<KonvaText>(null);
+  const isEntering = useTextEntrance(element.id, textRef, !isEditing);
   // Con los mismos atributos, un texto con filtro no vuelve a pintar sus letras:
   // seleccionarlo o mover el lienzo no las cambia.
   const config = useMemo(
@@ -129,10 +134,15 @@ const TextNode = memo(function TextNode({
           seconds: () => currentAnimationTime(video),
           maxPixels: CANVAS_FILTER_PIXELS,
         },
+        entranceView: isEntering
+          ? {
+              seconds: paintedTextEntranceSeconds,
+              maxPixels: CANVAS_ENTRANCE_PIXELS,
+            }
+          : undefined,
       }),
-    [element, isBackgroundShared, blurBackdrop, video]
+    [element, isBackgroundShared, blurBackdrop, video, isEntering]
   );
-  const textRef = useRef<KonvaText>(null);
   const maxWidth = useMaxTextWidth();
   useTextFilterMotion(element.filter ?? null, textRef, !isEditing);
 

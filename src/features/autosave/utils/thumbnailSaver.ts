@@ -1,4 +1,5 @@
 import { drawDocumentSnapshot } from "../../../editor/stage/documentSnapshot";
+import { isTextEntrancePlaying } from "../../../editor/stage/textEntranceClock";
 import type { EditorStore } from "../../../editor/store/editorStore";
 import { selectHasDocumentContent } from "../../../editor/store/selectors";
 import { whilePressed } from "../../../lib/whilePressed";
@@ -9,12 +10,12 @@ import { writeThumbnail } from "./drawingStorage";
 const THUMBNAIL_SIZE = { width: 132, height: 168 };
 
 /**
- * Como mucho, una miniatura cada tanto y nunca mientras se aprieta la
- * pantalla: dibujarla para la app unos 50 ms en un móvil lento (CPU ×6), y a
- * mitad de un trazo se notaría.
+ * Como mucho, una miniatura cada tanto y nunca mientras se aprieta la pantalla
+ * o entra un texto con su animación: dibujarla para la app unos 50 ms en un
+ * móvil lento (CPU ×6), y a mitad de un trazo se notaría.
  */
 export const THUMBNAIL_INTERVAL_MS = 5000;
-const PRESSED_RETRY_MS = 500;
+const BUSY_RETRY_MS = 500;
 
 /** En WebP; Safari, que no lo escribe, la hace en PNG. */
 const createThumbnail = () =>
@@ -58,9 +59,12 @@ export const createThumbnailSaver = (getState: () => EditorStore) => {
     if (getState().mode !== "home") save();
   };
 
-  const saveOnceReleased = () => {
-    if (isPressed) timer = setTimeout(saveOnceReleased, PRESSED_RETRY_MS);
-    else saveIfEditing();
+  const saveWhenIdle = () => {
+    if (isPressed || isTextEntrancePlaying()) {
+      timer = setTimeout(saveWhenIdle, BUSY_RETRY_MS);
+    } else {
+      saveIfEditing();
+    }
   };
 
   /** Está atento a si se aprieta la pantalla. Devuelve cómo parar. */
@@ -88,7 +92,7 @@ export const createThumbnailSaver = (getState: () => EditorStore) => {
     /** La hace cuando toque: enseguida si la última es de hace rato. */
     schedule: () => {
       timer ??= setTimeout(
-        saveOnceReleased,
+        saveWhenIdle,
         Math.max(0, takenAt + THUMBNAIL_INTERVAL_MS - Date.now())
       );
     },

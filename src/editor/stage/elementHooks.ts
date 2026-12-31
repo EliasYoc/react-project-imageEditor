@@ -18,6 +18,10 @@ import {
   ensurePhotoFrameFonts,
 } from "../elements/photoFrame/photoFrameFonts";
 import { releaseUnusedTexts } from "../elements/filteredText";
+import {
+  entranceEndOf,
+  releaseFinishedEntrances,
+} from "../elements/textAnimation/enteringText";
 import { maxTextWidth } from "../elements/textWidth";
 import {
   areWeatherFontsReady,
@@ -38,7 +42,12 @@ import type {
 } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
-import { onAnimationTick } from "./animationClock";
+import { onAnimationTick, onPageClockPause } from "./animationClock";
+import {
+  stopTextEntrance,
+  textEntranceSeconds,
+  useIsTextEntering,
+} from "./textEntranceClock";
 
 /**
  * Ancho máximo de un texto en el documento abierto (`maxTextWidth`). Solo
@@ -272,4 +281,42 @@ export const useTextFilterMotion = (
     },
     [hasFilter]
   );
+};
+
+/**
+ * Si el texto está entrando con su animación (ver `textEntranceClock`).
+ * Mientras tanto repinta su capa en cada frame. Termina cuando todo está
+ * quieto, o antes si las animaciones se pausan: al apretar el lienzo, el texto
+ * aparece entero y se puede mover.
+ */
+export const useTextEntrance = (
+  textId: string,
+  nodeRef: RefObject<KonvaShape | null>,
+  isShown: boolean
+) => {
+  const isEntering = useIsTextEntering(textId) && isShown;
+
+  useEffect(
+    function repaintWhileEntering() {
+      if (!isEntering) return;
+      const stop = () => stopTextEntrance(textId);
+      const stopTicking = onAnimationTick(null, () => {
+        const node = nodeRef.current;
+        if (!node) return;
+        const seconds = textEntranceSeconds();
+        if (seconds !== null && seconds >= entranceEndOf(node)) stop();
+        else node.getLayer()?.batchDraw();
+      });
+      const stopWatchingPause = onPageClockPause(stop);
+      return () => {
+        stopTicking();
+        stopWatchingPause();
+        stop();
+        releaseFinishedEntrances();
+      };
+    },
+    [isEntering, textId, nodeRef]
+  );
+
+  return isEntering;
 };

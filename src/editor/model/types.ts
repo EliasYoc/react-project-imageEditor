@@ -246,6 +246,27 @@ export type TextFilterId =
   | "waves"
   | "scribble";
 
+/**
+ * Animación con la que entran las letras de un texto (ver
+ * `elements/textAnimation`): Máquina de escribir, Pop o Salto.
+ */
+export type TextAnimationId = "typewriter" | "pop" | "jump";
+
+/** Por dónde entra un texto: letra a letra, palabra a palabra o línea a línea. */
+export type TextAnimationUnit = "letter" | "word" | "line";
+
+export type TextAnimationSpeed = "slow" | "normal" | "fast";
+
+/** La animación de entrada de un texto y lo que se le cambió. */
+export interface TextAnimation {
+  id: TextAnimationId;
+  speed: TextAnimationSpeed;
+  /** null = por lo que entra esa animación (`TEXT_ANIMATION_TRAITS`). */
+  unit: TextAnimationUnit | null;
+  /** Lo que tarda en entrar, como mucho, en segundos; null = sin máximo. */
+  maxSeconds: number | null;
+}
+
 export interface TextStyle {
   /** Fuente (ver editor/elements/fonts.ts). */
   fontId: FontId;
@@ -285,6 +306,11 @@ export interface TextStyle {
    * dibujos guardados antes de que hubiera filtros no lo tienen.
    */
   filter?: TextFilterId | null;
+  /**
+   * Cómo entra el texto al reproducirlo; null = está desde el principio. Los
+   * dibujos guardados antes de que hubiera animaciones no la tienen.
+   */
+  animation?: TextAnimation | null;
   /**
    * No se pinta: es para que «Restablecer» de «Fuente y estilo» quite solo lo
    * cambiado en el panel y vuelva a esto. Lo que falta no se tocó en la barra.

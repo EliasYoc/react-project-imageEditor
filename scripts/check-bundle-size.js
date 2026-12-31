@@ -375,12 +375,16 @@
 //   Editor mide 339,3 (antes 337,8, +1,5): el cálculo del color que lo
 //   acompaña (OKLCH, sin biblioteca) y las reglas de los tres diseños. En el
 //   inicio no entra nada: el store ya no calcula el color de las letras.
+// - 131 / 346 / Video 139 / Stickers 121: el motor de las animaciones de
+//   entrada de los textos. Editor mide 345,4 (antes 340,7, +4,7): los tiempos,
+//   el reparto en letras o palabras y su pintor, con tres animaciones. No hay
+//   bibliotecas nuevas.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 341, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 346, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStroke } from "../../../editor/model/factories";
+import {
+  playTextEntrance,
+  stopTextEntrance,
+} from "../../../editor/stage/textEntranceClock";
 import { createEditorStore } from "../../../editor/store/editorStore";
 import { resetFakeDatabase } from "../../../test/idbKeyval";
 import { readThumbnail } from "./drawingStorage";
@@ -64,6 +68,16 @@ describe("la miniatura del dibujo", () => {
     release();
     await vi.advanceTimersByTimeAsync(THUMBNAIL_INTERVAL_MS);
     expect(drawDocumentSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it("espera a que termine de entrar un texto con animación", async () => {
+    playTextEntrance("texto");
+    thumbnail.schedule();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(drawDocumentSnapshot).not.toHaveBeenCalled();
+    stopTextEntrance("texto");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(drawDocumentSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it("en el inicio, con el lienzo oculto, no se vuelve a hacer", async () => {

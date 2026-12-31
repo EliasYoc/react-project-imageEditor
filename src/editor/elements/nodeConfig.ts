@@ -30,6 +30,7 @@ import {
   filteredTextConfig,
   type TextFilterView,
 } from "./filteredText";
+import type { SceneFunc } from "./konvaText";
 import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
@@ -46,6 +47,11 @@ import {
   shownFrameDate,
 } from "./photoFrame/drawPhotoFrame";
 import { FRAME_BLEED } from "./photoFrame/frameCanvas";
+import {
+  drawEnteringText,
+  enteringTextConfig,
+  type TextEntranceView,
+} from "./textAnimation/enteringText";
 import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
 import { forgetRaster, paintWithRaster } from "./timeDate/stickerRaster";
 import { drawWeather } from "./weather/drawWeather";
@@ -97,9 +103,6 @@ interface SelfDrawingShape extends Shape {
   _sceneFunc(context: Context): void;
 }
 
-/** Un dibujo de Konva (`sceneFunc`). */
-type SceneFunc = (context: Context, shape: Shape) => void;
-
 /**
  * El mismo dibujo, en espejo, de izquierda a derecha, dentro de su misma caja.
  *
@@ -129,6 +132,8 @@ const drawMirroredText = mirrored(drawSpacedText);
 
 const drawGradientText = withLetterSpacing(drawTextKeepingEmojis);
 const drawMirroredGradientText = mirrored(drawGradientText);
+
+const drawMirroredEnteringText = mirrored(drawEnteringText);
 
 const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 
@@ -221,6 +226,9 @@ const textStrokeConfig = (element: TextNodeInput) => {
  *
  * El filtro cambia solo las letras (ver `filteredText`). `filterView` dice en
  * qué momento se pinta; sin él, quieto. Sin WebGL, el texto sale sin filtro.
+ *
+ * Con `entranceView`, el texto está entrando con su animación, por el segundo
+ * que diga (ver `enteringText`); sin él, se ve entero.
  */
 export const textNodeConfig = (
   element: TextNodeInput,
@@ -228,13 +236,16 @@ export const textNodeConfig = (
     isBackgroundShared = false,
     backdrop,
     filterView = { maxPixels: CANVAS_FILTER_PIXELS },
+    entranceView,
   }: {
     isBackgroundShared?: boolean;
     backdrop?: BlurBackdrop;
     filterView?: TextFilterView;
+    entranceView?: TextEntranceView;
   } = {}
 ) => {
-  const { fontSize, shadow, background, filter } = element;
+  const { fontSize, shadow, background, filter, animation, isFlipped } =
+    element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
   const drawText = textSceneFuncFor(element);
   return {
@@ -280,6 +291,16 @@ export const textNodeConfig = (
           drawText ?? drawOwn,
           filterView
         )),
+      ...(animation &&
+        entranceView && {
+          ...enteringTextConfig(
+            element,
+            animation,
+            drawSpacedText,
+            entranceView
+          ),
+          sceneFunc: isFlipped ? drawMirroredEnteringText : drawEnteringText,
+        }),
     },
   };
 };
