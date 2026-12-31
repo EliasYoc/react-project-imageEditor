@@ -1930,6 +1930,17 @@ los fotogramas de un video exportado, y la fluidez con la CPU 6 veces más lenta
 - **e2e:** arrastrar la vista previa y «Acercar la foto» son un paso del
   historial cada uno, y el lienzo cambia igual que la vista previa.
 
+## La cuadrícula
+
+- **e2e:** en un video, al reproducirlo no cambia de color, y al pararlo en una
+  parte oscura pasa a blanca.
+- **e2e:** no sale en el MP4 ni en la miniatura de «Seguir editando».
+- **e2e (móvil):** con la cuadrícula activa se dibuja, se arrastra un elemento y
+  se pellizca igual.
+- **unit:** `useGridTone` espera a que se deje de arrastrar un color del fondo.
+- **manual (iPhone):** las líneas se ven nítidas al hacer zoom, y el zoom va
+  fluido.
+
 ## Fondo desenfocado (caja de los textos)
 
 - **e2e:** con una foto insertada debajo de la caja, también se desenfoca; al

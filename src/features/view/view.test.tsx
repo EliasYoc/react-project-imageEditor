@@ -12,7 +12,7 @@ import {
 import { mockMediaQueries } from "../../test/media";
 import { EditorHeader } from "../editor-header";
 import { SHORTCUT_LABELS } from "../shortcuts";
-import ViewMenu from "./components/ViewMenu";
+import ViewMenu from "./components/ViewMenu/ViewMenu";
 
 const view = () => viewStore.getState();
 
@@ -29,7 +29,11 @@ beforeEach(() => {
     mode: "draw",
     canvasSize: { width: 1000, height: 1000 },
   });
-  uiStore.setState({ areBarsHidden: false });
+  uiStore.setState({
+    areBarsHidden: false,
+    isGridVisible: false,
+    gridSize: "medium",
+  });
   view().setInsets(NO_INSETS);
   view().setStageSize({ width: 500, height: 500 });
   view().fitToScreen();
@@ -120,6 +124,37 @@ describe("ViewMenu", () => {
     );
     expect(uiStore.getState().areBarsHidden).toBe(false);
     expect(header).not.toHaveAttribute("inert");
+  });
+
+  it("«Cuadrícula» la activa y enseña sus tamaños, sin cerrar el menú", async () => {
+    const user = userEvent.setup();
+    render(<ViewMenu />);
+    await openMenu(user);
+    const grid = () =>
+      screen.getByRole("menuitemcheckbox", { name: "Cuadrícula" });
+    expect(grid()).not.toBeChecked();
+    expect(screen.queryByRole("menuitemradio")).toBeNull();
+
+    await user.click(grid());
+    expect(uiStore.getState().isGridVisible).toBe(true);
+    expect(grid()).toBeChecked();
+    expect(
+      screen.getByRole("menuitemradio", { name: "Mediana" })
+    ).toBeChecked();
+
+    await user.click(screen.getByRole("menuitemradio", { name: "Pequeña" }));
+    expect(uiStore.getState().gridSize).toBe("small");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Pequeña" })
+    ).toBeChecked();
+
+    // Apagarla guarda los tamaños y recuerda el elegido.
+    await user.click(grid());
+    expect(uiStore.getState()).toMatchObject({
+      isGridVisible: false,
+      gridSize: "small",
+    });
+    expect(screen.queryByRole("menuitemradio")).toBeNull();
   });
 
   it("«Pantalla completa» pide la del navegador; donde no existe, no sale", async () => {

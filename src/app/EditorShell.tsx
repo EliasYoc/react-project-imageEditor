@@ -48,7 +48,7 @@ import {
   TimeDatePanel,
 } from "../features/time-date";
 import { PlaybackBar } from "../features/video";
-import { ViewMenu } from "../features/view";
+import { GridOverlay, ViewMenu } from "../features/view";
 import {
   openWeather,
   WeatherEditButton,
@@ -81,7 +81,8 @@ setTextBoxMeasurer(measureTextBox);
  * imágenes. Encima, el slider de tamaño (borde izquierdo) y el menú de la
  * vista (derecha), colocados por encima de la barra inferior con su altura
  * (`--footer-height`, 0 con las barras ocultas), y debajo del elemento
- * seleccionado, sus acciones (duplicar y eliminar). El selector de modo va en la
+ * seleccionado, sus acciones (duplicar y eliminar). Desde ese menú se activa
+ * la cuadrícula (`GridOverlay`), que va sobre el lienzo. El selector de modo va en la
  * cabecera, con el botón "Fondo" al lado de "Texto": con texto en escritorio y
  * solo con iconos en el móvil. A su derecha, en los dos modos, el menú
  * "Insertar" (+), que en la foto y el lienzo tiene también «Audio»;
@@ -218,6 +219,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           <>
             <SizeSlider />
             <ViewMenu />
+            <GridOverlay />
           </>
         )}
       </main>

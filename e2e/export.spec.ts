@@ -14,8 +14,10 @@ import {
   pngSize,
   pointIn,
   readPng,
+  screenPixels,
   setKeyboardHeight,
   openMenuItem,
+  type Rgba,
 } from "./helpers";
 
 test.describe("Exportar", () => {
@@ -119,5 +121,50 @@ test.describe("Exportar", () => {
 
     await setKeyboardHeight(page, 0);
     expect(await dialog.boundingBox()).toEqual(withoutKeyboard);
+  });
+
+  test("la cuadrícula se ve en el lienzo, clara si es oscuro, y no sale en la imagen", async ({
+    page,
+    isMobile,
+  }) => {
+    await openBlankCanvas(page);
+    const doc = await documentRect(page);
+    // Un trozo de la línea vertical del centro, lejos de las horizontales.
+    const line = pointIn(doc, 0.5, 0.3);
+    const seesColor = async (matches: (color: Rgba) => boolean) => {
+      const zone = { x: line.x - 4, y: line.y, width: 9, height: 1 };
+      const pixels = await screenPixels(page, zone);
+      return Array.from({ length: zone.width }, (_, x) =>
+        matches(pixels.at(x, 0))
+      ).includes(true);
+    };
+    const isGray = ({ r }: Rgba) => r > 60 && r < 220;
+    expect(await seesColor(isGray)).toBe(false);
+
+    await page
+      .getByRole("button", { name: "Más opciones de la vista" })
+      .click();
+    await page.getByRole("menuitemcheckbox", { name: "Cuadrícula" }).click();
+    await page.getByRole("menuitemradio", { name: "Grande" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect.poll(() => seesColor(isGray)).toBe(true);
+
+    // Todo negro: la cuadrícula pasa a blanca.
+    await page.getByRole("button", { name: "Rellenar el lienzo" }).click();
+    await expect
+      .poll(() => seesColor(({ r }) => r > 120 && r < 240))
+      .toBe(true);
+
+    const { bytes } = await exportImage(page, isMobile);
+    const image = await readPng(page, bytes, {
+      x: 520,
+      y: 324,
+      width: 40,
+      height: 1,
+    });
+    for (let x = 0; x < image.width; x++) {
+      expect(image.at(x, 0)).toEqual({ r: 0, g: 0, b: 0, a: 255 });
+    }
   });
 });

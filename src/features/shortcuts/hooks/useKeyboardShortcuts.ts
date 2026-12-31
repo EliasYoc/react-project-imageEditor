@@ -59,6 +59,8 @@ const run = (action: ShortcutAction) => {
       return uiStore.getState().openDialog("shortcuts");
     case "toggleBars":
       return uiStore.getState().toggleBars();
+    case "toggleGrid":
+      return uiStore.getState().toggleGrid();
     case "togglePlayback": {
       // Sin un video abierto, la tecla no hace nada.
       const video = selectVideo(editor);
