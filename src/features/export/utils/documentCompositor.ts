@@ -117,11 +117,11 @@ const drawLayer = (
  * Lo que no depende del fondo (el degradado, la máscara del desenfoque,
  * el resaltador, la pintura y los elementos) se pinta UNA vez, aquí. `render`
  * solo repite lo que cambia con el fondo, así que sirve igual para una imagen
- * (una llamada) que para cada fotograma de un video. Con GIFs, filtros de texto o
- * notificaciones, los elementos cambian con el tiempo: se vuelven a pintar
- * en cada `render`. También con «Fondo desenfocado» en algún texto, que
- * desenfoca lo que ya hay compuesto debajo. Lo mismo la
- * capa de color, si es un degradado de manchas animado.
+ * (una llamada) que para cada fotograma de un video. Con GIFs, filtros o
+ * animaciones de texto o notificaciones, los elementos cambian con el tiempo:
+ * se vuelven a pintar en cada `render`. También con «Fondo desenfocado» en
+ * algún texto, que desenfoca lo que ya hay compuesto debajo. Lo mismo la capa
+ * de color, si es un degradado de manchas animado.
  */
 export const createDocumentCompositor = async (
   state: EditorStore,
@@ -138,10 +138,10 @@ export const createDocumentCompositor = async (
    */
   notificationViewAt?: NotificationViewAt,
   /**
-   * Los filtros de los textos salen quietos: es para una imagen. En la de
-   * cualquier momento, uno que se deshace o que parpadea podría no leerse.
+   * Los textos salen enteros, y sus filtros, quietos: es para una imagen. En la
+   * de cualquier momento, uno que se deshace o que parpadea podría no leerse.
    */
-  areTextFiltersStill = false
+  areTextsStill = false
 ): Promise<DocumentCompositor> => {
   const { backdrop, canvasSize } = state;
   const strokes = selectStrokeLayers(state);
@@ -230,7 +230,7 @@ export const createDocumentCompositor = async (
       notificationViewAt ??
         ((seconds) => notificationAt(selectNotifications(state), seconds)),
       blurBackdrop,
-      areTextFiltersStill
+      areTextsStill
     );
     if (renderer.isAnimated || hasBlurredBox(elements)) {
       liveElements = renderer;

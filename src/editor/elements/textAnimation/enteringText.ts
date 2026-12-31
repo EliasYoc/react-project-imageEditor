@@ -37,13 +37,22 @@ export interface TextEntranceView {
   seconds: () => number;
   /** Los píxeles que puede ocupar su hoja; si pasa, se pinta menor y se estira. */
   maxPixels: number;
+  /**
+   * Al exportar: sin los atajos con los que va fluido en el lienzo, para que no
+   * se note cuándo termina de entrar.
+   */
+  isSharp?: boolean;
 }
 
-/** En el lienzo: unos 24 MB por texto, solo mientras entra. */
+/** En el lienzo, entre todos los textos que entran a la vez: unos 24 MB. */
 export const CANVAS_ENTRANCE_PIXELS = 6_000_000;
 
+/** Al exportar, también entre todos: más nítidos, y son unos 48 MB. */
+export const EXPORT_ENTRANCE_PIXELS = 12_000_000;
+
 /** Lo que lleva el nodo de un texto que entra para pintarse. */
-interface TextEntrancePaint extends TextEntranceView, SheetStyle {
+interface TextEntrancePaint
+  extends Omit<TextEntranceView, "isSharp">, SheetStyle {
   animation: TextAnimation;
 }
 
@@ -515,12 +524,13 @@ export const enteringTextConfig = (
   }: Pick<TextStyle, "fontSize" | "stroke" | "shadow" | "gradient">,
   animation: TextAnimation,
   drawText: SceneFunc,
-  { seconds, maxPixels }: TextEntranceView
+  { seconds, maxPixels, isSharp = false }: TextEntranceView
 ) => {
   const paint: TextEntrancePaint = {
     animation,
     seconds,
     maxPixels,
+    isSharp,
     drawText,
     hasGradient: gradient !== null,
     hasStroke: stroke.isEnabled,

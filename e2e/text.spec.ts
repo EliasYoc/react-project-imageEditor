@@ -4,6 +4,7 @@ import {
   documentRect,
   drag,
   exportImage,
+  exportVideo,
   fakeKeyboard,
   fakeShareSheet,
   isColorful,
@@ -15,6 +16,7 @@ import {
   pinch,
   pointIn,
   readPng,
+  readVideo,
   screenColor,
   screenPixels,
   setKeyboardHeight,
@@ -2283,6 +2285,47 @@ test("una animación: el texto entra al elegirla, al pulsarla otra vez y con ▶
 
   await page.getByRole("button", { name: "Deshacer" }).click();
   await expect(noAnimation).toBeChecked();
+});
+
+test("al exportar, un texto con animación entra en el video y en la imagen sale completo", async ({
+  page,
+  isMobile,
+}) => {
+  // Componer y codificar 450 fotogramas tarda más que un test normal.
+  test.setTimeout(120_000);
+  if (isMobile) await fakeShareSheet(page);
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const where = await addText(page, doc, isMobile);
+  await selectText(page, centerOf(where), isMobile);
+  const row = await openTextRow(page, "Animación");
+  await row.getByRole("radio", { name: "Pop" }).click();
+
+  // Una línea que cruza las letras, sin salirse de su caja negra.
+  const scale = 1080 / doc.width;
+  const y = Math.round((centerOf(where).y - doc.y) * scale);
+  const acrossLetters = Array.from({ length: 60 }, (_, index) => ({
+    x: Math.round(
+      (where.x + where.width * (0.2 + index / 100) - doc.x) * scale
+    ),
+    y,
+  }));
+  const { bytes } = await exportVideo(page, isMobile, { frameRate: 30 });
+  const video = await readVideo(page, bytes, {
+    times: [0, 3],
+    points: acrossLetters,
+  });
+  const [atStart, atRest] = video.colors;
+  expect(atStart.every(isDark)).toBe(true);
+  expect(atRest.some(isWhite)).toBe(true);
+
+  // La hoja de compartir falsa guarda el último archivo: que no sea el video.
+  await page.evaluate(() => {
+    window.__shared = undefined;
+  });
+  const image = await exportImage(page, isMobile);
+  const pixels = await readPng(page, image.bytes);
+  expect(acrossLetters.some(({ x, y }) => isWhite(pixels.at(x, y)))).toBe(true);
 });
 
 test.describe("Texto con dos dedos", () => {

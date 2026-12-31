@@ -252,6 +252,7 @@ const lettersConfig = (
           ? {
               seconds: entranceView.seconds,
               reach: TEXT_ANIMATION_TRAITS[animation.id].reach * fontSize,
+              isSharp: entranceView.isSharp ?? false,
             }
           : null,
       view: filterView,

@@ -83,6 +83,8 @@ export interface LettersEntrance {
   seconds: () => number;
   /** Lo que se salen del texto las que llegan, en píxeles del documento. */
   reach: number;
+  /** Al exportar: con todo el detalle, aunque cada fotograma cueste más. */
+  isSharp: boolean;
 }
 
 /** Las letras que cambia un filtro, y cómo. */
@@ -297,7 +299,10 @@ const paintLetters = (
     scratch._canvas,
     paint.fontSize * pixelRatio,
     paint.shadowBlur,
-    { isMoving: entrance !== null, previous: previous?.textures }
+    {
+      isMoving: entrance !== null && !entrance.isSharp,
+      previous: previous?.textures,
+    }
   );
   // Ya está en la GPU: no hace falta guardar sus píxeles también aquí, salvo
   // que haya que pintarlas otra vez en el siguiente fotograma.

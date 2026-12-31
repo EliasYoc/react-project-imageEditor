@@ -11,9 +11,11 @@ import {
   type SegmentedItem,
 } from "../../../../components/ui/Segmented";
 import { toast } from "../../../../components/ui/Toast";
+import { lastEntranceEnd } from "../../../../editor/elements/textAnimation/entranceEnd";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   selectAudio,
+  selectElements,
   selectExportsAsVideo,
   selectHasAnimation,
   selectHasPhoto,
@@ -125,12 +127,12 @@ const describeSeconds = (seconds: number) => {
 };
 
 /**
- * Exportar un lienzo o una foto con GIFs, stickers, manchas animadas,
- * notificaciones o audio:
- * como imagen (el fotograma que se ve, sin sonido) o como video con todo
- * moviéndose y el sonido del audio. Sin audio ni notificaciones, se elige
- * cuánto dura (ver `contentVideoSeconds`). Mientras se exporta el video no se puede cerrar el diálogo, y desde que empieza ya
- * no se puede cambiar de opción.
+ * Exportar un lienzo o una foto con GIFs, stickers, manchas animadas, textos
+ * con animación, notificaciones o audio: como imagen (el fotograma que se ve,
+ * sin sonido) o como video con todo moviéndose y el sonido del audio. Sin audio
+ * ni notificaciones, se elige cuánto dura (ver `contentVideoSeconds`). Mientras
+ * se exporta el video no se puede cerrar el diálogo, y desde que empieza ya no
+ * se puede cambiar de opción.
  */
 const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const [kind, setKind] = useState<ExportKind>(DEFAULT_KIND);
@@ -148,10 +150,18 @@ const AnimatedExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const hasAnimation = useEditorStore(selectHasAnimation);
   const audio = useEditorStore(selectAudio);
   const notifications = useEditorStore(selectNotifications);
+  // Medir los textos cuesta, y cerrado también corre en cada cambio.
+  const entranceEnd = useEditorStore((state) =>
+    open ? lastEntranceEnd(selectElements(state), state.canvasSize) : 0
+  );
   const videoSize = fitVideoSize(canvasSize);
   const frameRates = hasAnimation ? ANIMATION_FRAME_RATES : STILL_FRAME_RATES;
   const videoFrameRate = hasAnimation ? frameRate : STILL_FRAME_RATES[0];
-  const contentSeconds = contentVideoSeconds(audio, notifications);
+  const contentSeconds = contentVideoSeconds({
+    audio,
+    notifications,
+    entranceEnd,
+  });
   const videoSeconds = contentSeconds ?? chosenSeconds;
   const videoDescription = [
     describeVideoFile(videoSize, videoFrameRate),

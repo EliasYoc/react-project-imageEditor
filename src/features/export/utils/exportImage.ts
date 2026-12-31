@@ -24,10 +24,10 @@ const sourceSize = (source: NonNullable<Photo["source"]>): Size =>
  * que las capas del lienzo (ver `createDocumentCompositor`).
  *
  * Con un video de fondo, la imagen es su fotograma actual, al tamaño del
- * documento. Los GIFs, la tarjeta de la canción, la notificación y el
- * clima salen como se ven en el lienzo en ese momento (en una foto o un lienzo, la
- * notificación elegida, quieta y abierta). Los filtros de los textos, no:
- * siempre en su mejor momento.
+ * documento. Los GIFs, la tarjeta de la canción, la notificación y el clima
+ * salen como se ven en el lienzo en ese momento (en una foto o un lienzo, la
+ * notificación elegida, quieta y abierta). Los textos, no: siempre enteros, y
+ * sus filtros, en su mejor momento.
  */
 export const renderDocument = async () => {
   const state = editorStore.getState();

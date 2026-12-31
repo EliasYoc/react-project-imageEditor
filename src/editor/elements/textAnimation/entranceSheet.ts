@@ -65,7 +65,15 @@ export interface SheetStyle {
   blurSigma: number;
   /** Los píxeles que pueden ocupar todas las capas juntas. */
   maxPixels: number;
+  /** Lo más parecida que se pueda al texto quieto, aunque cueste más. */
+  isSharp: boolean;
 }
+
+/**
+ * Con `isSharp`, los píxeles de más de un texto girado: al copiarlo girado se
+ * emborronan un poco, y al terminar de entrar se notaría.
+ */
+const ROTATED_DENSITY = 2;
 
 /** El lado mayor de la hoja: el de una textura en cualquier equipo. */
 const MAX_SIDE = 4096;
@@ -147,12 +155,12 @@ const marginsOf = (
 };
 
 /**
- * Los píxeles de la hoja por unidad del nodo: los del lienzo, si sus
+ * Los píxeles de la hoja por unidad del nodo: `wantedScale`, si sus
  * `layerCount` capas caben en `maxPixels`.
  */
 const fitScale = (
   stamps: readonly Stamp[],
-  nodeScale: number,
+  wantedScale: number,
   margins: Margins,
   maxPixels: number,
   layerCount: number
@@ -160,13 +168,13 @@ const fitScale = (
   let widest = 0;
   let area = 0;
   for (const { ink } of stamps) {
-    const extra = 2 * (margins.stroke * nodeScale + margins.spread);
-    const width = (ink.right - ink.left) * nodeScale + extra + EXTRA_PIXELS;
+    const extra = 2 * (margins.stroke * wantedScale + margins.spread);
+    const width = (ink.right - ink.left) * wantedScale + extra + EXTRA_PIXELS;
     widest = Math.max(widest, width);
-    area += width * ((ink.bottom - ink.top) * nodeScale + extra);
+    area += width * ((ink.bottom - ink.top) * wantedScale + extra);
   }
   return (
-    nodeScale *
+    wantedScale *
     Math.min(1, Math.sqrt(maxPixels / (area * layerCount)), MAX_SIDE / widest)
   );
 };
@@ -210,13 +218,15 @@ const placeStamps = (
     const left = ink.left - stroke;
     const top = ink.top - stroke;
     // Empieza en un píxel entero del lienzo: la línea se copia tal cual, y se
-    // ve igual que el texto quieto. En espejo, los píxeles van al revés.
-    const shift = matrix
-      ? {
-          x: fractionOf((x + left) * scale + matrix.e * Math.sign(matrix.a)),
-          y: fractionOf((baseline + top) * scale + matrix.f),
-        }
-      : NO_SHIFT;
+    // ve igual que el texto quieto. En espejo, los píxeles van al revés. Si no se
+    // copia así, se escribe desde un píxel entero de la hoja: el navegador lleva
+    // la línea base al más cercano, y las letras quedarían algo movidas.
+    const originX = matrix ? x * scale + matrix.e * Math.sign(matrix.a) : 0;
+    const originY = matrix ? baseline * scale + matrix.f : 0;
+    const shift = {
+      x: fractionOf(originX + left * scale),
+      y: fractionOf(originY + top * scale),
+    };
     return {
       ...sizes[index],
       left: left - shift.x / scale,
@@ -367,6 +377,7 @@ export const createEntranceSheet = (
     style.hasGradient
   );
   const nodeScale = scaleOf(matrix);
+  const density = style.isSharp && !isUpright(matrix) ? ROTATED_DENSITY : 1;
   const isStrokeApart = style.hasStroke && layout.unit === "letter";
   const layerCount = 1 + Number(isStrokeApart) + Number(style.hasShadow);
   const canBeExact = (scale: number) =>
@@ -381,8 +392,8 @@ export const createEntranceSheet = (
 
   let scale = fitScale(
     stamps,
-    nodeScale,
-    marginsOf(shape, style, nodeScale),
+    nodeScale * density,
+    marginsOf(shape, style, nodeScale * density),
     style.maxPixels,
     layerCount
   );
