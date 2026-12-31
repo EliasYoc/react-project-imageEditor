@@ -1573,6 +1573,8 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e:** la línea azul arrastrada mientras suena: sigue sonando y salta al
   soltarla; no pasa de los bordes del trozo; con la línea al final, el asa
   se puede agarrar, y en un audio de menos de 15 s también se arrastra.
+- **e2e:** un toque fuera de la ventana hace que el trozo vuelva a empezar, y
+  tocar la onda mientras se desliza solo la para.
 - **manual (iPhone):** la línea azul se agarra bien con el dedo, y arrastrar la
   onda cerca de ella no la mueve sin querer.
 - **unit:** exportar un video mientras suena lo deja en pausa, y ▶ sigue desde

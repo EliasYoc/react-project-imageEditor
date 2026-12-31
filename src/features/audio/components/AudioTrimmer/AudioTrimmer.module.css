@@ -30,7 +30,7 @@
   touch-action: none;
 }
 
-.wave[data-dragging] {
+.wave:active {
   cursor: grabbing;
 }
 
@@ -42,6 +42,15 @@
   display: grid;
   place-items: center;
   cursor: ew-resize;
+  touch-action: none;
+}
+
+/* En un audio que se usa entero no hay onda que arrastrar: se toca o se
+   arrastra en cualquier sitio para ir ahí. */
+.seekArea {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
   touch-action: none;
 }
 

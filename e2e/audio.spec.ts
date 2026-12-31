@@ -149,7 +149,7 @@ test.describe("Audio", () => {
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 1:41");
   });
 
-  test("la línea azul se arrastra para ir a otro momento del trozo, sin mover el trozo", async ({
+  test("la línea azul se arrastra, y un toque la lleva a otro momento, sin mover el trozo", async ({
     page,
   }) => {
     await openBlankCanvas(page);
@@ -183,10 +183,16 @@ test.describe("Audio", () => {
     expect(Math.abs((await second()) - before - 30)).toBeLessThanOrEqual(1);
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
 
+    // Un toque en la onda, 20 s antes, salta a ese punto.
+    await page.mouse.click(x + 40, y);
+    expect(Math.abs((await second()) - before - 10)).toBeLessThanOrEqual(1);
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
+    await expect(panel.getByRole("button", { name: "Pausar" })).toBeHidden();
+
     // ▶ sigue desde ahí, no desde el inicio.
     await panel.getByRole("button", { name: "Reproducir" }).click();
     await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
-    expect(await second()).toBeGreaterThanOrEqual(before + 29);
+    expect(await second()).toBeGreaterThanOrEqual(before + 9);
     // Sonando, el teclado también la mueve, y sigue sonando.
     await playhead.press("Home");
     expect(await second()).toBeLessThan(5);
