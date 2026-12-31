@@ -1877,8 +1877,8 @@ los fotogramas de un video exportado, y la fluidez con la CPU 6 veces más lenta
 - **e2e:** un video con una notificación y un texto que tarda más dura hasta 1 s
   después de que entra, y el diálogo lo dice.
 - **e2e:** un texto en árabe entra desde la derecha, por palabras.
-- **e2e:** mientras se escribe, un texto que no cabe entra desde el principio, y
-  terminar de escribir a mitad lo deja entero.
+- **e2e:** mientras se escribe, un texto que no cabe entra desde el principio;
+  tocarlo para poner el cursor, o terminar de escribir a mitad, lo deja entero.
 - **e2e (móvil):** a 320 px, los ocho botones de debajo de un texto con animación
   caben en la barra.
 - **e2e:** duplicar un texto copia su animación; un texto nuevo no la lleva.

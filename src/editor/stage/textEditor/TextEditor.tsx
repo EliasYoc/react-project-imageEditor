@@ -372,6 +372,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
             if (event.relatedTarget === null) finish(true);
           }}
           onKeyDown={onKeyDown}
+          // Para poner el cursor hay que ver las letras: si el texto estaba
+          // entrando con su animación, aparece entero.
+          onPointerDown={stopEditorEntrance}
         />
       </div>
     </>
