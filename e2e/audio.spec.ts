@@ -174,7 +174,12 @@ test.describe("Audio", () => {
     await page.mouse.down();
     // 4 px por segundo: 30 s más.
     await page.mouse.move(x + 120, y, { steps: 6 });
+    // Los tiempos de debajo dan paso al de la línea mientras se arrastra.
+    const time = (await playhead.getAttribute("aria-valuetext"))!;
+    await expect(panel.getByText(time, { exact: true })).toBeVisible();
+    await expect(panel.getByText("0:40 – 1:40")).toBeHidden();
     await page.mouse.up();
+    await expect(panel.getByText("0:40 – 1:40")).toBeVisible();
     expect(Math.abs((await second()) - before - 30)).toBeLessThanOrEqual(1);
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
 

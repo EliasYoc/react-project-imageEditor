@@ -385,7 +385,13 @@ const AudioTrimmer = ({
       </div>
       {/* Con los sliders, el lector ya lee los tiempos en ellos. */}
       <p className={styles.times} aria-hidden={!isWhole || undefined}>
-        {range} <span className={styles.seconds}>· {seconds} s</span>
+        {seekSeconds === null ? (
+          <>
+            {range} <span className={styles.seconds}>· {seconds} s</span>
+          </>
+        ) : (
+          formatTime(audio.start + seekSeconds)
+        )}
       </p>
     </div>
   );
