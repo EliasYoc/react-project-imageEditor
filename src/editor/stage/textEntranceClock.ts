@@ -1,5 +1,8 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
+import { isTextElement, textAnimationOf } from "../model/types";
+import { editorStore } from "../store/editorStore";
+import { selectElements } from "../store/selectors";
 import { currentAnimationTime, isPageClockPaused } from "./animationClock";
 
 /*
@@ -18,13 +21,25 @@ const NO_PREVIEW: EntrancePreview = { textId: null, startedAt: null };
 
 const previewStore = createStore<EntrancePreview>()(() => NO_PREVIEW);
 
+const canEnter = (textId: string) =>
+  selectElements(editorStore.getState()).some(
+    (element) =>
+      element.id === textId &&
+      isTextElement(element) &&
+      textAnimationOf(element) !== null
+  );
+
 /**
- * Hace entrar un texto una vez, desde el principio. Con las animaciones en
- * pausa (un panel abierto) no: se quedaría a medias.
+ * Hace entrar un texto una vez, desde el principio. Sin animación, o con las
+ * animaciones en pausa (un panel abierto), se queda como está; y si se estaba
+ * viendo entrar, termina.
  */
 export const playTextEntrance = (textId: string) => {
-  if (isPageClockPaused()) return;
-  previewStore.setState({ textId, startedAt: null });
+  if (!isPageClockPaused() && canEnter(textId)) {
+    previewStore.setState({ textId, startedAt: null });
+  } else {
+    stopTextEntrance(textId);
+  }
 };
 
 /** Da por terminada la entrada de un texto, si es la que se está viendo. */

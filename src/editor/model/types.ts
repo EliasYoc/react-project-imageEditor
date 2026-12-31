@@ -248,9 +248,22 @@ export type TextFilterId =
 
 /**
  * Animación con la que entran las letras de un texto (ver
- * `elements/textAnimation`): Máquina de escribir, Pop o Salto.
+ * `elements/textAnimation`): Máquina de escribir, Pop, Salto, Suave, Revelar,
+ * Ola, Caída, Impacto, Enfoque, Reunir, Descifrar y Karaoke.
  */
-export type TextAnimationId = "typewriter" | "pop" | "jump";
+export type TextAnimationId =
+  | "typewriter"
+  | "pop"
+  | "jump"
+  | "soft"
+  | "reveal"
+  | "wave"
+  | "drop"
+  | "impact"
+  | "focus"
+  | "gather"
+  | "decode"
+  | "karaoke";
 
 /** Por dónde entra un texto: letra a letra, palabra a palabra o línea a línea. */
 export type TextAnimationUnit = "letter" | "word" | "line";
@@ -259,6 +272,8 @@ export type TextAnimationSpeed = "slow" | "normal" | "fast";
 
 /** La animación de entrada de un texto y lo que se le cambió. */
 export interface TextAnimation {
+  /** Quitada, recuerda lo que se le cambió para cuando se vuelva a poner. */
+  isEnabled: boolean;
   id: TextAnimationId;
   speed: TextAnimationSpeed;
   /** null = por lo que entra esa animación (`TEXT_ANIMATION_TRAITS`). */
@@ -307,10 +322,10 @@ export interface TextStyle {
    */
   filter?: TextFilterId | null;
   /**
-   * Cómo entra el texto al reproducirlo; null = está desde el principio. Los
-   * dibujos guardados antes de que hubiera animaciones no la tienen.
+   * Cómo entra el texto al reproducirlo (ver `textAnimationOf`). No la
+   * tienen los textos a los que nunca se les puso una.
    */
-  animation?: TextAnimation | null;
+  animation?: TextAnimation;
   /**
    * No se pinta: es para que «Restablecer» de «Fuente y estilo» quite solo lo
    * cambiado en el panel y vuelva a esto. Lo que falta no se tocó en la barra.
@@ -699,6 +714,10 @@ export const isBlurredText = (
   isTextElement(entry) &&
   entry.background.isEnabled &&
   entry.background.isBlurred;
+
+/** La animación de entrada que tiene puesta un texto; null: está desde el principio. */
+export const textAnimationOf = ({ animation }: Pick<TextStyle, "animation">) =>
+  animation?.isEnabled ? animation : null;
 
 /** Si alguna caja desenfoca lo que tiene debajo: hay que seguir sus cambios. */
 export const hasBlurredBox = (entries: readonly LogEntry[]) =>

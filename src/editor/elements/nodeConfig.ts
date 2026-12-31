@@ -8,6 +8,7 @@ import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLin
 import { canPaintTextFilters } from "../engine/textFilters/textFilterWebGl";
 import { rgbaToCss } from "../model/color";
 import {
+  textAnimationOf,
   type AudioClip,
   type DateElement,
   type MusicCardElement,
@@ -244,8 +245,8 @@ export const textNodeConfig = (
     entranceView?: TextEntranceView;
   } = {}
 ) => {
-  const { fontSize, shadow, background, filter, animation, isFlipped } =
-    element;
+  const { fontSize, shadow, background, filter, isFlipped } = element;
+  const animation = textAnimationOf(element);
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
   const drawText = textSceneFuncFor(element);
   return {

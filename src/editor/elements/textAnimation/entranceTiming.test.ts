@@ -8,6 +8,7 @@ import {
 } from "./entranceTiming";
 
 const animation = (changes: Partial<TextAnimation> = {}): TextAnimation => ({
+  isEnabled: true,
   id: "pop",
   speed: "normal",
   unit: null,
@@ -87,5 +88,14 @@ describe("los tiempos de la entrada de un texto", () => {
     expect(entranceUnit(animation(), 20)).toBe("word");
     expect(entranceUnit(animation({ id: "typewriter" }), 2000)).toBe("letter");
     expect(entranceUnit(animation({ unit: "line" }), 20)).toBe("line");
+  });
+
+  it("en un texto largo, lo que entra por letras entra por palabras", () => {
+    const wave = animation({ id: "wave" });
+    expect(entranceUnit(wave, 60)).toBe("letter");
+    expect(entranceUnit(wave, 600)).toBe("word");
+    // Sin máximo, las letras salen a su ritmo: no se juntan.
+    expect(entranceUnit({ ...wave, maxSeconds: null }, 600)).toBe("letter");
+    expect(entranceUnit({ ...wave, unit: "letter" }, 600)).toBe("letter");
   });
 });

@@ -4,7 +4,10 @@ import {
   playTextEntrance,
   stopTextEntrance,
 } from "../../../editor/stage/textEntranceClock";
-import { createEditorStore } from "../../../editor/store/editorStore";
+import {
+  createEditorStore,
+  editorStore,
+} from "../../../editor/store/editorStore";
 import { resetFakeDatabase } from "../../../test/idbKeyval";
 import { readThumbnail } from "./drawingStorage";
 import { createThumbnailSaver, THUMBNAIL_INTERVAL_MS } from "./thumbnailSaver";
@@ -71,11 +74,20 @@ describe("la miniatura del dibujo", () => {
   });
 
   it("espera a que termine de entrar un texto con animación", async () => {
-    playTextEntrance("texto");
+    const textId = editorStore.getState().addText({ x: 0, y: 0 }, 20, {
+      animation: {
+        isEnabled: true,
+        id: "pop",
+        speed: "normal",
+        unit: null,
+        maxSeconds: 4,
+      },
+    });
+    playTextEntrance(textId);
     thumbnail.schedule();
     await vi.advanceTimersByTimeAsync(2000);
     expect(drawDocumentSnapshot).not.toHaveBeenCalled();
-    stopTextEntrance("texto");
+    stopTextEntrance(textId);
     await vi.advanceTimersByTimeAsync(500);
     expect(drawDocumentSnapshot).toHaveBeenCalledTimes(1);
   });

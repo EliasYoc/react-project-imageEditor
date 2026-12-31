@@ -15,7 +15,10 @@ import type { EntranceLayout, InkBounds } from "./entranceLayout";
  */
 
 /** Las capas de la hoja, en el orden en que se pintan. */
-export type SheetLayer = "shadow" | "stroke" | "fill";
+export type SheetLayer = "shadow" | "soft" | "stroke" | "fill";
+
+/** Los píxeles de la copia desenfocada (`soft`) por cada uno de la hoja. */
+export const SOFT_DENSITY = 0.25;
 
 /** Una línea o una pieza ya pintada. */
 export interface Sprite {
@@ -36,11 +39,11 @@ export interface EntranceSheet {
   /**
    * Faltan las que el texto no usa. El contorno solo va aparte entre letras,
    * donde el de una no debe tapar el relleno de la de al lado; si no, está ya en
-   * la capa del relleno.
+   * la capa del relleno. `soft` son los dos, desenfocados (`SOFT_DENSITY`).
    */
   layers: Partial<Record<SheetLayer, HTMLCanvasElement>>;
-  /** Lo que la sombra se sale de cada dibujo, por cada lado, en píxeles. */
-  shadowSpread: number;
+  /** Lo que la sombra o el desenfoque se salen de cada dibujo, en píxeles. */
+  spread: number;
   /**
    * Lo que la sombra va ya desplazada en su capa: lo que no llega a un píxel.
    * El resto se le pone al copiarla.
@@ -58,6 +61,8 @@ export interface SheetStyle {
   hasGradient: boolean;
   hasStroke: boolean;
   hasShadow: boolean;
+  /** Lo que se desenfoca `soft` (su sigma), en unidades del nodo; 0: no hace falta. */
+  blurSigma: number;
   /** Los píxeles que pueden ocupar todas las capas juntas. */
   maxPixels: number;
 }
@@ -70,6 +75,10 @@ const EXTRA_PIXELS = 2;
 
 /** Hasta dónde se nota la sombra, respecto a su desenfoque. */
 const SHADOW_REACH = 1.5;
+
+/** Las copias que se suman para desenfocar, y hasta dónde llegan, en sigmas. */
+const SOFT_COPIES = 9;
+const SOFT_REACH = 2.4;
 
 const NO_SHIFT: Point = { x: 0, y: 0 };
 
@@ -119,21 +128,23 @@ const stampsOf = ({ runs, pieces }: EntranceLayout, hasGradient: boolean) => {
 interface Margins {
   /** Por el contorno, en unidades del nodo. */
   stroke: number;
-  /** Por la sombra, en píxeles. */
-  shadow: number;
+  /** Además, por la sombra o el desenfoque, en píxeles. */
+  spread: number;
 }
 
 const marginsOf = (
   shape: Shape,
-  { hasStroke, hasShadow }: SheetStyle,
+  { hasStroke, hasShadow, blurSigma }: SheetStyle,
   scale: number
-): Margins => ({
-  // El contorno va a los dos lados de su borde: se sale la mitad.
-  stroke: hasStroke ? shape.strokeWidth() / 2 : 0,
-  shadow: hasShadow
-    ? Math.ceil(shape.shadowBlur() * scale * SHADOW_REACH) + 1
-    : 0,
-});
+): Margins => {
+  const shadowReach = hasShadow ? shape.shadowBlur() * SHADOW_REACH : 0;
+  const reach = Math.max(shadowReach, blurSigma * SOFT_REACH);
+  return {
+    // El contorno va a los dos lados de su borde: se sale la mitad.
+    stroke: hasStroke ? shape.strokeWidth() / 2 : 0,
+    spread: reach > 0 || hasShadow ? Math.ceil(reach * scale) + 1 : 0,
+  };
+};
 
 /**
  * Los píxeles de la hoja por unidad del nodo: los del lienzo, si sus
@@ -149,7 +160,7 @@ const fitScale = (
   let widest = 0;
   let area = 0;
   for (const { ink } of stamps) {
-    const extra = 2 * (margins.stroke * nodeScale + margins.shadow);
+    const extra = 2 * (margins.stroke * nodeScale + margins.spread);
     const width = (ink.right - ink.left) * nodeScale + extra + EXTRA_PIXELS;
     widest = Math.max(widest, width);
     area += width * ((ink.bottom - ink.top) * nodeScale + extra);
@@ -177,7 +188,7 @@ const placeStamps = (
   /** Cómo cae el nodo en el lienzo; null: no se copia píxel a píxel. */
   matrix: DOMMatrix | null
 ): Placement | null => {
-  const { stroke, shadow } = margins;
+  const { stroke, spread } = margins;
   const sizes = stamps.map(({ ink }) => ({
     width:
       Math.ceil((ink.right - ink.left + 2 * stroke) * scale) + EXTRA_PIXELS,
@@ -188,8 +199,8 @@ const placeStamps = (
     sizes.map(({ width, height }) => ({
       x: 0,
       y: 0,
-      width: width + 2 * shadow,
-      height: height + 2 * shadow,
+      width: width + 2 * spread,
+      height: height + 2 * spread,
     })),
     MAX_SIDE
   );
@@ -210,7 +221,7 @@ const placeStamps = (
       ...sizes[index],
       left: left - shift.x / scale,
       top: top - shift.y / scale,
-      slot: { x: slot.x + shadow, y: slot.y + shadow },
+      slot: { x: slot.x + spread, y: slot.y + spread },
     };
   });
   return { scale, margins, sprites, width: atlas.width, height: atlas.height };
@@ -306,6 +317,39 @@ const paintShadow = (
 };
 
 /**
+ * Lo escrito, desenfocado y en pequeño: copias corridas que se suman, cada una
+ * con su peso en una campana de Gauss. `ctx.filter` no funciona en Safari, y
+ * `blurCells` es para imágenes sin transparencia.
+ */
+const paintSoft = (ink: readonly HTMLCanvasElement[], sigma: number) => {
+  const small = createCanvas({
+    width: Math.ceil(ink[0].width * SOFT_DENSITY),
+    height: Math.ceil(ink[0].height * SOFT_DENSITY),
+  });
+  const ctx = get2dContext(small);
+  ctx.scale(SOFT_DENSITY, SOFT_DENSITY);
+  for (const layer of ink) ctx.drawImage(layer, 0, 0);
+
+  const copies = Array.from({ length: SOFT_COPIES }, (_, index) => {
+    const away = ((2 * index) / (SOFT_COPIES - 1) - 1) * SOFT_REACH;
+    return { offset: away * sigma, weight: Math.exp(-(away * away) / 2) };
+  });
+  const total = copies.reduce((sum, { weight }) => sum + weight, 0);
+  const blurAlong = (source: HTMLCanvasElement, isAcross: boolean) => {
+    const target = createCanvas(source);
+    const targetCtx = get2dContext(target);
+    targetCtx.globalCompositeOperation = "lighter";
+    for (const { offset, weight } of copies) {
+      targetCtx.globalAlpha = weight / total;
+      targetCtx.drawImage(source, isAcross ? offset : 0, isAcross ? 0 : offset);
+    }
+    releaseCanvas(source);
+    return target;
+  };
+  return blurAlong(blurAlong(small, true), false);
+};
+
+/**
  * Pinta la hoja de un texto; null si no lleva nada escrito. `matrix` es cómo se
  * ve el nodo en el lienzo: la hoja tiene sus mismos píxeles, salvo que pasen de
  * `maxPixels`. `shadowOffset` es lo que se desplaza ahí la sombra.
@@ -361,11 +405,17 @@ export const createEntranceSheet = (
       x: shadowShift.x * Math.sign(matrix.a),
       y: shadowShift.y,
     });
+  const soft = () =>
+    paintSoft(Object.values(ink), style.blurSigma * scale * SOFT_DENSITY);
   return {
     scale,
     nodeScale,
-    layers: { ...ink, ...(style.hasShadow && { shadow: shadow() }) },
-    shadowSpread: placement.margins.shadow,
+    layers: {
+      ...ink,
+      ...(style.hasShadow && { shadow: shadow() }),
+      ...(style.blurSigma > 0 && { soft: soft() }),
+    },
+    spread: placement.margins.spread,
     shadowShift,
     runs: stampOfRun.map((stamp) => placement.sprites[stamp]),
     pieces: stampOfPiece.map((stamp) => placement.sprites[stamp]),

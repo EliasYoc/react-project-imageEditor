@@ -24,6 +24,7 @@ import {
   toggledFontWeight,
 } from "../../utils/fontWeight";
 import { nextTextAlign } from "../../utils/textAlign";
+import AnimationButton from "../AnimationButton/AnimationButton";
 import DesignButton from "../DesignButton/DesignButton";
 import FilterButton from "../FilterButton/FilterButton";
 import FontButton from "../FontButton/FontButton";
@@ -34,8 +35,8 @@ import styles from "./TextToolbar.module.css";
 
 /**
  * Barra del modo Texto: «Fuente», que abre y cierra la fila de fuentes
- * (`FontRow`); «Filtros», que hace lo mismo con la de filtros (`FilterRow`);
- * «Diseño» (`DesignButton`); «Color principal», con la de colores
+ * (`FontRow`); «Filtros» y «Animación», que hacen lo mismo con las suyas
+ * (`FilterRow` y `AnimationRow`); «Diseño» (`DesignButton`); «Color principal», con la de colores
  * (`MainColorRow`); grosor, alineación, contorno y sombra del texto
  * seleccionado; y, al final, el engranaje que abre «Fuente y estilo», donde está
  * lo demás (también el degradado y los colores a mano).
@@ -71,6 +72,7 @@ const TextToolbar = () => {
     <TextEditingControls>
       <FontButton fontId={selectedText.fontId} />
       <FilterButton filter={selectedText.filter} />
+      <AnimationButton text={selectedText} />
       <DesignButton text={selectedText} />
       <MainColorButton text={selectedText} />
       <div

@@ -20,6 +20,8 @@ interface WheelRowProps<Id extends string> extends Omit<
   /** El nombre de la fila, para los lectores de pantalla. */
   label: string;
   items: readonly WheelRowItem<Id>[];
+  /** Al pulsar una opción, también la que ya estaba elegida. */
+  onItemClick?: () => void;
 }
 
 /**
@@ -31,6 +33,7 @@ const WheelRow = <Id extends string>({
   label,
   items,
   chosenId,
+  onItemClick,
   ...options
 }: WheelRowProps<Id>) => {
   const { listRef, pick, ...listEvents } = useWheelRow({
@@ -59,6 +62,7 @@ const WheelRow = <Id extends string>({
               aria-label={itemLabel}
               // Las flechas mueven el foco: la enfocada es la elegida.
               onFocus={() => pick(id)}
+              onClick={onItemClick}
             >
               {content}
             </Button>

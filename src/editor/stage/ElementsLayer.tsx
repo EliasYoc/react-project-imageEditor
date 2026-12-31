@@ -46,11 +46,12 @@ import {
   measureTextWidthLimits,
   type TextWidthLimits,
 } from "../elements/textWidthLimits";
-import type {
-  EditorElement,
-  ImageElement,
-  Point,
-  TextElement,
+import {
+  textAnimationOf,
+  type EditorElement,
+  type ImageElement,
+  type Point,
+  type TextElement,
 } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import { selectElements, selectVideo } from "../store/selectors";
@@ -122,7 +123,11 @@ const TextNode = memo(function TextNode({
   const fontReady = useFontReady(element.fontId, element.fontWeight);
   const video = useEditorStore(selectVideo);
   const textRef = useRef<KonvaText>(null);
-  const isEntering = useTextEntrance(element.id, textRef, !isEditing);
+  const isEntering = useTextEntrance(
+    element.id,
+    textRef,
+    !isEditing && textAnimationOf(element) !== null
+  );
   // Con los mismos atributos, un texto con filtro no vuelve a pintar sus letras:
   // seleccionarlo o mover el lienzo no las cambia.
   const config = useMemo(

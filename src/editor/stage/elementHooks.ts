@@ -292,9 +292,9 @@ export const useTextFilterMotion = (
 export const useTextEntrance = (
   textId: string,
   nodeRef: RefObject<KonvaShape | null>,
-  isShown: boolean
+  canEnter: boolean
 ) => {
-  const isEntering = useIsTextEntering(textId) && isShown;
+  const isEntering = useIsTextEntering(textId) && canEnter;
 
   useEffect(
     function repaintWhileEntering() {

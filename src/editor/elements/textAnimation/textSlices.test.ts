@@ -24,8 +24,9 @@ describe("las piezas de una línea", () => {
     expect(countLetters("👨‍👩‍👧 🇲🇽 a")).toBe(3);
   });
 
-  it("una línea de derecha a izquierda entra entera", () => {
-    expect(texts("مرحبا بالعالم", "letter")).toEqual(["مرحبا بالعالم"]);
-    expect(texts("مرحبا بالعالم", "word")).toEqual(["مرحبا بالعالم"]);
+  it("lo que va de derecha a izquierda entra por palabras; mezclado, la línea entera", () => {
+    expect(texts("مرحبا بالعالم", "letter")).toEqual(["مرحبا", "بالعالم"]);
+    expect(texts("مرحبا بالعالم", "line")).toEqual(["مرحبا بالعالم"]);
+    expect(texts("مرحبا hola", "word")).toEqual(["مرحبا hola"]);
   });
 });

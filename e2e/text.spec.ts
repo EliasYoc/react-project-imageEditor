@@ -167,8 +167,11 @@ const openNewText = async (page: Page, { hasBox = true } = {}) => {
   return editor;
 };
 
-/** Abre la fila de fuentes o la de filtros, encima de la barra. */
-const openTextRow = async (page: Page, name: "Fuente" | "Filtros") => {
+/** Abre la fila de fuentes, la de filtros o la de animaciones, encima de la barra. */
+const openTextRow = async (
+  page: Page,
+  name: "Fuente" | "Filtros" | "Animación"
+) => {
   await page.getByRole("button", { name: new RegExp(`^${name}:`) }).click();
   const row = page.getByRole("radiogroup", { name, exact: true });
   await expect(row).toBeVisible();
@@ -220,6 +223,9 @@ const expectChosenCentered = (row: Locator) =>
 
 /** El fondo, debajo del texto que se agrega en el centro. */
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
+
+/** Un sitio vacío junto al borde: ni un texto largo ni la barra llegan ahí. */
+const besideText = (doc: Rect) => pointIn(doc, 0.02, 0.85);
 
 /**
  * Quita la selección con un toque en el fondo, que pasa a Dibujar. Espera
@@ -649,7 +655,7 @@ test.describe("Texto", () => {
     await page.keyboard.press("End");
     await page.keyboard.type("!");
     await expect(editor).toHaveValue("Hola mundo!");
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await tapAt(page, besideText(doc), isMobile);
     await expect(editor).toBeHidden();
   });
 
@@ -775,13 +781,11 @@ test.describe("Texto", () => {
     // Un texto algo largo: los cambios de ancho se notan más.
     await page.keyboard.type("Hola mundo");
     const where = (await editor.boundingBox()) as Rect;
-    // Al borde izquierdo: abajo en el centro, la barra de herramientas tapa
-    // el documento en escritorio (y tocaría uno de sus botones). El primer
-    // toque termina el texto; el segundo le quita la selección, para medirlo
-    // sin el marco ni su barra.
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    // El primer toque termina el texto; el segundo le quita la selección, para
+    // medirlo sin el marco ni su barra.
+    await tapAt(page, besideText(doc), isMobile);
     await expect(editor).toBeHidden();
-    await deselect(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await deselect(page, besideText(doc), isMobile);
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
     // caben el texto más grande y el de otra fuente.
@@ -974,7 +978,7 @@ test.describe("Texto", () => {
       // 90 % (a los lados), caja hasta cerca de su borde derecho y en varias
       // líneas. Se miran franjas finas: contar píxeles en todo el documento
       // tarda unos 10 s en escritorio.
-      await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+      await tapAt(page, besideText(doc), isMobile);
       await expect(editor).toBeHidden();
       const rows = { y: box.y, height: box.height };
       const innerRight: Rect = {
@@ -1497,8 +1501,7 @@ test.describe("Texto", () => {
     // Con un margen: el de la caja se redondea a píxeles enteros.
     expect(Math.abs(box.height - where.height)).toBeLessThan(2);
 
-    // Al borde izquierdo: abajo en el centro está la barra de herramientas.
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await tapAt(page, besideText(doc), isMobile);
     await expect(editor).toBeHidden();
     await expect.poll(() => textBoxWidth(page, band)).toBeCloseTo(enlarged, 0);
   });
@@ -2238,6 +2241,43 @@ test("un filtro cambia las letras y no su caja: se mueve en el lienzo, y sale en
     if (isPixelOrange(toImage(x, centerOf(where).y))) orange++;
   }
   expect(orange).toBeGreaterThan(5);
+});
+
+test("una animación: el texto entra al elegirla y al pulsarla otra vez, y queda como estaba", async ({
+  page,
+  isMobile,
+}) => {
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const where = await addText(page, doc, isMobile);
+  await selectText(page, centerOf(where), isMobile);
+  const row = await openTextRow(page, "Animación");
+  const noAnimation = row.getByRole("radio", { name: "Sin animación" });
+  await expect(noAnimation).toBeChecked();
+
+  const shot = () => page.screenshot({ clip: where });
+  // La fila y la barra del texto aparecen con una transición.
+  let still = await shot();
+  await expect
+    .poll(async () => {
+      const previous = still;
+      still = await shot();
+      return still.equals(previous);
+    })
+    .toBe(true);
+  const isStill = async () => (await shot()).equals(still);
+  const typewriter = row.getByRole("radio", { name: "Máquina de escribir" });
+  for (let time = 0; time < 2; time++) {
+    await typewriter.click();
+    await expect.poll(isStill, { intervals: [50] }).toBe(false);
+    await expect.poll(isStill).toBe(true);
+  }
+  await expect(
+    page.getByRole("button", { name: "Animación: Máquina de escribir" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  await expect(noAnimation).toBeChecked();
 });
 
 test.describe("Texto con dos dedos", () => {

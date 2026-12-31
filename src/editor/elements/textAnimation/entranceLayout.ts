@@ -8,7 +8,7 @@ import {
   entranceUnit,
   type EntranceTiming,
 } from "./entranceTiming";
-import { countLetters, sliceLine } from "./textSlices";
+import { countLetters, isAllRightToLeft, sliceLine } from "./textSlices";
 
 /** Hasta dónde llega lo escrito desde donde se escribe (su izquierda y su línea base). */
 export interface InkBounds {
@@ -37,12 +37,16 @@ export interface EntranceRun extends WrittenText {
   /** Sus piezas: desde `first` hasta antes de `end`. */
   first: number;
   end: number;
+  /** Sus piezas van de derecha a izquierda. */
+  isRightToLeft: boolean;
 }
 
 /** Dónde va y cuándo entra cada pieza de un texto. */
 export interface EntranceLayout {
   /** Por dónde entra: qué son sus piezas. */
   unit: TextAnimationUnit;
+  /** La fuente con la que lo escribe Konva, como en CSS. */
+  font: string;
   runs: EntranceRun[];
   pieces: EntrancePiece[];
   timing: EntranceTiming;
@@ -76,6 +80,7 @@ export const layoutEntrance = (
   const unit = entranceUnit(animation, countLetters(text.text()));
   const runs: EntranceRun[] = [];
   const pieces: EntrancePiece[] = [];
+  let font = "";
 
   const measure = (written: string, x: number, baseline: number) => {
     const metrics = native.measureText(written);
@@ -100,21 +105,25 @@ export const layoutEntrance = (
   replaceRuns(context, shape, drawText, "fill", (run) => {
     const { e, f } = native.getTransform();
     const line = measure(run.text, e + run.x, f + run.y);
+    const isRightToLeft = isAllRightToLeft(run.text);
     const first = pieces.length;
+    font = native.font;
     for (const slice of sliceLine(run.text, unit)) {
       // Hasta el final de la pieza y hacia atrás: así cuenta lo que la fuente
       // la acerca a la letra anterior.
       const upToSlice = run.text.slice(0, slice.start + slice.text.length);
-      const end = line.x + native.measureText(upToSlice).width;
+      const advance = native.measureText(upToSlice).width;
       const piece = measure(slice.text, 0, line.baseline);
-      pieces.push({ ...piece, x: end - piece.width });
+      const x = isRightToLeft ? line.width - advance : advance - piece.width;
+      pieces.push({ ...piece, x: line.x + x });
     }
-    runs.push({ ...line, first, end: pieces.length });
+    runs.push({ ...line, first, end: pieces.length, isRightToLeft });
   });
   context.restore();
 
   return {
     unit,
+    font,
     runs,
     pieces,
     timing: entranceTiming(
