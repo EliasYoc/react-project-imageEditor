@@ -94,6 +94,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const clearLog = useEditorStore((state) => state.clearLog);
   const resetDrawing = useEditorStore((state) => state.resetDrawing);
   const hasAnythingToReset = useEditorStore(selectHasEdits);
+  const hasVideo = useEditorStore(selectHasVideo);
   const keptBackgroundText = useEditorStore((state) => {
     if (selectHasVideo(state)) return " El video se queda.";
     return selectHasPhoto(state) ? " La foto se queda." : "";
@@ -168,6 +169,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
     <header
       className={styles.header}
       data-hidden={areBarsHidden || undefined}
+      data-has-player={hasVideo || undefined}
       // Oculta: fuera del orden de Tab y de los lectores de pantalla.
       inert={areBarsHidden}
     >

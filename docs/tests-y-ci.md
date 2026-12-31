@@ -9,7 +9,7 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
 - **Qué prueban:**
   - el inicio: los lienzos en blanco, abrir, soltar o pegar una foto y la confirmación antes de descartar;
   - el video: abrirlo y ver su primer fotograma, dibujar encima, la confirmación antes de descartarlo y el aviso si el archivo no se puede abrir;
-  - su reproducción: que el lienzo sigue los fotogramas, pausar con el botón y con K, la barra de tiempo, silenciar y el desenfoque, que sigue al video;
+  - su reproducción: que el lienzo sigue los fotogramas, pausar con el botón, con K y tocando el lienzo, que pasar a Dibujar lo pausa, la barra de tiempo, silenciar y el desenfoque, que sigue al video;
   - exportar el video: que el MP4 se reproduce, su tamaño, su duración, su sonido y el dibujo en dos momentos distintos; en el móvil, también el paso "El video está listo";
   - el dibujo: el trazo, deshacer y rehacer, el slider de tamaño, el borrador, el resaltador sobre una foto y el zoom;
   - los pinceles: las figuras de Formas y su menú, y el Desenfoque sobre una foto y sobre la pintura (en pantalla y exportado);

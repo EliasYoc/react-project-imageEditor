@@ -61,6 +61,12 @@ import { useComparisonClip } from "./useComparisonClip";
 import { onVideoFrame } from "./videoFrames";
 import { useViewStore, viewStore } from "./viewStore";
 
+interface EditorStageProps {
+  selectionBar?: ReactNode;
+  /** Un toque en el lienzo en la sección Reproductor. Una función estable. */
+  onPlayerTap?: () => void;
+}
+
 /**
  * Lienzo del editor con Konva.
  *
@@ -78,7 +84,8 @@ import { useViewStore, viewStore } from "./viewStore";
  * con el marco de selección y el círculo del tamaño del pincel. En total
  * cinco capas: Konva recomienda no pasar de ahí (cada una es un <canvas>).
  * Los elementos solo escuchan el puntero en modo Texto; en modo Dibujar, un
- * clic sobre uno pasa a modo Texto con él seleccionado (`elementAtPoint`).
+ * clic sobre uno pasa a modo Texto con él seleccionado (`elementAtPoint`). En
+ * Reproductor no se dibuja ni se selecciona: un toque es `onPlayerTap`.
  *
  * Todas las capas del documento se dibujan con la transformación de la vista
  * (posición y escala), así que todo se guarda en coordenadas del documento.
@@ -89,7 +96,7 @@ import { useViewStore, viewStore } from "./viewStore";
  * sitio donde otras partes de la app pintan sobre el lienzo (ver
  * `StageOverlayPortal`; p. ej. la línea de Comparar de los filtros).
  */
-const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
+const EditorStage = ({ selectionBar, onPlayerTap }: EditorStageProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<KonvaStage>(null);
   const transformerRef = useRef<KonvaTransformer>(null);
@@ -109,6 +116,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   const backdrop = useEditorStore((state) => state.backdrop);
   const isDrawing = useActivity("isDrawing");
   const isEditingElements = useEditorStore((state) => state.mode === "text");
+  const isInPlayer = useEditorStore((state) => state.mode === "player");
   const stageSize = useViewStore((state) => state.stageSize);
 
   const { getScratch, raster, highlightRaster, liveCanvas } =
@@ -286,7 +294,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
   useStageInput({
     containerRef,
     canDraw: isDrawing,
-    canNavigate: isDrawing || isEditingElements,
+    canNavigate: isDrawing || isEditingElements || isInPlayer,
     liveCanvas,
     liveNodeRef,
     highlightLiveNodeRef,
@@ -297,6 +305,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
     onPinchStart: stopElementDrags,
     startElementPinch: isEditingElements ? pinchSelectedElement : undefined,
     findElementAt: isDrawing ? findElementAt : undefined,
+    onTap: isInPlayer ? onPlayerTap : undefined,
   });
 
   // Tocar el fondo (fuera de cualquier elemento) quita la selección. Solo el
@@ -316,6 +325,7 @@ const EditorStage = ({ selectionBar }: { selectionBar?: ReactNode }) => {
         ref={containerRef}
         className={styles.stage}
         data-drawing={isDrawing || undefined}
+        data-tappable={isInPlayer || undefined}
       >
         <Stage
           ref={stageRef}

@@ -398,12 +398,16 @@
 //   mide 354,2 (antes 353,2, +1,0): sus líneas, elegir si va en blanco o en
 //   negro y los segmentos del menú. No hay bibliotecas nuevas. Inicio mide
 //   131,0: su tecla y su estado.
+// - 132 / 355 / Video 139 / Stickers 121: la sección «Reproductor» (miden 131,1
+//   y 354,0). En Inicio crecen el store y los atajos, que comparte con el
+//   editor: en qué sección se abre un documento, pausar el video al salir de
+//   ella y la tecla K. El ▶ del lienzo va en el editor.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 355, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 132, Editor: 355, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

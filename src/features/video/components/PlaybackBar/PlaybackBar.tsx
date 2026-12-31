@@ -1,12 +1,16 @@
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { IconButton } from "../../../components/ui/Button";
-import { SliderBar } from "../../../components/ui/SliderBar";
-import type { VideoSource } from "../../../editor/model/types";
-import { SHORTCUT_LABELS } from "../../shortcuts";
-import { useVideoPlayback } from "../hooks/useVideoPlayback";
-import { formatTime } from "../../../lib/formatTime";
-import { createSeeker, toggleMuted, togglePlayback } from "../utils/playback";
+import { IconButton } from "../../../../components/ui/Button";
+import { SliderBar } from "../../../../components/ui/SliderBar";
+import type { VideoSource } from "../../../../editor/model/types";
+import { SHORTCUT_LABELS } from "../../../shortcuts";
+import { useVideoPlayback } from "../../hooks/useVideoPlayback";
+import { formatTime } from "../../../../lib/formatTime";
+import {
+  createSeeker,
+  toggleMuted,
+  togglePlayback,
+} from "../../utils/playback";
 import styles from "./PlaybackBar.module.css";
 
 /** Posiciones de la barra de tiempo: cuánto avanza cada flecha del teclado. */

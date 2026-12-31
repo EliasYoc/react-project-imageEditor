@@ -1,0 +1,49 @@
+.button {
+  position: absolute;
+  /* En el centro del documento ajustado, que empieza bajo la cabecera
+     (EditorShell pone su altura). */
+  top: calc(50% + var(--header-offset, 0px) / 2);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  padding: 0;
+  /* Sobre un video negro, el círculo se distingue por el borde. */
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--color-text-strong);
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    scale 0.18s ease;
+}
+
+.button svg {
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+  /* El triángulo pesa más a la izquierda: así se ve centrado. */
+  translate: 2px 0;
+}
+
+.button[data-playing] {
+  opacity: 0;
+  scale: 1.25;
+}
+
+/* Con el teclado se ve siempre, para saber dónde está el foco. */
+.button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  opacity: 1;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

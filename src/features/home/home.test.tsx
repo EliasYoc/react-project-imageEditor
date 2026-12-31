@@ -252,7 +252,7 @@ describe("pantalla de inicio", () => {
     ).toBeInTheDocument();
 
     chooseVideo(clip);
-    await waitFor(() => expect(state().mode).toBe("draw"));
+    await waitFor(() => expect(state().mode).toBe("player"));
     expect(openVideoFile).toHaveBeenCalledWith(clip);
     expect(openImageFile).not.toHaveBeenCalled();
     expect(state().photo.fileName).toBe("fiesta");

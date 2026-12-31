@@ -114,6 +114,21 @@ describe("video del documento", () => {
     expect(urls.revokeObjectURL).not.toHaveBeenCalled();
   });
 
+  it("al salir de Reproductor se pausa; de Dibujar a Texto, no", () => {
+    const photo = videoPhoto();
+    const element = photo.video?.element;
+    state().loadPhoto(photo);
+    state().setMode("player");
+    void element?.play();
+    state().setMode("draw");
+    expect(element?.paused).toBe(true);
+
+    // En marcha con la tecla K.
+    void element?.play();
+    state().setMode("text");
+    expect(element?.paused).toBe(false);
+  });
+
   it("al volver al inicio se pausa, sin soltarlo", () => {
     const photo = videoPhoto();
     state().loadPhoto(photo);

@@ -3,6 +3,19 @@
 Casos que se apuntan al hacer una tarea para escribirlos cuando el dueño lo
 pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
+## Sección «Reproductor» (video)
+
+- **e2e (móvil):** en Reproductor, dos dedos hacen zoom sin reproducir el
+  video, también si empiezan encima del ▶.
+- **e2e:** con las barras ocultas, tocar el lienzo reproduce y pausa, y el ▶ no
+  sale.
+- **unit:** «Seguir editando» y el guardado automático vuelven a la sección en la
+  que se estaba, y un dibujo guardado en Texto sin nada elegido abre en
+  Reproductor si es un video.
+- **unit:** con el foco en el ▶, Intro y Espacio reproducen y pausan.
+- **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
+  botones de la cabecera.
+
 ## Radial en óvalo o círculo (panel Fondo)
 
 - **e2e:** la imagen exportada de un radial en círculo (a la resolución de

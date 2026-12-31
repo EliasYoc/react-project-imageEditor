@@ -491,19 +491,36 @@ export async function openVideo(page: Page) {
 }
 
 /**
+ * Cambia de sección con el selector de la cabecera. Un video se abre en
+ * «Reproductor», donde no se dibuja. Espera a que la barra de Dibujar haya
+ * llegado o se haya ido: hasta entonces, los clics se pierden (ver
+ * `insertedPanel`).
+ */
+export async function openSection(page: Page, name: "Reproductor" | "Dibujar") {
+  const section = page.getByRole("radio", { name });
+  await section.click();
+  await expect(section).toBeChecked();
+  await expect(
+    page.getByRole("toolbar", { name: "Herramientas de dibujo" })
+  ).toHaveCount(name === "Dibujar" ? 1 : 0);
+}
+
+/**
  * Dónde se ve el video de prueba ajustado. Su centro es el del ajuste y su
  * proporción se conoce: basta medir el ancho de su mitad derecha, que es
- * blanca (a la izquierda es negro, como el fondo de la app).
+ * blanca (a la izquierda es negro, como el fondo de la app). Se mide algo por
+ * debajo del centro, donde no llega el ▶ de «Reproductor».
  */
 export async function videoRect(page: Page): Promise<Rect> {
   const stage = await stageRect(page);
   const center = await fittedCenter(page);
   // Unos píxeles a la derecha del centro: justo en él cambia de negro a blanco.
   const from = center.x + 4;
-  await expectColorAt(page, { x: from, y: center.y }, isWhite);
+  const y = center.y + 48;
+  await expectColorAt(page, { x: from, y }, isWhite);
   const row = await screenPixels(page, {
     x: from,
-    y: center.y,
+    y,
     width: Math.floor(stage.x + stage.width - from),
     height: 1,
   });

@@ -34,9 +34,9 @@ export const BRUSH_SIZE_STEP = 1.25;
  * - Ctrl/⌘ + Z: deshacer · Ctrl/⌘ + Shift + Z o Ctrl/⌘ + Y: rehacer
  * - Ctrl/⌘ + S: exportar · ?: lista de atajos
  * - Ctrl/⌘ + 0: ajustar · Ctrl/⌘ + = / −: acercar / alejar
- * - O: ocultar / mostrar las barras (de "Ocultar"; en los dos modos)
- * - G: mostrar / ocultar la cuadrícula (en los dos modos)
- * - K: reproducir / pausar el video (en los dos modos). No es Espacio, como
+ * - O: ocultar / mostrar las barras (de "Ocultar"; en todos los modos)
+ * - G: mostrar / ocultar la cuadrícula (en todos los modos)
+ * - K: reproducir / pausar el video (en todos los modos). No es Espacio, como
  *   en otros reproductores, porque aquí Espacio + arrastrar desplaza la vista.
  * - B / E: último pincel / último borrador (modo Dibujar)
  * - [ / ]: pincel más pequeño / más grande (modo Dibujar). Se usa la tecla

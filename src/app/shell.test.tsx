@@ -166,6 +166,23 @@ describe("cabecera", () => {
     expect(state().mode).toBe("draw");
   });
 
+  it("«Reproductor» solo sale con un video", () => {
+    render(<ModeSwitcher />, { wrapper: TooltipProvider });
+    const names = () =>
+      screen.getAllByRole("radio").map((radio) => radio.textContent);
+    expect(names()).toEqual(["Dibujar", "Texto"]);
+
+    const video = createFakeVideoSource();
+    act(() =>
+      editorStore.setState({
+        photo: { ...state().photo, video },
+        mode: "player",
+      })
+    );
+    expect(names()).toEqual(["Reproductor", "Dibujar", "Texto"]);
+    expect(screen.getByRole("radio", { name: "Reproductor" })).toBeChecked();
+  });
+
   it("borrar el dibujo pide confirmación (y se puede deshacer)", async () => {
     const user = userEvent.setup();
     addStroke();

@@ -12,8 +12,10 @@ import {
   isWeatherElement,
   textAnimationOf,
   type EditorElement,
+  type EditorMode,
   type LogEntry,
   type NotificationElement,
+  type Photo,
   type StrokeEntry,
 } from "../model/types";
 import {
@@ -166,6 +168,10 @@ export const selectCanUndo = (state: EditorStore) => state.past.length > 0;
 
 /** El video abierto como fondo, o null (foto o lienzo en blanco). */
 export const selectVideo = (state: EditorStore) => state.photo.video;
+
+/** En qué sección se abre un documento: con un video, en Reproductor. */
+export const startingModeFor = ({ video }: Pick<Photo, "video">): EditorMode =>
+  video ? "player" : "draw";
 
 /**
  * Las animaciones del lienzo (GIFs, stickers, manchas) se mueven: el editor

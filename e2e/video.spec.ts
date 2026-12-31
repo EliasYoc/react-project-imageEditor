@@ -14,10 +14,12 @@ import {
   isWhite,
   openMenuItem,
   openPhoto,
+  openSection,
   openVideo,
   pointIn,
   readVideo,
   scratchFileNames,
+  tapAt,
   videoRect,
   type Rgba,
 } from "./helpers";
@@ -86,6 +88,7 @@ test.describe("Video", () => {
     isMobile,
   }) => {
     await openVideo(page);
+    await openSection(page, "Dibujar");
     const video = await videoRect(page);
     const onWhite = pointIn(video, 0.75, 0.6);
     await drag(
@@ -178,6 +181,37 @@ test.describe("Reproducción del video", () => {
     expect(await currentTime(page)).toBeLessThan(VIDEO.duration - 0.1);
   });
 
+  test("tocar el lienzo reproduce y pausa sin dibujar, y Dibujar lo pausa", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    const video = await videoRect(page);
+    const bar = playbackBar(page);
+    // Lejos del ▶ del centro, y también encima de él.
+    const onWhite = pointIn(video, 0.75, 0.8);
+    const onPlayIcon = pointIn(video, 0.5, 0.5);
+
+    await tapAt(page, onPlayIcon, isMobile);
+    await expect(bar.getByRole("button", { name: "Pausar" })).toBeVisible();
+    await tapAt(page, onWhite, isMobile);
+    await expect(bar.getByRole("button", { name: "Reproducir" })).toBeVisible();
+    // Arrastrar no es un toque: sigue en pausa.
+    await drag(page, [onWhite, pointIn(video, 0.9, 0.8)], isMobile);
+    await expect(bar.getByRole("button", { name: "Reproducir" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Deshacer" })).toBeDisabled();
+
+    const pausedAt = await currentTime(page);
+    await tapAt(page, onWhite, isMobile);
+    await openSection(page, "Dibujar");
+    await expect(bar).toHaveCount(0);
+    await openSection(page, "Reproductor");
+    await expect(bar.getByRole("button", { name: "Reproducir" })).toBeVisible();
+    const leftAt = await currentTime(page);
+    expect(leftAt).toBeGreaterThanOrEqual(pausedAt);
+    expect(leftAt).toBeLessThan(VIDEO.duration - 0.1);
+  });
+
   test("la barra de tiempo lleva el video a otro momento", async ({ page }) => {
     await openVideo(page);
     const video = await videoRect(page);
@@ -222,6 +256,7 @@ test.describe("Reproducción del video", () => {
     await openVideo(page);
     const video = await videoRect(page);
     const bar = playbackBar(page);
+    await openSection(page, "Dibujar");
     await chooseBrush(page, "Desenfoque");
 
     // Un punto justo debajo del borde entre la franja de color y el blanco
@@ -229,14 +264,18 @@ test.describe("Reproducción del video", () => {
     const belowEdge = pointIn(video, 0.75, 1 / 6 + 0.006);
     await expectColorAt(page, belowEdge, isUntinted);
 
-    // Un trazo de desenfoque por ese borde, con el video en marcha.
-    await bar.getByRole("button", { name: "Reproducir" }).click();
+    // Un trazo de desenfoque por ese borde. En Dibujar, el video solo se pone
+    // en marcha con el teclado.
+    if (!isMobile) await page.keyboard.press("k");
     await drag(
       page,
       [pointIn(video, 0.6, 1 / 6), pointIn(video, 0.9, 1 / 6)],
       isMobile
     );
     if (!isMobile) await page.mouse.move(2, 2);
+    // Sigue donde el trazo lo paró, aunque pase el tiempo que le quedaba.
+    await page.waitForTimeout(VIDEO.duration * 1000);
+    await openSection(page, "Reproductor");
     await expect(bar.getByRole("button", { name: "Reproducir" })).toBeVisible();
     expect(await currentTime(page)).toBeLessThan(VIDEO.duration - 0.1);
 
@@ -296,6 +335,7 @@ test.describe("Exportar el video", () => {
   /** Abre el video de prueba y dibuja un trazo negro sobre su mitad blanca. */
   async function openAndDraw(page: Page, isMobile: boolean) {
     await openVideo(page);
+    await openSection(page, "Dibujar");
     const video = await videoRect(page);
     await drag(
       page,

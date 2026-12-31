@@ -1,3 +1,6 @@
+import { editorStore } from "../../../editor/store/editorStore";
+import { selectVideo } from "../../../editor/store/selectors";
+
 /**
  * Reproduce el video si está parado y lo pausa si está en marcha. Al final
  * del video, reproducir lo empieza de nuevo (lo hace el propio `<video>`).
@@ -10,6 +13,12 @@ export const togglePlayback = (video: HTMLVideoElement) => {
   } else {
     video.pause();
   }
+};
+
+/** Reproduce o pausa el video del documento. Sin un video, no hace nada. */
+export const toggleDocumentPlayback = () => {
+  const video = selectVideo(editorStore.getState());
+  if (video) togglePlayback(video.element);
 };
 
 /** Silencia el video o le devuelve el sonido. */

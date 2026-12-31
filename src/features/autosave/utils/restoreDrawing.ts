@@ -205,6 +205,8 @@ export const restoreDrawing = async (
   const { log, backdrop, audio } = restoreSnapshot(drawing.current);
   const hasEntry = (id: string | null) => log.some((entry) => entry.id === id);
   const isSelectionKept = hasEntry(drawing.selectedElementId);
+  // El modo Texto es para el elemento seleccionado (`modeForSelection`).
+  const canKeepMode = drawing.mode !== "text" || isSelectionKept;
   return {
     document: {
       canvasSize: drawing.canvasSize,
@@ -215,8 +217,7 @@ export const restoreDrawing = async (
       past: drawing.past.map(restoreSnapshot),
       future: drawing.future.map(restoreSnapshot),
       brush: restoreBrush(drawing.brush),
-      // El modo Texto es para el elemento seleccionado (`modeForSelection`).
-      mode: isSelectionKept ? drawing.mode : "draw",
+      mode: canKeepMode ? drawing.mode : "draw",
       selectedElementId: isSelectionKept ? drawing.selectedElementId : null,
       shownNotificationId: drawing.shownNotificationId,
     },

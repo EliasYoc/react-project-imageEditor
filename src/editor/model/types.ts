@@ -11,7 +11,12 @@ import type { ToastConfig } from "../../lib/canvasToast/toastTypes";
 import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
-export type Mode = "home" | "draw" | "text";
+/**
+ * Dónde está la app: en el inicio o en una sección del editor. «Reproductor»
+ * (`player`) solo existe con un video abierto.
+ */
+export type Mode = "home" | "player" | "draw" | "text";
+export type EditorMode = Exclude<Mode, "home">;
 /**
  * Qué está haciendo la app. `exportingVideo` va aparte de `exporting` porque
  * tarda: no se tapa la pantalla, el avance se ve en el diálogo de exportar.

@@ -75,6 +75,9 @@ const createPlaybackSource = (video: HTMLVideoElement) => {
   };
 };
 
+const usePlaybackSource = (video: HTMLVideoElement) =>
+  useMemo(() => createPlaybackSource(video), [video]);
+
 /**
  * El estado de reproducción del video, al día.
  *
@@ -82,6 +85,15 @@ const createPlaybackSource = (video: HTMLVideoElement) => {
  * copia que pueda quedarse atrás.
  */
 export const useVideoPlayback = (video: HTMLVideoElement): Playback => {
-  const source = useMemo(() => createPlaybackSource(video), [video]);
+  const source = usePlaybackSource(video);
   return useSyncExternalStore(source.subscribe, source.getSnapshot);
+};
+
+/** Si el video está en marcha, sin volver a pintar en cada fotograma. */
+export const useIsVideoPlaying = (video: HTMLVideoElement): boolean => {
+  const source = usePlaybackSource(video);
+  return useSyncExternalStore(
+    source.subscribe,
+    () => source.getSnapshot().isPlaying
+  );
 };

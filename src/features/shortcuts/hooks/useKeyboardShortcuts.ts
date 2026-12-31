@@ -11,10 +11,9 @@ import { uiStore } from "../../../app/uiStore";
 import {
   selectCurrentBrush,
   selectSelectedText,
-  selectVideo,
 } from "../../../editor/store/selectors";
 import { toggledFontWeight } from "../../text";
-import { togglePlayback } from "../../video";
+import { toggleDocumentPlayback } from "../../video";
 import { isTypingTarget } from "../../../lib/isTypingTarget";
 import {
   getShortcutAction,
@@ -61,11 +60,8 @@ const run = (action: ShortcutAction) => {
       return uiStore.getState().toggleBars();
     case "toggleGrid":
       return uiStore.getState().toggleGrid();
-    case "togglePlayback": {
-      // Sin un video abierto, la tecla no hace nada.
-      const video = selectVideo(editor);
-      return video ? togglePlayback(video.element) : undefined;
-    }
+    case "togglePlayback":
+      return toggleDocumentPlayback();
     case "brushSize": {
       const { size } = selectCurrentBrush(editor);
       const scaled = Math.round(size * action.factor);

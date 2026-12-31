@@ -105,11 +105,13 @@ const pausePageClock = () => {
 
 /**
  * Pausa el video del documento si se está reproduciendo. Devuelve cómo
- * reanudarlo: vuelve a reproducirse si sigue en el editor y nadie le dio a
+ * reanudarlo: vuelve a reproducirse si se sigue en la misma sección (al salir
+ * de Reproductor se queda en pausa, ver `watchVideo`) y nadie le dio a
  * reproducir mientras tanto (si se lo dio, ya decidió el usuario).
  */
 const pausePlayingVideo = () => {
-  const video = selectVideo(editorStore.getState());
+  const pausedState = editorStore.getState();
+  const video = selectVideo(pausedState);
   if (!video || video.element.paused || video.element.ended) return () => {};
 
   const { element } = video;
@@ -123,9 +125,9 @@ const pausePlayingVideo = () => {
   return () => {
     element.removeEventListener("play", onPlay);
     const state = editorStore.getState();
-    const isStillInEditor =
-      selectVideo(state) === video && state.mode !== "home";
-    if (!isStillInEditor || wasPlayedMeanwhile) return;
+    const isStillThere =
+      selectVideo(state) === video && state.mode === pausedState.mode;
+    if (!isStillThere || wasPlayedMeanwhile) return;
     // `play` falla si el navegador no deja reproducir: se queda en pausa.
     void element.play().catch(() => {});
   };

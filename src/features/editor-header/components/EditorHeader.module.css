@@ -53,6 +53,18 @@
   pointer-events: auto;
 }
 
+/* Con «Reproductor», el selector tiene un botón más y en los móviles más
+   estrechos la cabecera no cabría: se aprietan los márgenes, no los botones. */
+@media (max-width: 349px) {
+  .header[data-has-player] {
+    padding-inline: var(--space-1);
+  }
+
+  .header[data-has-player] .group {
+    padding-inline: 2px;
+  }
+}
+
 /* Cada grupo en su columna, aunque falte el del centro (en el móvil). */
 .start {
   grid-column: 1;

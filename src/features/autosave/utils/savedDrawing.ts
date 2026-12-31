@@ -2,8 +2,8 @@ import type {
   AudioClip,
   Backdrop,
   BrushState,
+  EditorMode,
   LogEntry,
-  Mode,
   Size,
   SourceFileElement,
 } from "../../../editor/model/types";
@@ -56,7 +56,7 @@ export interface SavedDrawing {
   past: SavedSnapshot[];
   future: SavedSnapshot[];
   brush: BrushState;
-  mode: Exclude<Mode, "home">;
+  mode: EditorMode;
   selectedElementId: string | null;
   shownNotificationId: string | null;
 }

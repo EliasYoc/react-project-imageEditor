@@ -8,7 +8,7 @@ import {
   type FakeVideo,
   type FakeVideoOptions,
 } from "../../test/video";
-import PlaybackBar from "./components/PlaybackBar";
+import PlaybackBar from "./components/PlaybackBar/PlaybackBar";
 import { createSeeker, togglePlayback } from "./utils/playback";
 
 const renderBar = (options?: FakeVideoOptions) => {

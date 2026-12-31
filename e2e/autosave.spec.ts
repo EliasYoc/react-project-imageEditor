@@ -16,6 +16,7 @@ import {
   openBlankCanvas,
   openMenuItem,
   openPhoto,
+  openSection,
   openVideo,
   photoRect,
   pointIn,
@@ -193,6 +194,7 @@ test.describe("Guardado automático", () => {
     await expectColorAt(page, strip, isRed);
     // Lo blanco, a la derecha: ahí se ve el trazo.
     const onWhite = pointIn(video, 0.75, 0.5);
+    await openSection(page, "Dibujar");
     await drag(
       page,
       [pointIn(video, 0.6, 0.5), pointIn(video, 0.9, 0.5)],
@@ -200,6 +202,7 @@ test.describe("Guardado automático", () => {
     );
     await expectColorAt(page, onWhite, isDark);
     // Al final del video, la franja de arriba es azul.
+    await openSection(page, "Reproductor");
     await page.getByRole("slider", { name: "Posición del video" }).press("End");
     await expectColorAt(page, strip, isBlue);
     await expect
