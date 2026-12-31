@@ -81,6 +81,18 @@
   line-height: 20px;
 }
 
+/* El icono no se queda solo al final de una línea: pasa con su nombre. */
+.control {
+  white-space: nowrap;
+}
+
+.control svg {
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 0.25em;
+  vertical-align: -0.25em;
+}
+
 /* El mismo color en la leyenda y en los cambios. */
 :is(.kind, .change)[data-kind="new"] {
   background: var(--color-change-new);

@@ -174,9 +174,14 @@ export const drawTrimmer = (
     to: windowLeft + windowWidth,
   });
   if (frame.playhead !== null) {
-    const x = Math.min(
-      windowLeft + windowWidth - PLAYHEAD_WIDTH,
-      windowLeft + frame.playhead * scale
+    // Por dentro del borde de la ventana: debajo de él no se vería dónde
+    // agarrarla.
+    const x = Math.max(
+      windowLeft + WINDOW_BORDER,
+      Math.min(
+        windowLeft + windowWidth - WINDOW_BORDER - PLAYHEAD_WIDTH,
+        windowLeft + frame.playhead * scale
+      )
     );
     context.fillStyle = colors.playheadFill;
     context.fillRect(windowLeft, 0, x - windowLeft, height);

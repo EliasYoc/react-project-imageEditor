@@ -81,6 +81,23 @@ describe("escuchar el trozo", () => {
     expect(startedFrom).toEqual([0, 3]);
   });
 
+  it("saltar a otro segundo sigue sonando desde ahí; en pausa, espera al ▶", async () => {
+    const preview = await play();
+    context.currentTime += 7;
+    preview.seekPreview(clip, 12);
+    expect(startedFrom).toEqual([0, 12]);
+    context.currentTime += 2;
+    expect(preview.previewPosition()).toBe(14);
+
+    preview.togglePreview(clip);
+    preview.seekPreview(clip, 5);
+    expect(startedFrom).toEqual([0, 12]);
+    expect(preview.previewHead()).toBe(5);
+    preview.togglePreview(clip);
+    expect(startedFrom).toEqual([0, 12, 5]);
+    expect(renderAudioWindow).toHaveBeenCalledOnce();
+  });
+
   it("al cambiar el trozo o cerrar el panel, empieza desde el inicio", async () => {
     const preview = await play();
     context.currentTime += 7;

@@ -23,6 +23,15 @@
     visibility 0s;
 }
 
+/* La sombra que separa los botones del lienzo, detrás de ellos. */
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--bars-shade));
+}
+
 /* Barras ocultas: se desvanece y, al terminar, deja de verse del todo. */
 .header[data-hidden] {
   opacity: 0;

@@ -104,6 +104,16 @@ describe("getShortcutAction", () => {
     expect(getShortcutAction(key("o"), "home")).toBeNull();
   });
 
+  it("G muestra u oculta la cuadrícula, en los dos modos", () => {
+    for (const mode of ["draw", "text"] as const) {
+      expect(getShortcutAction(key("g"), mode)).toEqual({
+        type: "toggleGrid",
+      });
+    }
+    expect(getShortcutAction(key("g", { ctrlKey: true }), "draw")).toBeNull();
+    expect(getShortcutAction(key("g"), "home")).toBeNull();
+  });
+
   it("K reproduce o pausa el video, en los dos modos", () => {
     for (const mode of ["draw", "text"] as const) {
       expect(getShortcutAction(key("k"), mode)).toEqual({

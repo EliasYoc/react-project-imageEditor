@@ -1,6 +1,12 @@
 import { Check, TriangleAlert } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { useId, useRef, type ReactElement } from "react";
+import {
+  Fragment,
+  useId,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { classNames } from "../../../lib/classNames";
 import type { IconComponent } from "../Button/IconButton";
 import { useCountingOnOpenChange } from "../openOverlays";
@@ -18,6 +24,10 @@ export interface MenuItem {
   shouldKeepOpen?: boolean;
   /** Atajo de teclado, a la derecha (p. ej. "Ctrl+0"). */
   shortcut?: string;
+  /** Se activa y se desactiva: activada, lleva una marca. */
+  isChecked?: boolean;
+  /** Lo que se despliega debajo de la opción (p. ej. `MenuSegments`). */
+  details?: ReactNode;
 }
 
 export interface MenuNotice {
@@ -106,23 +116,13 @@ export function Menu({
               </DropdownMenu.Label>
             )}
             {items.map((item) => (
-              <DropdownMenu.Item
-                key={item.label}
-                className={styles.item}
-                data-danger={item.isDanger || undefined}
-                disabled={item.disabled}
-                onSelect={(event) => selectItem(event, item)}
-              >
-                {item.icon && <item.icon aria-hidden="true" />}
-                {item.label}
-                {item.shortcut && (
-                  // Solo a la vista: el nombre de la opción no lo incluye
-                  // (los atajos están en la lista de atajos, tecla ?).
-                  <span className={styles.shortcut} aria-hidden="true">
-                    {item.shortcut}
-                  </span>
-                )}
-              </DropdownMenu.Item>
+              <Fragment key={item.label}>
+                <MenuOption
+                  item={item}
+                  onSelect={(event) => selectItem(event, item)}
+                />
+                {item.details}
+              </Fragment>
             ))}
             {footer && (
               <>
@@ -136,6 +136,85 @@ export function Menu({
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  );
+}
+
+/** Una opción de `Menu`: normal o, con `isChecked`, de activar y desactivar. */
+const MenuOption = ({
+  item,
+  onSelect,
+}: {
+  item: MenuItem;
+  onSelect: (event: Event) => void;
+}) => {
+  const props = {
+    className: styles.item,
+    "data-danger": item.isDanger || undefined,
+    disabled: item.disabled,
+    onSelect,
+  };
+  const content = (
+    <>
+      {item.icon && <item.icon aria-hidden="true" />}
+      {item.label}
+      {item.isChecked && <Check aria-hidden="true" />}
+      {item.shortcut && (
+        // Solo a la vista: el nombre de la opción no lo incluye
+        // (los atajos están en la lista de atajos, tecla ?).
+        <span className={styles.shortcut} aria-hidden="true">
+          {item.shortcut}
+        </span>
+      )}
+    </>
+  );
+  return item.isChecked === undefined ? (
+    <DropdownMenu.Item {...props}>{content}</DropdownMenu.Item>
+  ) : (
+    <DropdownMenu.CheckboxItem {...props} checked={item.isChecked}>
+      {content}
+    </DropdownMenu.CheckboxItem>
+  );
+};
+
+export interface MenuSegmentsProps<T extends string> {
+  /** Nombre del grupo para el lector de pantalla. */
+  label: string;
+  /** La opción elegida. */
+  value: T;
+  onChange: (value: T) => void;
+  items: readonly { value: T; label: string }[];
+}
+
+/**
+ * Opciones excluyentes dentro de un `Menu`, con el aspecto de `Segmented`
+ * (en los `details` de una opción). Son opciones del menú, y no un
+ * `Segmented`, porque en un menú de Radix el teclado solo llega a ellas.
+ * Elegir una no lo cierra: se puede probar otra.
+ */
+export function MenuSegments<T extends string>({
+  label,
+  value,
+  onChange,
+  items,
+}: MenuSegmentsProps<T>) {
+  return (
+    <DropdownMenu.RadioGroup
+      aria-label={label}
+      value={value}
+      onValueChange={(next) => onChange(next as T)}
+      className={styles.segments}
+    >
+      {items.map((item) => (
+        <DropdownMenu.RadioItem
+          key={item.value}
+          value={item.value}
+          className={styles.segment}
+          onSelect={(event) => event.preventDefault()}
+        >
+          {item.label}
+        </DropdownMenu.RadioItem>
+      ))}
+    </DropdownMenu.RadioGroup>
   );
 }
 

@@ -29,11 +29,11 @@ const averageLuminance = ({ data }: ImageData) => {
 };
 
 /**
- * Blanco o negro: el que se lee sobre lo que se ve ahora en el documento
- * alrededor de `center`, en una zona de `size` (en píxeles del documento). Sin
- * lienzo todavía, blanco.
+ * La luminosidad media de lo que se ve ahora en el documento alrededor de
+ * `center`, en una zona de `size` (en píxeles del documento). Es null si aún
+ * no hay lienzo.
  */
-export const readableColorAt = (center: Point, size: Size): Rgba => {
+export const luminanceAround = (center: Point, size: Size): number | null => {
   const { canvasSize } = editorStore.getState();
   const scale = SNAPSHOT_SIDE / Math.max(canvasSize.width, canvasSize.height);
   const toPixels = (length: number) => Math.max(1, Math.round(length * scale));
@@ -42,7 +42,7 @@ export const readableColorAt = (center: Point, size: Size): Rgba => {
     height: toPixels(canvasSize.height),
   });
   const context = snapshot?.getContext("2d");
-  if (!snapshot || !context) return WHITE;
+  if (!snapshot || !context) return null;
 
   const width = Math.min(snapshot.width, toPixels(size.width));
   const height = Math.min(snapshot.height, toPixels(size.height));
@@ -54,7 +54,14 @@ export const readableColorAt = (center: Point, size: Size): Rgba => {
     );
   const left = startWithin(center.x, width, snapshot.width);
   const top = startWithin(center.y, height, snapshot.height);
-  return whiteIfReadable(
-    averageLuminance(context.getImageData(left, top, width, height))
-  );
+  return averageLuminance(context.getImageData(left, top, width, height));
+};
+
+/**
+ * Blanco o negro: el que se lee sobre lo que se ve ahora en el documento
+ * alrededor de `center` (ver `luminanceAround`). Sin lienzo todavía, blanco.
+ */
+export const readableColorAt = (center: Point, size: Size): Rgba => {
+  const luminance = luminanceAround(center, size);
+  return luminance === null ? WHITE : whiteIfReadable(luminance);
 };

@@ -30,7 +30,7 @@
   touch-action: none;
 }
 
-.wave[data-dragging] {
+.wave:active {
   cursor: grabbing;
 }
 
@@ -45,13 +45,33 @@
   touch-action: none;
 }
 
+/* En un audio que se usa entero no hay onda que arrastrar: se toca o se
+   arrastra en cualquier sitio para ir ahí. */
+.seekArea {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Solo el área que se toca: la línea la dibuja waveformDrawing. */
+.playhead {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
 .wave:focus-visible,
-.handle:focus-visible {
+.handle:focus-visible,
+.playhead:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.handle:focus-visible {
+.handle:focus-visible,
+.playhead:focus-visible {
   border-radius: var(--radius-sm);
 }
 

@@ -11,13 +11,16 @@ interface UiState {
   /** La cabecera y la barra inferior están ocultas (más sitio para el lienzo). */
   areBarsHidden: boolean;
   toggleBars: () => void;
+  /** Se ve la cuadrícula encima del lienzo, para colocar los elementos. */
+  isGridVisible: boolean;
+  toggleGrid: () => void;
 }
 
 /**
  * Estado de la interfaz que no es parte del documento: los diálogos que se
- * abren desde varios sitios (un botón y un atajo de teclado) y si las barras
- * están ocultas. Va aparte del store del editor para no mezclarlo con el
- * documento ni con su historial.
+ * abren desde varios sitios (un botón y un atajo de teclado), si las barras
+ * están ocultas y si se ve la cuadrícula. Va aparte del store del editor para
+ * no mezclarlo con el documento ni con su historial.
  */
 export const uiStore = createStore<UiState>()((set) => ({
   dialog: null,
@@ -26,6 +29,9 @@ export const uiStore = createStore<UiState>()((set) => ({
   areBarsHidden: false,
   toggleBars: () =>
     set(({ areBarsHidden }) => ({ areBarsHidden: !areBarsHidden })),
+  isGridVisible: false,
+  toggleGrid: () =>
+    set(({ isGridVisible }) => ({ isGridVisible: !isGridVisible })),
 }));
 
 export const useUiStore = <T>(selector: (state: UiState) => T) =>

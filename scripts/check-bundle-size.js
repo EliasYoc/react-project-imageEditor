@@ -390,12 +390,20 @@
 // - 131 / 353 / Video 139 / Stickers 121: la sección «Animación» de «Fuente y
 //   estilo». Editor mide 352,0 (antes 350,4, +1,6): sus ajustes, la caja que
 //   crece con el texto y la vista previa, que ahora también entra.
+// - 131 / 354 / Video 139 / Stickers 121: los iconos de los controles en los
+//   textos de las novedades. Editor mide 353,2 (antes 352,4, +0,8): los textos
+//   van en trozos, y los iconos que comparten con el editor, en un archivo
+//   aparte de 6,6 kB, para no descargarlo entero al abrirlas desde el inicio.
+// - 131 / 355 / Video 139 / Stickers 121: la cuadrícula de la vista. Editor
+//   mide 354,2 (antes 353,2, +1,0): sus líneas, elegir si va en blanco o en
+//   negro y los segmentos del menú. No hay bibliotecas nuevas. Inicio mide
+//   131,0: su tecla y su estado.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 353, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 355, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

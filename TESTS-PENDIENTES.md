@@ -584,7 +584,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (PWA):** con el editor ya abierto una vez, sin conexión salen los
   stickers del menú; y sin abrir el menú solo se han descargado los del
   diseño elegido.
-- **unitario:** en Cómic, si la imagen de un nombre no carga, sale escrito.
+- **unitario:** en Recortes, si la imagen de un nombre no carga, sale escrito.
 - **e2e (escritorio):** con un panel lateral abierto (Hora), abrir y cerrar
   «Insertar» no lo cierra.
 
@@ -1570,6 +1570,13 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   con su trozo y su volumen.
 - **e2e:** ⏸ y ▶ siguen donde se quedó el audio en el panel y en la píldora
   (la línea azul no salta); al mover la onda, empieza desde el inicio.
+- **e2e:** la línea azul arrastrada mientras suena: sigue sonando y salta al
+  soltarla; no pasa de los bordes del trozo; con la línea al final, el asa
+  se puede agarrar, y en un audio de menos de 15 s también se arrastra.
+- **e2e:** un toque fuera de la ventana hace que el trozo vuelva a empezar, y
+  tocar la onda mientras se desliza solo la para.
+- **manual (iPhone):** la línea azul se agarra bien con el dedo, y arrastrar la
+  onda cerca de ella no la mueve sin querer.
 - **unit:** exportar un video mientras suena lo deja en pausa, y ▶ sigue desde
   ahí preparando otra vez el trozo.
 - **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
@@ -1929,6 +1936,17 @@ los fotogramas de un video exportado, y la fluidez con la CPU 6 veces más lenta
   fecha, al salir vuelve la que había.
 - **e2e:** arrastrar la vista previa y «Acercar la foto» son un paso del
   historial cada uno, y el lienzo cambia igual que la vista previa.
+
+## La cuadrícula
+
+- **e2e:** en un video, al reproducirlo no cambia de color, y al pararlo en una
+  parte oscura pasa a blanca.
+- **e2e:** no sale en el MP4 ni en la miniatura de «Seguir editando».
+- **e2e (móvil):** con la cuadrícula activa se dibuja, se arrastra un elemento y
+  se pellizca igual.
+- **unit:** `useGridTone` espera a que se deje de arrastrar un color del fondo.
+- **manual (iPhone):** las líneas se ven nítidas al hacer zoom, y el zoom va
+  fluido.
 
 ## Fondo desenfocado (caja de los textos)
 

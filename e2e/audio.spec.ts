@@ -149,6 +149,56 @@ test.describe("Audio", () => {
     await expect(start).toHaveAttribute("aria-valuetext", "De 0:41 a 1:41");
   });
 
+  test("la línea azul se arrastra, y un toque la lleva a otro momento, sin mover el trozo", async ({
+    page,
+  }) => {
+    await openBlankCanvas(page);
+    await addToneWav(page, {
+      name: "Mi canción.wav",
+      seconds: 120,
+      loudFrom: 40,
+      loudTo: 110,
+    });
+    const panel = page.getByRole("dialog", { name: "Audio" });
+    const start = panel.getByRole("slider", { name: "Inicio del trozo" });
+    const playhead = panel.getByRole("slider", { name: "Momento que suena" });
+    const second = async () =>
+      Number(await playhead.getAttribute("aria-valuenow"));
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
+    // En pausa, la línea está quieta: el sitio al que llega se puede medir.
+    await panel.getByRole("button", { name: "Pausar" }).click();
+    const before = await second();
+    const box = (await playhead.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    // 4 px por segundo: 30 s más.
+    await page.mouse.move(x + 120, y, { steps: 6 });
+    // Los tiempos de debajo dan paso al de la línea mientras se arrastra.
+    const time = (await playhead.getAttribute("aria-valuetext"))!;
+    await expect(panel.getByText(time, { exact: true })).toBeVisible();
+    await expect(panel.getByText("0:40 – 1:40")).toBeHidden();
+    await page.mouse.up();
+    await expect(panel.getByText("0:40 – 1:40")).toBeVisible();
+    expect(Math.abs((await second()) - before - 30)).toBeLessThanOrEqual(1);
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
+
+    // Un toque en la onda, 20 s antes, salta a ese punto.
+    await page.mouse.click(x + 40, y);
+    expect(Math.abs((await second()) - before - 10)).toBeLessThanOrEqual(1);
+    await expect(start).toHaveAttribute("aria-valuetext", "De 0:40 a 1:40");
+    await expect(panel.getByRole("button", { name: "Pausar" })).toBeHidden();
+
+    // ▶ sigue desde ahí, no desde el inicio.
+    await panel.getByRole("button", { name: "Reproducir" }).click();
+    await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
+    expect(await second()).toBeGreaterThanOrEqual(before + 9);
+    // Sonando, el teclado también la mueve, y sigue sonando.
+    await playhead.press("Home");
+    expect(await second()).toBeLessThan(5);
+    await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
+  });
+
   test("al cerrar el panel sale la píldora: su ▶ suena sin abrirlo y su título lo vuelve a abrir", async ({
     page,
   }) => {

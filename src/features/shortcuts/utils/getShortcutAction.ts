@@ -16,6 +16,7 @@ export type ShortcutAction =
   | { type: "export" }
   | { type: "showShortcuts" }
   | { type: "toggleBars" }
+  | { type: "toggleGrid" }
   | { type: "togglePlayback" };
 
 type KeyInfo = Pick<
@@ -34,6 +35,7 @@ export const BRUSH_SIZE_STEP = 1.25;
  * - Ctrl/⌘ + S: exportar · ?: lista de atajos
  * - Ctrl/⌘ + 0: ajustar · Ctrl/⌘ + = / −: acercar / alejar
  * - O: ocultar / mostrar las barras (de "Ocultar"; en los dos modos)
+ * - G: mostrar / ocultar la cuadrícula (en los dos modos)
  * - K: reproducir / pausar el video (en los dos modos). No es Espacio, como
  *   en otros reproductores, porque aquí Espacio + arrastrar desplaza la vista.
  * - B / E: último pincel / último borrador (modo Dibujar)
@@ -69,6 +71,7 @@ export const getShortcutAction = (
 
   if (key === "?") return { type: "showShortcuts" };
   if (lowerKey === "o" && !shiftKey) return { type: "toggleBars" };
+  if (lowerKey === "g" && !shiftKey) return { type: "toggleGrid" };
   if (lowerKey === "k" && !shiftKey) return { type: "togglePlayback" };
 
   if (mode === "text") {

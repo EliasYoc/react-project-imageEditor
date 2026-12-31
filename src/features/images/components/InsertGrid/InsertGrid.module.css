@@ -12,10 +12,6 @@
   padding-block: var(--space-1) 12px;
 }
 
-.grid[data-theme="comic"] {
-  gap: 8px;
-}
-
 /* Sitio para la cinta de arriba, que sobresale de su papel. */
 .grid[data-theme="scrapbook"] {
   padding-top: 12px;
@@ -33,13 +29,8 @@
   transition: scale 0.12s ease;
 }
 
-.grid[data-theme="comic"] .option,
 .grid[data-theme="scrapbook"] .option {
   border-radius: 4px;
-}
-
-.grid[data-theme="clay"] .option {
-  border-radius: 26px;
 }
 
 .option[data-option="files"],

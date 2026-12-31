@@ -18,6 +18,7 @@ export const SHORTCUT_LABELS = {
   zoomOut: `${MOD_KEY}+−`,
   fit: `${MOD_KEY}+0`,
   toggleBars: "O",
+  toggleGrid: "G",
   togglePlayback: "K",
   drawBrush: "B",
   eraser: "E",

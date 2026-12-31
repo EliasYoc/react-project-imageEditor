@@ -31,6 +31,14 @@ async function installApp(page: Page) {
  * espera, como después de un deploy.
  */
 async function publishNewVersion(page: Page) {
+  // Al recargar, la app registra otra vez `/sw.js`. Con la URL de antes sería
+  // una tercera versión, y la app se recargaría de nuevo en mitad del test.
+  await page.addInitScript(() => {
+    const { serviceWorker } = navigator;
+    const register = serviceWorker.register.bind(serviceWorker);
+    serviceWorker.register = (_url, options) =>
+      register("/sw.js?version=2", options);
+  });
   // Sin esperar: si la app se recarga sola, no corta esta llamada.
   await page.evaluate(() => {
     void navigator.serviceWorker.register("/sw.js?version=2");

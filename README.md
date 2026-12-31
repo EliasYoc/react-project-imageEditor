@@ -129,6 +129,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Desplazar                    | Rueda, espacio + arrastrar o botón central                                            | Arrastrar con dos dedos                 |
 | Ajustar a la pantalla        | Ctrl/⌘ + 0 o menú … → "Ajustar a la pantalla"                                         | Doble toque con dos dedos o menú …      |
 | Ocultar las barras           | O (otra vez para mostrarlas), o el botón del ojo junto al menú … (abajo a la derecha) | Botón del ojo junto al menú …           |
+| Cuadrícula                   | G, o menú … → "Cuadrícula", donde también se elige su tamaño                          | Menú … → "Cuadrícula"                   |
 | Pantalla completa            | Menú … → "Pantalla completa" (la del navegador; otra vez para salir, o Esc)           | Menú … (no en el Safari del iPhone)     |
 | Deshacer / rehacer           | Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z (o Ctrl + Y)                                          | Botones de la cabecera                  |
 | Agrandar y girar un elemento | Asas del marco de selección (modo Texto)                                              | Pellizcar el elemento ya seleccionado   |

@@ -90,6 +90,12 @@
   --color-primary: #3d8bff; /* la acción principal (Exportar) */
   --color-primary-text: #fff;
   --color-border: rgba(255, 255, 255, 0.08);
+  /* La sombra detrás de la cabecera y de la barra inferior, desde el borde de
+     la pantalla hacia el lienzo: separa las barras del dibujo. Se apaga poco a
+     poco, para que no se vea dónde termina. */
+  --bars-shade:
+    rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.34) 35%, rgba(0, 0, 0, 0.13) 72%,
+    transparent;
   --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.45);
 
   /*

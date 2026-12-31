@@ -15,6 +15,7 @@ import {
 import { rgbaToCss } from "../../../editor/model/color";
 import type { Gradient } from "../../../editor/model/types";
 import { createId } from "../../../lib/createId";
+import { TAP_TOLERANCE } from "../../../lib/tapTolerance";
 import { IconButton } from "../Button";
 import styles from "./GradientStopsBar.module.css";
 
@@ -30,9 +31,6 @@ interface GradientStopsBarProps {
    */
   onStopClick?: (id: string, stop: HTMLElement) => void;
 }
-
-/** Lo que puede moverse el dedo al tocar una parada sin arrastrarla, en px. */
-const TAP_TOLERANCE = 4;
 
 /**
  * Barra con el degradado y sus paradas:

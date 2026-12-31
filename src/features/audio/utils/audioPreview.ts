@@ -209,6 +209,19 @@ export const togglePreview = (clip: AudioClip) => {
   void playFrom(clip, paused?.seconds ?? 0, paused?.buffer ?? null);
 };
 
+/**
+ * Salta al segundo `seconds` del trozo. Si sonaba, sigue sonando desde ahí; en
+ * pausa, solo cambia desde dónde seguirá.
+ */
+export const seekPreview = (clip: AudioClip, seconds: number) => {
+  if (isPlaying()) void playFrom(clip, seconds, source?.buffer ?? null);
+  else if (paused) {
+    paused = { ...paused, seconds };
+    // El toque pudo despertar el contexto (`unlockPreview`).
+    void context?.suspend();
+  }
+};
+
 /** Por dónde va el sonido, en segundos desde el inicio del trozo (null sin sonar). */
 export const previewPosition = () => {
   if (!context || !source || loopSeconds <= 0) return null;

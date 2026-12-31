@@ -54,7 +54,7 @@ describe("InsertMenu", () => {
     const change = within(menu).getByRole("button", { name: "Cambiar diseño" });
     expect(themeOf(menu)).toBe("mosaic");
     await user.click(change);
-    expect(themeOf(menu)).toBe("comic");
+    expect(themeOf(menu)).toBe("scrapbook");
     for (let step = 1; step < INSERT_THEMES.length; step++) {
       await user.click(change);
     }
@@ -63,7 +63,7 @@ describe("InsertMenu", () => {
     await user.click(change);
     unmount();
     const reopened = await openInsertMenu();
-    expect(themeOf(reopened.menu)).toBe("comic");
+    expect(themeOf(reopened.menu)).toBe("scrapbook");
   });
 
   it("si el diseño guardado ya no existe, sale el primero", async () => {
