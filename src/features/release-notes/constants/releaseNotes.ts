@@ -39,6 +39,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: "new",
+        text: "Los textos ahora pueden entrar con una animación: máquina de escribir, salto, ola y nueve más. Selecciona el texto, pulsa «Animación» y desliza la fila; la velocidad y lo demás se cambian en «Fuente y estilo».",
+      },
+      {
+        kind: "new",
         text: "Los textos tienen un botón «Diseño»: solo letras, con caja o con los colores al revés. Elige un «Color principal» y el otro se pone a juego solo. Los dos están en la barra del texto.",
       },
       {
