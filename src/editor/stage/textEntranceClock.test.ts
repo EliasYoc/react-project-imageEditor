@@ -1,9 +1,12 @@
+import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 import { isTextElement, type TextAnimation } from "../model/types";
 import { editorStore } from "../store/editorStore";
 import { selectElements } from "../store/selectors";
+import { pauseAnimations } from "./animationClock";
 import { playDocumentPreview, stopCanvasPreview } from "./playbackClock";
+import { useEditorEntrance } from "./textEditor/editorEntranceStore";
 import {
   drawWithCompleteTexts,
   endTextEntrances,
@@ -84,6 +87,23 @@ describe("textEntranceClock", () => {
     expect(showFrame([chosen, other])).toEqual([0, 0]);
     playTextEntrance(plain.id);
     expect(enteringTextCount()).toBe(2);
+  });
+
+  it("mientras se escribe, el texto entra en su editor y no en el lienzo, que está en pausa", () => {
+    const text = addText(POP);
+    editorStore.getState().startTextEditing(text.id);
+    const resume = pauseAnimations();
+    const isPlayingInEditor = () =>
+      renderHook(useEditorEntrance).result.current.isPlaying;
+
+    playTextEntrance(text.id);
+    expect(isPlayingInEditor()).toBe(true);
+    expect(showFrame([text])).toEqual([Infinity]);
+
+    editorStore.getState().editElement(text.id, { animation: undefined });
+    playTextEntrance(text.id);
+    expect(isPlayingInEditor()).toBe(false);
+    resume();
   });
 
   it("en una miniatura, un texto que está entrando sale entero", () => {

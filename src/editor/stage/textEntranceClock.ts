@@ -8,6 +8,10 @@ import { editorStore } from "../store/editorStore";
 import { selectElements } from "../store/selectors";
 import { isPageClockPaused } from "./animationClock";
 import {
+  playEditorEntrance,
+  stopEditorEntrance,
+} from "./textEditor/editorEntranceStore";
+import {
   markPreviewPainted,
   playingSeconds,
   playTextPreview,
@@ -83,17 +87,23 @@ const canEnter = (textId: string) =>
 
 /** Un texto deja de entrar en su vista previa, si es la que se está viendo. */
 export const stopTextEntrance = (textId: string) => {
+  stopEditorEntrance();
   if (previewSeconds(textId) !== null) stopCanvasPreview();
 };
 
 /**
- * Hace entrar un texto una vez, desde el principio. Sin animación, o con las
- * animaciones en pausa (un panel abierto), se queda como está; y si se estaba
- * viendo entrar, termina.
+ * Hace entrar un texto una vez, desde el principio: en el lienzo o, si se está
+ * escribiendo, en su editor. Sin animación, o con las animaciones en pausa (un
+ * panel abierto), se queda como está; y si se estaba viendo entrar, termina.
  */
 export const playTextEntrance = (textId: string) => {
-  if (isPageClockPaused() || !canEnter(textId)) {
+  const isBeingWritten = editorStore.getState().editingTextId === textId;
+  if (!canEnter(textId) || (isPageClockPaused() && !isBeingWritten)) {
     stopTextEntrance(textId);
+    return;
+  }
+  if (isBeingWritten) {
+    playEditorEntrance();
     return;
   }
   // Al terminar no sigue por donde vaya el audio o el video.

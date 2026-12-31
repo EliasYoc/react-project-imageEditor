@@ -4,6 +4,12 @@ import { Stage } from "konva/lib/Stage";
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { CANVAS_FILTER_PIXELS } from "../../elements/filteredText";
 import {
+  CANVAS_ENTRANCE_PIXELS,
+  entranceEndOf,
+  releaseFinishedEntrances,
+} from "../../elements/textAnimation/enteringText";
+import { TEXT_ANIMATION_TRAITS } from "../../elements/textAnimation/textAnimationTraits";
+import {
   editorPaintMargin,
   editorPaintPixelRatio,
 } from "../../elements/textEditorPaint";
@@ -13,9 +19,15 @@ import {
   TEXT_FILTER_TRAITS,
   textFilterFrame,
 } from "../../engine/textFilters/textFilterTraits";
-import type { Gradient, Size, TextElement } from "../../model/types";
+import {
+  textAnimationOf,
+  type Gradient,
+  type Size,
+  type TextElement,
+} from "../../model/types";
 import { onPageFrame } from "../../../lib/onPageFrame";
 import { useFontReady } from "../elementHooks";
+import { stopEditorEntrance, useEditorEntrance } from "./editorEntranceStore";
 import { useIsFilterMoving } from "./filterMotionStore";
 
 interface PaintOptions {
@@ -32,6 +44,15 @@ interface PaintOptions {
   screenScale: number;
   /** Ancho máximo de un texto de ancho automático (`maxTextWidth`). */
   maxWidth: number;
+  /** Vuelve al lienzo: el texto se ve entero, aunque estuviera entrando. */
+  isClosing: boolean;
+}
+
+interface EditorScene {
+  stage: Stage;
+  layer: Layer;
+  /** Las letras que se ven; null hasta que se pintan. */
+  letters: KonvaText | null;
 }
 
 /**
@@ -65,19 +86,27 @@ const growToEditor = (
  * textarea (no cabe a lo alto), el dibujo se desplaza con él.
  *
  * El filtro está quieto, en un momento en que el texto se lee; con la fila
- * «Filtros» abierta, se mueve desde ahí.
+ * «Filtros» abierta, se mueve desde ahí. Al elegir una animación, el texto entra
+ * con ella una vez.
  *
  * Devuelve `margin`, en píxeles del texto sin escalar.
  */
 export const useTextEditorPaint = (
   hostRef: RefObject<HTMLDivElement | null>,
   textareaRef: RefObject<HTMLTextAreaElement | null>,
-  { element, text, contentSize, screenScale, maxWidth }: PaintOptions
+  { element, text, contentSize, screenScale, maxWidth, isClosing }: PaintOptions
 ) => {
-  const sceneRef = useRef<{ stage: Stage; layer: Layer } | null>(null);
+  const sceneRef = useRef<EditorScene | null>(null);
   // Sin la fuente cargada se dibuja con la de reserva; al llegar, de nuevo.
   const isFontReady = useFontReady(element.fontId, element.fontWeight);
-  const margin = editorPaintMargin(element);
+  const { isPlaying, playCount } = useEditorEntrance();
+  const animation = textAnimationOf(element);
+  const isEntering = isPlaying && !isClosing && animation !== null;
+  /** El segundo por el que va su entrada. */
+  const entranceSecondsRef = useRef(0);
+  // Al entrar, las letras vienen de más lejos.
+  const reach = isEntering ? TEXT_ANIMATION_TRAITS[animation.id].reach : 0;
+  const margin = editorPaintMargin(element) + reach * element.fontSize;
   const filter = element.filter ?? null;
   const isFilterMoving = useIsFilterMoving();
   /** El segundo del filtro; null: quieto. */
@@ -91,10 +120,11 @@ export const useTextEditorPaint = (
       // Sin eventos: es solo para mirar (los toques van al textarea).
       const layer = new Layer({ listening: false });
       stage.add(layer);
-      sceneRef.current = { stage, layer };
+      sceneRef.current = { stage, layer, letters: null };
       return () => {
         stage.destroy();
         sceneRef.current = null;
+        releaseFinishedEntrances();
       };
     },
     [hostRef]
@@ -120,6 +150,12 @@ export const useTextEditorPaint = (
             seconds: () => filterSecondsRef.current,
             maxPixels: CANVAS_FILTER_PIXELS,
           },
+          entranceView: isEntering
+            ? {
+                seconds: () => entranceSecondsRef.current,
+                maxPixels: CANVAS_ENTRANCE_PIXELS,
+              }
+            : undefined,
         }
       );
       growToEditor(textNode, element.gradient, contentSize);
@@ -129,7 +165,9 @@ export const useTextEditorPaint = (
       };
       const { stage, layer } = scene;
       layer.destroyChildren();
+      releaseFinishedEntrances();
       layer.add(label);
+      scene.letters = textNode;
       layer
         .getCanvas()
         .setPixelRatio(
@@ -138,8 +176,48 @@ export const useTextEditorPaint = (
       stage.size(size);
       layer.draw();
     },
-    [element, text, contentSize, screenScale, maxWidth, margin, isFontReady]
+    [
+      element,
+      text,
+      contentSize,
+      screenScale,
+      maxWidth,
+      margin,
+      isFontReady,
+      isEntering,
+    ]
   );
+
+  useEffect(
+    function playEntrance() {
+      const textarea = textareaRef.current;
+      if (!isEntering || !textarea) return;
+      // Si no cabe entero, se ve entrar desde el principio.
+      textarea.scrollTop = 0;
+      let startedAt: number | null = null;
+      const stop = onPageFrame((now) => {
+        const scene = sceneRef.current;
+        if (!scene?.letters) return;
+        startedAt ??= now;
+        const seconds = now - startedAt;
+        if (seconds >= entranceEndOf(scene.letters)) {
+          stopEditorEntrance();
+          return;
+        }
+        entranceSecondsRef.current = seconds;
+        scene.layer.batchDraw();
+      });
+      return () => {
+        stop();
+        entranceSecondsRef.current = 0;
+      };
+    },
+    [isEntering, playCount, textareaRef]
+  );
+
+  useEffect(function stopEntranceOnClose() {
+    return stopEditorEntrance;
+  }, []);
 
   useEffect(
     function moveFilter() {

@@ -2287,6 +2287,34 @@ test("una animación: el texto entra al elegirla, al pulsarla otra vez y con ▶
   await expect(noAnimation).toBeChecked();
 });
 
+test("mientras se escribe, al elegir una animación el texto entra en el editor sin perder el foco, y escribir lo deja entero", async ({
+  page,
+}) => {
+  await openBlankCanvas(page);
+  const editor = await openNewText(page);
+  // Tarda unos 3 s en entrar letra a letra.
+  await page.keyboard.type("Hola qué tal estás ".repeat(3));
+  const where = (await editor.boundingBox()) as Rect;
+  // Blancas sobre su caja negra; el cursor del editor es azul.
+  const letters = () =>
+    countPixels(page, where, ({ r, g, b }) => r > 200 && g > 200 && b > 200);
+  await expect.poll(letters).toBeGreaterThan(200);
+  const whole = await letters();
+
+  const row = await openTextRow(page, "Animación");
+  const typewriter = row.getByRole("radio", { name: "Máquina de escribir" });
+  await typewriter.click();
+  await expect.poll(letters, { intervals: [50] }).toBeLessThan(whole * 0.5);
+  await expect(editor).toBeFocused();
+  await expect.poll(letters).toBe(whole);
+
+  await typewriter.click();
+  await expect.poll(letters, { intervals: [50] }).toBeLessThan(whole * 0.5);
+  await page.keyboard.type("y tú");
+  await expect.poll(letters, { timeout: 1000 }).toBeGreaterThanOrEqual(whole);
+  await expect(editor).toHaveValue(/y tú$/);
+});
+
 test("en «Fuente y estilo», «Animación» la pone y cambia cómo entra: la vista previa lo enseña, con la caja creciendo con el texto", async ({
   page,
   isMobile,
