@@ -1,18 +1,25 @@
+import { playbackStart } from "../../../editor/stage/videoClipPlayback";
 import { editorStore } from "../../../editor/store/editorStore";
-import { selectVideo } from "../../../editor/store/selectors";
+import { selectVideo, selectVideoClip } from "../../../editor/store/selectors";
+import { seekVideoNow } from "../../../lib/seekVideo";
 
 /**
- * Reproduce el video si está parado y lo pausa si está en marcha. Al final
- * del video, reproducir lo empieza de nuevo (lo hace el propio `<video>`).
+ * Reproduce el video del documento si está parado y lo pausa si está en
+ * marcha. Al final de su trozo, reproducir lo empieza de nuevo.
  */
 export const togglePlayback = (video: HTMLVideoElement) => {
-  if (video.paused || video.ended) {
-    // `play` falla si el navegador no deja reproducir (p. ej. sin un toque
-    // del usuario): el video se queda en pausa, que es lo que se ve.
-    void video.play().catch(() => {});
-  } else {
+  if (!video.paused && !video.ended) {
     video.pause();
+    return;
   }
+  const clip = selectVideoClip(editorStore.getState());
+  if (clip) {
+    const start = playbackStart(clip, video.currentTime);
+    if (start !== video.currentTime) seekVideoNow(video, start);
+  }
+  // `play` falla si el navegador no deja reproducir (p. ej. sin un toque del
+  // usuario): el video se queda en pausa, que es lo que se ve.
+  void video.play().catch(() => {});
 };
 
 /** Reproduce o pausa el video del documento. Sin un video, no hace nada. */
@@ -24,32 +31,4 @@ export const toggleDocumentPlayback = () => {
 /** Silencia el video o le devuelve el sonido. */
 export const toggleMuted = (video: HTMLVideoElement) => {
   video.muted = !video.muted;
-};
-
-/**
- * Salta a otro momento del video, de uno en uno.
- *
- * Al arrastrar la barra de tiempo llegan muchos destinos seguidos, y cada
- * salto tarda (hay que decodificar el fotograma). Si el video aún está
- * saltando, el destino nuevo espera, y solo se pide el último: así no se
- * acumulan saltos a sitios por los que ya no se quiere pasar.
- */
-export const createSeeker = (video: HTMLVideoElement) => {
-  let pending: number | null = null;
-  const flush = () => {
-    if (pending === null) return;
-    const time = pending;
-    pending = null;
-    video.currentTime = time;
-  };
-  video.addEventListener("seeked", flush);
-  return {
-    seek(time: number) {
-      if (video.seeking) pending = time;
-      else video.currentTime = time;
-    },
-    dispose() {
-      video.removeEventListener("seeked", flush);
-    },
-  };
 };

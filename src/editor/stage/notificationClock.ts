@@ -51,8 +51,8 @@ export const notificationViewNow = (
   }
 
   // En un video en pausa también se ve la de su segundo.
-  const seconds =
-    selectVideo(state)?.element.currentTime ?? playingSeconds(state);
+  const video = selectVideo(state);
+  const seconds = video ? currentAnimationTime(video) : playingSeconds(state);
   if (seconds !== null) return notificationAt(notifications, seconds);
 
   const shownId = selectShownNotificationId(state);

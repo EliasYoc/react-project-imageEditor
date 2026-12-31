@@ -96,6 +96,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const hasAnythingToReset = useEditorStore(selectHasEdits);
   const hasVideo = useEditorStore(selectHasVideo);
   const keptBackgroundText = useEditorStore((state) => {
+    if (state.videoClip) return " El video se queda, entero y con su volumen.";
     if (selectHasVideo(state)) return " El video se queda.";
     return selectHasPhoto(state) ? " La foto se queda." : "";
   });

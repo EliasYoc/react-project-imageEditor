@@ -50,6 +50,7 @@ const SAVED_KEYS = [
   "future",
   "backdrop",
   "audio",
+  "videoClip",
   "brush",
   "mode",
   "selectedElementId",

@@ -10,7 +10,12 @@ import {
   STAY_SECONDS,
   toastTiming,
 } from "../../../lib/canvasToast/toastTiming";
-import type { AudioClip, NotificationElement, Photo } from "../../model/types";
+import type {
+  AudioClip,
+  NotificationElement,
+  Photo,
+  VideoClip,
+} from "../../model/types";
 
 /** Cuántas notificaciones puede tener un documento. */
 export const MAX_NOTIFICATIONS = 10;
@@ -38,17 +43,19 @@ export const notificationSlot = (
 });
 
 /**
- * Hasta qué segundo pueden durar: lo que dura el video o el trozo de audio.
+ * Hasta qué segundo pueden durar: lo que dura el trozo del video o el del audio.
  * null en una foto o un lienzo sin audio: el video que se exporta dura lo
  * que ellas.
  */
 export const notificationTimeLimit = ({
-  photo,
+  photo: { video },
+  videoClip,
   audio,
 }: {
   photo: Pick<Photo, "video">;
+  videoClip: Pick<VideoClip, "length"> | null;
   audio: Pick<AudioClip, "length"> | null;
-}) => photo.video?.duration ?? audio?.length ?? null;
+}) => (video ? (videoClip?.length ?? video.duration) : (audio?.length ?? null));
 
 /**
  * Dónde empieza una nueva como `draft` detrás de la última de `sorted`

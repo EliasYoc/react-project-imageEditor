@@ -67,6 +67,7 @@ import {
   type TextElement,
   type TextStyle,
   type TimeElement,
+  type VideoClip,
   type WeatherElement,
 } from "../model/types";
 import {
@@ -74,13 +75,15 @@ import {
   zIndexAtStackEdge,
   type StackEdge,
 } from "../model/stacking";
+import { isWholeVideo } from "../model/videoClip";
 import { watchVideo } from "./videoLifecycle";
 
-/** Lo que guarda cada paso del historial: el log, la capa de color y el audio. */
+/** Lo que guarda cada paso del historial. */
 export interface DocumentSnapshot {
   log: LogEntry[];
   backdrop: Backdrop;
   audio: AudioClip | null;
+  videoClip: VideoClip | null;
 }
 
 export interface EditorState {
@@ -101,6 +104,11 @@ export interface EditorState {
   backdrop: Backdrop;
   /** El audio que suena al exportar como video (null = sin audio). */
   audio: AudioClip | null;
+  /**
+   * El trozo y el volumen del video de fondo (null = entero y a todo
+   * volumen, o sin video). Para leerlo, `selectVideoClip`.
+   */
+  videoClip: VideoClip | null;
   /** Contenido del documento: trazos y elementos (texto, imágenes) en orden. */
   log: LogEntry[];
   /**
@@ -169,6 +177,7 @@ export type RestoredDocument = Pick<
   | "photo"
   | "backdrop"
   | "audio"
+  | "videoClip"
   | "log"
   | "past"
   | "future"
@@ -209,6 +218,11 @@ export interface EditorActions {
    * o el volumen) se juntan en un solo paso mientras dura el gesto.
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
+  /**
+   * Cambia el trozo o el volumen del video de fondo: un paso del historial.
+   * Con `mergeKey`, como `setAudio`. Sin video no hace nada.
+   */
+  setVideoClip: (clip: VideoClip, mergeKey?: string) => void;
   /**
    * Abre el panel «Audio», si hay audio. Mientras está abierto, suena.
    */
@@ -257,8 +271,9 @@ export interface EditorActions {
   /** Borra todo el dibujo. Se puede deshacer. */
   clearLog: () => void;
   /**
-   * Borra el dibujo y el audio, vuelve la capa de color o degradado a "Ninguno" y vacía
-   * el historial: NO se puede deshacer. La foto o el video se quedan.
+   * Borra el dibujo y el audio, vuelve la capa de color o degradado a
+   * "Ninguno" y vacía el historial: NO se puede deshacer. La foto se queda, y
+   * el video también, entero y a todo volumen.
    */
   resetDrawing: () => void;
 
@@ -420,7 +435,8 @@ const snapshotOf = ({
   log,
   backdrop,
   audio,
-}: DocumentSnapshot): DocumentSnapshot => ({ log, backdrop, audio });
+  videoClip,
+}: DocumentSnapshot): DocumentSnapshot => ({ log, backdrop, audio, videoClip });
 
 type HistoryState = DocumentSnapshot & Pick<EditorState, "past">;
 
@@ -442,9 +458,9 @@ const commit = (
   nextBackdrop: Backdrop = state.backdrop
 ) =>
   commitSnapshot(state, {
+    ...snapshotOf(state),
     log: nextLog,
     backdrop: nextBackdrop,
-    audio: state.audio,
   });
 
 const hasElement = (log: LogEntry[], id: string | null) =>
@@ -631,12 +647,13 @@ export const EMPTY_PHOTO: Photo = {
 
 /**
  * Lo que se vacía al empezar un documento (foto nueva o lienzo en blanco):
- * dibujo, capa de color, audio, selección e historial. No se puede deshacer,
- * por eso la UI pide confirmación si había algo.
+ * dibujo, capa de color, audio, trozo del video, selección e historial. No se
+ * puede deshacer, por eso la UI pide confirmación si había algo.
  */
 const createDocumentReset = () => ({
   backdrop: createInitialBackdrop(),
   audio: null,
+  videoClip: null,
   log: [],
   past: [],
   future: [],
@@ -659,6 +676,7 @@ export const createInitialState = (): EditorState => ({
   photo: { ...EMPTY_PHOTO },
   backdrop: createInitialBackdrop(),
   audio: null,
+  videoClip: null,
   log: [],
   past: [],
   future: [],
@@ -803,6 +821,29 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               },
               false,
               "setAudio"
+            ),
+
+          setVideoClip: (clip, mergeKey) =>
+            set(
+              (state) => {
+                const { video } = state.photo;
+                if (!video) return {};
+                // Vuelto a como estaba, es como no haberlo tocado: no cuenta
+                // como edición ni se vuelve a codificar el sonido al exportar.
+                const isUntouched =
+                  clip.volume === 1 && isWholeVideo(clip, video.duration);
+                const videoClip = isUntouched ? null : clip;
+                // Mismo gesto que el anterior: se actualiza el último paso.
+                if (mergeKey && mergeKey === state.lastMergeKey) {
+                  return { videoClip };
+                }
+                return {
+                  ...commitSnapshot(state, { ...snapshotOf(state), videoClip }),
+                  lastMergeKey: mergeKey ?? null,
+                };
+              },
+              false,
+              "setVideoClip"
             ),
 
           completeAudio: (previous, next) =>
@@ -1352,7 +1393,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           discardNewText: (id) => {
-            const { log, backdrop, audio, past } = get();
+            const { log, backdrop, audio, videoClip, past } = get();
             // La versión de antes de crearlo: la última del historial sin él.
             // Mientras se escribía solo pudo cambiar ese texto (su estilo,
             // desde la barra): si todo lo demás sigue igual, se vuelve a ella.
@@ -1365,6 +1406,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               before !== undefined &&
               before.backdrop === backdrop &&
               before.audio === audio &&
+              before.videoClip === videoClip &&
               rest.length === before.log.length &&
               rest.every((entry, index) => entry === before.log[index]);
             if (!isOnlyThisText) {

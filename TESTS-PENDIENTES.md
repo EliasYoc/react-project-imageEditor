@@ -10,11 +10,17 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** con las barras ocultas, tocar el lienzo reproduce y pausa, y el ▶ no
   sale.
 - **unit:** «Seguir editando» y el guardado automático vuelven a la sección en la
-  que se estaba, y un dibujo guardado en Texto sin nada elegido abre en
-  Reproductor si es un video.
+  que se estaba.
 - **unit:** con el foco en el ▶, Intro y Espacio reproducen y pausan.
 - **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
   botones de la cabecera.
+
+## Trozo y volumen del video (el documento)
+
+- **unit:** «Editar la notificación» en un video recortado lo lleva a su momento
+  contado desde el principio del trozo y, si quedó fuera, al final.
+- **unit:** `discardNewText` no vuelve a la versión de antes si mientras se
+  escribía cambió el trozo.
 
 ## Radial en óvalo o círculo (panel Fondo)
 

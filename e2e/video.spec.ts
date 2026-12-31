@@ -37,12 +37,23 @@ const timeSlider = (page: Page) =>
 const currentTime = async (page: Page) =>
   Number(await timeSlider(page).getAttribute("aria-valuenow"));
 
-/** Toca la barra de tiempo en una proporción (0–1) de su ancho. */
+/**
+ * Toca la barra de tiempo en una proporción (0–1) de su ancho. Al llegar a la
+ * sección, los toques se pierden mientras dura su transición: se repite hasta
+ * que el video salta.
+ */
 async function seekTo(page: Page, fraction: number) {
-  // La raíz del slider de Radix: la única pieza con `dir`.
-  const box = await playbackBar(page).locator("[dir]").boundingBox();
-  if (!box) throw new Error("No se ve la barra de tiempo");
-  await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
+  await expect(async () => {
+    // La raíz del slider de Radix: la única pieza con `dir`.
+    const box = await playbackBar(page).locator("[dir]").boundingBox();
+    if (!box) throw new Error("No se ve la barra de tiempo");
+    await page.mouse.click(
+      box.x + box.width * fraction,
+      box.y + box.height / 2
+    );
+    const distance = (await currentTime(page)) - fraction * VIDEO.duration;
+    expect(Math.abs(distance)).toBeLessThan(0.1);
+  }).toPass({ timeout: 5000 });
 }
 
 // Un color mezclado con blanco: el desenfoque del borde de la franja.

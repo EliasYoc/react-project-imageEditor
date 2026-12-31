@@ -493,8 +493,7 @@ export async function openVideo(page: Page) {
 /**
  * Cambia de sección con el selector de la cabecera. Un video se abre en
  * «Reproductor», donde no se dibuja. Espera a que la barra de Dibujar haya
- * llegado o se haya ido: hasta entonces, los clics se pierden (ver
- * `insertedPanel`).
+ * llegado o se haya ido (ver `insertedPanel`).
  */
 export async function openSection(page: Page, name: "Reproductor" | "Dibujar") {
   const section = page.getByRole("radio", { name });

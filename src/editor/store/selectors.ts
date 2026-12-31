@@ -17,6 +17,8 @@ import {
   type NotificationElement,
   type Photo,
   type StrokeEntry,
+  type VideoClip,
+  type VideoSource,
 } from "../model/types";
 import {
   isOnlyInHighlightLayer,
@@ -31,6 +33,7 @@ import {
 import { createNotificationElement } from "../model/factories";
 import { isFillAnimated } from "../engine/fill/isFillAnimated";
 import { isAtStackEdge, type StackEdge } from "../model/stacking";
+import { untouchedVideoClip } from "../model/videoClip";
 import type { EditorStore } from "./editorStore";
 
 /**
@@ -231,8 +234,8 @@ export const selectNotifications = memoizeByLog<NotificationElement[]>(
 );
 
 /**
- * Hasta qué segundo pueden durar las notificaciones: lo que dura el video o
- * el trozo de audio (null si no hay ninguno de los dos).
+ * Hasta qué segundo pueden durar las notificaciones: lo que dura el trozo del
+ * video o el del audio (null si no hay ninguno de los dos).
  */
 export const selectNotificationTimeLimit = (state: EditorStore) =>
   notificationTimeLimit(state);
@@ -286,6 +289,26 @@ export const selectHasPhoto = (state: EditorStore) =>
 export const selectHasVideo = (state: EditorStore) =>
   state.photo.video !== null;
 
+/**
+ * El clip de cada video sin tocar: siempre el mismo objeto, para que React no
+ * vuelva a pintar por uno nuevo igual.
+ */
+const untouchedClips = new WeakMap<VideoSource, VideoClip>();
+const untouchedClipOf = (video: VideoSource) => {
+  const known = untouchedClips.get(video);
+  if (known) return known;
+  const clip = untouchedVideoClip(video.duration);
+  untouchedClips.set(video, clip);
+  return clip;
+};
+
+/** El trozo del video de fondo y su volumen (null sin video). */
+export const selectVideoClip = ({
+  photo: { video },
+  videoClip,
+}: Pick<EditorStore, "photo" | "videoClip">) =>
+  video && (videoClip ?? untouchedClipOf(video));
+
 /** El audio del documento (null si no tiene). */
 export const selectAudio = (state: EditorStore) => state.audio;
 
@@ -308,14 +331,15 @@ export const selectBackgroundImage = (state: EditorStore) =>
   state.photo.video?.element ?? state.photo.preview;
 
 /**
- * Se editó algo: hay dibujo, textos o imágenes, una capa de color, un audio o
- * pasos por deshacer o rehacer. Estos también cuentan: tras «Borrar el
+ * Se editó algo: hay dibujo, textos o imágenes, una capa de color, un audio,
+ * un video recortado o con otro volumen, o pasos por deshacer o rehacer. Estos también cuentan: tras «Borrar el
  * dibujo» son lo único que permite recuperarlo.
  */
 export const selectHasEdits = (state: EditorStore) =>
   state.log.length > 0 ||
   state.backdrop.fill !== null ||
   state.audio !== null ||
+  state.videoClip !== null ||
   state.past.length > 0 ||
   state.future.length > 0;
 

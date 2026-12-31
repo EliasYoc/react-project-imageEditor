@@ -50,6 +50,7 @@ import SelectionOverlay from "./SelectionOverlay";
 import TextEditorOverlay from "./textEditor/TextEditorOverlay";
 import { useAnimatedBackdrop } from "./useAnimatedBackdrop";
 import { useBackdropCanvas } from "./useBackdropCanvas";
+import { useVideoClipPlayback } from "./videoClipPlayback";
 import { useBackgroundBlur } from "./useBackgroundBlur";
 import { useBlurBackdrop } from "./useBlurBackdrop";
 import { useActivity } from "../hooks/useActivity";
@@ -113,6 +114,7 @@ const EditorStage = ({ selectionBar, onPlayerTap }: EditorStageProps) => {
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const background = useEditorStore(selectBackgroundImage);
   const video = useEditorStore(selectVideo);
+  useVideoClipPlayback(video);
   const backdrop = useEditorStore((state) => state.backdrop);
   const isDrawing = useActivity("isDrawing");
   const isEditingElements = useEditorStore((state) => state.mode === "text");

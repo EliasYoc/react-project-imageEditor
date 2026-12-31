@@ -156,10 +156,12 @@ export const createDrawingRecorder = (
       log,
       backdrop,
       audio,
+      videoClip,
     }: DocumentSnapshot): SavedSnapshot => ({
       log: saveLog(log),
       backdrop,
       audio: audio && saveAudio(audio),
+      videoClip,
     });
 
     const saveVersion = (version: DocumentSnapshot) =>

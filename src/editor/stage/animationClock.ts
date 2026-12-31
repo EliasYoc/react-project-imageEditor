@@ -1,6 +1,6 @@
 import type { VideoSource } from "../model/types";
 import { editorStore } from "../store/editorStore";
-import { selectVideo } from "../store/selectors";
+import { selectVideo, selectVideoClip } from "../store/selectors";
 import { onVideoFrame } from "./videoFrames";
 
 /** Cuándo se pausó el reloj de la página (null: está en marcha). */
@@ -20,14 +20,18 @@ const pageClockSeconds = () =>
 /**
  * El tiempo de las imágenes animadas (GIFs y stickers), en segundos.
  *
- * - Con un video de fondo, el del video: los GIFs van a su ritmo, se paran
- *   en pausa y saltan con la barra de tiempo. Así el MP4 exportado muestra
- *   lo mismo que el lienzo.
+ * - Con un video de fondo, el del video, contado desde el principio de su
+ *   trozo (`videoClip`): los GIFs van a su ritmo, se paran en pausa y saltan
+ *   con él. Así el MP4 exportado, que empieza ahí, muestra lo mismo que el
+ *   lienzo.
  * - Si no, el reloj de la página, que se para con `pauseAnimations`. No
  *   hace falta saber cuándo empezó: cada animación se repite por su cuenta.
  */
-export const currentAnimationTime = (video: VideoSource | null) =>
-  video ? video.element.currentTime : pageClockSeconds();
+export const currentAnimationTime = (video: VideoSource | null) => {
+  if (!video) return pageClockSeconds();
+  const start = selectVideoClip(editorStore.getState())?.start ?? 0;
+  return Math.max(0, video.element.currentTime - start);
+};
 
 /** Si las animaciones se quedan en el fotograma que muestran (`holdAnimations`). */
 let areFramesHeld = false;
@@ -53,9 +57,25 @@ const onEveryScreenFrame = (callback: () => void) => {
 };
 
 /**
- * Llama a `onTick` con el tiempo cada vez que puede tocar otro fotograma: en
- * cada fotograma del video (y al saltar) o, sin video, en cada frame de la
- * pantalla. Devuelve la función para parar.
+ * Llama a `callback` cuando puede cambiar el segundo del documento con un
+ * video: en cada fotograma suyo, al saltar y al mover el principio de su
+ * trozo, aunque el video no se mueva (p. ej. al deshacer). Devuelve cómo parar.
+ */
+const onVideoTime = (video: VideoSource, callback: () => void) => {
+  const stopFrames = onVideoFrame(video.element, callback);
+  const unsubscribe = editorStore.subscribe((state, previous) => {
+    if (state.videoClip !== previous.videoClip) callback();
+  });
+  return () => {
+    stopFrames();
+    unsubscribe();
+  };
+};
+
+/**
+ * Llama a `onTick` con el tiempo cada vez que puede tocar otro fotograma: con
+ * el del video (`onVideoTime`) o, sin video, en cada frame de la pantalla.
+ * Devuelve la función para parar.
  */
 export const onAnimationTick = (
   video: VideoSource | null,
@@ -69,7 +89,7 @@ export const onAnimationTick = (
   };
   runningTicks.add(tick);
   const stopTicking = video
-    ? onVideoFrame(video.element, tick)
+    ? onVideoTime(video, tick)
     : onEveryScreenFrame(tick);
   return () => {
     runningTicks.delete(tick);

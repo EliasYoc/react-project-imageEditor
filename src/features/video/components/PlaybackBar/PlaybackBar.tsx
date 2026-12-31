@@ -1,16 +1,13 @@
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import { SliderBar } from "../../../../components/ui/SliderBar";
 import type { VideoSource } from "../../../../editor/model/types";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
 import { useVideoPlayback } from "../../hooks/useVideoPlayback";
 import { formatTime } from "../../../../lib/formatTime";
-import {
-  createSeeker,
-  toggleMuted,
-  togglePlayback,
-} from "../../utils/playback";
+import { seekVideo } from "../../../../lib/seekVideo";
+import { toggleMuted, togglePlayback } from "../../utils/playback";
 import styles from "./PlaybackBar.module.css";
 
 /** Posiciones de la barra de tiempo: cuánto avanza cada flecha del teclado. */
@@ -33,8 +30,6 @@ const PlaybackBar = ({ video }: { video: VideoSource }) => {
   // Mientras se arrastra, la barra sigue al dedo: el video va un poco por
   // detrás (cada salto tarda) y, si no, el pulgar daría tirones.
   const [scrubTime, setScrubTime] = useState<number | null>(null);
-  const seeker = useMemo(() => createSeeker(element), [element]);
-  useEffect(() => () => seeker.dispose(), [seeker]);
 
   const time = scrubTime ?? currentTime;
   const position = `${formatTime(time)} / ${formatTime(duration)}`;
@@ -63,7 +58,7 @@ const PlaybackBar = ({ video }: { video: VideoSource }) => {
         valueText={`${formatTime(time)} de ${formatTime(duration)}`}
         onChange={(next) => {
           setScrubTime(next);
-          seeker.seek(next);
+          seekVideo(element, next);
         }}
         onCommit={() => setScrubTime(null)}
       />

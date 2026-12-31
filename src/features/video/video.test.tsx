@@ -9,7 +9,7 @@ import {
   type FakeVideoOptions,
 } from "../../test/video";
 import PlaybackBar from "./components/PlaybackBar/PlaybackBar";
-import { createSeeker, togglePlayback } from "./utils/playback";
+import { togglePlayback } from "./utils/playback";
 
 const renderBar = (options?: FakeVideoOptions) => {
   const video = createFakeVideoSource(options);
@@ -37,37 +37,6 @@ describe("togglePlayback", () => {
     togglePlayback(video);
     expect(video.play).toHaveBeenCalledTimes(2);
     expect(video.pause).not.toHaveBeenCalled();
-  });
-});
-
-describe("createSeeker", () => {
-  it("salta al momento pedido", () => {
-    const video = createFakeVideo();
-    createSeeker(video).seek(4);
-    expect(video.currentTime).toBe(4);
-  });
-
-  it("mientras el video está saltando, espera y solo pide el último destino", () => {
-    const video = createFakeVideo();
-    const seeker = createSeeker(video);
-    video.seeking = true;
-    seeker.seek(3);
-    seeker.seek(7);
-    expect(video.currentTime).toBe(0);
-
-    video.seeking = false;
-    video.dispatchEvent(new Event("seeked"));
-    expect(video.currentTime).toBe(7);
-  });
-
-  it("al soltarlo deja de escuchar al video", () => {
-    const video = createFakeVideo();
-    const seeker = createSeeker(video);
-    video.seeking = true;
-    seeker.seek(5);
-    seeker.dispose();
-    video.dispatchEvent(new Event("seeked"));
-    expect(video.currentTime).toBe(0);
   });
 });
 

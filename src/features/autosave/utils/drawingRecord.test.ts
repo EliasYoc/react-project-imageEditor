@@ -13,9 +13,11 @@ import {
 import type { SavedAudio, SavedEntry } from "./savedDrawing";
 import {
   createEditorStore,
+  EMPTY_PHOTO,
   type DocumentSnapshot,
 } from "../../../editor/store/editorStore";
 import * as fakeDatabase from "../../../test/idbKeyval";
+import { createFakeVideoSource, mockObjectUrls } from "../../../test/video";
 import { insertedFile, reinsertFile } from "../../images";
 import { createDrawingRecorder, type DrawingChanges } from "./drawingRecorder";
 import {
@@ -294,6 +296,29 @@ describe("guardar y volver a abrir un dibujo", () => {
     delete (changes.drawing.current.audio as Partial<SavedAudio>).bandLevels;
     const { document } = await saveAndReopen(changes);
     expect(document.audio).toEqual({ ...state().audio, bandLevels: null });
+  });
+
+  it("el trozo del video vuelve con su historial, y un dibujo guardado sin él abre el video entero", async () => {
+    mockObjectUrls();
+    state().loadPhoto({
+      ...EMPTY_PHOTO,
+      video: createFakeVideoSource({ duration: 10 }),
+      size: { width: 640, height: 360 },
+    });
+    const clip = { start: 2, length: 5, volume: 0.5 };
+    state().setVideoClip(clip);
+    state().addStroke(stroke());
+    const changes = createDrawingRecorder().record(state(), null);
+    const { document } = await saveAndReopen(changes);
+    expect(document.videoClip).toEqual(clip);
+    expect(document.past.map(({ videoClip }) => videoClip)).toEqual([
+      null,
+      clip,
+    ]);
+
+    delete changes.drawing.current.videoClip;
+    const old = await saveAndReopen(changes);
+    expect(old.document.videoClip).toBeNull();
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {

@@ -773,6 +773,20 @@ export interface VideoSource {
 }
 
 /**
+ * Lo que se usa del video de fondo: su trozo y su volumen, en el lienzo y al
+ * exportar. El segundo 0 del documento (textos que entran, notificaciones,
+ * GIFs) es el principio del trozo. Va en el historial, como el audio.
+ */
+export interface VideoClip {
+  /** Dónde empieza el trozo, en segundos del archivo. */
+  start: number;
+  /** Lo que dura el trozo, en segundos. */
+  length: number;
+  /** Volumen, de 0 a 1. */
+  volume: number;
+}
+
+/**
  * El audio de una foto o un lienzo: un trozo de un archivo que suena al
  * exportar el documento como video. Va en el historial, como la capa de
  * color. Los límites del trozo y sus fundidos están en `audioClip.ts`.

@@ -6,6 +6,7 @@ import type {
   LogEntry,
   Size,
   SourceFileElement,
+  VideoClip,
 } from "../../../editor/model/types";
 
 /**
@@ -43,6 +44,8 @@ export interface SavedSnapshot {
   log: number[];
   backdrop: Backdrop;
   audio: SavedAudio | null;
+  /** Falta en los dibujos guardados antes de poder recortar el video. */
+  videoClip?: VideoClip | null;
 }
 
 /** El documento y su historial, sin las entradas ni los archivos. */
