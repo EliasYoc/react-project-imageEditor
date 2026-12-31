@@ -1354,8 +1354,19 @@ test.describe("Texto", () => {
       name: "Contraste automático",
     });
     const popover = page.getByRole("dialog", { name: "Color del contorno" });
-    await button.scrollIntoViewIfNeeded();
     await expect(autoContrast).toBeChecked();
+    // Con la sección ya abierta, la casilla se deja abajo del panel: así el
+    // globo sale hacia arriba. Hacia abajo la taparía, y no se podría tocar.
+    await panel.evaluate((element) =>
+      Promise.all(
+        element
+          .getAnimations({ subtree: true })
+          .map(({ finished }) => finished.catch(() => {}))
+      )
+    );
+    await autoContrast.evaluate((element) =>
+      element.scrollIntoView({ block: "end" })
+    );
 
     // Una casilla del panel, detrás de la capa: en el móvil la hoja es modal,
     // y el toque llegaba a la casilla.
