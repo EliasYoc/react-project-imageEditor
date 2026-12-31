@@ -1,34 +1,22 @@
 import { useEffect } from "react";
 import { seekVideo } from "../../lib/seekVideo";
-import type { VideoClip, VideoSource } from "../model/types";
+import type { VideoSource } from "../model/types";
 import { videoClipEnd } from "../model/videoClip";
 import { editorStore } from "../store/editorStore";
 import { selectVideoClip } from "../store/selectors";
 import { onVideoFrame } from "./videoFrames";
+import { setVideoVolume } from "./videoVolume";
 
 /*
  * El `<video>` tiene el archivo entero: aquí se consigue que solo se
- * reproduzca y se vea el trozo elegido (`videoClip`).
+ * reproduzca y se vea el trozo elegido (`videoClip`), con su volumen.
  */
-
-/** Un fotograma, más o menos: lo que puede variar la posición tras un salto. */
-const FRAME_SECONDS = 1 / 30;
-
-/**
- * Desde dónde se reproduce el trozo si el video está en `seconds`: ahí mismo
- * o, si ya terminó, desde su principio.
- */
-export const playbackStart = (clip: VideoClip, seconds: number) => {
-  const isInside =
-    seconds >= clip.start - FRAME_SECONDS &&
-    seconds < videoClipEnd(clip) - FRAME_SECONDS;
-  return isInside ? seconds : clip.start;
-};
 
 /**
  * Mantiene el video dentro del trozo: al llegar a su final se para y, si el
  * trozo cambia (también al deshacer) y el video se queda fuera, salta a su
- * borde más cercano. Devuelve cómo dejar de hacerlo.
+ * borde más cercano. También le pone su volumen. Devuelve cómo dejar de
+ * hacerlo.
  */
 export const followVideoClip = ({ element }: VideoSource) => {
   const clip = () => selectVideoClip(editorStore.getState());
@@ -43,6 +31,10 @@ export const followVideoClip = ({ element }: VideoSource) => {
     );
     if (inside !== currentTime) seekVideo(element, inside);
   };
+  const applyVolume = () => {
+    const current = clip();
+    if (current) setVideoVolume(element, current.volume);
+  };
   const stopAtEnd = () => {
     const current = clip();
     // Al final del archivo ya se para el propio `<video>`.
@@ -53,9 +45,12 @@ export const followVideoClip = ({ element }: VideoSource) => {
   };
 
   moveInside();
+  applyVolume();
   const stopFrames = onVideoFrame(element, stopAtEnd);
   const unsubscribe = editorStore.subscribe((state, previous) => {
-    if (state.videoClip !== previous.videoClip) moveInside();
+    if (state.videoClip === previous.videoClip) return;
+    moveInside();
+    applyVolume();
   });
   return () => {
     stopFrames();

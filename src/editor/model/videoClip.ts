@@ -19,6 +19,20 @@ export const untouchedVideoClip = (duration: number): VideoClip => ({
 /** El segundo del video en el que acaba el trozo. */
 export const videoClipEnd = ({ start, length }: VideoClip) => start + length;
 
+/** Un fotograma, más o menos: lo que puede variar la posición tras un salto. */
+const FRAME_SECONDS = 1 / 30;
+
+/**
+ * Desde dónde se reproduce el trozo si el video está en `seconds`: ahí mismo
+ * o, si ya terminó, desde su principio.
+ */
+export const playbackStart = (clip: VideoClip, seconds: number) => {
+  const isInside =
+    seconds >= clip.start - FRAME_SECONDS &&
+    seconds < videoClipEnd(clip) - FRAME_SECONDS;
+  return isInside ? seconds : clip.start;
+};
+
 /** El trozo es todo el video. */
 export const isWholeVideo = ({ start, length }: VideoClip, duration: number) =>
   start <= ROUNDING_SECONDS && length >= duration - ROUNDING_SECONDS;

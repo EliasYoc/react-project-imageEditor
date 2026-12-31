@@ -48,8 +48,8 @@ import {
   TimeDatePanel,
 } from "../features/time-date";
 import {
+  handlePlayerTap,
   PlayOverlay,
-  toggleDocumentPlayback,
   VideoTrimmer,
   VolumeControl,
 } from "../features/video";
@@ -203,7 +203,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       <main ref={stageRef} className={styles.stage}>
         <div className={styles.canvas} hidden={!isOpen}>
           <EditorStage
-            onPlayerTap={toggleDocumentPlayback}
+            onPlayerTap={handlePlayerTap}
             // Va con el elemento, no con las barras: si se ocultan, sigue.
             selectionBar={
               isOpen && (

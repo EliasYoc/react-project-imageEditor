@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { moveVideoClip, trimVideoEnd, trimVideoStart } from "./videoClip";
+import {
+  moveVideoClip,
+  playbackStart,
+  trimVideoEnd,
+  trimVideoStart,
+} from "./videoClip";
 
 const clip = { start: 2, length: 5, volume: 0.5 };
 const DURATION = 10;
 
 describe("el trozo del video", () => {
+  it("se reproduce desde donde estaba o, si terminó, desde su principio", () => {
+    expect(playbackStart(clip, 3.5)).toBe(3.5);
+    expect(playbackStart(clip, 7)).toBe(2);
+    expect(playbackStart(clip, 0)).toBe(2);
+  });
+
   it("mover el inicio no mueve el final, y queda al menos 1 s", () => {
     expect(trimVideoStart(clip, 4)).toEqual({ ...clip, start: 4, length: 3 });
     expect(trimVideoStart(clip, -3)).toEqual({ ...clip, start: 0, length: 7 });

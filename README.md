@@ -155,6 +155,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Reproducir / pausar          | En "Reproductor", clic en el lienzo; en cualquier sección, K                          | En "Reproductor", tocar el lienzo       |
 | Ir a otro momento            | En "Reproductor", clic en la tira o arrastrar la línea; con el foco en ella, flechas  | Tocar la tira o arrastrar la línea      |
 | Recortar el video            | En "Reproductor", arrastrar las asas de la tira; con el foco en una, flechas          | Arrastrar las asas de la tira           |
+| Volumen del video            | En "Reproductor", el botón redondo de encima de la tira                               | Igual                                   |
 
 El zoom funciona en todos los modos. En modo Texto, un dedo mueve el elemento y dos dedos hacen zoom. Al exportar desde el móvil se abre la hoja de "Compartir" del sistema. Con un video abierto, Exportar guarda el video en MP4 (ver [Video](docs/video.md)).
 
@@ -169,7 +170,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                    |
 | [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros, animaciones de entrada, diseños y color principal         |
 | [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
-| [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                                          |
+| [Video](docs/video.md)                              | Abrir, límites, reproducir, recortar, volumen y exportar a MP4                                                       |
 | [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |
 | [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado         |
 | [Clima](docs/clima.md)                              | El sticker de clima: la temperatura a mano, las 8 escenas WebGL, el panel y la exportación                           |

@@ -14,6 +14,7 @@ import {
 } from "../../test/video";
 import VideoTrimmer from "./components/VideoTrimmer/VideoTrimmer";
 import VolumeControl from "./components/VolumeControl/VolumeControl";
+import { handlePlayerTap } from "./utils/handlePlayerTap";
 import { togglePlayback } from "./utils/playback";
 
 const state = () => editorStore.getState();
@@ -161,14 +162,37 @@ describe("VideoTrimmer", () => {
 });
 
 describe("VolumeControl", () => {
-  it("silencia y vuelve a activar el sonido", async () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("abre su slider, que cambia el volumen; tocar el lienzo lo cierra sin reproducir", async () => {
+    vi.stubGlobal("AudioEncoder", class {});
     const user = userEvent.setup();
     const source = openVideo();
     render(<VolumeControl video={source} />, { wrapper: TooltipProvider });
-    await user.click(screen.getByRole("button", { name: "Silenciar" }));
-    expect(source.element.muted).toBe(true);
+    const button = screen.getByRole("button", { name: "Volumen: 100 %" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
 
+    act(() => screen.getByRole("slider", { name: "Volumen" }).focus());
+    await user.keyboard("{PageDown}");
+    expect(state().videoClip).toEqual({ start: 0, length: 10, volume: 0.9 });
+    expect(button).toHaveAccessibleName("Volumen: 90 %");
+
+    act(handlePlayerTap);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(source.element.paused).toBe(true);
+    act(handlePlayerTap);
+    expect(source.element.paused).toBe(false);
+  });
+
+  it("si el navegador no sabe codificar el sonido, solo lo quita y lo devuelve", async () => {
+    const user = userEvent.setup();
+    render(<VolumeControl video={openVideo()} />, { wrapper: TooltipProvider });
+    await user.click(screen.getByRole("button", { name: "Silenciar" }));
+    expect(state().videoClip?.volume).toBe(0);
     await user.click(screen.getByRole("button", { name: "Activar el sonido" }));
-    expect(source.element.muted).toBe(false);
+    expect(state().videoClip).toBeNull();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 });

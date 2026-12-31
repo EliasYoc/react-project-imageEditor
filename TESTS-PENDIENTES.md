@@ -15,6 +15,17 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
   botones de la cabecera.
 
+## El volumen del video
+
+- **e2e:** un video exportado con el volumen al 50 % suena a la mitad.
+- **e2e:** con el volumen bajado, recargar y «Seguir editando» lo conserva.
+- **unit:** en iOS, soltar el video desconecta su `GainNode` y suspende el
+  contexto.
+- **manual (iPhone):** bajar el volumen se oye en el editor, también con el
+  interruptor de silencio puesto, y sigue sonando al volver de otra app.
+- **manual (iPhone con iOS anterior al 26):** el botón solo quita y devuelve el
+  sonido.
+
 ## La tira del video
 
 - **e2e:** con el video recortado, arrastrar la tira por el medio mueve el trozo

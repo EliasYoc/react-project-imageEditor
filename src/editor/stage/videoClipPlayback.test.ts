@@ -7,7 +7,7 @@ import {
 import { editorStore } from "../store/editorStore";
 import { selectVideo } from "../store/selectors";
 import { currentAnimationTime, onAnimationTick } from "./animationClock";
-import { followVideoClip, playbackStart } from "./videoClipPlayback";
+import { followVideoClip } from "./videoClipPlayback";
 
 const state = () => editorStore.getState();
 let stopFollowing: () => void;
@@ -64,14 +64,14 @@ describe("followVideoClip", () => {
   });
 });
 
-describe("playbackStart", () => {
-  const clip = { start: 2, length: 3, volume: 1 };
-
-  it("sigue donde estaba o, si el trozo terminó, empieza de nuevo", () => {
-    expect(playbackStart(clip, 3.5)).toBe(3.5);
-    expect(playbackStart(clip, 5)).toBe(2);
-    expect(playbackStart(clip, 0)).toBe(2);
-  });
+it("el video suena con el volumen del trozo, también al deshacer", () => {
+  state().setVideoClip({ start: 0, length: 10, volume: 0.3 });
+  expect(video.volume).toBe(0.3);
+  state().setVideoClip({ start: 0, length: 10, volume: 0 });
+  expect(video.muted).toBe(true);
+  state().undo();
+  expect(video.muted).toBe(false);
+  expect(video.volume).toBe(0.3);
 });
 
 describe("el segundo 0 del documento", () => {

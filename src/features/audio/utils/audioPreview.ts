@@ -4,6 +4,7 @@ import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
 import { followAudioPlayback } from "../../../editor/stage/audioPlaybackClock";
 import { editorStore } from "../../../editor/store/editorStore";
+import { playThroughSilentSwitch } from "../../../lib/audio/playbackSession";
 import { whilePageAway } from "../../../lib/whilePageAway";
 
 /*
@@ -21,11 +22,6 @@ const previewStore = createStore<{ status: PreviewStatus }>()(() => ({
 
 export const usePreviewStatus = () =>
   useStore(previewStore, (state) => state.status);
-
-/** Safari 17 o posterior: que suene con el interruptor de silencio del iPhone. */
-interface NavigatorWithAudioSession {
-  audioSession?: { type: string };
-}
 
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
@@ -107,8 +103,7 @@ const audioOutput = () => {
  * mover el trozo).
  */
 export const unlockPreview = () => {
-  const session = (navigator as NavigatorWithAudioSession).audioSession;
-  if (session) session.type = "playback";
+  playThroughSilentSwitch();
   audioOutput();
   resumeContext();
 };

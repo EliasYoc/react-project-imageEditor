@@ -1,4 +1,5 @@
-import { playbackStart } from "../../../editor/stage/videoClipPlayback";
+import { playbackStart } from "../../../editor/model/videoClip";
+import { unlockVideoVolume } from "../../../editor/stage/videoVolume";
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideo, selectVideoClip } from "../../../editor/store/selectors";
 import { seekVideoNow } from "../../../lib/seekVideo";
@@ -12,6 +13,7 @@ export const playVideo = (video: HTMLVideoElement) => {
   if (clip) {
     const start = playbackStart(clip, video.currentTime);
     if (start !== video.currentTime) seekVideoNow(video, start);
+    unlockVideoVolume(video, clip.volume);
   }
   // `play` falla si el navegador no deja reproducir (p. ej. sin un toque del
   // usuario): el video se queda en pausa, que es lo que se ve.
@@ -28,9 +30,4 @@ export const togglePlayback = (video: HTMLVideoElement) => {
 export const toggleDocumentPlayback = () => {
   const video = selectVideo(editorStore.getState());
   if (video) togglePlayback(video.element);
-};
-
-/** Silencia el video o le devuelve el sonido. */
-export const toggleMuted = (video: HTMLVideoElement) => {
-  video.muted = !video.muted;
 };

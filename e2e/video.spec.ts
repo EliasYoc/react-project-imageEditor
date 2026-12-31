@@ -248,21 +248,32 @@ test.describe("Reproducción del video", () => {
     expect(await currentTime(page)).toBe(0);
   });
 
-  test("silenciar cambia el botón, y las barras ocultas se llevan la reproducción", async ({
+  test("el volumen se baja con su slider, y las barras ocultas se llevan la reproducción", async ({
     page,
+    isMobile,
   }) => {
     await openVideo(page);
-    const muteButton = page.getByRole("button", { name: "Silenciar" });
-    await muteButton.click();
-    await page.getByRole("button", { name: "Activar el sonido" }).click();
-    await expect(muteButton).toBeVisible();
+    const volumeButton = page.getByRole("button", { name: /^Volumen: / });
+    const slider = page.getByRole("slider", { name: "Volumen" });
+    await expect(slider).toBeHidden();
+    await volumeButton.click();
+    await slider.press("Home");
+    await expect(volumeButton).toHaveAccessibleName("Volumen: 0 %");
+
+    // Tocar el lienzo lo cierra, sin reproducir.
+    const video = await videoRect(page);
+    await tapAt(page, pointIn(video, 0.75, 0.6), isMobile);
+    await expect(slider).toBeHidden();
+    await expect(playButton(page)).toBeVisible();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(volumeButton).toHaveAccessibleName("Volumen: 100 %");
 
     await page.getByRole("button", { name: "Ocultar las barras" }).click();
     await expect(videoTrimmer(page)).toBeHidden();
-    await expect(muteButton).toBeHidden();
+    await expect(volumeButton).toBeHidden();
     await page.getByRole("button", { name: "Mostrar las barras" }).click();
     await expect(videoTrimmer(page)).toBeVisible();
-    await expect(muteButton).toBeVisible();
+    await expect(volumeButton).toBeVisible();
   });
 
   test("el desenfoque sigue al video, y empezar a desenfocar lo pausa", async ({

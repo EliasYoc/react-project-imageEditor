@@ -103,16 +103,16 @@
   touch-action: none;
 }
 
-.handle {
-  width: 32px;
-}
-
+/* Sin pasar del borde de la ventana, a `--space-2` de la tira: si no, la
+   página se podría desplazar de lado. */
 .handle[data-side="start"] {
-  left: calc(var(--frame-left) - 14px);
+  left: max(var(--frame-left) - 14px, -1 * var(--space-2));
+  right: calc(100% - var(--frame-left) - 18px);
 }
 
 .handle[data-side="end"] {
-  right: calc(var(--frame-right) - 14px);
+  left: calc(100% - var(--frame-right) - 18px);
+  right: max(var(--frame-right) - 14px, -1 * var(--space-2));
 }
 
 .playhead {
