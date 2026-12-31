@@ -12,6 +12,7 @@ import {
   CHANGE_KIND_LABELS,
   RELEASE_NOTES,
   type ChangeKind,
+  type ChangeText,
 } from "../../constants/releaseNotes";
 import styles from "./ReleaseNotesDialog.module.css";
 
@@ -24,6 +25,19 @@ const DATE_FORMAT = new Intl.DateTimeFormat("es", {
 });
 
 const CHANGE_KINDS = Object.keys(CHANGE_KIND_LABELS) as ChangeKind[];
+
+/** El texto de un cambio, con el icono de cada control junto a su nombre. */
+const ChangeDescription = ({ text }: { text: ChangeText }) =>
+  text.map((part, index) => {
+    if (typeof part === "string") return part;
+    const { icon: Icon, name } = part;
+    return (
+      <span key={index} className={styles.control}>
+        <Icon aria-hidden="true" />
+        {name}
+      </span>
+    );
+  });
 
 /**
  * Las últimas novedades de la app, por fecha, con lo que cambió en cada una.
@@ -64,12 +78,12 @@ const ReleaseNotesDialog = () => {
             className={styles.note}
           >
             <ul className={styles.changes}>
-              {changes.map(({ kind, text }) => (
-                <li key={text} className={styles.change} data-kind={kind}>
+              {changes.map(({ kind, text }, index) => (
+                <li key={index} className={styles.change} data-kind={kind}>
                   <VisuallyHidden.Root>
                     {CHANGE_KIND_LABELS[kind]}:{" "}
                   </VisuallyHidden.Root>
-                  {text}
+                  <ChangeDescription text={text} />
                 </li>
               ))}
             </ul>
