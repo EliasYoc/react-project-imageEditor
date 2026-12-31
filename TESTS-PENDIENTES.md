@@ -584,7 +584,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **e2e (PWA):** con el editor ya abierto una vez, sin conexión salen los
   stickers del menú; y sin abrir el menú solo se han descargado los del
   diseño elegido.
-- **unitario:** en Cómic, si la imagen de un nombre no carga, sale escrito.
+- **unitario:** en Recortes, si la imagen de un nombre no carga, sale escrito.
 - **e2e (escritorio):** con un panel lateral abierto (Hora), abrir y cerrar
   «Insertar» no lo cierra.
 

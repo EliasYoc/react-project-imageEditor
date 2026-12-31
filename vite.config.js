@@ -138,10 +138,10 @@ export default defineConfig({
               expiration: { maxEntries: 80 },
             },
           },
-          // Los stickers del menú «Insertar» (`insert-*.webp`, ~70 kB cada
+          // Los stickers del menú «Insertar» (`insert-*.webp`, ~100 kB cada
           // diseño): se guardan al abrir el editor los del diseño elegido. Con
           // su propia caché, no echan a los papeles de la de abajo. Caben
-          // las 44 imágenes de los cuatro diseños.
+          // las 23 imágenes de los dos diseños.
           {
             urlPattern: ({ sameOrigin, url }) =>
               sameOrigin && /\/insert-[^/]+\.webp$/.test(url.pathname),
