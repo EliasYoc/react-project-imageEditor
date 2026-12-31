@@ -1,0 +1,15 @@
+.track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--color-surface-strong);
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  left: var(--handle-width);
+  width: calc(100% - 2 * var(--handle-width));
+  height: 100%;
+}

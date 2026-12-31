@@ -60,7 +60,7 @@ Las piezas interactivas de `components/ui` se apoyan en [Radix UI](https://www.r
 - **Añadir algo a un globo de color** (una casilla, un botón, un texto de ayuda): se pasa en `header` (arriba) o `footer` (abajo) de `ColorPicker`, con la misma separación que sus partes. `ColorControl`, `ColorPopover` y `ColorField` le pasan todas las props del selector, así que llega desde cualquiera de ellos. El selector no sabe qué es: lo decide la feature (mejor con los componentes de `components/ui`, como `Checkbox`). No se añaden al selector props con nombre de una feature (p. ej. `showBoxToggle`). `hasHexInput={false}` oculta el campo «Hex».
 - **Iconos en los títulos:** `Panel` y `Dialog` aceptan `icon`, el del botón o la opción de menú que los abre (Fondo, Pinceles con el pincel activo, Exportar, Atajos de teclado, ¿Qué puedo insertar?). Es solo visual: el nombre accesible sigue siendo el título. Los que se abren desde un botón sin icono (el color) y las confirmaciones no llevan. «Fuente y estilo» tampoco, aunque ahora lo abre un engranaje. En la lista de atajos, cada atajo lleva también el icono de su botón o, si no tiene, uno de lucide que lo explique.
 - **`Tooltip`**: solo con ratón o teclado, con el atajo de cada botón. No aparece cuando un panel devuelve el foco a su botón.
-- Con un video: **`Slider`** de Radix en la barra de tiempo y **`ProgressBar`** (Radix Progress) en el avance de la exportación.
+- Con un video: **`ProgressBar`** (Radix Progress) en el avance de la exportación.
 - Los atajos de teclado no actúan sobre la selección (Supr, Escape) si el foco está dentro de un panel o un menú.
 
 ## Estilos

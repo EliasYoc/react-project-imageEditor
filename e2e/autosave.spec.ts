@@ -203,7 +203,7 @@ test.describe("Guardado automático", () => {
     await expectColorAt(page, onWhite, isDark);
     // Al final del video, la franja de arriba es azul.
     await openSection(page, "Reproductor");
-    await page.getByRole("slider", { name: "Posición del video" }).press("End");
+    await page.getByRole("slider", { name: "Momento del video" }).press("End");
     await expectColorAt(page, strip, isBlue);
     await expect
       .poll(async () => (await readSavedDrawing(page))?.videoSeconds)

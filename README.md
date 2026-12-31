@@ -152,9 +152,9 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Lista de atajos              | ? (o menú ⋮ → "Atajos de teclado")                                                    | —                                       |
 | Abrir una foto               | En el inicio: botón, arrastrarla a la ventana o Ctrl/⌘ + V                            | Botón "Abrir una foto"                  |
 | Abrir un video               | En el inicio: botón "Agregar video"                                                   | Igual                                   |
-| Reproducir / pausar el video | Clic en el lienzo, en "Reproductor", o K                                              | Tocar el lienzo, en "Reproductor"       |
-| Reproducir / pausar          | K, o el botón de la barra de reproducción (encima de las herramientas)                | Botón de la barra de reproducción       |
-| Ir a otro momento            | Arrastrar la barra de tiempo, o con el foco en ella: flechas, Inicio y Fin            | Arrastrar la barra de tiempo            |
+| Reproducir / pausar          | En "Reproductor", clic en el lienzo; en cualquier sección, K                          | En "Reproductor", tocar el lienzo       |
+| Ir a otro momento            | En "Reproductor", clic en la tira o arrastrar la línea; con el foco en ella, flechas  | Tocar la tira o arrastrar la línea      |
+| Recortar el video            | En "Reproductor", arrastrar las asas de la tira; con el foco en una, flechas          | Arrastrar las asas de la tira           |
 
 El zoom funciona en todos los modos. En modo Texto, un dedo mueve el elemento y dos dedos hacen zoom. Al exportar desde el móvil se abre la hoja de "Compartir" del sistema. Con un video abierto, Exportar guarda el video en MP4 (ver [Video](docs/video.md)).
 

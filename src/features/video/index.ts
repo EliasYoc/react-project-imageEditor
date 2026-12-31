@@ -1,4 +1,5 @@
-// Lo que el resto de la app usa de la reproducción del video.
-export { default as PlaybackBar } from "./components/PlaybackBar/PlaybackBar";
+// Lo que el resto de la app usa de la sección «Reproductor».
 export { default as PlayOverlay } from "./components/PlayOverlay/PlayOverlay";
+export { default as VideoTrimmer } from "./components/VideoTrimmer/VideoTrimmer";
+export { default as VolumeControl } from "./components/VolumeControl/VolumeControl";
 export { toggleDocumentPlayback } from "./utils/playback";

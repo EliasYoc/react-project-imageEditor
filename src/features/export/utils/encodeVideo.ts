@@ -10,29 +10,24 @@ import {
   getFirstEncodableAudioCodec,
   getFirstEncodableVideoCodec,
   Input,
-  MATROSKA,
-  MP4,
   Mp4OutputFormat,
   Output,
-  QTFF,
   QUALITY_HIGH,
   StreamTarget,
-  WEBM,
 } from "mediabunny";
 import type { Size } from "../../../editor/model/types";
 import type { ScratchFile } from "../../../lib/scratchFiles";
+import { VIDEO_FORMATS } from "../../../lib/videoFormats";
 import type { DrawBackground } from "./documentCompositor";
 
 /*
- * Uno de los dos archivos que importan mediabunny, con `lib/audio/audioFile.ts`.
- * Los dos se cargan bajo demanda (ver `exportVideo.ts`): así la biblioteca
- * va en su propio trozo de JavaScript (`mediabunny-*.js`, ver
- * vite.config.js), que solo se descarga al usar audio o exportar un video.
+ * Uno de los tres archivos que usan mediabunny, con `lib/audio/audioFile.ts` y
+ * `features/video/utils/readThumbnails.ts`. Se cargan bajo demanda (ver
+ * `exportVideo.ts`): así la biblioteca va en su propio trozo de JavaScript
+ * (`mediabunny-*.js`, ver vite.config.js), que solo se descarga al usar audio,
+ * abrir un video o exportar uno.
  * No lo reexportes desde un `index.ts` ni lo importes de forma estática.
  */
-
-/** Solo los formatos de los videos habituales: MP4, MOV, WebM y MKV. */
-const VIDEO_FORMATS = [MP4, QTFF, WEBM, MATROSKA];
 
 /**
  * Cuántos fotogramas del principio se miran para saber los fps (los mismos

@@ -402,15 +402,19 @@
 //   y 354,0). En Inicio crecen el store y los atajos, que comparte con el
 //   editor: en qué sección se abre un documento, pausar el video al salir de
 //   ella y la tecla K. El ▶ del lienzo va en el editor.
+// - 132 / 358 / Video 139 / Stickers 121: la tira del video (el editor mide
+//   355,6, +1,6; Video, 135,6, +1,7). En el editor, la tira con sus asas, que
+//   sustituye a la barra de reproducción, y las cuentas del trozo. En Video,
+//   leer miniaturas con mediabunny, que ahora se descarga al abrir un video.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 132, Editor: 355, Video: 139, Stickers: 121 };
-/** Los trozos que solo se descargan para exportar un video o usar audio. */
+const BUDGETS_KB = { Inicio: 132, Editor: 358, Video: 139, Stickers: 121 };
+/** Los trozos que solo se descargan al abrir o exportar un video o usar audio. */
 const VIDEO_CHUNK =
-  /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;
+  /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile|readThumbnails|videoFormats)-/;
 /** Los trozos que solo se descargan con el primer sticker. */
 const STICKER_CHUNK =
   /^assets\/(lottieSticker|lottieFile|mainThreadSticker|stickerWorker)-/;

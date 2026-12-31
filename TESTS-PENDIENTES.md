@@ -15,6 +15,22 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
   botones de la cabecera.
 
+## La tira del video
+
+- **e2e:** con el video recortado, arrastrar la tira por el medio mueve el trozo
+  sin cambiar lo que dura.
+- **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
+  momento.
+- **unit:** un segundo dedo en la tira no cambia el arrastre del primero.
+- **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde
+  iba y no cuenta como un toque.
+- **unit:** `readThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
+  del centro.
+- **manual (iPhone):** arrastrar el asa del inicio desde el borde izquierdo no
+  vuelve a la página anterior (el gesto de Safari).
+- **manual (iPhone y Android):** las miniaturas de un video HEVC y de uno de 10
+  minutos, y el arrastre de las asas mientras se leen.
+
 ## Trozo y volumen del video (el documento)
 
 - **unit:** «Editar la notificación» en un video recortado lo lleva a su momento
@@ -182,7 +198,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** mientras se dibuja (se aprieta el lienzo), las manchas se quedan
   quietas y siguen al soltar.
 - **e2e:** con un video de fondo, las manchas siguen el tiempo del video: se
-  paran con él y saltan con la barra de tiempo.
+  paran con él y saltan con la tira del video.
 - **e2e:** con trazos del pincel de desenfoque, lo desenfocado se mueve con
   las manchas.
 - **e2e:** si se pierde el contexto WebGL (`WEBGL_lose_context`), el lienzo
@@ -327,7 +343,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** dos elementos con el mismo GIF se mueven los dos (comparten el
   decodificador y el canvas).
 - **e2e:** con un video de fondo, el GIF se para cuando el video está en pausa
-  y cambia de fotograma al mover la barra de tiempo.
+  y cambia de fotograma al mover la línea de la tira.
 - **e2e:** sin `ImageDecoder` (como en Safari; se simula borrándolo con
   `page.addInitScript`), el GIF se inserta quieto (solo se ve rojo) y no hay
   errores en la consola.

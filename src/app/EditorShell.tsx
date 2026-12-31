@@ -48,9 +48,10 @@ import {
   TimeDatePanel,
 } from "../features/time-date";
 import {
-  PlaybackBar,
   PlayOverlay,
   toggleDocumentPlayback,
+  VideoTrimmer,
+  VolumeControl,
 } from "../features/video";
 import { GridOverlay, ViewMenu } from "../features/view";
 import {
@@ -92,8 +93,8 @@ setTextBoxMeasurer(measureTextBox);
  * "Insertar" (+), que en la foto y el lienzo tiene también «Audio»;
  * el audio tiene su panel y, bajo la cabecera, su píldora.
  * Con un video abierto, el selector tiene también la sección Reproductor: abajo
- * va la barra de reproducción en vez de las herramientas (`FooterToolbar`), y
- * tocar el lienzo reproduce o pausa. En modo Texto, las herramientas solo salen
+ * va la tira para recortarlo en vez de las herramientas (`FooterToolbar`), encima
+ * de ella su volumen, y tocar el lienzo reproduce o pausa. En modo Texto, las herramientas solo salen
  * con un texto seleccionado, como el slider de tamaño.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
@@ -152,7 +153,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       const stage = stageRef.current;
       const footer = footerRef.current;
       if (!stage || !footer) return;
-      // Su altura cambia con el modo y con la barra de reproducción.
+      // Su altura cambia con el modo.
       const update = () =>
         stage.style.setProperty(
           "--footer-height",
@@ -226,7 +227,12 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         </div>
         {/* Con las barras ocultas, el video se ve sin nada encima; tocarlo
             sigue reproduciendo y pausando. */}
-        {playerVideo && !areBarsHidden && <PlayOverlay video={playerVideo} />}
+        {playerVideo && !areBarsHidden && (
+          <>
+            <PlayOverlay video={playerVideo} />
+            <VolumeControl video={playerVideo} />
+          </>
+        )}
         {isOpen && (
           <>
             <SizeSlider />
@@ -244,7 +250,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           // Oculta: fuera del orden de Tab y de los lectores de pantalla.
           inert={areBarsHidden}
         >
-          {playerVideo && <PlaybackBar video={playerVideo} />}
+          {playerVideo && <VideoTrimmer video={playerVideo} />}
           <FooterToolbar />
         </footer>
       )}
