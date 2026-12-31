@@ -31,7 +31,6 @@ import {
 import {
   NotificationEditButton,
   NotificationPanel,
-  NotificationPlayButton,
   NotificationStepButton,
   useAddNotification,
 } from "../features/notification";
@@ -40,6 +39,7 @@ import {
   PhotoFramePanel,
   useAddPhotoFrames,
 } from "../features/photo-frame";
+import { PreviewPlayButton } from "../features/preview";
 import { ElementActions } from "../features/text";
 import {
   openDate,
@@ -201,7 +201,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
                     <>
                       <MusicCardStyleButton />
                       <NotificationStepButton direction="previous" />
-                      <NotificationPlayButton />
+                      <PreviewPlayButton />
                       <NotificationStepButton direction="next" />
                       <NotificationEditButton />
                       <WeatherEditButton />

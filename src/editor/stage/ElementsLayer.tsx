@@ -49,12 +49,11 @@ import {
   measureTextWidthLimits,
   type TextWidthLimits,
 } from "../elements/textWidthLimits";
-import {
-  textAnimationOf,
-  type EditorElement,
-  type ImageElement,
-  type Point,
-  type TextElement,
+import type {
+  EditorElement,
+  ImageElement,
+  Point,
+  TextElement,
 } from "../model/types";
 import { editorStore, useEditorStore } from "../store/editorStore";
 import { selectElements, selectVideo } from "../store/selectors";
@@ -73,7 +72,7 @@ import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
 import { PhotoFrameNode } from "./PhotoFrameNode";
 import { fitRotateHandle } from "./rotateHandle";
-import { paintedTextEntranceSeconds } from "./textEntranceClock";
+import { enteringTextCount, paintedEntranceSeconds } from "./textEntranceClock";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -126,31 +125,29 @@ const TextNode = memo(function TextNode({
   const fontReady = useFontReady(element.fontId, element.fontWeight);
   const video = useEditorStore(selectVideo);
   const textRef = useRef<KonvaText>(null);
-  const isEntering = useTextEntrance(
-    element.id,
-    textRef,
-    !isEditing && textAnimationOf(element) !== null
-  );
+  const isEntering = useTextEntrance(element, textRef, !isEditing);
   // Con los mismos atributos, un texto con filtro no vuelve a pintar sus letras:
   // seleccionarlo o mover el lienzo no las cambia.
-  const config = useMemo(
-    () =>
-      textNodeConfig(element, {
-        isBackgroundShared,
-        backdrop: blurBackdrop,
-        filterView: {
-          seconds: () => currentAnimationTime(video),
-          maxPixels: isEntering ? ENTERING_FILTER_PIXELS : CANVAS_FILTER_PIXELS,
-        },
-        entranceView: isEntering
-          ? {
-              seconds: paintedTextEntranceSeconds,
-              maxPixels: CANVAS_ENTRANCE_PIXELS,
-            }
-          : undefined,
-      }),
-    [element, isBackgroundShared, blurBackdrop, video, isEntering]
-  );
+  const config = useMemo(() => {
+    // Los que entran a la vez se reparten los píxeles.
+    const enteringTogether = Math.max(1, enteringTextCount());
+    return textNodeConfig(element, {
+      isBackgroundShared,
+      backdrop: blurBackdrop,
+      filterView: {
+        seconds: () => currentAnimationTime(video),
+        maxPixels: isEntering
+          ? ENTERING_FILTER_PIXELS / enteringTogether
+          : CANVAS_FILTER_PIXELS,
+      },
+      entranceView: isEntering
+        ? {
+            seconds: () => paintedEntranceSeconds(element.id),
+            maxPixels: CANVAS_ENTRANCE_PIXELS / enteringTogether,
+          }
+        : undefined,
+    });
+  }, [element, isBackgroundShared, blurBackdrop, video, isEntering]);
   const maxWidth = useMaxTextWidth();
   useTextFilterMotion(element.filter ?? null, textRef, !isEditing);
 

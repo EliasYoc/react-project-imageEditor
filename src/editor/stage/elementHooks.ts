@@ -1,6 +1,13 @@
 import type { Shape as KonvaShape } from "konva/lib/Shape";
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
-import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { ensureFont, isFontReady } from "../elements/fontLoader";
 import type { FontId } from "../elements/fonts";
 import {
@@ -18,10 +25,7 @@ import {
   ensurePhotoFrameFonts,
 } from "../elements/photoFrame/photoFrameFonts";
 import { releaseUnusedTexts } from "../elements/filteredText";
-import {
-  entranceEndOf,
-  releaseFinishedEntrances,
-} from "../elements/textAnimation/enteringText";
+import { releaseFinishedEntrances } from "../elements/textAnimation/enteringText";
 import { maxTextWidth } from "../elements/textWidth";
 import {
   areWeatherFontsReady,
@@ -32,21 +36,24 @@ import {
   ensureTimeDateFonts,
 } from "../elements/timeDate/timeDateFonts";
 import { textFilterFrame } from "../engine/textFilters/textFilterTraits";
-import type {
-  DateElement,
-  ImageElement,
-  PhotoCrop,
-  PhotoFrameDesign,
-  TextFilterId,
-  TimeElement,
+import {
+  textAnimationOf,
+  type DateElement,
+  type ImageElement,
+  type PhotoCrop,
+  type PhotoFrameDesign,
+  type TextElement,
+  type TextFilterId,
+  type TimeElement,
 } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
 import { onAnimationTick, onPageClockPause } from "./animationClock";
+import { onPlaybackTick, useIsTextInPreview } from "./playbackClock";
 import {
-  stopTextEntrance,
-  textEntranceSeconds,
-  useIsTextEntering,
+  endTextEntrances,
+  followTextEntrance,
+  leaveTextEntrance,
 } from "./textEntranceClock";
 
 /**
@@ -290,33 +297,58 @@ export const useTextFilterMotion = (
  * aparece entero y se puede mover.
  */
 export const useTextEntrance = (
-  textId: string,
+  element: TextElement,
   nodeRef: RefObject<KonvaShape | null>,
-  canEnter: boolean
+  isShown: boolean
 ) => {
-  const isEntering = useIsTextEntering(textId) && canEnter;
+  const { id } = element;
+  const [isEntering, setIsEntering] = useState(false);
+  const video = useEditorStore(selectVideo);
+  const isInPreview = useIsTextInPreview(id);
+  // Un audio puede sonar en cualquier momento, y un video, reproducirse.
+  const canDocumentPlay = useEditorStore(
+    (state) =>
+      selectAreAnimationsPlaying(state) &&
+      (state.audio !== null || selectVideo(state) !== null)
+  );
+  const canEnter =
+    isShown &&
+    textAnimationOf(element) !== null &&
+    (isInPreview || canDocumentPlay);
+
+  const showCurrentFrame = useEffectEvent(() => {
+    const isEnteringNow = followTextEntrance(element);
+    if (isEnteringNow !== isEntering) setIsEntering(isEnteringNow);
+    if (isEnteringNow) nodeRef.current?.getLayer()?.batchDraw();
+  });
 
   useEffect(
-    function repaintWhileEntering() {
-      if (!isEntering) return;
-      const stop = () => stopTextEntrance(textId);
-      const stopTicking = onAnimationTick(null, () => {
-        const node = nodeRef.current;
-        if (!node) return;
-        const seconds = textEntranceSeconds();
-        if (seconds !== null && seconds >= entranceEndOf(node)) stop();
-        else node.getLayer()?.batchDraw();
+    function followPlayback() {
+      if (!canEnter) return;
+      // La vista previa va con el reloj de la página, también en un video.
+      const stopTicks = onPlaybackTick(isInPreview ? null : video, () =>
+        showCurrentFrame()
+      );
+      const stopWatchingPause = onPageClockPause(() => {
+        endTextEntrances();
+        showCurrentFrame();
       });
-      const stopWatchingPause = onPageClockPause(stop);
       return () => {
-        stopTicking();
+        stopTicks();
         stopWatchingPause();
-        stop();
-        releaseFinishedEntrances();
+        leaveTextEntrance(id);
+        setIsEntering(false);
       };
     },
-    [isEntering, textId, nodeRef]
+    [canEnter, isInPreview, video, id]
   );
 
-  return isEntering;
+  useEffect(
+    function releaseWhenDone() {
+      if (isEntering) return releaseFinishedEntrances;
+    },
+    [isEntering]
+  );
+
+  return isEntering && canEnter;
 };

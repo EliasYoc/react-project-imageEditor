@@ -129,7 +129,8 @@ const drawOwn: SceneFunc = (context, shape) =>
 
 const drawMirrored = mirrored(drawOwn);
 
-const drawSpacedText = withLetterSpacing(drawOwn);
+/** Escribe un texto, sin su espejo ni sus emojis aparte. */
+export const drawSpacedText = withLetterSpacing(drawOwn);
 const drawMirroredText = mirrored(drawSpacedText);
 
 const drawGradientText = withLetterSpacing(drawTextKeepingEmojis);

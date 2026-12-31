@@ -103,10 +103,6 @@ const entranceOf = (shape: Shape): Entrance | null => {
   return entrance;
 };
 
-/** Cuándo queda quieto un texto que entra, en segundos desde que empezó. */
-export const entranceEndOf = (shape: Shape) =>
-  entranceOf(shape)?.layout.timing.endsAt ?? 0;
-
 /** Si cambia de tamaño mientras entra, se estira la hoja; pasado esto, se pinta otra. */
 const MAX_STRETCH = 1.5;
 

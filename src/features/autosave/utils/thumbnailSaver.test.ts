@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStroke } from "../../../editor/model/factories";
-import {
-  playTextEntrance,
-  stopTextEntrance,
-} from "../../../editor/stage/textEntranceClock";
-import {
-  createEditorStore,
-  editorStore,
-} from "../../../editor/store/editorStore";
+import { enteringTextCount } from "../../../editor/stage/textEntranceClock";
+import { createEditorStore } from "../../../editor/store/editorStore";
 import { resetFakeDatabase } from "../../../test/idbKeyval";
 import { readThumbnail } from "./drawingStorage";
 import { createThumbnailSaver, THUMBNAIL_INTERVAL_MS } from "./thumbnailSaver";
@@ -17,6 +11,10 @@ vi.mock("idb-keyval", () => import("../../../test/idbKeyval"));
 const drawDocumentSnapshot = vi.hoisted(() => vi.fn());
 vi.mock("../../../editor/stage/documentSnapshot", () => ({
   drawDocumentSnapshot,
+}));
+
+vi.mock("../../../editor/stage/textEntranceClock", () => ({
+  enteringTextCount: vi.fn(() => 0),
 }));
 
 const press = () =>
@@ -74,20 +72,11 @@ describe("la miniatura del dibujo", () => {
   });
 
   it("espera a que termine de entrar un texto con animación", async () => {
-    const textId = editorStore.getState().addText({ x: 0, y: 0 }, 20, {
-      animation: {
-        isEnabled: true,
-        id: "pop",
-        speed: "normal",
-        unit: null,
-        maxSeconds: 4,
-      },
-    });
-    playTextEntrance(textId);
+    vi.mocked(enteringTextCount).mockReturnValue(1);
     thumbnail.schedule();
     await vi.advanceTimersByTimeAsync(2000);
     expect(drawDocumentSnapshot).not.toHaveBeenCalled();
-    stopTextEntrance(textId);
+    vi.mocked(enteringTextCount).mockReturnValue(0);
     await vi.advanceTimersByTimeAsync(500);
     expect(drawDocumentSnapshot).toHaveBeenCalledTimes(1);
   });

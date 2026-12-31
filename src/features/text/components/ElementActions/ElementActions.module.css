@@ -14,7 +14,8 @@
    se toca «Eliminar» al buscar «Duplicar». */
 @media (pointer: coarse) {
   .toolbar {
-    gap: var(--space-2);
+    --button-gap: var(--space-2);
+    gap: var(--button-gap);
   }
 
   .toolbar button {
@@ -24,6 +25,14 @@
   .toolbar button::after {
     content: "";
     position: absolute;
-    inset: -6px calc(var(--space-2) / -2);
+    inset: -6px calc(var(--button-gap) / -2);
+  }
+}
+
+/* Los ocho botones de un texto con animación miden 330 px: en un móvil más
+   estrecho van más juntos, para que «Eliminar» no se salga. */
+@media (pointer: coarse) and (max-width: 345px) {
+  .toolbar:has(> :nth-child(8)) {
+    --button-gap: var(--space-1);
   }
 }

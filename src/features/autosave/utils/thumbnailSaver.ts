@@ -1,5 +1,5 @@
 import { drawDocumentSnapshot } from "../../../editor/stage/documentSnapshot";
-import { isTextEntrancePlaying } from "../../../editor/stage/textEntranceClock";
+import { enteringTextCount } from "../../../editor/stage/textEntranceClock";
 import type { EditorStore } from "../../../editor/store/editorStore";
 import { selectHasDocumentContent } from "../../../editor/store/selectors";
 import { whilePressed } from "../../../lib/whilePressed";
@@ -60,7 +60,7 @@ export const createThumbnailSaver = (getState: () => EditorStore) => {
   };
 
   const saveWhenIdle = () => {
-    if (isPressed || isTextEntrancePlaying()) {
+    if (isPressed || enteringTextCount() > 0) {
       timer = setTimeout(saveWhenIdle, BUSY_RETRY_MS);
     } else {
       saveIfEditing();

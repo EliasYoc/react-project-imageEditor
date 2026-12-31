@@ -1,19 +1,16 @@
-import { useStore } from "zustand";
-import { createStore } from "zustand/vanilla";
 import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import {
-  lastNotificationEnd,
   notificationAt,
   type NotificationView,
 } from "../elements/notification/notificationTimeline";
-import { editorStore, type EditorStore } from "../store/editorStore";
+import type { EditorStore } from "../store/editorStore";
 import {
   selectNotifications,
   selectShownNotificationId,
   selectVideo,
 } from "../store/selectors";
-import { currentAnimationTime, onAnimationTick } from "./animationClock";
-import { audioPlaybackSeconds } from "./audioPlaybackClock";
+import { currentAnimationTime } from "./animationClock";
+import { playingSeconds } from "./playbackClock";
 
 /*
  * Qué notificación se ve en el lienzo, y en qué segundo de su animación. Solo
@@ -40,52 +37,6 @@ const loopSeconds = (id: string, period: number) => {
   return (currentAnimationTime(null) - loop.startedAt) % period;
 };
 
-/** Cuándo empezó el ▶ de la barra, en el reloj de la página (null: parado). */
-const previewStore = createStore<{ startedAt: number | null }>()(() => ({
-  startedAt: null,
-}));
-let stopPreviewTicks: (() => void) | null = null;
-
-/** Para el ▶ de la barra. */
-export const stopNotificationPreview = () => {
-  stopPreviewTicks?.();
-  stopPreviewTicks = null;
-  previewStore.setState({ startedAt: null });
-};
-
-/**
- * El ▶ de la barra, en una foto o un lienzo sin audio: muestra las
- * notificaciones como saldrán en el video, desde el principio, y se para
- * cuando termina la última.
- */
-export const playNotificationPreview = () => {
-  stopNotificationPreview();
-  const startedAt = currentAnimationTime(null);
-  previewStore.setState({ startedAt });
-  stopPreviewTicks = onAnimationTick(null, (now) => {
-    const end = lastNotificationEnd(
-      selectNotifications(editorStore.getState())
-    );
-    if (now - startedAt >= end) stopNotificationPreview();
-  });
-};
-
-export const useIsNotificationPreviewPlaying = () =>
-  useStore(previewStore, (state) => state.startedAt !== null);
-
-/**
- * El segundo del documento que suena o se reproduce: el del video, el del
- * audio o el del ▶ de la barra. null si no se reproduce nada.
- */
-const playingSeconds = (state: EditorStore) => {
-  const video = selectVideo(state);
-  if (video) return video.element.currentTime;
-  const audio = state.audio ? audioPlaybackSeconds() : null;
-  if (audio !== null) return audio;
-  const { startedAt } = previewStore.getState();
-  return startedAt === null ? null : currentAnimationTime(null) - startedAt;
-};
-
 /** Lo que se ve ahora (null: ninguna). */
 export const notificationViewNow = (
   state: EditorStore
@@ -99,7 +50,9 @@ export const notificationViewNow = (
     return { id: editing.id, seconds: loopSeconds(editing.id, period) };
   }
 
-  const seconds = playingSeconds(state);
+  // En un video en pausa también se ve la de su segundo.
+  const seconds =
+    selectVideo(state)?.element.currentTime ?? playingSeconds(state);
   if (seconds !== null) return notificationAt(notifications, seconds);
 
   const shownId = selectShownNotificationId(state);

@@ -2243,7 +2243,7 @@ test("un filtro cambia las letras y no su caja: se mueve en el lienzo, y sale en
   expect(orange).toBeGreaterThan(5);
 });
 
-test("una animación: el texto entra al elegirla y al pulsarla otra vez, y queda como estaba", async ({
+test("una animación: el texto entra al elegirla, al pulsarla otra vez y con ▶, y queda como estaba", async ({
   page,
   isMobile,
 }) => {
@@ -2267,11 +2267,16 @@ test("una animación: el texto entra al elegirla y al pulsarla otra vez, y queda
     .toBe(true);
   const isStill = async () => (await shot()).equals(still);
   const typewriter = row.getByRole("radio", { name: "Máquina de escribir" });
-  for (let time = 0; time < 2; time++) {
-    await typewriter.click();
+  const play = page
+    .getByRole("toolbar", { name: "Acciones del elemento" })
+    .getByRole("button", { name: "Reproducir" });
+  await expect(play).toBeHidden();
+  for (const button of [typewriter, typewriter, play]) {
+    await button.click();
     await expect.poll(isStill, { intervals: [50] }).toBe(false);
     await expect.poll(isStill).toBe(true);
   }
+  await expect(play).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Animación: Máquina de escribir" })
   ).toBeVisible();

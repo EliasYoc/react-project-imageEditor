@@ -383,12 +383,16 @@
 //   nueve animaciones. Editor mide 348,2 (antes 345,4, +2,8): sus curvas, lo
 //   que añaden al pintor (desenfocar, recortar, temblar, los signos al azar) y
 //   los iconos.
+// - 131 / 351 / Video 139 / Stickers 121: los textos también entran con el
+//   audio, el video y el ▶ de la barra. Editor mide 350,1 (antes 348,7, +1,4):
+//   el reloj de lo que se reproduce, que comparten con las notificaciones, y
+//   medir cuándo termina de entrar cada texto.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 349, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 351, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

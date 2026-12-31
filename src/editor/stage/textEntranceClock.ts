@@ -1,25 +1,77 @@
-import { useStore } from "zustand";
-import { createStore } from "zustand/vanilla";
-import { isTextElement, textAnimationOf } from "../model/types";
+import { textEntranceEnd } from "../elements/textAnimation/entranceEnd";
+import {
+  isTextElement,
+  textAnimationOf,
+  type TextElement,
+} from "../model/types";
 import { editorStore } from "../store/editorStore";
 import { selectElements } from "../store/selectors";
-import { currentAnimationTime, isPageClockPaused } from "./animationClock";
+import { isPageClockPaused } from "./animationClock";
+import {
+  markPreviewPainted,
+  playingSeconds,
+  playTextPreview,
+  previewSeconds,
+  stopCanvasPreview,
+} from "./playbackClock";
 
 /*
- * Cuándo entra en el lienzo un texto con animación, y por qué segundo va.
- * Mientras no entra ninguno, los textos se ven enteros.
+ * Por qué segundo de su entrada va cada texto con animación: el del video, el
+ * del audio o el del ▶ de la barra o, al elegir una animación, el de ese texto
+ * solo. Si no se reproduce nada, los textos se ven enteros.
  */
 
-/** La entrada que se está viendo, desde que se elige una animación. */
-interface EntrancePreview {
-  textId: string | null;
-  /** Cuándo empezó, en el reloj de la página (null: aún no se ha pintado). */
-  startedAt: number | null;
-}
+/**
+ * Los textos que están entrando y el segundo de cada uno. Se mira una vez por
+ * fotograma (`followTextEntrance`), para que todo lo que se pinta en él vaya a la
+ * vez.
+ */
+const enteringSeconds = new Map<string, number>();
 
-const NO_PREVIEW: EntrancePreview = { textId: null, startedAt: null };
+/** Se tocó el lienzo mientras entraban: enteros hasta que vuelva a empezar. */
+let isSkipped = false;
+let lastSeconds = 0;
 
-const previewStore = createStore<EntrancePreview>()(() => NO_PREVIEW);
+/** El segundo del documento para los textos; null, si se ven enteros. */
+const documentSeconds = () => {
+  const seconds = playingSeconds(editorStore.getState());
+  if (seconds === null || seconds < lastSeconds) isSkipped = false;
+  lastSeconds = seconds ?? 0;
+  return isSkipped ? null : seconds;
+};
+
+/**
+ * Los textos que están entrando se ven enteros: al tocar el lienzo, ya se
+ * pueden mover. Con un audio o un video, hasta que vuelva a empezar.
+ */
+export const endTextEntrances = () => {
+  if (enteringSeconds.size === 0) return;
+  stopCanvasPreview();
+  isSkipped = playingSeconds(editorStore.getState()) !== null;
+};
+
+/**
+ * Pone un texto en el segundo de su entrada que toca ahora. Devuelve si está
+ * entrando; si no, se ve entero.
+ */
+export const followTextEntrance = (text: TextElement) => {
+  const { canvasSize } = editorStore.getState();
+  const seconds = previewSeconds(text.id) ?? documentSeconds();
+  if (seconds === null || seconds >= textEntranceEnd(text, canvasSize)) {
+    enteringSeconds.delete(text.id);
+    return false;
+  }
+  enteringSeconds.set(text.id, seconds);
+  return true;
+};
+
+/** El texto ya no está en el lienzo, o no se reproduce nada. */
+export const leaveTextEntrance = (textId: string) => {
+  enteringSeconds.delete(textId);
+};
+
+/** Cuántos textos están entrando. */
+export const enteringTextCount = () => enteringSeconds.size;
 
 const canEnter = (textId: string) =>
   selectElements(editorStore.getState()).some(
@@ -29,40 +81,24 @@ const canEnter = (textId: string) =>
       textAnimationOf(element) !== null
   );
 
+/** Un texto deja de entrar en su vista previa, si es la que se está viendo. */
+export const stopTextEntrance = (textId: string) => {
+  if (previewSeconds(textId) !== null) stopCanvasPreview();
+};
+
 /**
  * Hace entrar un texto una vez, desde el principio. Sin animación, o con las
  * animaciones en pausa (un panel abierto), se queda como está; y si se estaba
  * viendo entrar, termina.
  */
 export const playTextEntrance = (textId: string) => {
-  if (!isPageClockPaused() && canEnter(textId)) {
-    previewStore.setState({ textId, startedAt: null });
-  } else {
+  if (isPageClockPaused() || !canEnter(textId)) {
     stopTextEntrance(textId);
+    return;
   }
-};
-
-/** Da por terminada la entrada de un texto, si es la que se está viendo. */
-export const stopTextEntrance = (textId: string) => {
-  if (previewStore.getState().textId === textId) {
-    previewStore.setState(NO_PREVIEW);
-  }
-};
-
-/** Si se está viendo entrar algún texto. */
-export const isTextEntrancePlaying = () =>
-  previewStore.getState().textId !== null;
-
-export const useIsTextEntering = (textId: string) =>
-  useStore(previewStore, (state) => state.textId === textId);
-
-/**
- * Por qué segundo va la entrada que se está viendo; null si aún no se ha
- * pintado ningún fotograma.
- */
-export const textEntranceSeconds = () => {
-  const { startedAt } = previewStore.getState();
-  return startedAt === null ? null : currentAnimationTime(null) - startedAt;
+  // Al terminar no sigue por donde vaya el audio o el video.
+  isSkipped = playingSeconds(editorStore.getState()) !== null;
+  playTextPreview(textId);
 };
 
 /** Si los textos que entran se pintan enteros (ver `drawWithCompleteTexts`). */
@@ -78,15 +114,9 @@ export const drawWithCompleteTexts = <Result>(draw: () => Result): Result => {
   }
 };
 
-/**
- * El segundo que se pinta; `Infinity`, si el texto se ve entero. El tiempo
- * empieza a contar al pedirlo por primera vez: preparar un texto largo tarda, y
- * se comería el principio.
- */
-export const paintedTextEntranceSeconds = () => {
-  if (areTextsComplete || !isTextEntrancePlaying()) return Infinity;
-  const seconds = textEntranceSeconds();
-  if (seconds !== null) return seconds;
-  previewStore.setState({ startedAt: currentAnimationTime(null) });
-  return 0;
+/** El segundo de su entrada que se pinta de un texto; `Infinity`: entero. */
+export const paintedEntranceSeconds = (textId: string) => {
+  if (areTextsComplete) return Infinity;
+  markPreviewPainted();
+  return enteringSeconds.get(textId) ?? Infinity;
 };
