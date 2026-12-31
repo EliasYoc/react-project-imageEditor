@@ -29,6 +29,7 @@ import {
 } from "../../../../editor/model/types";
 import { editTextStyle } from "../../../../editor/stage/editTextStyle";
 import { useEditorStore } from "../../../../editor/store/editorStore";
+import AnimationSection from "../AnimationSection/AnimationSection";
 import TextGradientEditor from "../TextGradientEditor/TextGradientEditor";
 import styles from "./TextStylePanel.module.css";
 import { DEFAULT_TEXT_GRADIENT } from "../../constants/textGradientPresets";
@@ -60,8 +61,9 @@ const percent = (value: number) => `${Math.round(value)} %`;
 
 /**
  * Sección «Estilo» del texto seleccionado: interlineado, interletrado, color
- * propio o degradado, contorno, sombra, caja de fondo y su desenfoque. Las
- * medidas van en % del tamaño de letra (la intensidad del desenfoque, no).
+ * propio o degradado, contorno, sombra, caja de fondo y su desenfoque, y su
+ * animación de entrada. Las medidas van en % del tamaño de letra (la intensidad
+ * del desenfoque, no).
  *
  * Arrastrar un slider o un selector de color crea un solo paso del historial
  * (mergeKey por ajuste).
@@ -345,6 +347,8 @@ const TextStylePanel = ({ text }: { text: TextElement }) => {
           onDraggingChange={setAdjusting}
         />
       </ToggleSection>
+
+      <AnimationSection text={text} />
     </div>
   );
 };

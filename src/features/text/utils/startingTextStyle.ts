@@ -4,8 +4,24 @@ import {
   withTextDesign,
 } from "../../../editor/elements/textDesign";
 import { createDefaultTextStyle } from "../../../editor/model/factories";
-import type { TextElement, TextStyle } from "../../../editor/model/types";
+import type {
+  TextAnimation,
+  TextAnimationId,
+  TextElement,
+  TextStyle,
+} from "../../../editor/model/types";
 import { isDeepEqual } from "../../../lib/isDeepEqual";
+import { DEFAULT_TEXT_ANIMATION } from "../constants/textAnimations";
+
+/** La animación con los ajustes de partida, puesta solo si se eligió en la barra. */
+const startingAnimation = (
+  { id }: TextAnimation,
+  barAnimationId: TextAnimationId | null
+): TextAnimation => ({
+  ...DEFAULT_TEXT_ANIMATION,
+  isEnabled: barAnimationId !== null,
+  id: barAnimationId ?? id,
+});
 
 /**
  * Los ajustes de «Fuente y estilo» como si el panel no se hubiera usado: lo
@@ -23,6 +39,7 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
     hasShadow = shadow.isEnabled,
     design = textDesignOf(start),
     mainColor = mainTextColor(start),
+    animationId = null,
   } = text.barStyle ?? {};
   const { isGooey, isBlurred } = text.background;
   return withTextDesign(
@@ -37,6 +54,9 @@ export const startingTextStyle = (text: TextElement): Partial<TextStyle> => {
       stroke: { ...stroke, isEnabled: hasStroke },
       shadow: { ...shadow, isEnabled: hasShadow },
       background: { ...background, isGooey, isBlurred },
+      ...(text.animation && {
+        animation: startingAnimation(text.animation, animationId),
+      }),
     },
     design,
     mainColor

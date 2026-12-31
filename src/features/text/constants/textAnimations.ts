@@ -11,9 +11,12 @@ import {
   createLucideIcon,
   type LucideIcon,
 } from "lucide-react";
+import type { SegmentedItem } from "../../../components/ui/Segmented";
 import type {
   TextAnimation,
   TextAnimationId,
+  TextAnimationSpeed,
+  TextAnimationUnit,
 } from "../../../editor/model/types";
 
 /** El botón de la barra que abre la fila de animaciones, y la propia fila. */
@@ -31,7 +34,47 @@ export const DEFAULT_TEXT_ANIMATION: TextAnimation = {
   speed: "normal",
   unit: null,
   maxSeconds: 4,
+  hasGrowingBox: false,
 };
+
+const SPEED_LABELS: Record<TextAnimationSpeed, string> = {
+  slow: "Lenta",
+  normal: "Normal",
+  fast: "Rápida",
+};
+
+const UNIT_LABELS: Record<TextAnimationUnit, string> = {
+  letter: "Letras",
+  word: "Palabras",
+  line: "Líneas",
+};
+
+/** Las opciones de un ajuste de «Fuente y estilo», en el orden de `labels`. */
+const itemsOf = <T extends string>(labels: Record<T, string>) =>
+  (Object.keys(labels) as T[]).map((value): SegmentedItem<T> => ({
+    value,
+    label: labels[value],
+  }));
+
+export const ANIMATION_SPEEDS = itemsOf(SPEED_LABELS);
+export const ANIMATION_UNITS = itemsOf(UNIT_LABELS);
+
+/** «Sin máximo», en «Duración máxima». */
+export const NO_MAX_SECONDS = "none";
+
+/** Lo que tarda en entrar un texto largo, como mucho, en segundos. */
+export const ANIMATION_MAX_SECONDS: readonly SegmentedItem<string>[] = [
+  ...[2, 4, 8].map((seconds) => ({
+    value: String(seconds),
+    label: `${seconds} s`,
+    accessibleLabel: `${seconds} segundos`,
+  })),
+  { value: NO_MAX_SECONDS, label: "Sin máximo" },
+];
+
+/** Por qué no se puede elegir «Crece con el texto» con «Fondo líquido». */
+export const FIXED_GOOEY_BOX_MESSAGE =
+  "Con «Fondo líquido» la caja se queda fija: se funde con las de otros textos.";
 
 /** Una «A» maciza, como la de «Filtros», que llega con prisa. */
 export const TextAnimationIcon = createLucideIcon("text-animation", [

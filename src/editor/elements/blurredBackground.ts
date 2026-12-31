@@ -5,6 +5,7 @@ import type { Shape } from "konva/lib/Shape";
 import {
   textLineBackgroundCorners,
   traceRoundedOutline,
+  type ChangeRows,
 } from "../../lib/textLineBackground/drawTextLineBackground";
 import { drawBlurredCells, type DrawSharp } from "../engine/blur/blurCells";
 import type { PixelRect } from "../engine/webgl/tiles";
@@ -80,10 +81,16 @@ export const drawBlurredBackground = (
     amount,
     isFlipped,
     backdrop,
-  }: { amount: number; isFlipped: boolean; backdrop: BlurBackdrop }
+    changeRows,
+  }: {
+    amount: number;
+    isFlipped: boolean;
+    backdrop: BlurBackdrop;
+    changeRows?: ChangeRows;
+  }
 ) => {
   const layer = tag.getLayer();
-  const corners = textLineBackgroundCorners(tag);
+  const corners = textLineBackgroundCorners(tag, changeRows);
   if (!layer || corners.length === 0) return;
 
   const native = context._context;

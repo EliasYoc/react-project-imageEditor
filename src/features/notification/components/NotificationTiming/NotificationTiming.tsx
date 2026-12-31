@@ -7,7 +7,7 @@ import { restartNotificationLoop } from "../../../../editor/stage/notificationCl
 import { rgbToCss } from "../../../../lib/canvasToast/toastColors";
 import { toastTiming } from "../../../../lib/canvasToast/toastTiming";
 import { useLoopPlayhead } from "../../hooks/useLoopPlayhead";
-import { formatSeconds } from "../../utils/formatNotificationTime";
+import { formatSeconds } from "../../../../lib/formatTime";
 import { timingBarPercent, timingBarWidths } from "../../utils/timingBar";
 import styles from "./NotificationTiming.module.css";
 

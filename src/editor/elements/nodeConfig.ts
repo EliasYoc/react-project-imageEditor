@@ -51,6 +51,7 @@ import { FRAME_BLEED } from "./photoFrame/frameCanvas";
 import {
   drawEnteringText,
   enteringTextConfig,
+  growingRows,
   type TextEntranceView,
 } from "./textAnimation/enteringText";
 import { TEXT_ANIMATION_TRAITS } from "./textAnimation/textAnimationTraits";
@@ -140,6 +141,10 @@ const drawMirroredEnteringText = mirrored(drawEnteringText);
 
 const drawMirroredLineBackground = mirrored(drawTextLineBackground);
 
+const drawGrowingBackground: SceneFunc = (context, tag) =>
+  drawTextLineBackground(context, tag, growingRows);
+const drawMirroredGrowingBackground = mirrored(drawGrowingBackground);
+
 /** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
 const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
   isFlipped ? drawMirrored : undefined;
@@ -160,17 +165,32 @@ const textSceneFuncFor = (element: TextNodeInput) => {
  * está volteado, también en espejo: con las líneas alineadas a un lado, la
  * figura no es simétrica. Con «Fondo desenfocado», antes va lo que hay debajo
  * (`backdrop`), desenfocado.
+ *
+ * Mientras el texto entra, puede crecer con él. Con «Fondo líquido», no: esa
+ * caja se funde con las de otros textos.
  */
 const backgroundSceneFuncFor = (
-  { isFlipped, background }: TextNodeInput,
-  backdrop?: BlurBackdrop
+  element: TextNodeInput,
+  backdrop: BlurBackdrop | undefined,
+  isEntering: boolean
 ): SceneFunc => {
-  const drawBox = isFlipped
-    ? drawMirroredLineBackground
-    : drawTextLineBackground;
+  const { isFlipped, background } = element;
+  const isGrowing =
+    isEntering &&
+    !background.isGooey &&
+    textAnimationOf(element)?.hasGrowingBox === true;
+  const [draw, drawFlipped] = isGrowing
+    ? [drawGrowingBackground, drawMirroredGrowingBackground]
+    : [drawTextLineBackground, drawMirroredLineBackground];
+  const drawBox: SceneFunc = isFlipped ? drawFlipped : draw;
   const isBlurred = background.isEnabled && background.isBlurred;
   if (!backdrop || !isBlurred) return drawBox;
-  const blur = { amount: background.blur, isFlipped, backdrop };
+  const blur = {
+    amount: background.blur,
+    isFlipped,
+    backdrop,
+    changeRows: isGrowing ? growingRows : undefined,
+  };
   return (context, tag) => {
     drawBlurredBackground(context, tag, blur);
     drawBox(context, tag);
@@ -303,7 +323,11 @@ export const textNodeConfig = (
         ? rgbaToCss(paintedBoxColor(background))
         : undefined,
       cornerRadius: fontSize * background.radius,
-      sceneFunc: backgroundSceneFuncFor(element, backdrop),
+      sceneFunc: backgroundSceneFuncFor(
+        element,
+        backdrop,
+        entranceView !== undefined
+      ),
     },
     text: {
       text: element.text,

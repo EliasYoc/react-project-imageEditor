@@ -45,12 +45,16 @@ export interface EntranceRun extends WrittenText {
 export interface EntranceLayout {
   /** Por dónde entra: qué son sus piezas. */
   unit: TextAnimationUnit;
+  fontSize: number;
   /** La fuente con la que lo escribe Konva, como en CSS. */
   font: string;
   runs: EntranceRun[];
   pieces: EntrancePiece[];
   timing: EntranceTiming;
 }
+
+/** El centro de las letras, sobre su línea base, en tamaños de letra. */
+export const LETTER_MIDDLE = 0.35;
 
 /**
  * Lo que ocupa como poco una letra sobre su línea y debajo, en tamaños de
@@ -123,6 +127,7 @@ export const layoutEntrance = (
 
   return {
     unit,
+    fontSize,
     font,
     runs,
     pieces,

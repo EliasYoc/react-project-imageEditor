@@ -26,6 +26,7 @@ const POP: TextAnimation = {
   speed: "normal",
   unit: null,
   maxSeconds: 4,
+  hasGrowingBox: false,
 };
 
 const addText = (animation?: TextAnimation) => {

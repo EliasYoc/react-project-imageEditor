@@ -11,7 +11,7 @@ import {
 } from "../../constants/notificationOptions";
 import { useNotificationPlace } from "../../hooks/useNotificationPlace";
 import { useRoomToGrow } from "../../hooks/useRoomToGrow";
-import { formatSeconds } from "../../utils/formatNotificationTime";
+import { formatSeconds } from "../../../../lib/formatTime";
 import styles from "./NotificationStaySlider.module.css";
 
 interface NotificationStaySliderProps {

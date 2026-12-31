@@ -1,4 +1,6 @@
-import type { Size } from "../../../editor/model/types";
+import { entranceUnit } from "../../../editor/elements/textAnimation/entranceTiming";
+import { countLetters } from "../../../editor/elements/textAnimation/textSlices";
+import type { Size, TextStyle } from "../../../editor/model/types";
 import {
   PREVIEW_FONT_SIZE,
   PREVIEW_MAX_LINES,
@@ -24,6 +26,19 @@ export const previewText = (text: string): string => {
   if (lines.length > PREVIEW_MAX_LINES) shown[shown.length - 1] += ELLIPSIS;
   return shown.join("\n");
 };
+
+/**
+ * La animación de la vista previa: entra por lo mismo que el texto entero (uno
+ * largo va por palabras, aunque aquí solo se vea el principio).
+ */
+export const previewAnimation = ({
+  text,
+  animation,
+}: Pick<TextStyle, "animation"> & { text: string }) =>
+  animation && {
+    ...animation,
+    unit: entranceUnit(animation, countLetters(text)),
+  };
 
 export interface PreviewLayout {
   /** Cuántos píxeles de pantalla ocupa un píxel del documento. */

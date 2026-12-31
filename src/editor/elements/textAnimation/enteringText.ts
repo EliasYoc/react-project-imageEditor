@@ -2,8 +2,13 @@ import type { Context, SceneContext } from "konva/lib/Context";
 import type { Shape } from "konva/lib/Shape";
 import { stringToArray, type Text as KonvaText } from "konva/lib/shapes/Text";
 import type { TextAnimation, TextStyle } from "../../model/types";
+import type { ChangeRows } from "../../../lib/textLineBackground/drawTextLineBackground";
 import type { SceneFunc } from "../konvaText";
-import { layoutEntrance, type EntranceLayout } from "./entranceLayout";
+import {
+  layoutEntrance,
+  LETTER_MIDDLE,
+  type EntranceLayout,
+} from "./entranceLayout";
 import {
   createEntranceSheet,
   isUpright,
@@ -15,6 +20,7 @@ import {
   type SheetStyle,
 } from "./entranceSheet";
 import { entranceFrameAt, type EntranceFrame } from "./entranceTiming";
+import { growRows } from "./growingBox";
 import {
   CURSOR_BLINK_SECONDS,
   scrambledSign,
@@ -112,6 +118,18 @@ const entranceOf = (shape: Shape): Entrance | null => {
   return entrance;
 };
 
+/** Cuándo queda quieto el texto de un nodo que está entrando, en segundos. */
+export const entranceEndOf = (shape: Shape) =>
+  entranceOf(shape)?.layout.timing.endsAt ?? 0;
+
+/** El fondo de cada línea mientras el texto entra y la caja crece con él. */
+export const growingRows: ChangeRows = (rows, text) => {
+  const entrance = entranceOf(text);
+  if (!entrance) return rows;
+  const { layout, paint } = entrance;
+  return growRows(rows, layout, text.padding(), paint.seconds());
+};
+
 /** Si cambia de tamaño mientras entra, se estira la hoja; pasado esto, se pinta otra. */
 const MAX_STRETCH = 1.5;
 
@@ -146,9 +164,6 @@ const sheetFor = (
   );
   return entrance.sheet;
 };
-
-/** El centro de las letras, sobre su línea base, en tamaños de letra. */
-const LETTER_MIDDLE = 0.35;
 
 const RESTING: PiecePose = {};
 
@@ -480,7 +495,7 @@ export const drawEnteringText: SceneFunc = (context, shape) => {
     poses: progress.map((value, index) =>
       traits.pose(value, arrivedCount + index)
     ),
-    fontSize: (shape as KonvaText).fontSize(),
+    fontSize: layout.fontSize,
     opacity: native.globalAlpha,
   };
   const matrix = traits.shakes ? shakenMatrix(stillMatrix, frame) : stillMatrix;

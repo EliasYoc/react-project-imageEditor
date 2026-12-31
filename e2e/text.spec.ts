@@ -2287,6 +2287,40 @@ test("una animación: el texto entra al elegirla, al pulsarla otra vez y con ▶
   await expect(noAnimation).toBeChecked();
 });
 
+test("en «Fuente y estilo», «Animación» la pone y cambia cómo entra: la vista previa lo enseña, con la caja creciendo con el texto", async ({
+  page,
+  isMobile,
+}) => {
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const editor = await openNewText(page);
+  await page.keyboard.type("Hola qué tal estás");
+  await tapAt(page, belowText(doc), isMobile);
+  await expect(editor).toBeHidden();
+
+  await page.getByRole("button", { name: "Fuente y estilo" }).click();
+  const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+  const section = panel.getByRole("region", { name: "Animación" });
+  await section.getByRole("checkbox").check();
+  await expect(section.getByRole("status")).toHaveText(/^Pop entra en \d/);
+  await section.getByRole("radio", { name: "Lenta" }).click();
+
+  const preview = panel.getByRole("img", { name: "Vista previa del texto" });
+  // Una franja por el medio: las esquinas de la vista previa son redondas, y
+  // detrás está el panel, oscuro como la caja.
+  const previewBoxWidth = async () => {
+    const area = (await preview.boundingBox()) as Rect;
+    return textBoxWidth(page, centerBand(area, area));
+  };
+  // La caja fija está entera también mientras entra el texto.
+  const whole = await previewBoxWidth();
+  await section.getByRole("radio", { name: "Crece con el texto" }).click();
+  await expect
+    .poll(previewBoxWidth, { intervals: [50] })
+    .toBeLessThan(whole * 0.8);
+  await expect.poll(previewBoxWidth).toBe(whole);
+});
+
 test("al exportar, un texto con animación entra en el video y en la imagen sale completo", async ({
   page,
   isMobile,

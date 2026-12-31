@@ -13,6 +13,7 @@ const animation = (changes: Partial<TextAnimation> = {}): TextAnimation => ({
   speed: "normal",
   unit: null,
   maxSeconds: 4,
+  hasGrowingBox: false,
   ...changes,
 });
 

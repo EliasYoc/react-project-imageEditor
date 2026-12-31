@@ -1,10 +1,10 @@
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { readableBackdrop } from "../../../../editor/elements/readableBackdrop";
 import { rgbaToCss } from "../../../../editor/model/color";
 import type { TextElement } from "../../../../editor/model/types";
-import { useTextDraft } from "../../../../editor/stage/textEditor/textDraftStore";
 import { PREVIEW_HEIGHT } from "../../constants/textPreview";
 import { useTextPreview } from "../../hooks/useTextPreview";
+import { useWrittenText } from "../../hooks/useWrittenText";
 import styles from "./TextPreview.module.css";
 
 /**
@@ -14,16 +14,11 @@ import styles from "./TextPreview.module.css";
  * el contorno, la sombra, el degradado y la caja se ven igual. No representa
  * el lienzo del documento: el fondo es blanco, o gris oscuro si el texto es
  * claro. Mientras se escribe el texto, muestra lo escrito aunque aún no se
- * haya guardado (`textDraftStore`).
+ * haya guardado. Al cambiar algo de su animación, el texto entra con ella.
  */
 const TextPreview = ({ text }: { text: TextElement }) => {
   const hostRef = useRef<HTMLDivElement>(null);
-  const draft = useTextDraft(text.id);
-  const shownText = useMemo(
-    () => (draft === null ? text : { ...text, text: draft }),
-    [text, draft]
-  );
-  useTextPreview(hostRef, shownText);
+  useTextPreview(hostRef, useWrittenText(text));
 
   return (
     <div className={styles.bar}>

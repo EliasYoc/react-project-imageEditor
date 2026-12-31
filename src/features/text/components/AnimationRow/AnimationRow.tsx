@@ -52,7 +52,14 @@ const AnimationRow = ({ text }: { text: TextElement }) => {
           { ...previous, isEnabled: true, id: choice, unit: null };
     playWhenSettled();
     // Un gesto pasa por varias animaciones, pero es un solo paso del historial.
-    editElement(text.id, { animation }, `animation-row:${text.id}`);
+    editElement(
+      text.id,
+      {
+        animation,
+        barStyle: { animationId: choice === NO_ANIMATION ? null : choice },
+      },
+      `animation-row:${text.id}`
+    );
   };
 
   return (

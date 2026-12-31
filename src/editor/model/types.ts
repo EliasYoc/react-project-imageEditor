@@ -225,6 +225,8 @@ export interface TextBarStyle {
   hasShadow?: boolean;
   design?: TextDesign;
   mainColor?: Rgba;
+  /** null = «Sin animación». */
+  animationId?: TextAnimationId | null;
 }
 
 /**
@@ -280,6 +282,11 @@ export interface TextAnimation {
   unit: TextAnimationUnit | null;
   /** Lo que tarda en entrar, como mucho, en segundos; null = sin máximo. */
   maxSeconds: number | null;
+  /**
+   * La caja de fondo crece con lo que va entrando; si no, está entera desde el
+   * principio. Con «Fondo líquido» no crece nunca.
+   */
+  hasGrowingBox: boolean;
 }
 
 export interface TextStyle {

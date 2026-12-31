@@ -387,12 +387,15 @@
 //   audio, el video y el ▶ de la barra. Editor mide 350,1 (antes 348,7, +1,4):
 //   el reloj de lo que se reproduce, que comparten con las notificaciones, y
 //   medir cuándo termina de entrar cada texto.
+// - 131 / 353 / Video 139 / Stickers 121: la sección «Animación» de «Fuente y
+//   estilo». Editor mide 352,0 (antes 350,4, +1,6): sus ajustes, la caja que
+//   crece con el texto y la vista previa, que ahora también entra.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 351, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 353, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

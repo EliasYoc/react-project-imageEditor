@@ -828,7 +828,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit (panel):** con teclado y ratón, la tarjeta de Nubes (la 11.ª) no
   lleva número y las de antes sí (la de Lluvia, el «0»).
 - **unit (panel):** ← desde Dibujo lleva a Nubes, y → desde Nubes, a Dibujo.
-- **unit (`FilterChoice`):** las flechas cambian de opción en «Dónde
+- **unit (`ChoiceField`):** las flechas cambian de opción en «Dónde
   pasan», y Restablecer vuelve a «Arriba».
 - **e2e:** con «Arriba», la mitad de abajo de una foto apaisada queda igual
   que sin filtro; con «Abajo», la de arriba.

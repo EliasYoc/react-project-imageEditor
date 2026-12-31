@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Checkbox } from "../../../../components/ui/Checkbox";
+import { ChoiceField } from "../../../../components/ui/ChoiceField";
 import type { SegmentedItem } from "../../../../components/ui/Segmented";
 import {
   controlsOf,
@@ -10,7 +11,6 @@ import {
   type SettingValue,
 } from "../../../../editor/engine/filters/definitions";
 import type { PhotoFilter, Rgba } from "../../../../editor/model/types";
-import FilterChoice from "../FilterChoice/FilterChoice";
 import FilterColors from "../FilterColors/FilterColors";
 import styles from "./FilterSettings.module.css";
 
@@ -95,7 +95,7 @@ const FilterSettings = ({ filter, onChange }: FilterSettingsProps) => (
           );
         case "choice":
           return (
-            <FilterChoice
+            <ChoiceField
               key={control.key}
               label={control.label}
               value={String(value)}
@@ -107,7 +107,7 @@ const FilterSettings = ({ filter, onChange }: FilterSettingsProps) => (
           );
         case "levels":
           return (
-            <FilterChoice
+            <ChoiceField
               key={control.key}
               label={control.label}
               value={String(value)}
