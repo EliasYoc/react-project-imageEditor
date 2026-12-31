@@ -35,11 +35,12 @@ import styles from "./TextToolbar.module.css";
 
 /**
  * Barra del modo Texto: «Fuente», que abre y cierra la fila de fuentes
- * (`FontRow`); «Filtros» y «Animación», que hacen lo mismo con las suyas
- * (`FilterRow` y `AnimationRow`); «Diseño» (`DesignButton`); «Color principal», con la de colores
- * (`MainColorRow`); grosor, alineación, contorno y sombra del texto
+ * (`FontRow`); «Diseño» (`DesignButton`); «Color principal», con la fila de
+ * colores (`MainColorRow`); «Filtros» y «Animación», con las suyas (`FilterRow`
+ * y `AnimationRow`); grosor, alineación, contorno y sombra del texto
  * seleccionado; y, al final, el engranaje que abre «Fuente y estilo», donde está
- * lo demás (también el degradado y los colores a mano).
+ * lo demás (también el degradado y los colores a mano). Filtros y Animación van
+ * antes que el grosor para que en el móvil se vean sin deslizar la barra.
  * Solo sale con un texto seleccionado, como el slider de tamaño
  * (`FooterToolbar` no la muestra sin él). Un texto nuevo se agrega con el botón redondo de al lado (`AddTextButton`) o con «Texto»
  * del selector de modo (`ModeSwitcher`); «Fondo líquido», duplicar y eliminar
@@ -71,10 +72,10 @@ const TextToolbar = () => {
   return (
     <TextEditingControls>
       <FontButton fontId={selectedText.fontId} />
-      <FilterButton filter={selectedText.filter} />
-      <AnimationButton text={selectedText} />
       <DesignButton text={selectedText} />
       <MainColorButton text={selectedText} />
+      <FilterButton filter={selectedText.filter} />
+      <AnimationButton text={selectedText} />
       <div
         role="group"
         aria-label="Estilo del texto"
