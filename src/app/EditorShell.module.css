@@ -49,6 +49,25 @@
   pointer-events: auto;
 }
 
+/*
+ * La sombra que separa las barras del lienzo, detrás de ellas. No pasa del
+ * pie: encima están los botones de la vista, que no la llevan. Sin ninguna
+ * barra (p. ej. con una imagen seleccionada) no sale.
+ */
+.footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--bars-shade));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.footer:has(> :not(:empty))::before {
+  opacity: 1;
+}
+
 /* Barras ocultas: se desvanece y, al terminar, deja de verse del todo. */
 .footer[data-hidden] {
   opacity: 0;
@@ -60,6 +79,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .footer,
+  .footer::before,
   .footer[data-hidden] {
     transition: none;
   }

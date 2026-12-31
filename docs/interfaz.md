@@ -65,6 +65,7 @@ Las piezas interactivas de `components/ui` se apoyan en [Radix UI](https://www.r
 
 ## Estilos
 
+- **La sombra de las barras:** detrás de la cabecera y de la barra inferior, un degradado oscuro (`--bars-shade`, en `tokens.css`) las separa del lienzo. Va en el `::before` de cada una: no recibe el puntero y se oculta con ellas. La de abajo no pasa del pie, porque los botones de la vista, justo encima, no la llevan.
 - Los valores de diseño (colores, espaciado, radios, z-index) viven en `src/styles/tokens.css` y se usan con `var(--…)`.
 - Todo el CSS son **CSS Modules** (`*.module.css`) y tokens; no hay CSS en JS.
 - Iconos de **lucide-react** (cada uno se importa por separado). Si falta uno, se crea con `createLucideIcon` y el mismo trazo (ver `features/drawing/constants/brushIcons.ts`).
