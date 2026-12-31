@@ -21,6 +21,7 @@ import { formatTime } from "../../../../lib/formatTime";
 import {
   previewHead,
   resetPreview,
+  seekPreview,
   unlockPreview,
   usePreviewStatus,
 } from "../../utils/audioPreview";
@@ -38,6 +39,11 @@ const WINDOW_LEFT_RATIO = 0.165;
 /** Ancho del asa que cambia la duración (el área que se toca). */
 const HANDLE_WIDTH = 44;
 /**
+ * Ancho del área que se toca para mover la línea de lo que suena. Menor que
+ * la del asa: a su lado hay que poder arrastrar la onda.
+ */
+const PLAYHEAD_WIDTH = 32;
+/**
  * Al soltar la onda sigue deslizándose y frena poco a poco, como en
  * Instagram: recorre `velocidad × GLIDE_MS` y tarda unas 5 veces eso.
  */
@@ -51,7 +57,7 @@ const START_MERGE_KEY = "audio-start";
 const LENGTH_MERGE_KEY = "audio-length";
 
 interface Drag {
-  kind: "start" | "length";
+  kind: "start" | "length" | "playhead";
   pointerId: number;
   x: number;
   value: number;
@@ -77,8 +83,9 @@ export interface AudioTrimmerProps {
 /**
  * El recortador: una ventana fija con el trozo elegido y la onda del audio
  * debajo. Se arrastra la onda para elegir dónde empieza el trozo y el asa de
- * la derecha cambia su duración, de segundo en segundo. Con teclado, son dos
- * sliders: las flechas mueven 1 s y Mayús o RePág/AvPág, 10 s.
+ * la derecha cambia su duración, de segundo en segundo. La línea azul, que
+ * marca lo que suena, se arrastra para ir a otro momento del trozo. Con
+ * teclado, son tres sliders: las flechas mueven 1 s y Mayús o RePág/AvPág, 10 s.
  *
  * Se dibuja en un canvas: una canción de 20 min tiene 2400 barras. Un audio
  * de 15 s o menos se ve entero y no se puede recortar.
@@ -93,6 +100,8 @@ const AudioTrimmer = ({
   const dragRef = useRef<Drag | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [dragKind, setDragKind] = useState<Drag["kind"] | null>(null);
+  /** Dónde está la línea mientras se arrastra: el sonido salta al soltarla. */
+  const [seekSeconds, setSeekSeconds] = useState<number | null>(null);
   const [glide, setGlide] = useState<Glide | null>(null);
   const [now, setNow] = useState(0);
   const status = usePreviewStatus();
@@ -120,8 +129,17 @@ const AudioTrimmer = ({
   const shownStart = glide
     ? glide.from + (glide.to - glide.from) * glideProgress(glide, now)
     : audio.start;
-  const isAdjusting = dragKind !== null || glide !== null;
+  const isAdjusting =
+    dragKind === "start" || dragKind === "length" || glide !== null;
   const isPlaying = status === "playing" && !isAdjusting;
+  const playhead = isAdjusting ? null : (seekSeconds ?? previewHead());
+  // Al final del trozo, el área de la línea deja libre la del asa (y sin asa,
+  // no se sale del panel).
+  const playheadMaxCenter =
+    windowLeft +
+    windowWidth -
+    (isWhole ? 0 : HANDLE_WIDTH / 2) -
+    PLAYHEAD_WIDTH / 2;
 
   const draw = () => {
     const canvas = canvasRef.current;
@@ -136,7 +154,7 @@ const AudioTrimmer = ({
         duration: audio.duration,
         start: shownStart,
         length: audio.length,
-        playhead: isAdjusting ? null : previewHead(),
+        playhead,
       }
     );
   };
@@ -167,9 +185,6 @@ const AudioTrimmer = ({
   ) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    unlockPreview();
-    resetPreview();
-    setGlide(null);
     dragRef.current = {
       kind,
       pointerId: event.pointerId,
@@ -178,8 +193,18 @@ const AudioTrimmer = ({
       moves: [{ time: event.timeStamp, x: event.clientX }],
     };
     setDragKind(kind);
+    if (kind === "playhead") {
+      setSeekSeconds(value);
+      return;
+    }
+    unlockPreview();
+    resetPreview();
+    setGlide(null);
     onAdjustingChange(true);
   };
+
+  const clampToClip = (seconds: number) =>
+    Math.min(audio.length, Math.max(0, seconds));
 
   const moveDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
@@ -191,7 +216,9 @@ const AudioTrimmer = ({
       ),
       { time: event.timeStamp, x: event.clientX },
     ];
-    if (drag.kind === "start") {
+    if (drag.kind === "playhead") {
+      setSeekSeconds(clampToClip(drag.value + seconds));
+    } else if (drag.kind === "start") {
       setAudio(moveClip(audio, drag.value - seconds), START_MERGE_KEY);
     } else {
       setAudio(
@@ -215,6 +242,13 @@ const AudioTrimmer = ({
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     setDragKind(null);
+    if (drag.kind === "playhead") {
+      if (event.type === "pointerup" && seekSeconds !== null) {
+        seekPreview(audio, seekSeconds);
+      }
+      setSeekSeconds(null);
+      return;
+    }
     const speed =
       event.type === "pointerup" ? releaseSpeed(drag, event.timeStamp) : 0;
     if (drag.kind === "start" && Math.abs(speed) > MIN_GLIDE_SPEED) {
@@ -259,6 +293,20 @@ const AudioTrimmer = ({
     );
   };
 
+  const onPlayheadKeyDown = (event: KeyboardEvent) => {
+    const seekTo = (seconds: number) => {
+      seekPreview(audio, clampToClip(seconds));
+      // En pausa no hay otro cambio que mueva la línea: se redibuja aquí.
+      setNow(performance.now());
+    };
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      seekTo(event.key === "Home" ? 0 : audio.length);
+      return;
+    }
+    handleStepKeys(event, (steps) => seekTo((previewHead() ?? 0) + steps));
+  };
+
   const end = shownStart + audio.length;
   const range = `${formatTime(shownStart)} – ${formatTime(end)}`;
   const seconds = Math.round(audio.length);
@@ -271,46 +319,68 @@ const AudioTrimmer = ({
       <div className={styles.strip}>
         <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
         {!isWhole && (
-          <>
-            <div
-              className={styles.wave}
-              role="slider"
-              tabIndex={0}
-              aria-label="Inicio del trozo"
-              aria-orientation="horizontal"
-              aria-valuemin={0}
-              aria-valuemax={Math.round(audio.duration - audio.length)}
-              aria-valuenow={Math.round(audio.start)}
-              aria-valuetext={`De ${formatTime(audio.start)} a ${formatTime(audio.start + audio.length)}`}
-              data-dragging={dragKind === "start" || undefined}
-              onPointerDown={(event) => startDrag(event, "start", audio.start)}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onKeyDown={onStartKeyDown}
-            />
-            <div
-              className={styles.handle}
-              style={{ left: windowLeft + windowWidth - HANDLE_WIDTH / 2 }}
-              role="slider"
-              tabIndex={0}
-              aria-label="Duración del trozo"
-              aria-orientation="horizontal"
-              aria-valuemin={MIN_CLIP_SECONDS}
-              aria-valuemax={Math.max(MIN_CLIP_SECONDS, maxLength)}
-              aria-valuenow={seconds}
-              aria-valuetext={`${seconds} segundos`}
-              onPointerDown={(event) =>
-                startDrag(event, "length", audio.length)
-              }
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onKeyDown={onLengthKeyDown}
-            >
-              <span className={styles.grip} aria-hidden="true" />
-            </div>
-          </>
+          <div
+            className={styles.wave}
+            role="slider"
+            tabIndex={0}
+            aria-label="Inicio del trozo"
+            aria-orientation="horizontal"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(audio.duration - audio.length)}
+            aria-valuenow={Math.round(audio.start)}
+            aria-valuetext={`De ${formatTime(audio.start)} a ${formatTime(audio.start + audio.length)}`}
+            data-dragging={dragKind === "start" || undefined}
+            onPointerDown={(event) => startDrag(event, "start", audio.start)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onKeyDown={onStartKeyDown}
+          />
+        )}
+        {playhead !== null && (
+          <div
+            className={styles.playhead}
+            style={{
+              width: PLAYHEAD_WIDTH,
+              left:
+                Math.min(playheadMaxCenter, windowLeft + playhead * scale) -
+                PLAYHEAD_WIDTH / 2,
+            }}
+            role="slider"
+            tabIndex={0}
+            aria-label="Momento que suena"
+            aria-orientation="horizontal"
+            aria-valuemin={0}
+            aria-valuemax={seconds}
+            aria-valuenow={Math.round(playhead)}
+            aria-valuetext={formatTime(audio.start + playhead)}
+            onPointerDown={(event) => startDrag(event, "playhead", playhead)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onKeyDown={onPlayheadKeyDown}
+          />
+        )}
+        {!isWhole && (
+          <div
+            className={styles.handle}
+            style={{ left: windowLeft + windowWidth - HANDLE_WIDTH / 2 }}
+            role="slider"
+            tabIndex={0}
+            aria-label="Duración del trozo"
+            aria-orientation="horizontal"
+            aria-valuemin={MIN_CLIP_SECONDS}
+            aria-valuemax={Math.max(MIN_CLIP_SECONDS, maxLength)}
+            aria-valuenow={seconds}
+            aria-valuetext={`${seconds} segundos`}
+            onPointerDown={(event) => startDrag(event, "length", audio.length)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onKeyDown={onLengthKeyDown}
+          >
+            <span className={styles.grip} aria-hidden="true" />
+          </div>
         )}
       </div>
       {/* Con los sliders, el lector ya lee los tiempos en ellos. */}

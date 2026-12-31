@@ -45,13 +45,24 @@
   touch-action: none;
 }
 
+/* Solo el área que se toca: la línea la dibuja waveformDrawing. */
+.playhead {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
 .wave:focus-visible,
-.handle:focus-visible {
+.handle:focus-visible,
+.playhead:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.handle:focus-visible {
+.handle:focus-visible,
+.playhead:focus-visible {
   border-radius: var(--radius-sm);
 }
 

@@ -1570,6 +1570,11 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
   con su trozo y su volumen.
 - **e2e:** ⏸ y ▶ siguen donde se quedó el audio en el panel y en la píldora
   (la línea azul no salta); al mover la onda, empieza desde el inicio.
+- **e2e:** la línea azul arrastrada mientras suena: sigue sonando y salta al
+  soltarla; no pasa de los bordes del trozo; con la línea al final, el asa
+  se puede agarrar, y en un audio de menos de 15 s también se arrastra.
+- **manual (iPhone):** la línea azul se agarra bien con el dedo, y arrastrar la
+  onda cerca de ella no la mueve sin querer.
 - **unit:** exportar un video mientras suena lo deja en pausa, y ▶ sigue desde
   ahí preparando otra vez el trozo.
 - **e2e:** «Cambiar audio» sustituye el archivo en un solo paso del
