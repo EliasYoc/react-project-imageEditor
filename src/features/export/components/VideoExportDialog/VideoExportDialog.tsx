@@ -11,6 +11,7 @@ import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   selectHasPhoto,
   selectVideo,
+  selectVideoClip,
 } from "../../../../editor/store/selectors";
 import { getDownloadFileName } from "../../../../lib/helper";
 import {
@@ -50,6 +51,9 @@ import VideoChoiceField from "../VideoChoiceField/VideoChoiceField";
 const VideoExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const file = useEditorStore((state) => selectVideo(state)?.file ?? null);
+  const isSilent = useEditorStore(
+    (state) => selectVideoClip(state)?.volume === 0
+  );
   const sourceFrameRate = useVideoFrameRate(file, open);
   const [isWorking, setIsWorking] = useState(false);
   /** Los fps que se eligieron; null = la opción alta, la que viene marcada. */
@@ -78,7 +82,7 @@ const VideoExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
       }}
       title="Exportar video"
       icon={Download}
-      description={`${describeVideoFile(canvasSize, frameRate)}, con su sonido.`}
+      description={`${describeVideoFile(canvasSize, frameRate)}, ${isSilent ? "sin sonido" : "con su sonido"}.`}
     >
       {/* Se monta al abrir: cada vez empieza con el nombre sugerido. */}
       <DocumentVideoExportBody

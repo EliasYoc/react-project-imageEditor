@@ -67,12 +67,34 @@ describe("exportVideo", () => {
       file: video.file,
       size: SIZE,
       frameRate: 30,
+      trim: null,
+      volume: 1,
       renderFrame: render,
       onProgress,
       signal,
       // jsdom no tiene OPFS: el MP4 se arma en memoria.
       destination: null,
     });
+  });
+
+  it("recortado y con otro volumen, sale así; solo con otro volumen, entero", async () => {
+    openVideo();
+    const options = {
+      onProgress: vi.fn(),
+      signal: new AbortController().signal,
+      frameRate: null,
+    };
+    editorStore.getState().setVideoClip({ start: 2, length: 3, volume: 0.5 });
+    await exportVideo(options);
+    expect(encodeVideo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ trim: { start: 2, end: 5 }, volume: 0.5 })
+    );
+
+    editorStore.getState().setVideoClip({ start: 0, length: 10, volume: 0 });
+    await exportVideo(options);
+    expect(encodeVideo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ trim: null, volume: 0 })
+    );
   });
 
   it("pausa el video del lienzo antes de exportar", async () => {

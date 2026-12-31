@@ -21,6 +21,12 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   contado desde el principio del trozo y, si quedó fuera, al final.
 - **unit:** `discardNewText` no vuelve a la versión de antes si mientras se
   escribía cambió el trozo.
+- **unit:** el diálogo de exportar dice «sin sonido» con el volumen a 0.
+- **e2e:** un video exportado al 50 % suena la mitad, y a 0 no lleva pista de
+  sonido ni avisa de haberlo perdido.
+- **e2e:** en un video recortado, una notificación sale en el MP4 en el mismo
+  segundo que en el lienzo.
+- **manual:** exportar recortado un MOV del iPhone y un WebM.
 
 ## Radial en óvalo o círculo (panel Fondo)
 
