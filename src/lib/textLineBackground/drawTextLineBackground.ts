@@ -3,8 +3,10 @@ import type { Shape } from "konva/lib/Shape";
 import { Label, Tag } from "konva/lib/shapes/Label";
 import type { Text } from "konva/lib/shapes/Text";
 import {
-  lineBackgroundOutline,
+  lineBackgroundRows,
+  rowsOutline,
   type LineAlign,
+  type LineRow,
   type OutlineCorner,
   type TextLinesLayout,
 } from "./lineBackgroundOutline";
@@ -84,19 +86,32 @@ export const traceRoundedOutline = (
 };
 
 /**
+ * Cambia el fondo de cada línea antes de unirlos en una figura, p. ej. para que
+ * vaya apareciendo. Deben seguir pegados, de arriba abajo.
+ */
+export type ChangeRows = (
+  rows: readonly LineRow[],
+  text: Text
+) => readonly LineRow[];
+
+/**
  * Las esquinas del fondo por líneas del Tag de un Label, en coordenadas del
  * Tag y sin espejo (vacío si no hay nada que dibujar). Las calcula aunque el
  * Tag no tenga relleno: así las puede pintar otro (el fondo líquido).
  */
-export const textLineBackgroundCorners = (tag: Shape): OutlineCorner[] => {
+export const textLineBackgroundCorners = (
+  tag: Shape,
+  changeRows?: ChangeRows
+): OutlineCorner[] => {
   const text = labelTextOf(tag);
   const fontSize = text.fontSize();
   const cornerRadius = cornerRadiusOf(tag);
-  return lineBackgroundOutline(linesLayoutOf(text), {
+  const rows = lineBackgroundRows(linesLayoutOf(text), {
     cornerRadius,
     minLineWidth: fontSize * MIN_LINE_WIDTH_RATIO,
     minStep: fontSize * MIN_STEP_RATIO,
   });
+  return rowsOutline(changeRows ? changeRows(rows, text) : rows, cornerRadius);
 };
 
 /**
@@ -108,6 +123,7 @@ export const textLineBackgroundCorners = (tag: Shape): OutlineCorner[] => {
  * Usa el relleno y `cornerRadius` del Tag, y las líneas, el margen
  * (`padding`), el interlineado y la alineación del Text del mismo Label.
  * Se calcula al dibujar: sigue al texto aunque cambie su ancho o su fuente.
+ * Con `changeRows`, se dibuja lo que diga de cada línea.
  *
  * ```tsx
  * <Label>
@@ -116,9 +132,13 @@ export const textLineBackgroundCorners = (tag: Shape): OutlineCorner[] => {
  * </Label>
  * ```
  */
-export const drawTextLineBackground = (context: Context, tag: Shape) => {
+export const drawTextLineBackground = (
+  context: Context,
+  tag: Shape,
+  changeRows?: ChangeRows
+) => {
   if (!tag.hasFill()) return;
-  const corners = textLineBackgroundCorners(tag);
+  const corners = textLineBackgroundCorners(tag, changeRows);
   if (corners.length === 0) return;
   context.beginPath();
   traceRoundedOutline(context, corners);

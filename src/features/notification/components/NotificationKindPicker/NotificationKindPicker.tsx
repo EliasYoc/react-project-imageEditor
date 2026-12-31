@@ -18,7 +18,7 @@ import {
   TEXT_LIMITS,
 } from "../../constants/notificationOptions";
 import { useRoomToGrow } from "../../hooks/useRoomToGrow";
-import { formatSeconds } from "../../utils/formatNotificationTime";
+import { formatSeconds } from "../../../../lib/formatTime";
 import NotificationTextField from "../NotificationTextField/NotificationTextField";
 import styles from "./NotificationKindPicker.module.css";
 

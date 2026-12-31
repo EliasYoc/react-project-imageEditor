@@ -3,7 +3,7 @@ import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { verticalWheelTurn } from "../utils/verticalWheelTurn";
 
 /** Sin moverse este rato (ms), la fila ya está quieta. Safari no tenía `scrollend`. */
-const SETTLE_MS = 150;
+export const SETTLE_MS = 150;
 /** Lo que puede separarse del centro la elegida, en píxeles, por el redondeo. */
 const CENTER_TOLERANCE = 1;
 /** Lo que gira la rueda, en píxeles, para pasar a la opción de al lado. */

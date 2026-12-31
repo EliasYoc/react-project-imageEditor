@@ -39,6 +39,9 @@ void main() {
 /**
  * Lo común a todos:
  *
+ * - `extra`: lo que tiene de más el dibujo, por cada lado, mientras las letras
+ *   llegan de fuera del texto. `size` no lo cuenta y `p` empieza después: así
+ *   lo que pinta el filtro no se mueve de su sitio al terminar.
  * - `letters`, `edge` y `halo`: las letras, y lo mismo un poco y muy
  *   desenfocado (de `edge` sale el borde; de `halo`, la luz de alrededor). Con
  *   letras transparentes, se leen como si no lo fueran (`maxAlpha`) y la
@@ -64,6 +67,7 @@ uniform sampler2D edgeMap;
 uniform sampler2D haloMap;
 uniform sampler2D shadowMap;
 uniform vec2 size;
+uniform float extra;
 uniform vec2 lines;
 uniform vec3 textColor;
 uniform vec3 strokeColor;
@@ -77,9 +81,10 @@ uniform vec4 shadowColor;
 uniform float shadowOffset;
 #define TURN 6.28318531
 
-vec4 letters(vec2 p) { return texture2D(lettersMap, p / size) / maxAlpha; }
-float edge(vec2 p) { return texture2D(edgeMap, p / size).a / maxAlpha; }
-vec4 halo(vec2 p) { return texture2D(haloMap, p / size) / maxAlpha; }
+vec2 toMap(vec2 p) { return (p + extra) / (size + 2.0 * extra); }
+vec4 letters(vec2 p) { return texture2D(lettersMap, toMap(p)) / maxAlpha; }
+float edge(vec2 p) { return texture2D(edgeMap, toMap(p)).a / maxAlpha; }
+vec4 halo(vec2 p) { return texture2D(haloMap, toMap(p)) / maxAlpha; }
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -398,11 +403,11 @@ vec4 paint(vec2 p) {
 /** Las letras y, debajo, su sombra, si el texto la tiene. */
 const MAIN = `
 void main() {
-  vec2 p = uv * size;
+  vec2 p = uv * (size + 2.0 * extra) - extra;
   vec4 result = paint(p);
   if (shadowColor.a > 0.0) {
     vec2 q = p - shadowOffset;
-    float shadow = texture2D(shadowMap, warp(q) / size).a / maxAlpha * kept(q);
+    float shadow = texture2D(shadowMap, toMap(warp(q))).a / maxAlpha * kept(q);
     result = over(result, shadowColor * shadow);
   }
   gl_FragColor = result * maxAlpha;

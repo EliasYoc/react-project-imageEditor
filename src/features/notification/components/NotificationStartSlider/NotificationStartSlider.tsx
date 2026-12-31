@@ -13,7 +13,7 @@ import {
 } from "../../../../editor/store/selectors";
 import { startRange } from "../../../../lib/canvasToast/toastSequence";
 import { MERGE_KEYS } from "../../constants/notificationOptions";
-import { formatClock } from "../../utils/formatNotificationTime";
+import { formatClock } from "../../../../lib/formatTime";
 
 interface NotificationStartSliderProps {
   index: number;

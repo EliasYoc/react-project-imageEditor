@@ -1,8 +1,8 @@
 import type { Context } from "konva/lib/Context";
-import type { Shape } from "konva/lib/Shape";
+import type { SceneFunc, TextPainter } from "./konvaText";
 
 /** Un trozo seguido de una línea: solo emojis, o solo lo demás. */
-export interface TextRun {
+interface EmojiRun {
   text: string;
   /** Dónde empieza en la línea. */
   start: number;
@@ -20,19 +20,22 @@ const EMOJIS =
 /** Letras hebreas y árabes. */
 const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
 
+/** Si la línea lleva algo que se escribe de derecha a izquierda. */
+export const isRightToLeft = (line: string) => RIGHT_TO_LEFT.test(line);
+
 /**
  * Separa los emojis de una línea del resto. Una línea que se escribe de
  * derecha a izquierda va entera: ahí, lo que mide el principio no dice dónde
  * se pinta lo siguiente.
  */
-export const splitEmojis = (line: string): TextRun[] => {
-  const runs: TextRun[] = [];
+export const splitEmojis = (line: string): EmojiRun[] => {
+  const runs: EmojiRun[] = [];
   const addRun = (start: number, end: number, isEmoji: boolean) => {
     if (end > start)
       runs.push({ text: line.slice(start, end), start, isEmoji });
   };
   let end = 0;
-  if (!RIGHT_TO_LEFT.test(line)) {
+  if (!isRightToLeft(line)) {
     for (const { 0: emojis, index } of line.matchAll(EMOJIS)) {
       addRun(end, index, false);
       end = index + emojis.length;
@@ -43,16 +46,6 @@ export const splitEmojis = (line: string): TextRun[] => {
   return runs;
 };
 
-/** Lo que usa por dentro el `Text` de Konva para pintar cada línea. */
-interface TextShape {
-  _sceneFunc(context: Context): void;
-  /** Pinta la línea `_partialText` con el relleno ya puesto. */
-  _fillFunc?: (context: Context) => void;
-  _partialText: string;
-  _partialTextX: number;
-  _partialTextY: number;
-}
-
 /**
  * Los emojis tienen sus propios colores: del color de relleno solo cuenta que
  * sea opaco.
@@ -60,23 +53,37 @@ interface TextShape {
 const EMOJI_FILL = "#000";
 
 /**
- * El dibujo de un texto con degradado, con los emojis aparte. Con un
+ * Escribe una línea con el degradado ya puesto, con los emojis aparte. Con un
  * degradado, Safari (y todo el iPhone) usa la línea entera como plantilla y la
  * rellena: los emojis salían como siluetas del color del degradado
  * (`drawTextUnchecked`, en `CanvasRenderingContext2DBase.cpp` de WebKit). En
  * los demás navegadores se ve igual que de una vez.
  */
-export const drawTextKeepingEmojis = (context: Context, shape: Shape) => {
-  const text = shape as unknown as TextShape;
-  text._fillFunc = () => {
-    const { _partialText: line, _partialTextX: left, _partialTextY: y } = text;
-    const gradient = context.fillStyle;
-    for (const run of splitEmojis(line)) {
-      const x = left + context.measureText(line.slice(0, run.start)).width;
-      context.setAttr("fillStyle", run.isEmoji ? EMOJI_FILL : gradient);
-      context.fillText(run.text, x, y);
-    }
-  };
+export const fillKeepingEmojis = (
+  context: Context,
+  line: string,
+  left: number,
+  y: number
+) => {
+  const gradient = context.fillStyle;
+  for (const run of splitEmojis(line)) {
+    const x = left + context.measureText(line.slice(0, run.start)).width;
+    context.setAttr("fillStyle", run.isEmoji ? EMOJI_FILL : gradient);
+    context.fillText(run.text, x, y);
+  }
+  context.setAttr("fillStyle", gradient);
+};
+
+/** El dibujo de un texto con degradado (ver `fillKeepingEmojis`). */
+export const drawTextKeepingEmojis: SceneFunc = (context, shape) => {
+  const text = shape as unknown as TextPainter;
+  text._fillFunc = () =>
+    fillKeepingEmojis(
+      context,
+      text._partialText,
+      text._partialTextX,
+      text._partialTextY
+    );
   text._sceneFunc(context);
   // Vuelve a ser la de Konva: el nodo es el mismo si se quita el degradado.
   delete text._fillFunc;

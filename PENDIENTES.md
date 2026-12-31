@@ -2,12 +2,6 @@
 
 Mejoras opcionales e ideas guardadas al terminar el plan de 8 fases (15/11/2026). **Ninguna se empieza sin la autorización del dueño del proyecto.** Al hacer un punto, se quita de esta lista.
 
-## Lo siguiente
-
-Lo que el dueño quiere hacer enseguida (28/12/2026), antes que el resto de la lista. La rama sale de `dev` cuando la anterior ya está fusionada.
-
-1. **Animación de aparición de las palabras** de un texto (`feat/animacion-texto`, grande). Va al final para que funcione con textos que ya tengan sus efectos.
-
 ## Importante
 
 1. **Comprobar en el móvil que el dibujo ya no se pierde al salir de la app y volver** (el dueño lo vio el 24/12/2026). El dibujo se guarda solo desde el 26/12/2026 (ver `docs/guardado-automatico.md`): al volver debería salir «Seguir editando».
@@ -103,6 +97,9 @@ Cada una necesita un plan propio, aprobado antes de empezar:
         3. **El mezclador en WebGL**, como el Grafito: todo mucho más rápido (sin medir). Grande, con su plan.
       - **Descartado:** difuminar cada 2 sellos. Cuesta un 30 % menos, pero deja un escalón leve al principio de cada rastro.
   - **Tamaño de la tarea:** mediano o grande y delicado (motor de pinceles en WebGL): Opus, con un plan en un archivo si es grande.
+- **Animación de los textos: lo que quedó fuera** (30/12/2026). Hoy todos entran en el segundo 0 y se quedan hasta el final (ver `docs/textos.md`, «Animación de entrada»).
+  - **Animación de salida:** que el texto se vaya al final del video. Mediano: el motor ya sabe pintar un texto a medio llegar, y hay que decidir cuándo empieza a irse y qué ajustes lleva.
+  - **Elegir el segundo en que entra cada texto.** Es parte de «Textos y dibujos con tiempo», en las ideas para el video: necesita dónde elegirlo.
 
 ### Ideas para el video
 

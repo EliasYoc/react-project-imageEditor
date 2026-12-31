@@ -4,6 +4,7 @@ import {
   documentRect,
   drag,
   exportImage,
+  exportVideo,
   fakeKeyboard,
   fakeShareSheet,
   isColorful,
@@ -15,6 +16,7 @@ import {
   pinch,
   pointIn,
   readPng,
+  readVideo,
   screenColor,
   screenPixels,
   setKeyboardHeight,
@@ -167,8 +169,11 @@ const openNewText = async (page: Page, { hasBox = true } = {}) => {
   return editor;
 };
 
-/** Abre la fila de fuentes o la de filtros, encima de la barra. */
-const openTextRow = async (page: Page, name: "Fuente" | "Filtros") => {
+/** Abre la fila de fuentes, la de filtros o la de animaciones, encima de la barra. */
+const openTextRow = async (
+  page: Page,
+  name: "Fuente" | "Filtros" | "Animación"
+) => {
   await page.getByRole("button", { name: new RegExp(`^${name}:`) }).click();
   const row = page.getByRole("radiogroup", { name, exact: true });
   await expect(row).toBeVisible();
@@ -220,6 +225,9 @@ const expectChosenCentered = (row: Locator) =>
 
 /** El fondo, debajo del texto que se agrega en el centro. */
 const belowText = (doc: Rect) => pointIn(doc, 0.5, 0.9);
+
+/** Un sitio vacío junto al borde: ni un texto largo ni la barra llegan ahí. */
+const besideText = (doc: Rect) => pointIn(doc, 0.02, 0.85);
 
 /**
  * Quita la selección con un toque en el fondo, que pasa a Dibujar. Espera
@@ -649,7 +657,7 @@ test.describe("Texto", () => {
     await page.keyboard.press("End");
     await page.keyboard.type("!");
     await expect(editor).toHaveValue("Hola mundo!");
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await tapAt(page, besideText(doc), isMobile);
     await expect(editor).toBeHidden();
   });
 
@@ -775,13 +783,11 @@ test.describe("Texto", () => {
     // Un texto algo largo: los cambios de ancho se notan más.
     await page.keyboard.type("Hola mundo");
     const where = (await editor.boundingBox()) as Rect;
-    // Al borde izquierdo: abajo en el centro, la barra de herramientas tapa
-    // el documento en escritorio (y tocaría uno de sus botones). El primer
-    // toque termina el texto; el segundo le quita la selección, para medirlo
-    // sin el marco ni su barra.
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    // El primer toque termina el texto; el segundo le quita la selección, para
+    // medirlo sin el marco ni su barra.
+    await tapAt(page, besideText(doc), isMobile);
     await expect(editor).toBeHidden();
-    await deselect(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await deselect(page, besideText(doc), isMobile);
 
     // Una franja de tres alturas del texto, a todo el ancho del documento: le
     // caben el texto más grande y el de otra fuente.
@@ -974,7 +980,7 @@ test.describe("Texto", () => {
       // 90 % (a los lados), caja hasta cerca de su borde derecho y en varias
       // líneas. Se miran franjas finas: contar píxeles en todo el documento
       // tarda unos 10 s en escritorio.
-      await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+      await tapAt(page, besideText(doc), isMobile);
       await expect(editor).toBeHidden();
       const rows = { y: box.y, height: box.height };
       const innerRight: Rect = {
@@ -1354,8 +1360,19 @@ test.describe("Texto", () => {
       name: "Contraste automático",
     });
     const popover = page.getByRole("dialog", { name: "Color del contorno" });
-    await button.scrollIntoViewIfNeeded();
     await expect(autoContrast).toBeChecked();
+    // Con la sección ya abierta, la casilla se deja abajo del panel: así el
+    // globo sale hacia arriba. Hacia abajo la taparía, y no se podría tocar.
+    await panel.evaluate((element) =>
+      Promise.all(
+        element
+          .getAnimations({ subtree: true })
+          .map(({ finished }) => finished.catch(() => {}))
+      )
+    );
+    await autoContrast.evaluate((element) =>
+      element.scrollIntoView({ block: "end" })
+    );
 
     // Una casilla del panel, detrás de la capa: en el móvil la hoja es modal,
     // y el toque llegaba a la casilla.
@@ -1486,8 +1503,7 @@ test.describe("Texto", () => {
     // Con un margen: el de la caja se redondea a píxeles enteros.
     expect(Math.abs(box.height - where.height)).toBeLessThan(2);
 
-    // Al borde izquierdo: abajo en el centro está la barra de herramientas.
-    await tapAt(page, pointIn(doc, 0.1, 0.97), isMobile);
+    await tapAt(page, besideText(doc), isMobile);
     await expect(editor).toBeHidden();
     await expect.poll(() => textBoxWidth(page, band)).toBeCloseTo(enlarged, 0);
   });
@@ -2227,6 +2243,151 @@ test("un filtro cambia las letras y no su caja: se mueve en el lienzo, y sale en
     if (isPixelOrange(toImage(x, centerOf(where).y))) orange++;
   }
   expect(orange).toBeGreaterThan(5);
+});
+
+test("una animación: el texto entra al elegirla, al pulsarla otra vez y con ▶, y queda como estaba", async ({
+  page,
+  isMobile,
+}) => {
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const where = await addText(page, doc, isMobile);
+  await selectText(page, centerOf(where), isMobile);
+  const row = await openTextRow(page, "Animación");
+  const noAnimation = row.getByRole("radio", { name: "Sin animación" });
+  await expect(noAnimation).toBeChecked();
+
+  const shot = () => page.screenshot({ clip: where });
+  // La fila y la barra del texto aparecen con una transición.
+  let still = await shot();
+  await expect
+    .poll(async () => {
+      const previous = still;
+      still = await shot();
+      return still.equals(previous);
+    })
+    .toBe(true);
+  const isStill = async () => (await shot()).equals(still);
+  const typewriter = row.getByRole("radio", { name: "Máquina de escribir" });
+  const play = page
+    .getByRole("toolbar", { name: "Acciones del elemento" })
+    .getByRole("button", { name: "Reproducir" });
+  await expect(play).toBeHidden();
+  for (const button of [typewriter, typewriter, play]) {
+    await button.click();
+    await expect.poll(isStill, { intervals: [50] }).toBe(false);
+    await expect.poll(isStill).toBe(true);
+  }
+  await expect(play).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Animación: Máquina de escribir" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  await expect(noAnimation).toBeChecked();
+});
+
+test("mientras se escribe, al elegir una animación el texto entra en el editor sin perder el foco, y escribir lo deja entero", async ({
+  page,
+}) => {
+  await openBlankCanvas(page);
+  const editor = await openNewText(page);
+  // Tarda unos 3 s en entrar letra a letra.
+  await page.keyboard.type("Hola qué tal estás ".repeat(3));
+  const where = (await editor.boundingBox()) as Rect;
+  // Blancas sobre su caja negra; el cursor del editor es azul.
+  const letters = () =>
+    countPixels(page, where, ({ r, g, b }) => r > 200 && g > 200 && b > 200);
+  await expect.poll(letters).toBeGreaterThan(200);
+  const whole = await letters();
+
+  const row = await openTextRow(page, "Animación");
+  const typewriter = row.getByRole("radio", { name: "Máquina de escribir" });
+  await typewriter.click();
+  await expect.poll(letters, { intervals: [50] }).toBeLessThan(whole * 0.5);
+  await expect(editor).toBeFocused();
+  await expect.poll(letters).toBe(whole);
+
+  await typewriter.click();
+  await expect.poll(letters, { intervals: [50] }).toBeLessThan(whole * 0.5);
+  await page.keyboard.type("y tú");
+  await expect.poll(letters, { timeout: 1000 }).toBeGreaterThanOrEqual(whole);
+  await expect(editor).toHaveValue(/y tú$/);
+});
+
+test("en «Fuente y estilo», «Animación» la pone y cambia cómo entra: la vista previa lo enseña, con la caja creciendo con el texto", async ({
+  page,
+  isMobile,
+}) => {
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const editor = await openNewText(page);
+  await page.keyboard.type("Hola qué tal estás");
+  await tapAt(page, belowText(doc), isMobile);
+  await expect(editor).toBeHidden();
+
+  await page.getByRole("button", { name: "Fuente y estilo" }).click();
+  const panel = page.getByRole("dialog", { name: "Fuente y estilo" });
+  const section = panel.getByRole("region", { name: "Animación" });
+  await section.getByRole("checkbox").check();
+  await expect(section.getByRole("status")).toHaveText(/^Pop entra en \d/);
+  await section.getByRole("radio", { name: "Lenta" }).click();
+
+  const preview = panel.getByRole("img", { name: "Vista previa del texto" });
+  // Una franja por el medio: las esquinas de la vista previa son redondas, y
+  // detrás está el panel, oscuro como la caja.
+  const previewBoxWidth = async () => {
+    const area = (await preview.boundingBox()) as Rect;
+    return textBoxWidth(page, centerBand(area, area));
+  };
+  // La caja fija está entera también mientras entra el texto.
+  const whole = await previewBoxWidth();
+  await section.getByRole("radio", { name: "Crece con el texto" }).click();
+  await expect
+    .poll(previewBoxWidth, { intervals: [50] })
+    .toBeLessThan(whole * 0.8);
+  await expect.poll(previewBoxWidth).toBe(whole);
+});
+
+test("al exportar, un texto con animación entra en el video y en la imagen sale completo", async ({
+  page,
+  isMobile,
+}) => {
+  // Componer y codificar 450 fotogramas tarda más que un test normal.
+  test.setTimeout(120_000);
+  if (isMobile) await fakeShareSheet(page);
+  await openBlankCanvas(page);
+  const doc = await documentRect(page);
+  const where = await addText(page, doc, isMobile);
+  await selectText(page, centerOf(where), isMobile);
+  const row = await openTextRow(page, "Animación");
+  await row.getByRole("radio", { name: "Pop" }).click();
+
+  // Una línea que cruza las letras, sin salirse de su caja negra.
+  const scale = 1080 / doc.width;
+  const y = Math.round((centerOf(where).y - doc.y) * scale);
+  const acrossLetters = Array.from({ length: 60 }, (_, index) => ({
+    x: Math.round(
+      (where.x + where.width * (0.2 + index / 100) - doc.x) * scale
+    ),
+    y,
+  }));
+  const { bytes } = await exportVideo(page, isMobile, { frameRate: 30 });
+  const video = await readVideo(page, bytes, {
+    times: [0, 3],
+    points: acrossLetters,
+  });
+  const [atStart, atRest] = video.colors;
+  expect(atStart.every(isDark)).toBe(true);
+  expect(atRest.some(isWhite)).toBe(true);
+
+  // La hoja de compartir falsa guarda el último archivo: que no sea el video.
+  await page.evaluate(() => {
+    window.__shared = undefined;
+  });
+  const image = await exportImage(page, isMobile);
+  const pixels = await readPng(page, image.bytes);
+  expect(acrossLetters.some(({ x, y }) => isWhite(pixels.at(x, y)))).toBe(true);
 });
 
 test.describe("Texto con dos dedos", () => {

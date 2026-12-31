@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStroke } from "../../../editor/model/factories";
+import { enteringTextCount } from "../../../editor/stage/textEntranceClock";
 import { createEditorStore } from "../../../editor/store/editorStore";
 import { resetFakeDatabase } from "../../../test/idbKeyval";
 import { readThumbnail } from "./drawingStorage";
@@ -10,6 +11,10 @@ vi.mock("idb-keyval", () => import("../../../test/idbKeyval"));
 const drawDocumentSnapshot = vi.hoisted(() => vi.fn());
 vi.mock("../../../editor/stage/documentSnapshot", () => ({
   drawDocumentSnapshot,
+}));
+
+vi.mock("../../../editor/stage/textEntranceClock", () => ({
+  enteringTextCount: vi.fn(() => 0),
 }));
 
 const press = () =>
@@ -64,6 +69,16 @@ describe("la miniatura del dibujo", () => {
     release();
     await vi.advanceTimersByTimeAsync(THUMBNAIL_INTERVAL_MS);
     expect(drawDocumentSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it("espera a que termine de entrar un texto con animación", async () => {
+    vi.mocked(enteringTextCount).mockReturnValue(1);
+    thumbnail.schedule();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(drawDocumentSnapshot).not.toHaveBeenCalled();
+    vi.mocked(enteringTextCount).mockReturnValue(0);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(drawDocumentSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it("en el inicio, con el lienzo oculto, no se vuelve a hacer", async () => {

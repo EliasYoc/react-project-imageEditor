@@ -18,10 +18,8 @@ import {
 } from "../store/selectors";
 import { onAnimationTick } from "./animationClock";
 import { useFontReady } from "./elementHooks";
-import {
-  notificationViewNow,
-  useIsNotificationPreviewPlaying,
-} from "./notificationClock";
+import { notificationViewNow } from "./notificationClock";
+import { useIsDocumentPreviewPlaying } from "./playbackClock";
 import type { useElementHandlers } from "./useElementHandlers";
 
 interface NotificationNodeProps {
@@ -43,7 +41,7 @@ const useNotificationFonts = () => {
  * barra. Si no, se ve la elegida quieta y basta con pintarla una vez.
  */
 const useNeedsClock = () => {
-  const isPreviewPlaying = useIsNotificationPreviewPlaying();
+  const isPreviewPlaying = useIsDocumentPreviewPlaying();
   const needsClock = useEditorStore(
     (state) =>
       selectAreAnimationsPlaying(state) &&

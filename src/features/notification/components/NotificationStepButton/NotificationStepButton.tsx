@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { IconButton } from "../../../../components/ui/Button";
 import { ToolbarButton } from "../../../../components/ui/Toolbar";
-import { stopNotificationPreview } from "../../../../editor/stage/notificationClock";
+import { stopCanvasPreview } from "../../../../editor/stage/playbackClock";
 import {
   editorStore,
   useEditorStore,
@@ -45,7 +45,7 @@ const NotificationStepButton = ({ direction }: NotificationStepButtonProps) => {
         onClick={() => {
           if (!target) return;
           // Con el ▶ en marcha se vería la de su momento, no la elegida.
-          stopNotificationPreview();
+          stopCanvasPreview();
           editorStore.getState().selectElement(target.id);
           showNotificationInVideo(target);
         }}

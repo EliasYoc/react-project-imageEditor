@@ -53,7 +53,7 @@ export interface OutlineCorner extends Point {
 }
 
 /** El fondo de una línea: un rectángulo, pegado a los de sus vecinas. */
-interface Row {
+export interface LineRow {
   left: number;
   right: number;
   top: number;
@@ -137,7 +137,10 @@ const shortestKeptStep = (
  * primera llega arriba de la caja y la última abajo (el margen de arriba y el
  * de abajo).
  */
-const rowsOf = (layout: TextLinesLayout, widths: readonly number[]): Row[] => {
+const rowsOf = (
+  layout: TextLinesLayout,
+  widths: readonly number[]
+): LineRow[] => {
   const { boxWidth, boxHeight, padding, lineHeight, align } = layout;
   const lastIndex = widths.length - 1;
   return widths.map((width, index) => {
@@ -181,7 +184,7 @@ const keepCorners = (points: readonly Point[]): Point[] => {
  * Las esquinas del contorno, en el sentido de las agujas del reloj: baja por
  * el lado derecho de las líneas y sube por el izquierdo.
  */
-const outlinePoints = (rows: readonly Row[]): Point[] => {
+const outlinePoints = (rows: readonly LineRow[]): Point[] => {
   const rightSide = rows.flatMap((row) => [
     { x: row.right, y: row.top },
     { x: row.right, y: row.bottom },
@@ -220,19 +223,32 @@ const withRadii = (
     };
   });
 
+/** El fondo de cada línea, de arriba abajo, con los que casi miden igual ya igualados. */
+export const lineBackgroundRows = (
+  layout: TextLinesLayout,
+  style: LineBackgroundStyle
+): LineRow[] =>
+  rowsOf(
+    layout,
+    equalizeSmallSteps(
+      rowWidths(layout, style),
+      layout.align,
+      shortestKeptStep(layout, style)
+    )
+  );
+
 /**
- * Las esquinas del fondo de un texto, línea a línea, con su radio. Vacío si
- * no hay nada que pintar (una caja sin ancho o sin alto).
+ * Las esquinas de la figura que forman unos fondos de línea, con su radio.
+ * Vacío si no hay nada que pintar (una caja sin ancho o sin alto).
  */
+export const rowsOutline = (
+  rows: readonly LineRow[],
+  cornerRadius: number
+): OutlineCorner[] => withRadii(outlinePoints(rows), cornerRadius);
+
+/** Las esquinas del fondo de un texto, línea a línea, con su radio. */
 export const lineBackgroundOutline = (
   layout: TextLinesLayout,
   style: LineBackgroundStyle
-): OutlineCorner[] => {
-  const widths = equalizeSmallSteps(
-    rowWidths(layout, style),
-    layout.align,
-    shortestKeptStep(layout, style)
-  );
-  const points = outlinePoints(rowsOf(layout, widths));
-  return withRadii(points, style.cornerRadius);
-};
+): OutlineCorner[] =>
+  rowsOutline(lineBackgroundRows(layout, style), style.cornerRadius);

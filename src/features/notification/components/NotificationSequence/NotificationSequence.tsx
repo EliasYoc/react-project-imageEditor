@@ -27,7 +27,7 @@ import {
 import { NOTIFICATION_PLACES } from "../../constants/notificationOptions";
 import { useLoopPlayhead } from "../../hooks/useLoopPlayhead";
 import { useNotificationPlace } from "../../hooks/useNotificationPlace";
-import { formatClock, formatSeconds } from "../../utils/formatNotificationTime";
+import { formatClock, formatSeconds } from "../../../../lib/formatTime";
 import { notificationPanelColor } from "../../utils/notificationPanelColor";
 import styles from "./NotificationSequence.module.css";
 

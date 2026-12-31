@@ -828,7 +828,7 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit (panel):** con teclado y ratón, la tarjeta de Nubes (la 11.ª) no
   lleva número y las de antes sí (la de Lluvia, el «0»).
 - **unit (panel):** ← desde Dibujo lleva a Nubes, y → desde Nubes, a Dibujo.
-- **unit (`FilterChoice`):** las flechas cambian de opción en «Dónde
+- **unit (`ChoiceField`):** las flechas cambian de opción en «Dónde
   pasan», y Restablecer vuelve a «Arriba».
 - **e2e:** con «Arriba», la mitad de abajo de una foto apaisada queda igual
   que sin filtro; con «Abajo», la de arriba.
@@ -1855,6 +1855,38 @@ movimiento con la fila abierta; y los fotogramas de un video exportado.
 - **e2e:** la miniatura de «Seguir editando» muestra el filtro.
 - **manual (iPhone y Android):** varios textos con filtro a la vez van fluidos,
   también al arrastrarlos y con «Fondo desenfocado» o «Fondo líquido».
+
+## La animación de entrada de los textos
+
+Comprobado a mano en Edge (390, 320 y 1280 px de ancho) con scripts de
+Playwright: las doce con contorno, sombra, degradado, emojis, árabe, girados y
+volteados; con filtro, «Fondo líquido» y «Fondo desenfocado»; la caja que crece;
+los fotogramas de un video exportado, y la fluidez con la CPU 6 veces más lenta.
+
+- **e2e:** al reproducir el video o el audio, el texto entra desde el segundo 0;
+  en pausa, o al tocar el lienzo, está entero.
+- **e2e:** al deslizar la fila, la animación empieza cuando se para, y no una por
+  cada opción que pasa.
+- **e2e:** un texto con filtro también entra, en el lienzo y en el video.
+- **e2e:** el último fotograma de la entrada, en el video, es igual al texto
+  quieto.
+- **e2e:** la miniatura de «Seguir editando», sacada mientras entra un texto, lo
+  muestra entero, con y sin filtro.
+- **e2e:** la caja que crece, en el lienzo y en el video, también volteada y con
+  «Fondo desenfocado»; con «Fondo líquido» está entera desde el principio.
+- **e2e:** un video con una notificación y un texto que tarda más dura hasta 1 s
+  después de que entra, y el diálogo lo dice.
+- **e2e:** un texto en árabe entra desde la derecha, por palabras.
+- **e2e:** mientras se escribe, un texto que no cabe entra desde el principio;
+  tocarlo para poner el cursor, o terminar de escribir a mitad, lo deja entero.
+- **e2e (móvil):** a 320 px, los ocho botones de debajo de un texto con animación
+  caben en la barra.
+- **e2e:** duplicar un texto copia su animación; un texto nuevo no la lleva.
+- **e2e:** un dibujo guardado con una animación se abre con ella.
+- **unit (`useTextPreview`):** la vista previa entra al cambiar un ajuste, y no al
+  abrir el panel ni al elegir otro texto.
+- **manual (iPhone y Android):** varios textos largos entrando a la vez van
+  fluidos; al elegir una mientras se escribe, el teclado no se cierra.
 
 ## El teclado del móvil no tapa los diálogos
 

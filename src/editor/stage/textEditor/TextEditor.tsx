@@ -27,6 +27,7 @@ import { pauseAnimations } from "../animationClock";
 import { useMaxTextWidth } from "../elementHooks";
 import { useViewStore } from "../viewStore";
 import { editingBackdropColor } from "./editingBackdrop";
+import { stopEditorEntrance } from "./editorEntranceStore";
 import styles from "./TextEditor.module.css";
 import { saveNewText } from "./saveNewText";
 import { isTextEditingControlsEvent } from "./textEditingControlsEvents";
@@ -121,6 +122,7 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     contentSize,
     screenScale: Math.max(scale, element.scale * view.scale),
     maxWidth,
+    isClosing,
   });
   const { leaveTo } = useEditorMotion({
     editorRef,
@@ -148,7 +150,11 @@ const TextEditor = ({ element }: { element: TextElement }) => {
     function copyTypingToDraft() {
       const textarea = textareaRef.current;
       if (!textarea) return;
-      const copyToDraft = () => setTextDraft(element.id, textarea.value);
+      const copyToDraft = () => {
+        setTextDraft(element.id, textarea.value);
+        // Si estaba entrando con su animación, lo que se escribe no se vería.
+        stopEditorEntrance();
+      };
       textarea.addEventListener("input", copyToDraft);
       return () => textarea.removeEventListener("input", copyToDraft);
     },
@@ -366,6 +372,9 @@ const TextEditor = ({ element }: { element: TextElement }) => {
             if (event.relatedTarget === null) finish(true);
           }}
           onKeyDown={onKeyDown}
+          // Para poner el cursor hay que ver las letras: si el texto estaba
+          // entrando con su animación, aparece entero.
+          onPointerDown={stopEditorEntrance}
         />
       </div>
     </>

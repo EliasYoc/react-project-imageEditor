@@ -1,6 +1,13 @@
 import type { Shape as KonvaShape } from "konva/lib/Shape";
 import type { Image as KonvaImageNode } from "konva/lib/shapes/Image";
-import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { ensureFont, isFontReady } from "../elements/fontLoader";
 import type { FontId } from "../elements/fonts";
 import {
@@ -18,6 +25,7 @@ import {
   ensurePhotoFrameFonts,
 } from "../elements/photoFrame/photoFrameFonts";
 import { releaseUnusedTexts } from "../elements/filteredText";
+import { releaseFinishedEntrances } from "../elements/textAnimation/enteringText";
 import { maxTextWidth } from "../elements/textWidth";
 import {
   areWeatherFontsReady,
@@ -28,17 +36,25 @@ import {
   ensureTimeDateFonts,
 } from "../elements/timeDate/timeDateFonts";
 import { textFilterFrame } from "../engine/textFilters/textFilterTraits";
-import type {
-  DateElement,
-  ImageElement,
-  PhotoCrop,
-  PhotoFrameDesign,
-  TextFilterId,
-  TimeElement,
+import {
+  textAnimationOf,
+  type DateElement,
+  type ImageElement,
+  type PhotoCrop,
+  type PhotoFrameDesign,
+  type TextElement,
+  type TextFilterId,
+  type TimeElement,
 } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
 import { selectAreAnimationsPlaying, selectVideo } from "../store/selectors";
-import { onAnimationTick } from "./animationClock";
+import { onAnimationTick, onPageClockPause } from "./animationClock";
+import { onPlaybackTick, useIsTextInPreview } from "./playbackClock";
+import {
+  endTextEntrances,
+  followTextEntrance,
+  leaveTextEntrance,
+} from "./textEntranceClock";
 
 /**
  * Ancho máximo de un texto en el documento abierto (`maxTextWidth`). Solo
@@ -272,4 +288,67 @@ export const useTextFilterMotion = (
     },
     [hasFilter]
   );
+};
+
+/**
+ * Si el texto está entrando con su animación (ver `textEntranceClock`).
+ * Mientras tanto repinta su capa en cada frame. Termina cuando todo está
+ * quieto, o antes si las animaciones se pausan: al apretar el lienzo, el texto
+ * aparece entero y se puede mover.
+ */
+export const useTextEntrance = (
+  element: TextElement,
+  nodeRef: RefObject<KonvaShape | null>,
+  isShown: boolean
+) => {
+  const { id } = element;
+  const [isEntering, setIsEntering] = useState(false);
+  const video = useEditorStore(selectVideo);
+  const isInPreview = useIsTextInPreview(id);
+  // Un audio puede sonar en cualquier momento, y un video, reproducirse.
+  const canDocumentPlay = useEditorStore(
+    (state) =>
+      selectAreAnimationsPlaying(state) &&
+      (state.audio !== null || selectVideo(state) !== null)
+  );
+  const canEnter =
+    isShown &&
+    textAnimationOf(element) !== null &&
+    (isInPreview || canDocumentPlay);
+
+  const showCurrentFrame = useEffectEvent(() => {
+    const isEnteringNow = followTextEntrance(element);
+    if (isEnteringNow !== isEntering) setIsEntering(isEnteringNow);
+    if (isEnteringNow) nodeRef.current?.getLayer()?.batchDraw();
+  });
+
+  useEffect(
+    function followPlayback() {
+      if (!canEnter) return;
+      // La vista previa va con el reloj de la página, también en un video.
+      const stopTicks = onPlaybackTick(isInPreview ? null : video, () =>
+        showCurrentFrame()
+      );
+      const stopWatchingPause = onPageClockPause(() => {
+        endTextEntrances();
+        showCurrentFrame();
+      });
+      return () => {
+        stopTicks();
+        stopWatchingPause();
+        leaveTextEntrance(id);
+        setIsEntering(false);
+      };
+    },
+    [canEnter, isInPreview, video, id]
+  );
+
+  useEffect(
+    function releaseWhenDone() {
+      if (isEntering) return releaseFinishedEntrances;
+    },
+    [isEntering]
+  );
+
+  return isEntering && canEnter;
 };

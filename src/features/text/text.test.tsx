@@ -67,6 +67,10 @@ import {
   withTextDesign,
 } from "../../editor/elements/textDesign";
 import { withPaintedBoxColor } from "./utils/boxColor";
+import {
+  DEFAULT_TEXT_ANIMATION,
+  FIXED_GOOEY_BOX_MESSAGE,
+} from "./constants/textAnimations";
 import { textRowStore } from "./stores/textRowStore";
 import { startingTextStyle } from "./utils/startingTextStyle";
 import { canPaintGooey } from "../../editor/engine/gooey/gooeyWebGl";
@@ -102,6 +106,13 @@ vi.mock("../../editor/engine/gooey/gooeyWebGl", () => ({
 vi.mock("../../editor/elements/fontLoader", () => ({
   ensureFont: vi.fn().mockResolvedValue(true),
   isFontReady: () => true,
+}));
+
+// Medir un texto que entra necesita un lienzo: todos tardan lo mismo.
+vi.mock("../../editor/elements/textAnimation/entranceEnd", () => ({
+  textEntranceTiming: () => ({ arrivedAt: 2.6, endsAt: 3 }),
+  textEntranceEnd: () => 3,
+  lastEntranceEnd: () => 3,
 }));
 
 // Konva no puede crear un lienzo en jsdom: la vista previa se sustituye por un
@@ -207,6 +218,64 @@ describe("TextPanel", () => {
 });
 
 describe("TextStylePanel", () => {
+  it("«Animación» empieza con Pop, dice cuánto tarda y cambia cómo entra; elegir lo suyo en «Entra por» la deja como venía", async () => {
+    const user = userEvent.setup();
+    act(() => editorStore.getState().editElement(text().id, { text: "Hola" }));
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const section = () =>
+      within(screen.getByRole("region", { name: "Animación" }));
+    const choose = async (option: string) => {
+      await user.click(section().getByRole("radio", { name: option }));
+      rerender(<TextStylePanel text={text()} />);
+    };
+    await user.click(section().getByRole("checkbox"));
+    rerender(<TextStylePanel text={text()} />);
+    expect(text().animation).toEqual(DEFAULT_TEXT_ANIMATION);
+    expect(section().getByRole("status")).toHaveTextContent(
+      "Pop entra en 2,6 s"
+    );
+
+    await choose("Rápida");
+    await choose("Letras");
+    await choose("Sin máximo");
+    expect(text().animation).toEqual({
+      ...DEFAULT_TEXT_ANIMATION,
+      speed: "fast",
+      unit: "letter",
+      maxSeconds: null,
+    });
+    await choose("Palabras");
+    expect(text().animation?.unit).toBeNull();
+  });
+
+  it("en «Animación», «Caja» solo sale si el texto tiene; con «Fondo líquido» se queda fija y dice por qué", async () => {
+    const user = userEvent.setup();
+    const { editElement } = editorStore.getState();
+    act(() => editElement(text().id, { animation: DEFAULT_TEXT_ANIMATION }));
+    const { rerender } = renderWithTooltips(<TextStylePanel text={text()} />);
+    const box = () => screen.queryByRole("radiogroup", { name: "Caja" });
+    expect(box()).toBeNull();
+
+    act(() => setDesign("coloredBox", BLACK));
+    rerender(<TextStylePanel text={text()} />);
+    const growing = () =>
+      screen.getByRole("radio", { name: "Crece con el texto" });
+    await user.click(growing());
+    rerender(<TextStylePanel text={text()} />);
+    expect(text().animation?.hasGrowingBox).toBe(true);
+    expect(growing()).toBeChecked();
+
+    act(() =>
+      editElement(text().id, {
+        background: { ...text().background, isGooey: true },
+      })
+    );
+    rerender(<TextStylePanel text={text()} />);
+    expect(growing()).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Fija" })).toBeChecked();
+    expect(screen.getByText(FIXED_GOOEY_BOX_MESSAGE)).toBeVisible();
+  });
+
   it("«Fondo desenfocado» muestra su intensidad al activarlo; sin caja de fondo, la casilla está desactivada y dice por qué", async () => {
     const user = userEvent.setup();
     setDesign("coloredBox", BLACK);
@@ -868,10 +937,13 @@ describe("TextToolbar", () => {
     await user.click(screen.getByRole("button", { name: "Sombra" }));
     await user.click(screen.getByRole("button", { name: "Color principal" }));
     await user.click(screen.getByRole("radio", { name: "Rojo" }));
+    await user.click(screen.getByRole("button", { name: /^Animación:/ }));
+    await user.click(screen.getByRole("radio", { name: "Salto" }));
     const fromBar = text();
     expect(fromBar).toMatchObject({
       stroke: { isEnabled: true },
       shadow: { isEnabled: true },
+      animation: { isEnabled: true, id: "jump" },
     });
     expect(mainTextColor(fromBar)).toEqual(RED);
 
@@ -885,7 +957,8 @@ describe("TextToolbar", () => {
     expect(resetButton).toBeDisabled();
 
     // Los mismos ajustes, ahora desde el panel.
-    for (const name of ["Contorno", "Color propio"]) {
+    await user.click(within(panel).getByRole("radio", { name: "Lenta" }));
+    for (const name of ["Contorno", "Color propio", "Animación"]) {
       await user.click(within(panel).getByRole("checkbox", { name }));
     }
     act(() => {

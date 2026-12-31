@@ -39,6 +39,9 @@ import { filteredTextReach } from "./textBleed";
  * el filtro. Los textos con filtro de una capa se pintan juntos, cuando se
  * dibuja el primero, y cada nodo copia el suyo: pasar algo de WebGL al lienzo
  * cuesta más que pintarlo.
+ *
+ * Mientras el texto entra con su animación, sus letras cambian en cada
+ * fotograma: se vuelven a pintar y a guardar, y el filtro sigue a cada una.
  */
 
 /** Cuándo y con cuánto detalle se pinta un filtro. */
@@ -58,6 +61,12 @@ export interface TextFilterView {
  */
 export const CANVAS_FILTER_PIXELS = 2_000_000;
 
+/**
+ * Mientras entra con su animación: sus letras se pintan y se desenfocan en cada
+ * fotograma, y con más un móvil no llega a tiempo.
+ */
+export const ENTERING_FILTER_PIXELS = 1_000_000;
+
 /** Al exportar solo se pinta una vez por fotograma, y tiene que salir nítido. */
 export const EXPORT_FILTER_PIXELS = 8_000_000;
 
@@ -68,16 +77,36 @@ const SETTLE_MS = 120;
 
 type SceneFunc = (context: Context, shape: Shape) => void;
 
-/** Lo que lleva el nodo de un texto con filtro para pintarse. */
-interface TextFilterPaint extends TextFilterView {
-  filter: TextFilterId;
-  /** Pinta las letras sin filtro ni sombra. */
+/** Lo que cambia mientras las letras entran con su animación. */
+export interface LettersEntrance {
+  /** Por qué segundo va, en cada repintado. */
+  seconds: () => number;
+  /** Lo que se salen del texto las que llegan, en píxeles del documento. */
+  reach: number;
+  /** Al exportar: con todo el detalle, aunque cada fotograma cueste más. */
+  isSharp: boolean;
+}
+
+/** Las letras que cambia un filtro, y cómo. */
+interface FilteredLetters {
+  /** El margen del texto alrededor de sus letras. */
+  padding: number;
+  /** Las pinta sin filtro ni sombra. */
   drawLetters: SceneFunc;
+  /** null: están quietas. */
+  entrance: LettersEntrance | null;
+  view: TextFilterView;
+}
+
+/** Lo que lleva el nodo de un texto con filtro para pintarse. */
+interface TextFilterPaint
+  extends TextFilterView, Pick<FilteredLetters, "drawLetters" | "entrance"> {
+  filter: TextFilterId;
   fontSize: number;
   /** Lo que se pinta fuera de la caja del texto, por cada lado. */
   margin: number;
   /** Lo que no depende del tamaño ni del momento. */
-  look: Omit<TextFilterJob, "textures" | "seconds" | "size">;
+  look: Omit<TextFilterJob, "textures" | "seconds" | "size" | "extra">;
   shadowBlur: number | null;
 }
 
@@ -125,18 +154,16 @@ const seedOf = (id: string) =>
 export const filteredTextConfig = (
   element: Pick<TextElement, "id"> & TextStyle,
   filter: TextFilterId,
-  padding: number,
-  drawLetters: SceneFunc,
-  { seconds, maxPixels }: TextFilterView
+  { padding, drawLetters, entrance, view }: FilteredLetters
 ) => {
   const { fontSize, shadow, gradient } = element;
   const textColor = toUnit(paintedTextColor(element));
   const margin = Math.max(0, filteredTextReach(element, filter) - padding);
   const paint: TextFilterPaint = {
-    seconds,
-    maxPixels,
+    ...view,
     filter,
     drawLetters,
+    entrance,
     fontSize,
     margin,
     shadowBlur: shadow.isEnabled ? shadow.blur : null,
@@ -172,7 +199,11 @@ interface LettersSource {
 
 /** Las letras de un nodo, en la GPU. */
 interface Letters extends LettersSource {
+  /** Por qué segundo de su entrada van; null: quietas. */
+  moment: number | null;
   textures: TextTextures;
+  /** El margen de más para las que llegan de fuera, en unidades del texto. */
+  extra: number;
   /** Los píxeles del lienzo por unidad del texto con que se pintaron. */
   scale: number;
   /** La escala del último repintado: si la de ahora es otra, está cambiando. */
@@ -223,17 +254,26 @@ const isSameSource = (one: LettersSource, other: LettersSource) =>
 const scaleInLayer = (shape: Shape, layer: Layer) =>
   shape.getAbsoluteScale().y * layer.getCanvas().getPixelRatio();
 
+const momentNow = ({ entrance }: TextFilterPaint) =>
+  entrance ? entrance.seconds() : null;
+
 /** El canvas donde se pintan las letras antes de pasarlas a la GPU. */
 let scratch: SceneCanvas | null = null;
 
+/** `previous`: las del mismo texto, que se cambian por estas. */
 const paintLetters = (
   shape: Shape,
   source: LettersSource,
-  scale: number
+  scale: number,
+  previous: Letters | null
 ): Letters | null => {
   const { paint } = source;
-  const width = source.width + 2 * paint.margin;
-  const height = source.height + 2 * paint.margin;
+  const { entrance } = paint;
+  // En píxeles enteros: al terminar, las letras no se mueven ni medio píxel.
+  const extra = entrance ? Math.ceil(entrance.reach * scale) / scale : 0;
+  const margin = paint.margin + extra;
+  const width = source.width + 2 * margin;
+  const height = source.height + 2 * margin;
   const maxSide = maxTextFilterSide();
   const pixelRatio = Math.min(
     scale,
@@ -242,14 +282,15 @@ const paintLetters = (
     maxSide / height
   );
   scratch ??= new SceneCanvas({ width: 0, height: 0, pixelRatio: 1 });
-  scratch.setSize(
+  scratch.setSizeIfChanged(
     Math.min(maxSide, Math.max(1, Math.ceil(width * pixelRatio))),
     Math.min(maxSide, Math.max(1, Math.ceil(height * pixelRatio)))
   );
   const context = scratch.getContext();
+  context.clear();
   context.save();
   context.scale(pixelRatio, pixelRatio);
-  context.translate(paint.margin, paint.margin);
+  context.translate(margin, margin);
   // Lo pone Konva antes de llamar a un dibujo.
   context.setAttr("lineJoin", shape.lineJoin());
   paint.drawLetters(context, shape);
@@ -257,12 +298,25 @@ const paintLetters = (
   const textures = createTextTextures(
     scratch._canvas,
     paint.fontSize * pixelRatio,
-    paint.shadowBlur
+    paint.shadowBlur,
+    {
+      isMoving: entrance !== null && !entrance.isSharp,
+      previous: previous?.textures,
+    }
   );
-  // Ya está en la GPU: no hace falta guardar sus píxeles también aquí.
-  scratch.setSize(0, 0);
+  // Ya está en la GPU: no hace falta guardar sus píxeles también aquí, salvo
+  // que haya que pintarlas otra vez en el siguiente fotograma.
+  if (!entrance) scratch.setSize(0, 0);
   return (
-    textures && { ...source, textures, scale, shownScale: scale, pixelRatio }
+    textures && {
+      ...source,
+      moment: momentNow(paint),
+      textures,
+      extra,
+      scale,
+      shownScale: scale,
+      pixelRatio,
+    }
   );
 };
 
@@ -272,8 +326,8 @@ const forgetLetters = (shape: Shape, letters: Letters) => {
 };
 
 /**
- * Suelta lo que guarda la GPU de los textos que ya no se pintan con filtro: se
- * les quitó, se eliminaron o eran de una escena que se cerró (el editor, una
+ * Suelta lo que se guarda de los textos que ya no se pintan con filtro: se les
+ * quitó, se eliminaron o eran de una escena que se cerró (el editor, una
  * exportación).
  */
 export const releaseUnusedTexts = () => {
@@ -282,6 +336,10 @@ export const releaseUnusedTexts = () => {
       forgetLetters(shape, letters);
     }
   }
+  const areLettersEntering = [...lettersByNode.values()].some(
+    ({ paint }) => paint.entrance
+  );
+  if (!areLettersEntering) scratch?.setSizeIfChanged(0, 0);
 };
 
 const settleTimers = new WeakMap<Layer, ReturnType<typeof setTimeout>>();
@@ -313,6 +371,7 @@ const lettersFor = (
   if (
     stored &&
     isSameSource(stored, source) &&
+    stored.moment === momentNow(source.paint) &&
     areTextTexturesUsable(stored.textures)
   ) {
     if (stored.scale === scale) return stored;
@@ -323,9 +382,9 @@ const lettersFor = (
       return stored;
     }
   }
-  if (stored) forgetLetters(shape, stored);
-  const letters = paintLetters(shape, source, scale);
+  const letters = paintLetters(shape, source, scale, stored ?? null);
   if (letters) lettersByNode.set(shape, letters);
+  else lettersByNode.delete(shape);
   return letters;
 };
 
@@ -355,6 +414,7 @@ const prepareText = (shape: Shape, layer: Layer): PaintedText | null => {
   if (!letters) return null;
   const { textures, pixelRatio } = letters;
   const pixelsPerEm = pixelRatio * paint.fontSize;
+  const extra = letters.extra / paint.fontSize;
   const frame = frameNow(paint);
   return {
     ...source,
@@ -363,7 +423,11 @@ const prepareText = (shape: Shape, layer: Layer): PaintedText | null => {
     frame,
     job: {
       ...paint.look,
-      size: [textures.width / pixelsPerEm, textures.height / pixelsPerEm],
+      size: [
+        textures.width / pixelsPerEm - 2 * extra,
+        textures.height / pixelsPerEm - 2 * extra,
+      ],
+      extra,
       textures,
       seconds: textFilterFrameSeconds(paint.filter, frame),
     },
@@ -381,8 +445,12 @@ const isSamePainting = (
     return match?.letters === text.letters && match.frame === text.frame;
   });
 
-/** Pinta juntos todos los textos con filtro que se ven en la capa. */
-const paintLayer = (layer: Layer): PaintedLayer => {
+/**
+ * Pinta juntos todos los textos con filtro que se ven en la capa. Para una
+ * miniatura (`isLayerCanvas` es false), los que están entrando salen enteros:
+ * después, la capa tiene que pintarlos otra vez.
+ */
+const paintLayer = (layer: Layer, isLayerCanvas: boolean): PaintedLayer => {
   releaseUnusedTexts();
   const nodes = layer.find<Shape>(
     (node: Node) =>
@@ -395,18 +463,14 @@ const paintLayer = (layer: Layer): PaintedLayer => {
     const text = prepareText(shape, layer);
     if (text) texts.set(shape, text);
   }
+  const pending = new Set(isLayerCanvas ? texts.keys() : []);
   const isSameLayer = lastPainted?.layer === layer;
   if (
     isSameLayer &&
     lastPainted?.painted &&
     isSamePainting(texts, lastPainted.texts)
   ) {
-    return {
-      layer,
-      texts,
-      pending: new Set(texts.keys()),
-      painted: lastPainted.painted,
-    };
+    return { layer, texts, pending, painted: lastPainted.painted };
   }
   const shapes = [...texts.keys()];
   const result = paintTextFilters(
@@ -416,7 +480,7 @@ const paintLayer = (layer: Layer): PaintedLayer => {
   return {
     layer,
     texts,
-    pending: new Set(shapes),
+    pending,
     painted: result && {
       canvas: result.canvas,
       slots: new Map(
@@ -439,13 +503,14 @@ const copyText = (
   { text: { letters, paint, scale }, canvas, slot }: PaintedSource,
   isLayerCanvas: boolean
 ) => {
-  const { textures, pixelRatio } = letters;
+  const { textures, pixelRatio, extra } = letters;
   const { width, height } = textures;
+  const margin = paint.margin + extra;
   const { b, c, e, f } = native.getTransform();
   native.save();
   if (isLayerCanvas && b === 0 && c === 0 && pixelRatio === scale) {
     // Derecho y a su tamaño: en píxeles enteros, sin suavizar otra vez.
-    const offset = paint.margin * scale;
+    const offset = margin * scale;
     native.setTransform(1, 0, 0, 1, 0, 0);
     native.drawImage(
       canvas,
@@ -465,8 +530,8 @@ const copyText = (
       slot.y,
       width,
       height,
-      -paint.margin,
-      -paint.margin,
+      -margin,
+      -margin,
       width / pixelRatio,
       height / pixelRatio
     );
@@ -483,16 +548,16 @@ const paintedLayerOf = (
 ) => {
   if (lastPainted?.layer === layer) {
     const text = lastPainted.texts.get(shape);
-    // En la miniatura vale el fotograma que haya.
+    // En la miniatura vale el fotograma del filtro que haya.
     const isCurrentFrame =
-      !isLayerCanvas ||
       lastPainted.pending.has(shape) ||
-      text?.frame === frameNow(paint);
+      (text?.letters.moment === momentNow(paint) &&
+        (!isLayerCanvas || text.frame === frameNow(paint)));
     if (text && isCurrentFrame && isSameText(text, shape, paint, layer)) {
       return lastPainted;
     }
   }
-  lastPainted = paintLayer(layer);
+  lastPainted = paintLayer(layer, isLayerCanvas);
   return lastPainted;
 };
 

@@ -375,12 +375,27 @@
 //   Editor mide 339,3 (antes 337,8, +1,5): el cálculo del color que lo
 //   acompaña (OKLCH, sin biblioteca) y las reglas de los tres diseños. En el
 //   inicio no entra nada: el store ya no calcula el color de las letras.
+// - 131 / 346 / Video 139 / Stickers 121: el motor de las animaciones de
+//   entrada de los textos. Editor mide 345,4 (antes 340,7, +4,7): los tiempos,
+//   el reparto en letras o palabras y su pintor, con tres animaciones. No hay
+//   bibliotecas nuevas.
+// - 131 / 349 / Video 139 / Stickers 121: el botón «Animación», su fila y otras
+//   nueve animaciones. Editor mide 348,2 (antes 345,4, +2,8): sus curvas, lo
+//   que añaden al pintor (desenfocar, recortar, temblar, los signos al azar) y
+//   los iconos.
+// - 131 / 351 / Video 139 / Stickers 121: los textos también entran con el
+//   audio, el video y el ▶ de la barra. Editor mide 350,1 (antes 348,7, +1,4):
+//   el reloj de lo que se reproduce, que comparten con las notificaciones, y
+//   medir cuándo termina de entrar cada texto.
+// - 131 / 353 / Video 139 / Stickers 121: la sección «Animación» de «Fuente y
+//   estilo». Editor mide 352,0 (antes 350,4, +1,6): sus ajustes, la caja que
+//   crece con el texto y la vista previa, que ahora también entra.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 131, Editor: 341, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 131, Editor: 353, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan para exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile)-/;

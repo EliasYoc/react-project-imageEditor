@@ -1,6 +1,6 @@
 # Lienzi
 
-Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto) y aplica filtros animados a una foto o a las letras de un texto. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
+Editor de fotos y videos en el navegador: dibuja con pinceles, añade textos, imágenes, GIFs animados y stickers Lottie, pon un fondo de color, degradado o manchas (también encima de una foto), aplica filtros animados a una foto o a las letras de un texto y haz que los textos entren con una animación. Exporta como imagen o como video MP4, y se puede instalar como app que funciona sin conexión.
 
 Producción: https://lienzi.com/
 
@@ -82,13 +82,14 @@ src/
       webgl/    Lo que comparten: compilar un programa y repartir varios dibujos en un canvas
       blur/     Fondo desenfocado de los textos (canvas 2D)
     elements/   Textos e imágenes: fuentes, configuración de nodos de Konva, imán, caché de imágenes, GIFs animados, stickers Lottie (stickerWorker/: los workers que los pintan)
+      textAnimation/  Las animaciones de entrada de los textos
     stage/      Lienzo con Konva (react-konva): capas, elementos, editor de texto y entrada del puntero
       textEditor/  El editor de un texto mientras se escribe y su barra
-  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, audio, notification, weather, time-date, view, autosave.
+  features/     Una carpeta por función: home, editor-header, drawing, text, images, backdrop, filters, export, shortcuts, update, release-notes, video, audio, notification, preview, weather, time-date, view, autosave.
                 Dentro, el código va por tipo (components/, hooks/, utils/, constants/), solo con las
                 subcarpetas que tienen algo; con varios componentes, cada uno va en su carpeta con su CSS; los tests
                 de la función quedan en su raíz
-  components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, Accordion, ToggleSection, ToggleSectionGroup, Checkbox, Kbd, SliderBar, sliders, ColorControl, ColorButton, ColorPicker, ResponsivePopover, Tooltip…)
+  components/   ui/: primitivas accesibles (Button, Panel, Dialog, Menu, Segmented, ChoiceField, CardSection, AngleDial, GradientStopsBar, ColorField, ProgressBar, Accordion, ToggleSection, ToggleSectionGroup, Checkbox, Kbd, SliderBar, sliders, ColorControl, ColorButton, ColorPicker, ResponsivePopover, Tooltip…)
   styles/       tokens.css (colores, espacios, capas) y CSS global
   hooks/        Hooks genéricos, que no saben nada del editor (un hook por archivo)
   lib/          Utilidades puras (funciones que no son hooks)
@@ -164,7 +165,7 @@ Cómo funciona cada parte, por dentro, en `docs/`:
 | [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado                    |
 | [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                                          |
 | [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                    |
-| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros de las letras, diseños y color principal                   |
+| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros, animaciones de entrada, diseños y color principal         |
 | [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
 | [Video](docs/video.md)                              | Abrir, límites, reproducir y exportar a MP4                                                                          |
 | [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |

@@ -8,6 +8,7 @@ import { drawTextLineBackground } from "../../lib/textLineBackground/drawTextLin
 import { canPaintTextFilters } from "../engine/textFilters/textFilterWebGl";
 import { rgbaToCss } from "../model/color";
 import {
+  textAnimationOf,
   type AudioClip,
   type DateElement,
   type MusicCardElement,
@@ -30,6 +31,7 @@ import {
   filteredTextConfig,
   type TextFilterView,
 } from "./filteredText";
+import type { SceneFunc } from "./konvaText";
 import { letterSpacingPx, withLetterSpacing } from "./letterSpacing";
 import { getFont } from "./fonts";
 import type { CardCover } from "./musicCard/cardDrawing";
@@ -46,6 +48,13 @@ import {
   shownFrameDate,
 } from "./photoFrame/drawPhotoFrame";
 import { FRAME_BLEED } from "./photoFrame/frameCanvas";
+import {
+  drawEnteringText,
+  enteringTextConfig,
+  growingRows,
+  type TextEntranceView,
+} from "./textAnimation/enteringText";
+import { TEXT_ANIMATION_TRAITS } from "./textAnimation/textAnimationTraits";
 import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
 import { forgetRaster, paintWithRaster } from "./timeDate/stickerRaster";
 import { drawWeather } from "./weather/drawWeather";
@@ -97,9 +106,6 @@ interface SelfDrawingShape extends Shape {
   _sceneFunc(context: Context): void;
 }
 
-/** Un dibujo de Konva (`sceneFunc`). */
-type SceneFunc = (context: Context, shape: Shape) => void;
-
 /**
  * El mismo dibujo, en espejo, de izquierda a derecha, dentro de su misma caja.
  *
@@ -124,13 +130,20 @@ const drawOwn: SceneFunc = (context, shape) =>
 
 const drawMirrored = mirrored(drawOwn);
 
-const drawSpacedText = withLetterSpacing(drawOwn);
+/** Escribe un texto, sin su espejo ni sus emojis aparte. */
+export const drawSpacedText = withLetterSpacing(drawOwn);
 const drawMirroredText = mirrored(drawSpacedText);
 
 const drawGradientText = withLetterSpacing(drawTextKeepingEmojis);
 const drawMirroredGradientText = mirrored(drawGradientText);
 
+const drawMirroredEnteringText = mirrored(drawEnteringText);
+
 const drawMirroredLineBackground = mirrored(drawTextLineBackground);
+
+const drawGrowingBackground: SceneFunc = (context, tag) =>
+  drawTextLineBackground(context, tag, growingRows);
+const drawMirroredGrowingBackground = mirrored(drawGrowingBackground);
 
 /** El dibujo de un elemento: en espejo si está volteado; si no, el de Konva. */
 const sceneFuncFor = ({ isFlipped }: ElementDrawing) =>
@@ -152,17 +165,32 @@ const textSceneFuncFor = (element: TextNodeInput) => {
  * está volteado, también en espejo: con las líneas alineadas a un lado, la
  * figura no es simétrica. Con «Fondo desenfocado», antes va lo que hay debajo
  * (`backdrop`), desenfocado.
+ *
+ * Mientras el texto entra, puede crecer con él. Con «Fondo líquido», no: esa
+ * caja se funde con las de otros textos.
  */
 const backgroundSceneFuncFor = (
-  { isFlipped, background }: TextNodeInput,
-  backdrop?: BlurBackdrop
+  element: TextNodeInput,
+  backdrop: BlurBackdrop | undefined,
+  isEntering: boolean
 ): SceneFunc => {
-  const drawBox = isFlipped
-    ? drawMirroredLineBackground
-    : drawTextLineBackground;
+  const { isFlipped, background } = element;
+  const isGrowing =
+    isEntering &&
+    !background.isGooey &&
+    textAnimationOf(element)?.hasGrowingBox === true;
+  const [draw, drawFlipped] = isGrowing
+    ? [drawGrowingBackground, drawMirroredGrowingBackground]
+    : [drawTextLineBackground, drawMirroredLineBackground];
+  const drawBox: SceneFunc = isFlipped ? drawFlipped : draw;
   const isBlurred = background.isEnabled && background.isBlurred;
   if (!backdrop || !isBlurred) return drawBox;
-  const blur = { amount: background.blur, isFlipped, backdrop };
+  const blur = {
+    amount: background.blur,
+    isFlipped,
+    backdrop,
+    changeRows: isGrowing ? growingRows : undefined,
+  };
   return (context, tag) => {
     drawBlurredBackground(context, tag, blur);
     drawBox(context, tag);
@@ -207,6 +235,52 @@ const textStrokeConfig = (element: TextNodeInput) => {
 };
 
 /**
+ * El dibujo de las letras: el de siempre o, mientras el texto entra, el de su
+ * animación. Con un filtro, se pintan así y el filtro va por encima.
+ */
+const lettersConfig = (
+  element: TextNodeInput,
+  filterView: TextFilterView,
+  entranceView: TextEntranceView | undefined
+) => {
+  const { fontSize, shadow, isFlipped } = element;
+  const filter = canPaintTextFilters() ? element.filter : null;
+  const animation = entranceView ? textAnimationOf(element) : null;
+  const letters =
+    animation && entranceView
+      ? {
+          ...enteringTextConfig(
+            // Con un filtro, la sombra la pinta él.
+            filter
+              ? { ...element, shadow: { ...shadow, isEnabled: false } }
+              : element,
+            animation,
+            drawSpacedText,
+            entranceView
+          ),
+          sceneFunc: isFlipped ? drawMirroredEnteringText : drawEnteringText,
+        }
+      : { sceneFunc: textSceneFuncFor(element) };
+  if (!filter) return letters;
+  return {
+    ...letters,
+    ...filteredTextConfig(element, filter, {
+      padding: textPadding(element),
+      drawLetters: letters.sceneFunc ?? drawOwn,
+      entrance:
+        animation && entranceView
+          ? {
+              seconds: entranceView.seconds,
+              reach: TEXT_ANIMATION_TRAITS[animation.id].reach * fontSize,
+              isSharp: entranceView.isSharp ?? false,
+            }
+          : null,
+      view: filterView,
+    }),
+  };
+};
+
+/**
  * Configuración de Konva para un texto: un Label (grupo) con un Tag (la caja
  * de fondo, que sigue las líneas: `drawTextLineBackground`) y el Text.
  *
@@ -221,6 +295,9 @@ const textStrokeConfig = (element: TextNodeInput) => {
  *
  * El filtro cambia solo las letras (ver `filteredText`). `filterView` dice en
  * qué momento se pinta; sin él, quieto. Sin WebGL, el texto sale sin filtro.
+ *
+ * Con `entranceView`, el texto está entrando con su animación, por el segundo
+ * que diga (ver `enteringText`); sin él, se ve entero.
  */
 export const textNodeConfig = (
   element: TextNodeInput,
@@ -228,15 +305,16 @@ export const textNodeConfig = (
     isBackgroundShared = false,
     backdrop,
     filterView = { maxPixels: CANVAS_FILTER_PIXELS },
+    entranceView,
   }: {
     isBackgroundShared?: boolean;
     backdrop?: BlurBackdrop;
     filterView?: TextFilterView;
+    entranceView?: TextEntranceView;
   } = {}
 ) => {
-  const { fontSize, shadow, background, filter } = element;
+  const { fontSize, shadow, background } = element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
-  const drawText = textSceneFuncFor(element);
   return {
     label: transformConfig(element),
     tag: {
@@ -245,7 +323,11 @@ export const textNodeConfig = (
         ? rgbaToCss(paintedBoxColor(background))
         : undefined,
       cornerRadius: fontSize * background.radius,
-      sceneFunc: backgroundSceneFuncFor(element, backdrop),
+      sceneFunc: backgroundSceneFuncFor(
+        element,
+        backdrop,
+        entranceView !== undefined
+      ),
     },
     text: {
       text: element.text,
@@ -270,16 +352,7 @@ export const textNodeConfig = (
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
-      sceneFunc: drawText,
-      ...(filter &&
-        canPaintTextFilters() &&
-        filteredTextConfig(
-          element,
-          filter,
-          textPadding(element),
-          drawText ?? drawOwn,
-          filterView
-        )),
+      ...lettersConfig(element, filterView, entranceView),
     },
   };
 };

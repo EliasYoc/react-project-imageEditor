@@ -34,10 +34,14 @@ import { gripRotation } from "../elements/angles";
 import type { BlurBackdrop } from "../elements/blurBackdrop";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
-import { CANVAS_FILTER_PIXELS } from "../elements/filteredText";
+import {
+  CANVAS_FILTER_PIXELS,
+  ENTERING_FILTER_PIXELS,
+} from "../elements/filteredText";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
+import { CANVAS_ENTRANCE_PIXELS } from "../elements/textAnimation/enteringText";
 import { applyTextFill } from "../elements/textGradient";
 import { applyTextMaxWidth, maxTextWidth } from "../elements/textWidth";
 import {
@@ -59,6 +63,7 @@ import {
   useImageAnimation,
   useLoadedImage,
   useMaxTextWidth,
+  useTextEntrance,
   useTextFilterMotion,
 } from "./elementHooks";
 import { DOCUMENT_LAYER } from "./documentSnapshot";
@@ -67,6 +72,7 @@ import { MusicCardNode } from "./MusicCardNode";
 import { NotificationNode } from "./NotificationNode";
 import { PhotoFrameNode } from "./PhotoFrameNode";
 import { fitRotateHandle } from "./rotateHandle";
+import { enteringTextCount, paintedEntranceSeconds } from "./textEntranceClock";
 import {
   fitSideHandle,
   isSideAnchor,
@@ -118,21 +124,30 @@ const TextNode = memo(function TextNode({
 }: TextNodeProps) {
   const fontReady = useFontReady(element.fontId, element.fontWeight);
   const video = useEditorStore(selectVideo);
+  const textRef = useRef<KonvaText>(null);
+  const isEntering = useTextEntrance(element, textRef, !isEditing);
   // Con los mismos atributos, un texto con filtro no vuelve a pintar sus letras:
   // seleccionarlo o mover el lienzo no las cambia.
-  const config = useMemo(
-    () =>
-      textNodeConfig(element, {
-        isBackgroundShared,
-        backdrop: blurBackdrop,
-        filterView: {
-          seconds: () => currentAnimationTime(video),
-          maxPixels: CANVAS_FILTER_PIXELS,
-        },
-      }),
-    [element, isBackgroundShared, blurBackdrop, video]
-  );
-  const textRef = useRef<KonvaText>(null);
+  const config = useMemo(() => {
+    // Los que entran a la vez se reparten los píxeles.
+    const enteringTogether = Math.max(1, enteringTextCount());
+    return textNodeConfig(element, {
+      isBackgroundShared,
+      backdrop: blurBackdrop,
+      filterView: {
+        seconds: () => currentAnimationTime(video),
+        maxPixels: isEntering
+          ? ENTERING_FILTER_PIXELS / enteringTogether
+          : CANVAS_FILTER_PIXELS,
+      },
+      entranceView: isEntering
+        ? {
+            seconds: () => paintedEntranceSeconds(element.id),
+            maxPixels: CANVAS_ENTRANCE_PIXELS / enteringTogether,
+          }
+        : undefined,
+    });
+  }, [element, isBackgroundShared, blurBackdrop, video, isEntering]);
   const maxWidth = useMaxTextWidth();
   useTextFilterMotion(element.filter ?? null, textRef, !isEditing);
 

@@ -1,6 +1,7 @@
 import { Layer } from "konva/lib/Layer";
 import { Shape } from "konva/lib/Shape";
 import { Image as KonvaImage } from "konva/lib/shapes/Image";
+import type { Label } from "konva/lib/shapes/Label";
 import { Stage } from "konva/lib/Stage";
 import {
   canAnimateImages,
@@ -12,6 +13,12 @@ import {
   EXPORT_FILTER_PIXELS,
   releaseUnusedTexts,
 } from "../../../editor/elements/filteredText";
+import {
+  EXPORT_ENTRANCE_PIXELS,
+  releaseFinishedEntrances,
+  type TextEntranceView,
+} from "../../../editor/elements/textAnimation/enteringText";
+import { textEntranceEnd } from "../../../editor/elements/textAnimation/entranceEnd";
 import { ensureFont } from "../../../editor/elements/fontLoader";
 import { gooeyDrawItems } from "../../../editor/elements/gooeyGroups";
 import { createGooeyShape } from "../../../editor/elements/gooeyShape";
@@ -42,12 +49,14 @@ import { maxTextWidth } from "../../../editor/elements/textWidth";
 import { ensureTimeDateFonts } from "../../../editor/elements/timeDate/timeDateFonts";
 import { ensureWeatherFonts } from "../../../editor/elements/weather/weatherFonts";
 import {
+  hasBlurredBox,
   isDateElement,
   isMusicCardElement,
   isNotificationElement,
   isPhotoFrameElement,
   isTimeElement,
   isWeatherElement,
+  textAnimationOf,
   type AudioClip,
   type EditorElement,
   type ImageElement,
@@ -73,11 +82,14 @@ export interface MusicCardExport {
 export interface ElementsRenderer {
   /**
    * Hay algún GIF, sticker, tarjeta de la canción o filtro de texto que se
-   * mueve, notificación o clima «Animado»: lo que se pinta cambia con el
-   * tiempo.
+   * mueve, texto que entra, notificación o clima «Animado»: lo que se pinta
+   * cambia con el tiempo.
    */
   isAnimated: boolean;
-  /** Prepara los elementos como se ven en el segundo `seconds`. */
+  /**
+   * Prepara los elementos como se ven en el segundo `seconds`, que solo va hacia
+   * delante.
+   */
   seekTo: (seconds: number) => Promise<void>;
   /**
    * Pinta los elementos en el segundo del último `seekTo`. Devuelve SIEMPRE
@@ -185,6 +197,14 @@ const loadFramePhotos = async (
     )
   );
 
+/** Un texto que entra: su nodo mientras llega y el de después. */
+interface TextEntrance {
+  entering: Label;
+  still: Label;
+  /** Cuándo está entero, en segundos. */
+  end: number;
+}
+
 /**
  * Prepara los textos e imágenes para pintarlos en una escena de Konva
  * aparte, fuera de pantalla, del tamaño del documento y a la resolución de
@@ -200,12 +220,12 @@ const loadFramePhotos = async (
  * (sin crear otro en cada fotograma de un video). La tarjeta de la canción se
  * pinta en cada `draw` con su segundo (`musicCard.secondsAt`); de las
  * notificaciones, solo la que toca, en su segundo (`notificationViewAt`);
- * y el clima, la hora y los filtros de los textos, en el segundo de `seekTo`
- * (en un video, el del video, como en el lienzo).
+ * y el clima, la hora, los filtros y las animaciones de los textos, en el
+ * segundo de `seekTo` (en un video, el del video, como en el lienzo).
  *
  * `blurBackdrop` es lo que desenfocan las cajas con «Fondo desenfocado»:
- * tiene que estar al día antes de cada `draw`. Con `areTextFiltersStill`, los
- * filtros de los textos salen quietos, en su mejor momento.
+ * tiene que estar al día antes de cada `draw`. Con `areTextsStill`, los textos
+ * salen enteros, y sus filtros, quietos en su mejor momento.
  */
 export const createElementsRenderer = async (
   elements: readonly EditorElement[],
@@ -214,7 +234,7 @@ export const createElementsRenderer = async (
   musicCard: MusicCardExport | null,
   notificationViewAt: NotificationViewAt,
   blurBackdrop: BlurBackdrop,
-  areTextFiltersStill: boolean
+  areTextsStill: boolean
 ): Promise<ElementsRenderer> => {
   const ordered = [...elements].sort((a, b) => a.zIndex - b.zIndex);
   /** Píxeles de salida por píxel del documento. */
@@ -290,17 +310,48 @@ export const createElementsRenderer = async (
     }
   };
 
-  const addText = (element: TextElement, isBackgroundShared: boolean) =>
-    layer.add(
-      createTextLabel(element, maxTextWidth(docSize), {
+  /** Los textos que aún están entrando. */
+  let entrances: TextEntrance[] = [];
+  const animatedTextCount = ordered.filter(
+    (element) => element.whatTask === "text" && textAnimationOf(element)
+  ).length;
+  const addText = (element: TextElement, isBackgroundShared: boolean) => {
+    const addLabel = (entranceView?: TextEntranceView) => {
+      const { label } = createTextLabel(element, maxTextWidth(docSize), {
         isBackgroundShared,
         backdrop: blurBackdrop,
         filterView: {
-          seconds: () => (areTextFiltersStill ? null : stickerSeconds),
+          seconds: () => (areTextsStill ? null : stickerSeconds),
           maxPixels: EXPORT_FILTER_PIXELS,
         },
-      }).label
-    );
+        entranceView,
+      });
+      layer.add(label);
+      return label;
+    };
+    const still = addLabel();
+    const end = areTextsStill ? 0 : textEntranceEnd(element, docSize);
+    if (end === 0) return;
+    const entering = addLabel({
+      seconds: () => stickerSeconds,
+      maxPixels: EXPORT_ENTRANCE_PIXELS / animatedTextCount,
+      isSharp: true,
+    });
+    still.visible(false);
+    entrances.push({ entering, still, end });
+  };
+  /** Los que ya entraron pasan a su dibujo de siempre, y se suelta lo demás. */
+  const endEntrancesAt = (seconds: number) => {
+    const finished = entrances.filter(({ end }) => seconds >= end);
+    if (finished.length === 0) return;
+    for (const { entering, still } of finished) {
+      entering.destroy();
+      still.visible(true);
+    }
+    entrances = entrances.filter(({ end }) => seconds < end);
+    releaseFinishedEntrances();
+    releaseUnusedTexts();
+  };
   // Como en el lienzo: un texto con «Fondo líquido» lleva antes la forma que
   // pinta su caja, fundida con las de su grupo.
   for (const item of gooeyDrawItems(ordered)) {
@@ -372,30 +423,39 @@ export const createElementsRenderer = async (
     layer.draw();
   }
 
+  /** Algo se mueve durante todo el video, no solo unos textos al entrar. */
+  const isAlwaysMoving =
+    animations.length > 0 ||
+    isCardAnimated ||
+    notificationNodes.size > 0 ||
+    (weather?.isAnimated ?? false) ||
+    times.some((time) => time.isAnimated) ||
+    (!areTextsStill &&
+      ordered.some(
+        (element) => element.whatTask === "text" && Boolean(element.filter)
+      ));
+  const canStayStill = !isAlwaysMoving && !hasBlurredBox(ordered);
+  /** Lo que está pintado ya no va a cambiar: en un video largo, ahorra tiempo. */
+  let isFinalDrawn = false;
+
   return {
-    isAnimated:
-      animations.length > 0 ||
-      isCardAnimated ||
-      notificationNodes.size > 0 ||
-      (weather?.isAnimated ?? false) ||
-      times.some((time) => time.isAnimated) ||
-      (!areTextFiltersStill &&
-        ordered.some(
-          (element) => element.whatTask === "text" && Boolean(element.filter)
-        )),
+    isAnimated: isAlwaysMoving || entrances.length > 0,
     seekTo: async (seconds) => {
       await Promise.all(animations.map((gif) => gif.drawFrameAt(seconds)));
       prefetchNextFrame(seconds);
       if (musicCard) cardSeconds = musicCard.secondsAt(seconds);
       showNotificationAt(seconds);
+      endEntrancesAt(seconds);
       stickerSeconds = seconds;
     },
     draw: () => {
-      layer.draw();
+      if (!isFinalDrawn) layer.draw();
+      isFinalDrawn = canStayStill && entrances.length === 0;
       return layer.getNativeCanvasElement();
     },
     dispose: () => {
       stage.destroy();
+      releaseFinishedEntrances();
       releaseUnusedTexts();
       for (const gif of animations) gif.close();
     },
