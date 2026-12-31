@@ -32,6 +32,8 @@ export interface TextAnimationTraits {
   pieceSeconds: number;
   /** Lo que sigue moviéndose algo cuando ya llegaron todas. */
   tailSeconds?: number;
+  /** Lo que se sale del texto una pieza que llega, en tamaños de letra. */
+  reach: number;
   /** Cómo está la pieza `index` cuando va por `progress` (de 0 a 1) de su camino. */
   pose: (progress: number, index: number) => PiecePose;
   /** Se escribe como a mano: sin un ritmo fijo y con un cursor. */
@@ -189,28 +191,50 @@ export const TEXT_ANIMATION_TRAITS: Record<
     pieceSeconds: 0,
     // Al terminar, el cursor parpadea dos veces.
     tailSeconds: 4 * CURSOR_BLINK_SECONDS,
+    reach: 0,
     pose: () => ({}),
     isTyped: true,
   },
-  pop: { unit: "word", gapSeconds: 0.15, pieceSeconds: 0.55, pose: popPose },
-  jump: { unit: "word", gapSeconds: 0.15, pieceSeconds: 0.78, pose: jumpPose },
-  soft: { unit: "word", gapSeconds: 0.09, pieceSeconds: 0.7, pose: softPose },
+  pop: {
+    unit: "word",
+    gapSeconds: 0.15,
+    pieceSeconds: 0.55,
+    reach: 0.5,
+    pose: popPose,
+  },
+  jump: {
+    unit: "word",
+    gapSeconds: 0.15,
+    pieceSeconds: 0.78,
+    reach: 1.5,
+    pose: jumpPose,
+  },
+  soft: {
+    unit: "word",
+    gapSeconds: 0.09,
+    pieceSeconds: 0.7,
+    reach: 0.5,
+    pose: softPose,
+  },
   reveal: {
     unit: "word",
     gapSeconds: 0.08,
     pieceSeconds: 0.65,
+    reach: 0,
     pose: revealPose,
   },
   wave: {
     unit: "letter",
     gapSeconds: 0.035,
     pieceSeconds: 0.85,
+    reach: 1,
     pose: wavePose,
   },
   drop: {
     unit: "letter",
     gapSeconds: 0.032,
     pieceSeconds: 0.85,
+    reach: 3.2,
     pose: dropPose,
   },
   impact: {
@@ -219,6 +243,8 @@ export const TEXT_ANIMATION_TRAITS: Record<
     pieceSeconds: 0.42,
     // Lo que tarda en pararse el temblor de la última.
     tailSeconds: 0.3,
+    // Más allá está aún casi transparente.
+    reach: 2,
     pose: impactPose,
     shakes: true,
   },
@@ -226,6 +252,7 @@ export const TEXT_ANIMATION_TRAITS: Record<
     unit: "word",
     gapSeconds: 0.13,
     pieceSeconds: 0.85,
+    reach: 0.5,
     pose: focusPose,
     blurSigma: 0.17,
   },
@@ -233,12 +260,15 @@ export const TEXT_ANIMATION_TRAITS: Record<
     unit: "letter",
     gapSeconds: 0.014,
     pieceSeconds: 1.1,
+    // Más allá está aún casi transparente.
+    reach: 3,
     pose: gatherPose,
   },
   decode: {
     unit: "letter",
     gapSeconds: 0.035,
     pieceSeconds: 0.42,
+    reach: 0,
     pose: (progress) => ({ opacity: 0.45 + 0.45 * progress }),
     isScrambled: true,
   },
@@ -246,6 +276,7 @@ export const TEXT_ANIMATION_TRAITS: Record<
     unit: "word",
     gapSeconds: 0.27,
     pieceSeconds: 0.32,
+    reach: 0.3,
     pose: karaokePose,
     waitingOpacity: 0.3,
   },

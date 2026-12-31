@@ -34,7 +34,10 @@ import { gripRotation } from "../elements/angles";
 import type { BlurBackdrop } from "../elements/blurBackdrop";
 import { gooeyDrawItems, type DrawItem } from "../elements/gooeyGroups";
 import { gooeySceneFunc } from "../elements/gooeyShape";
-import { CANVAS_FILTER_PIXELS } from "../elements/filteredText";
+import {
+  CANVAS_FILTER_PIXELS,
+  ENTERING_FILTER_PIXELS,
+} from "../elements/filteredText";
 import { imageNodeConfig, textNodeConfig } from "../elements/nodeConfig";
 import { endNodeGesture, startNodeGesture } from "../elements/nodeGesture";
 import { stickerResolution } from "../elements/stickerResolution";
@@ -137,7 +140,7 @@ const TextNode = memo(function TextNode({
         backdrop: blurBackdrop,
         filterView: {
           seconds: () => currentAnimationTime(video),
-          maxPixels: CANVAS_FILTER_PIXELS,
+          maxPixels: isEntering ? ENTERING_FILTER_PIXELS : CANVAS_FILTER_PIXELS,
         },
         entranceView: isEntering
           ? {

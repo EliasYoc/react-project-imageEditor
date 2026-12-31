@@ -33,7 +33,7 @@ import {
 
 /** Cuándo y con cuánto detalle se pinta un texto que entra. */
 export interface TextEntranceView {
-  /** El segundo de su entrada, en cada repintado. */
+  /** El segundo de su entrada, en cada repintado; `Infinity`: entero. */
   seconds: () => number;
   /** Los píxeles que puede ocupar su hoja; si pasa, se pinta menor y se estira. */
   maxPixels: number;
@@ -450,10 +450,7 @@ const passesOf = ({ hasStroke, hasGradient }: SheetStyle): SheetLayer[][] =>
     ? [["shadow"], ["stroke", "fill"]]
     : [["shadow", "fill"]];
 
-/**
- * El dibujo (`sceneFunc`) de un texto que entra. En otro canvas que no es el de
- * su capa (la miniatura del guardado) sale entero.
- */
+/** El dibujo (`sceneFunc`) de un texto que entra, o de sus letras si tiene filtro. */
 export const drawEnteringText: SceneFunc = (context, shape) => {
   const entrance = entranceOf(shape);
   if (!entrance) return;
@@ -466,7 +463,7 @@ export const drawEnteringText: SceneFunc = (context, shape) => {
   if (!sheet) return;
 
   const traits = TEXT_ANIMATION_TRAITS[paint.animation.id];
-  const seconds = isLayerCanvas ? paint.seconds() : Infinity;
+  const seconds = paint.seconds();
   const { arrivedCount, progress } = entranceFrameAt(layout.timing, seconds);
   const frame: PaintedFrame = {
     native,

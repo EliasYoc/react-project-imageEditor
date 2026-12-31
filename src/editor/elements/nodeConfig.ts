@@ -53,6 +53,7 @@ import {
   enteringTextConfig,
   type TextEntranceView,
 } from "./textAnimation/enteringText";
+import { TEXT_ANIMATION_TRAITS } from "./textAnimation/textAnimationTraits";
 import { drawTimeDate, timeDateBox } from "./timeDate/drawTimeDate";
 import { forgetRaster, paintWithRaster } from "./timeDate/stickerRaster";
 import { drawWeather } from "./weather/drawWeather";
@@ -213,6 +214,51 @@ const textStrokeConfig = (element: TextNodeInput) => {
 };
 
 /**
+ * El dibujo de las letras: el de siempre o, mientras el texto entra, el de su
+ * animación. Con un filtro, se pintan así y el filtro va por encima.
+ */
+const lettersConfig = (
+  element: TextNodeInput,
+  filterView: TextFilterView,
+  entranceView: TextEntranceView | undefined
+) => {
+  const { fontSize, shadow, isFlipped } = element;
+  const filter = canPaintTextFilters() ? element.filter : null;
+  const animation = entranceView ? textAnimationOf(element) : null;
+  const letters =
+    animation && entranceView
+      ? {
+          ...enteringTextConfig(
+            // Con un filtro, la sombra la pinta él.
+            filter
+              ? { ...element, shadow: { ...shadow, isEnabled: false } }
+              : element,
+            animation,
+            drawSpacedText,
+            entranceView
+          ),
+          sceneFunc: isFlipped ? drawMirroredEnteringText : drawEnteringText,
+        }
+      : { sceneFunc: textSceneFuncFor(element) };
+  if (!filter) return letters;
+  return {
+    ...letters,
+    ...filteredTextConfig(element, filter, {
+      padding: textPadding(element),
+      drawLetters: letters.sceneFunc ?? drawOwn,
+      entrance:
+        animation && entranceView
+          ? {
+              seconds: entranceView.seconds,
+              reach: TEXT_ANIMATION_TRAITS[animation.id].reach * fontSize,
+            }
+          : null,
+      view: filterView,
+    }),
+  };
+};
+
+/**
  * Configuración de Konva para un texto: un Label (grupo) con un Tag (la caja
  * de fondo, que sigue las líneas: `drawTextLineBackground`) y el Text.
  *
@@ -245,10 +291,8 @@ export const textNodeConfig = (
     entranceView?: TextEntranceView;
   } = {}
 ) => {
-  const { fontSize, shadow, background, filter, isFlipped } = element;
-  const animation = textAnimationOf(element);
+  const { fontSize, shadow, background } = element;
   const hasOwnBackground = background.isEnabled && !isBackgroundShared;
-  const drawText = textSceneFuncFor(element);
   return {
     label: transformConfig(element),
     tag: {
@@ -282,26 +326,7 @@ export const textNodeConfig = (
       shadowBlur: fontSize * shadow.blur,
       shadowOffsetX: fontSize * shadow.offset,
       shadowOffsetY: fontSize * shadow.offset,
-      sceneFunc: drawText,
-      ...(filter &&
-        canPaintTextFilters() &&
-        filteredTextConfig(
-          element,
-          filter,
-          textPadding(element),
-          drawText ?? drawOwn,
-          filterView
-        )),
-      ...(animation &&
-        entranceView && {
-          ...enteringTextConfig(
-            element,
-            animation,
-            drawSpacedText,
-            entranceView
-          ),
-          sceneFunc: isFlipped ? drawMirroredEnteringText : drawEnteringText,
-        }),
+      ...lettersConfig(element, filterView, entranceView),
     },
   };
 };

@@ -22,6 +22,8 @@ const HALO_BLUR = 0.5;
  */
 const EDGE_PIXELS_PER_EM = 80;
 const HALO_PIXELS_PER_EM = 36;
+/** La del borde, mientras las letras se mueven: hay que hacerla en cada fotograma. */
+const MOVING_EDGE_PIXELS_PER_EM = 40;
 
 /**
  * El desenfoque de una sombra de canvas llega a 0 a su distancia (`shadowBlur`,
@@ -40,6 +42,7 @@ const FILTER_UNIFORMS = [
   "haloMap",
   "shadowMap",
   "size",
+  "extra",
   "lines",
   "textColor",
   "strokeColor",
@@ -66,6 +69,8 @@ export interface TextTextures {
   gl: WebGLRenderingContext;
   width: number;
   height: number;
+  /** Si sus copias desenfocadas tienen menos detalle (ver `createTextTextures`). */
+  isMoving: boolean;
   letters: WebGLTexture;
   edge: WebGLTexture;
   halo: WebGLTexture;
@@ -78,8 +83,10 @@ export type UnitRgba = readonly [number, number, number, number];
 /** Lo que un filtro necesita saber de su texto. Las medidas, en tamaños de letra. */
 export interface TextFilterLook {
   filter: TextFilterId;
-  /** Lo que mide el dibujo, con sus márgenes. */
+  /** Lo que mide el dibujo, con sus márgenes, sin contar `extra`. */
   size: readonly [number, number];
+  /** Lo que tiene de más, por cada lado, mientras las letras llegan de fuera. */
+  extra: number;
   /** Dónde empieza la primera línea y cuánto mide cada una. */
   lines: readonly [number, number];
   textColor: UnitRgba;
@@ -245,6 +252,18 @@ const createTexture = (
   return texture;
 };
 
+/** Cambia el dibujo de una textura por otro del mismo tamaño. */
+const updateTexture = (
+  gl: WebGLRenderingContext,
+  texture: WebGLTexture,
+  source: HTMLCanvasElement
+) => {
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  return texture;
+};
+
 /** Pinta en `target` lo de `source` desenfocado en una dirección. */
 const blurInto = (
   { gl, blur, framebuffer }: TextFilterRenderer,
@@ -275,24 +294,46 @@ const blurInto = (
 /**
  * Guarda en la GPU un texto ya pintado en `source` (sin su sombra) y sus copias
  * desenfocadas: el borde, el halo y, con `shadowBlur`, la sombra. Es lo caro, y
- * solo se hace al cambiar el texto: cada fotograma de un filtro sale de aquí.
- * null sin WebGL. Al terminar con ellas, `releaseTextTextures`.
+ * solo se hace al cambiar el texto (o en cada fotograma, mientras entra con su
+ * animación): lo que pinta un filtro sale de aquí. null sin WebGL. Al terminar
+ * con ellas, `releaseTextTextures`.
+ *
+ * Con `isMoving`, las copias tienen menos detalle. `previous` son las del
+ * mismo texto, que ya no hacen falta: si miden lo mismo, se pinta encima, que
+ * cuesta menos que crear otras.
  */
 export const createTextTextures = (
   source: HTMLCanvasElement,
   pixelsPerEm: number,
-  shadowBlur: number | null
+  shadowBlur: number | null,
+  {
+    isMoving = false,
+    previous = null,
+  }: { isMoving?: boolean; previous?: TextTextures | null } = {}
 ): TextTextures | null => {
   const current = getRenderer();
   if (!current) return null;
   const { gl } = current;
   const { width, height } = source;
-  const letters = createTexture(gl, width, height, source);
+  const edgePixelsPerEm = isMoving
+    ? MOVING_EDGE_PIXELS_PER_EM
+    : EDGE_PIXELS_PER_EM;
+  const canReuse =
+    previous?.gl === gl &&
+    previous.isMoving === isMoving &&
+    previous.width === width &&
+    previous.height === height;
+  if (previous && !canReuse) releaseTextTextures(previous);
+  const reused = canReuse ? previous : null;
+  const letters = reused
+    ? updateTexture(gl, reused.letters, source)
+    : createTexture(gl, width, height, source);
   /** Una copia de `from` desenfocada `blur` tamaños de letra a lo ancho y a lo alto. */
   const blurredCopy = (
     from: WebGLTexture,
     blur: number,
-    copyPixelsPerEm: number
+    copyPixelsPerEm: number,
+    into: WebGLTexture | null | undefined
   ) => {
     const reduction = Math.min(1, copyPixelsPerEm / pixelsPerEm);
     const size = {
@@ -300,24 +341,25 @@ export const createTextTextures = (
       height: Math.max(1, Math.round(height * reduction)),
     };
     const halfway = createTexture(gl, size.width, size.height);
-    const copy = createTexture(gl, size.width, size.height);
+    const copy = into ?? createTexture(gl, size.width, size.height);
     const reach = blur * pixelsPerEm;
     blurInto(current, from, halfway, size, [reach / width, 0]);
     blurInto(current, halfway, copy, size, [0, reach / height]);
     gl.deleteTexture(halfway);
     return copy;
   };
-  const edge = blurredCopy(letters, EDGE_BLUR, EDGE_PIXELS_PER_EM);
-  const halo = blurredCopy(edge, HALO_BLUR, HALO_PIXELS_PER_EM);
+  const edge = blurredCopy(letters, EDGE_BLUR, edgePixelsPerEm, reused?.edge);
+  const halo = blurredCopy(edge, HALO_BLUR, HALO_PIXELS_PER_EM, reused?.halo);
   const shadow =
     shadowBlur === null
       ? null
       : blurredCopy(
           letters,
           shadowBlur * SHADOW_BLUR_REACH,
-          EDGE_PIXELS_PER_EM
+          edgePixelsPerEm,
+          reused?.shadow
         );
-  return { gl, width, height, letters, edge, halo, shadow };
+  return { gl, width, height, isMoving, letters, edge, halo, shadow };
 };
 
 /** Libera la memoria de la GPU de un texto que ya no se va a pintar. */
@@ -364,6 +406,7 @@ const paintJob = (
   });
   gl.uniform1f(uniforms.flipY, -1);
   gl.uniform2f(uniforms.size, ...job.size);
+  gl.uniform1f(uniforms.extra, job.extra);
   gl.uniform2f(uniforms.lines, ...job.lines);
   gl.uniform3f(uniforms.textColor, textColor[0], textColor[1], textColor[2]);
   gl.uniform3f(

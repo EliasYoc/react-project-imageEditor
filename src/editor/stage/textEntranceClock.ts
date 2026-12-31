@@ -65,11 +65,26 @@ export const textEntranceSeconds = () => {
   return startedAt === null ? null : currentAnimationTime(null) - startedAt;
 };
 
+/** Si los textos que entran se pintan enteros (ver `drawWithCompleteTexts`). */
+let areTextsComplete = false;
+
+/** Hace un dibujo de una vez (una miniatura) con los textos enteros, no a medio entrar. */
+export const drawWithCompleteTexts = <Result>(draw: () => Result): Result => {
+  areTextsComplete = true;
+  try {
+    return draw();
+  } finally {
+    areTextsComplete = false;
+  }
+};
+
 /**
- * El segundo que se pinta. El tiempo empieza a contar al pedirlo por primera
- * vez: preparar un texto largo tarda, y se comería el principio.
+ * El segundo que se pinta; `Infinity`, si el texto se ve entero. El tiempo
+ * empieza a contar al pedirlo por primera vez: preparar un texto largo tarda, y
+ * se comería el principio.
  */
 export const paintedTextEntranceSeconds = () => {
+  if (areTextsComplete || !isTextEntrancePlaying()) return Infinity;
   const seconds = textEntranceSeconds();
   if (seconds !== null) return seconds;
   previewStore.setState({ startedAt: currentAnimationTime(null) });

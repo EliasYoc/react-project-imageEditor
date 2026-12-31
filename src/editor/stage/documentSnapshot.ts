@@ -2,6 +2,7 @@ import type { Layer as KonvaLayer } from "konva/lib/Layer";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Size } from "../model/types";
 import { editorStore } from "../store/editorStore";
+import { drawWithCompleteTexts } from "./textEntranceClock";
 import { viewStore } from "./viewStore";
 
 /** El nombre de las capas del lienzo que son el documento (no el marco de selección). */
@@ -28,8 +29,8 @@ export const setSnapshotStage = (stage: KonvaStage | null) => {
 
 /**
  * El documento tal como se ve ahora, en pequeño: el centro, recortado a la
- * proporción de `size` como hace `object-fit: cover`. Es null si aún no hay
- * lienzo.
+ * proporción de `size` como hace `object-fit: cover`. Un texto que está
+ * entrando sale entero. Es null si aún no hay lienzo.
  *
  * Vuelve a dibujar las capas que ya están en pantalla (los trazos, de su
  * raster), sin importar el zoom: es mucho más rápido que exportar.
@@ -62,8 +63,9 @@ export const drawDocumentSnapshot = (size: Size) => {
   if (!context) return null;
   for (const layer of currentStage.getLayers()) {
     if (!layer.hasName(DOCUMENT_LAYER) || !layer.visible()) continue;
+    const layerCanvas = drawWithCompleteTexts(() => layer.toCanvas(area));
     context.globalCompositeOperation = layerBlend(layer);
-    context.drawImage(layer.toCanvas(area), 0, 0, size.width, size.height);
+    context.drawImage(layerCanvas, 0, 0, size.width, size.height);
   }
   return snapshot;
 };
