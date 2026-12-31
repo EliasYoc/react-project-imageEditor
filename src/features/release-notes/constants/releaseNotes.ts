@@ -5,6 +5,7 @@ import {
   Clock,
   CloudSun,
   Droplets,
+  Grid3x3,
   Layers,
   Megaphone,
   Music,
@@ -128,6 +129,14 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
           "; la intensidad está en ",
           TEXT_STYLE,
           ".",
+        ],
+      },
+      {
+        kind: "new",
+        text: [
+          "Una ",
+          { icon: Grid3x3, name: "cuadrícula" },
+          " te ayuda a colocar tus textos, fotos y stickers. Actívala en el menú … de abajo a la derecha y elige el tamaño de los cuadros. No sale en lo que exportas.",
         ],
       },
       {
