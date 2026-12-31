@@ -146,7 +146,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
           INSERT,
           " ahora muestra cada opción con su propio sticker. Con el botón de la ",
           { icon: Palette, name: "paleta" },
-          " eliges entre cuatro diseños: Mosaico, Cómic, Recortes y Plastilina.",
+          " eliges entre dos diseños: Mosaico y Recortes.",
         ],
       },
     ],
