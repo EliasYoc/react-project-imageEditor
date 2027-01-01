@@ -1,8 +1,11 @@
 import { currentAnimationTime } from "../../../editor/stage/animationClock";
-import { musicCardSeconds } from "../../../editor/stage/musicCardClock";
+import {
+  musicCardSeconds,
+  musicCardTrack,
+} from "../../../editor/stage/musicCardClock";
 import { notificationViewNow } from "../../../editor/stage/notificationClock";
 import { editorStore } from "../../../editor/store/editorStore";
-import { selectVideo } from "../../../editor/store/selectors";
+import { selectVideoClip } from "../../../editor/store/selectors";
 import type { Photo, Size } from "../../../editor/model/types";
 import { canvasToBlob } from "../../../lib/canvas";
 import { getDownloadFileName } from "../../../lib/helper";
@@ -34,8 +37,9 @@ export const renderDocument = async () => {
   const { photo, canvasSize, audio } = state;
   const output = photo.source ? sourceSize(photo.source) : canvasSize;
   const background = photo.source ?? photo.video?.element ?? null;
-  const seconds = currentAnimationTime(selectVideo(state));
-  const cardSeconds = audio ? musicCardSeconds(audio) : 0;
+  const seconds = currentAnimationTime(photo.video);
+  const track = audio && musicCardTrack(audio, selectVideoClip(state));
+  const cardSeconds = track ? musicCardSeconds(track, photo.video) : 0;
   const notification = notificationViewNow(state);
 
   const compositor = await createDocumentCompositor(

@@ -15,6 +15,7 @@ import {
   tapAt,
   toneLevels,
   VIDEO,
+  videoRect,
   webAudioLevel,
   type Rect,
   type Rgba,
@@ -371,6 +372,53 @@ test.describe("Audio", () => {
     await expect(strip("audio")).toHaveCount(0);
     await page.getByRole("button", { name: "Deshacer" }).click();
     expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
+  });
+
+  test("en un video, el disco pone la tarjeta: se ve en Reproductor, sale en el video y se edita en Texto", async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openVideo(page);
+    const video = await videoRect(page);
+    await addToneWav(page, {
+      name: "Marea alta.wav",
+      seconds: 5,
+      loudFrom: 0,
+      loudTo: 5,
+    });
+    await page.getByRole("button", { name: "Tarjeta de la canción" }).click();
+    const panel = page.getByRole("dialog", { name: "Tarjeta de la canción" });
+    await panel.getByRole("radio", { name: "Casete" }).click();
+    await expect(panel.getByRole("radio", { name: "Casete" })).toBeChecked();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect(
+      page.getByRole("radio", { name: "Reproductor" })
+    ).toBeChecked();
+    await expect.poll(() => cassetteLabelCenter(page, video)).not.toBeNull();
+    const label = (await cassetteLabelCenter(page, video))!;
+
+    const { bytes } = await exportVideo(page, isMobile);
+    const exported = await readVideo(page, bytes, {
+      times: [0.2, 1.5],
+      points: [
+        {
+          x: Math.round((label.x / video.width) * VIDEO.width),
+          y: Math.round((label.y / video.height) * VIDEO.height),
+        },
+      ],
+    });
+    for (const [color] of exported.colors) {
+      expect(isCassetteLabel(color)).toBe(true);
+    }
+
+    // Para moverla, se toca en el lienzo: el panel es el mismo.
+    await page.getByRole("radio", { name: "Dibujar" }).click();
+    await tapAt(page, { x: video.x + label.x, y: video.y + label.y }, isMobile);
+    await page.getByRole("button", { name: "Estilo de la tarjeta" }).click();
+    await expect(panel.getByRole("radio", { name: "Casete" })).toBeChecked();
   });
 
   test("«Tarjeta en el lienzo» pone la tarjeta; tocarla cambia de estilo y su barra abre el panel", async ({

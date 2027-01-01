@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "../../components/ui/Tooltip";
@@ -7,12 +14,14 @@ import {
   createInitialState,
   editorStore,
 } from "../../editor/store/editorStore";
+import { selectMusicCard } from "../../editor/store/selectors";
 import {
   createFakeVideo,
   createFakeVideoSource,
   mockObjectUrls,
   type FakeVideo,
 } from "../../test/video";
+import { MusicCardPanel } from "../audio";
 import PlayerControls from "./components/PlayerControls/PlayerControls";
 import PlayerTimeline from "./components/PlayerTimeline/PlayerTimeline";
 import VolumeControl from "./components/VolumeControl/VolumeControl";
@@ -264,6 +273,34 @@ describe("PlayerTimeline", () => {
       act(() => state().undoVideo());
       expect(heard()).toEqual([3, 8, 43]);
       expect(state().videoClip).toBeNull();
+    });
+
+    it("el disco abre la tarjeta de la canción, que se pone sin salir de Reproductor", async () => {
+      const user = userEvent.setup();
+      renderTrimmer();
+      render(
+        <>
+          <PlayerControls />
+          <MusicCardPanel />
+        </>,
+        { wrapper: TooltipProvider }
+      );
+      const disc = { name: "Tarjeta de la canción" };
+      expect(screen.queryByRole("button", disc)).toBe(null);
+      addSong();
+      await user.click(screen.getByRole("button", disc));
+      const panel = screen.getByRole("dialog", disc);
+      // Solo la tarjeta: el trozo y el volumen están en Reproductor.
+      expect(within(panel).queryAllByRole("slider")).toHaveLength(0);
+
+      await user.click(within(panel).getByRole("radio", { name: "Vinilo" }));
+      await waitFor(() =>
+        expect(selectMusicCard(state())).toMatchObject({ style: "vinyl" })
+      );
+      expect(state().mode).toBe("player");
+
+      act(() => state().setAudio(null));
+      expect(state().isEditingAudio).toBe(false);
     });
 
     it("la papelera lo quita, y deshacer lo devuelve", async () => {

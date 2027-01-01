@@ -17,6 +17,13 @@ const clamp = (value: number, min: number, max: number) =>
 export const videoAudioEnd = ({ startsAt, length }: AudioClip) =>
   startsAt + length;
 
+/**
+ * Por dónde va lo que se oye (`heard`), desde su inicio, en el segundo `second`
+ * del video. Antes de entrar es 0, y después de callarse, su final.
+ */
+export const heardSecondsAt = (heard: AudioClip, second: number) =>
+  clamp(second - heard.startsAt, 0, heard.length);
+
 /** Medio milisegundo: un arrastre no da justo el borde, por los decimales. */
 const ROUNDING_SECONDS = 0.0005;
 

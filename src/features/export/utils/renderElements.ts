@@ -57,7 +57,6 @@ import {
   isTimeElement,
   isWeatherElement,
   textAnimationOf,
-  type AudioClip,
   type EditorElement,
   type ImageElement,
   type NotificationElement,
@@ -65,19 +64,13 @@ import {
   type Size,
   type TextElement,
 } from "../../../editor/model/types";
+import type { MusicCardTrack } from "../../../editor/stage/musicCardClock";
 
 /**
  * La notificación que se ve en cada `seekTo(seconds)`, y en qué segundo de su
  * animación (null: ninguna).
  */
 export type NotificationViewAt = (seconds: number) => NotificationView | null;
-
-/** El audio que muestra la tarjeta de la canción, y su tiempo al exportar. */
-export interface MusicCardExport {
-  audio: AudioClip;
-  /** El segundo del trozo que muestra la tarjeta en `seekTo(seconds)`. */
-  secondsAt: (seconds: number) => number;
-}
 
 export interface ElementsRenderer {
   /**
@@ -231,7 +224,7 @@ export const createElementsRenderer = async (
   elements: readonly EditorElement[],
   docSize: Size,
   output: Size,
-  musicCard: MusicCardExport | null,
+  musicCard: MusicCardTrack | null,
   notificationViewAt: NotificationViewAt,
   blurBackdrop: BlurBackdrop,
   areTextsStill: boolean

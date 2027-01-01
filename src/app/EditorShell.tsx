@@ -15,6 +15,7 @@ import { selectVideo } from "../editor/store/selectors";
 import {
   AudioChip,
   AudioPanel,
+  MusicCardPanel,
   MusicCardStyleButton,
   useAddAudio,
 } from "../features/audio";
@@ -260,7 +261,11 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       {isOpen && (
         <>
           <ShortcutsDialog />
-          <AudioPanel onChangeAudio={addAudio.pickAudio} />
+          {video ? (
+            <MusicCardPanel />
+          ) : (
+            <AudioPanel onChangeAudio={addAudio.pickAudio} />
+          )}
           <NotificationPanel />
           <WeatherPanel />
           <TimeDatePanel />

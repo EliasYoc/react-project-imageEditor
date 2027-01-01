@@ -50,12 +50,17 @@ const swatchesOf = (tone: ListedMusicCardTone) =>
     background: MUSIC_CARD_COLORS[tone][color].background,
   }));
 
+export interface MusicCardPickerProps {
+  /** Su título, si comparte el panel con otras cosas. */
+  heading?: string;
+}
+
 /**
- * «Tarjeta en el lienzo», en el panel Audio: elegir el estilo de la tarjeta
- * de la canción (o quitarla) y, con una puesta, su color: el de la carátula o
- * uno de la lista de «Claro» u «Oscuro».
+ * Elegir el estilo de la tarjeta de la canción (o quitarla) y, con una puesta,
+ * su color: el de la carátula o uno de la lista de «Claro» u «Oscuro». En el
+ * panel Audio es una sección; en un video tiene su propio panel.
  */
-const MusicCardPicker = () => {
+const MusicCardPicker = ({ heading }: MusicCardPickerProps) => {
   const card = useEditorStore(selectMusicCard);
   const headingId = useId();
   const toneLabelId = useId();
@@ -82,14 +87,17 @@ const MusicCardPicker = () => {
     <section
       ref={sectionRef}
       className={styles.picker}
-      aria-labelledby={headingId}
+      aria-labelledby={heading && headingId}
     >
-      <h3 id={headingId} className={styles.heading}>
-        {MUSIC_CARD_TEXTS.heading}
-      </h3>
+      {heading && (
+        <h3 id={headingId} className={styles.heading}>
+          {heading}
+        </h3>
+      )}
       <ToggleGroup.Root
         type="single"
-        aria-labelledby={headingId}
+        aria-labelledby={heading && headingId}
+        aria-label={heading ? undefined : MUSIC_CARD_TEXTS.panelTitle}
         className={styles.styles}
         value={card?.style ?? NO_CARD}
         // Volver a pulsar el elegido no lo deselecciona (llegaría "").

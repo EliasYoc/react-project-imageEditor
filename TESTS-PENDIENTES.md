@@ -1709,6 +1709,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `addAudioWaveform` no cambia un audio que ya tiene su onda.
 - **e2e:** las barras de la Píldora saltan con cada golpe, en el lienzo mientras
   suena y en el video exportado.
+- **e2e:** en un video con el audio recortado, la barra del Reproductor está a 0
+  antes de que entre, avanza mientras suena y se queda al final, igual en el
+  lienzo y en el MP4.
+- **e2e:** en un video, quitar el audio esconde la tarjeta y deshacer la devuelve.
+- **e2e (móvil, 320 px):** el volumen, deshacer, el disco, la papelera y los
+  botones de la vista caben en una fila.
 
 ## El panel de la notificación
 

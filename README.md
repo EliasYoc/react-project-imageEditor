@@ -156,6 +156,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Ir a otro momento            | En "Reproductor", clic en la tira o arrastrar la línea; con el foco en ella, flechas  | Tocar la tira o arrastrar la línea      |
 | Recortar el video            | En "Reproductor", arrastrar las asas de la tira; con el foco en una, flechas          | Arrastrar las asas de la tira           |
 | Elegir cuándo suena el audio | En "Reproductor", arrastrar las asas de su barra; arrastrar la onda cambia qué parte  | Igual                                   |
+| Tarjeta de la canción        | En "Reproductor", con la barra del audio activa, el botón del disco                   | Igual                                   |
 | Volumen del video y su audio | En "Reproductor", el botón redondo de encima de la tira                               | Igual                                   |
 | Deshacer / rehacer el video  | En "Reproductor", los botones al lado del volumen, o los mismos atajos del dibujo     | Botones al lado del volumen             |
 

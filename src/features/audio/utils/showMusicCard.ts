@@ -46,9 +46,9 @@ const newCardPlacement = (style: MusicCardStyle, panel: DOMRect | null) => {
 /**
  * Pone la tarjeta de la canción con ese estilo o, si ya está, se lo cambia.
  * Una nueva sale en el centro de lo que se ve junto al panel abierto
- * (`panel`), seleccionada y en modo Texto, para moverla enseguida. Antes se
- * preparan la carátula y las fuentes: así sale entera desde el primer
- * momento.
+ * (`panel`), seleccionada y en modo Texto, para moverla enseguida. En
+ * Reproductor se sigue ahí, donde se ve con el video. Antes se preparan la
+ * carátula y las fuentes: así sale entera desde el primer momento.
  */
 export const showMusicCard = async (
   style: MusicCardStyle,
@@ -64,9 +64,9 @@ export const showMusicCard = async (
     state.audio.cover && loadMusicCardCover(state.audio.cover),
     ensureMusicCardFonts(),
   ]);
-  const { addMusicCard, setMode } = editorStore.getState();
+  const { addMusicCard, mode, setMode } = editorStore.getState();
   const id = addMusicCard({ style, ...newCardPlacement(style, panel) });
-  if (id) setMode("text");
+  if (id && mode !== "player") setMode("text");
 };
 
 /** Quita la tarjeta de la canción, si está («Sin tarjeta»). */

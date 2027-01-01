@@ -11,9 +11,14 @@ import { isMovingMusicCardStyle } from "../elements/musicCard/musicCardSizes";
 import { musicCardNodeConfig } from "../elements/nodeConfig";
 import type { MusicCardElement } from "../model/types";
 import { useEditorStore } from "../store/editorStore";
-import { selectAreAnimationsPlaying } from "../store/selectors";
+import {
+  selectAreAnimationsPlaying,
+  selectAudio,
+  selectVideo,
+  selectVideoClip,
+} from "../store/selectors";
 import { onAnimationTick } from "./animationClock";
-import { musicCardSeconds } from "./musicCardClock";
+import { musicCardSeconds, musicCardTrack } from "./musicCardClock";
 import type { useElementHandlers } from "./useElementHandlers";
 
 /**
@@ -69,14 +74,16 @@ interface MusicCardNodeProps {
  * las fuentes (así no cambia de golpe), pero el nodo está desde el principio:
  * el marco de selección se engancha a él al ponerla. Si se mueve, repinta su
  * capa en cada frame, al segundo de lo que suena o del reloj de las
- * animaciones.
+ * animaciones (en un video, el suyo).
  */
 export const MusicCardNode = memo(function MusicCardNode({
   element,
   isInteractive,
   handlers,
 }: MusicCardNodeProps) {
-  const audio = useEditorStore((state) => state.audio);
+  const audio = useEditorStore(selectAudio);
+  const video = useEditorStore(selectVideo);
+  const clip = useEditorStore(selectVideoClip);
   const isPlaying = useEditorStore(selectAreAnimationsPlaying);
   const areFontsSettled = useMusicCardFonts();
   const { isReady, cover } = useMusicCardCover(audio?.cover ?? null);
@@ -87,24 +94,28 @@ export const MusicCardNode = memo(function MusicCardNode({
     isMovingMusicCardStyle(element.style)
   );
 
+  const track = useMemo(
+    () => audio && musicCardTrack(audio, clip),
+    [audio, clip]
+  );
   const config = useMemo(
     () =>
-      audio &&
+      track &&
       musicCardNodeConfig(element, {
-        audio,
+        audio: track.audio,
         cover,
-        seconds: () => musicCardSeconds(audio),
+        seconds: () => musicCardSeconds(track, video),
         onDrawn: setIsAnimated,
       }),
-    [element, audio, cover]
+    [element, track, video, cover]
   );
 
   useEffect(() => {
     if (!isAnimated || !isPlaying) return;
-    return onAnimationTick(null, () =>
+    return onAnimationTick(video, () =>
       nodeRef.current?.getLayer()?.batchDraw()
     );
-  }, [isAnimated, isPlaying]);
+  }, [isAnimated, isPlaying, video]);
 
   if (!config) return null;
   return (
