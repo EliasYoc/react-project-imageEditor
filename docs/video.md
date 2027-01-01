@@ -28,13 +28,14 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
     - **El permiso** se pide en un toque (al abrir el slider o al reproducir), porque iOS no deja sonar a Web Audio de otra forma. Arrastrar el slider puede no contar como toque.
     - **Cómo se detecta:** con un `<video>` de prueba que se lee más tarde. Safari da el volumen por cambiado y lo devuelve a 1 en otra tarea ([`HTMLMediaElement::setVolume`](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/html/HTMLMediaElement.cpp)): leerlo al momento engaña.
     - **WebM con sonido Opus:** Safari no aplica el `GainNode` ([WebKit 276813](https://bugs.webkit.org/show_bug.cgi?id=276813)). Allí solo se oirá el cambio en el video exportado.
-- **La tira** (`VideoTrimmer`), abajo en la sección Reproductor: las miniaturas del video de lado a lado, la píldora blanca con el trozo y la línea de lo que se ve. Debajo, el trozo (`0:03 – 0:14 · 11,3 s`) o, al arrastrar la línea, su segundo.
+- **La tira** (`PlayerTimeline`, con `VideoStrip` dentro), abajo en la sección Reproductor: las miniaturas del video de lado a lado, la píldora blanca con el trozo y la línea de lo que se ve. Debajo, el trozo (`0:03 – 0:14 · 11,3 s`) o, al arrastrar la línea, su segundo.
   - **Un toque** lleva el video a ese momento, sin pausarlo. **La línea** se arrastra: el video espera y, si estaba en marcha, sigue al soltarla.
   - **Las asas** cambian el inicio y el final, con 1 s como mínimo, y el lienzo muestra el fotograma de ese borde. Tras mover el final, el video vuelve al principio del trozo.
   - **Arrastrar la tira** mueve el trozo, como en el audio. Sin recortar no hay trozo que mover, y mueve la línea.
   - **Con el teclado** son tres sliders: las flechas mueven un asa 0,1 s (Mayús o RePág/AvPág, 1 s) y la línea, 1/200 del video.
   - **El gesto de volver atrás de iOS** empieza en los lados de la pantalla, donde están las asas. Se evita cancelando el `touchstart` de la tira (`useBlockBackSwipe`). En Android, el gesto es del sistema y una web no lo puede cancelar.
-  - **Posiciones en CSS:** `--from`, `--to` y `--at`, de 0 a 1. No hay que medir la tira para pintarla, solo al arrastrar. Las áreas que se tocan son más anchas que las asas y van hacia fuera: si no, taparían la línea en los extremos.
+  - **Con un audio,** encima va su barra, y la línea cruza las dos (ver [Audio](audio.md), «En un video»).
+  - **Posiciones en CSS:** `--frame-left`, `--frame-right` (`framePosition`) y `--at`, calculadas de 0 a 1. No hay que medir la tira para pintarla, solo al arrastrar. Las áreas que se tocan son más anchas que las asas y van hacia fuera: si no, taparían la línea en los extremos.
   - El estado se lee del propio `<video>` (`useVideoPlayback`, con `useSyncExternalStore`): no hay un store con una copia que pueda quedarse atrás. Al arrastrar se pide un salto cada vez, y solo el último destino (`lib/seekVideo.ts`): cada salto tarda en decodificarse.
   - En otra pestaña o ventana se pausa y, al volver, sigue (`whilePageAway`).
 - **El volumen** (`VolumeControl`) es el botón redondo de encima de la tira, enfrente de los de la vista. Abre su slider al lado, y tocar el lienzo (o Escape) lo cierra sin reproducir. Donde el navegador no sabe codificar sonido (Safari anterior al 26), bajarlo dejaría el MP4 sin sonido: allí el botón solo lo quita o lo devuelve.

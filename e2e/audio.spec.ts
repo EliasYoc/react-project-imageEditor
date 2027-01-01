@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   documentRect,
+  drag,
   exportVideo,
   fakeShareSheet,
   isDark,
@@ -313,6 +314,57 @@ test.describe("Audio", () => {
     const [videoTone, songTone] = await toneLevels(page, bytes, [440, 1000]);
     expect(videoTone).toBeGreaterThan(VIDEO.toneLevel);
     expect(songTone).toBeGreaterThan(0.5);
+  });
+
+  test("en un video, las asas de su barra eligen cuándo suena; tocar la otra barra la activa, y la papelera lo quita", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    await addToneWav(page, {
+      name: "Mi canción.wav",
+      seconds: 30,
+      loudFrom: 10,
+      loudTo: 20,
+    });
+    const slider = (name: string) => page.getByRole("slider", { name });
+    const seconds = async (name: string) =>
+      Number(await slider(name).getAttribute("aria-valuenow"));
+    // Con la onda leída, suena desde su parte fuerte.
+    await expect.poll(() => seconds("Parte del audio")).toBeCloseTo(10, 0);
+
+    const strip = (name: string) => page.locator(`[data-strip="${name}"]`);
+    const centerY = (box: Rect) => box.y + box.height / 2;
+    const audioBox = (await strip("audio").boundingBox())!;
+    const y = centerY(audioBox);
+    await drag(
+      page,
+      [
+        { x: audioBox.x + 7, y },
+        { x: audioBox.x + audioBox.width * 0.4, y },
+      ],
+      isMobile
+    );
+    expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
+    expect(await seconds("Final del audio")).toBeCloseTo(VIDEO.duration, 1);
+    await expect
+      .poll(() => seconds("Momento del video"))
+      .toBeCloseTo(await seconds("Inicio del audio"), 1);
+
+    const videoBox = (await strip("video").boundingBox())!;
+    await tapAt(
+      page,
+      { x: videoBox.x + videoBox.width * 0.8, y: centerY(videoBox) },
+      isMobile
+    );
+    await expect(slider("Inicio del video")).toBeVisible();
+    await page.getByText("Mi canción").click({ force: true });
+    await expect(slider("Inicio del audio")).toBeVisible();
+
+    await page.getByRole("button", { name: "Quitar audio" }).click();
+    await expect(strip("audio")).toHaveCount(0);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
   });
 
   test("«Tarjeta en el lienzo» pone la tarjeta; tocarla cambia de estilo y su barra abre el panel", async ({

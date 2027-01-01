@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "../../components/ui/Tooltip";
+import { createAudioClip } from "../../editor/model/audioClip";
 import {
   createInitialState,
   editorStore,
@@ -12,7 +13,8 @@ import {
   mockObjectUrls,
   type FakeVideo,
 } from "../../test/video";
-import VideoTrimmer from "./components/VideoTrimmer/VideoTrimmer";
+import PlayerControls from "./components/PlayerControls/PlayerControls";
+import PlayerTimeline from "./components/PlayerTimeline/PlayerTimeline";
 import VolumeControl from "./components/VolumeControl/VolumeControl";
 import { handlePlayerTap } from "./utils/handlePlayerTap";
 import { togglePlayback } from "./utils/playback";
@@ -56,7 +58,7 @@ describe("togglePlayback", () => {
   });
 });
 
-describe("VideoTrimmer", () => {
+describe("PlayerTimeline", () => {
   const HANDLE = 14;
 
   /**
@@ -65,22 +67,36 @@ describe("VideoTrimmer", () => {
    */
   const renderTrimmer = () => {
     const source = openVideo();
-    const { container } = render(<VideoTrimmer video={source} />);
-    const strip = container.querySelector<HTMLElement>("[style]")!;
-    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(
+    const { container } = render(<PlayerTimeline video={source} />, {
+      wrapper: TooltipProvider,
+    });
+    const find = (selector: string) =>
+      container.querySelector<HTMLElement>(selector)!;
+    const strip = find('[data-strip="video"]');
+    vi.spyOn(strip.parentElement!, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 1000 + 2 * HANDLE, 48)
     );
-    return { strip, video: source.element as FakeVideo };
+    // Debajo de la del audio, cuando la hay.
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, VIDEO_TOP, 1000 + 2 * HANDLE, 48)
+    );
+    return {
+      strip,
+      audioStrip: () => find('[data-strip="audio"]'),
+      video: source.element as FakeVideo,
+    };
   };
+  const VIDEO_TOP = 52;
   const at = (seconds: number) => HANDLE + seconds * 100;
   const slider = (name: string) => screen.getByRole("slider", { name });
-  const drag = (target: Element, from: number, to: number) => {
+  const drag = (target: Element, from: number, to: number, clientY = 60) => {
     // jsdom no captura el puntero.
     target.setPointerCapture = vi.fn();
     const pointer = (seconds: number) => ({
       pointerId: 1,
       button: 0,
       clientX: at(seconds),
+      clientY,
     });
     fireEvent.pointerDown(target, pointer(from));
     fireEvent.pointerMove(target, pointer((from + to) / 2));
@@ -170,6 +186,98 @@ describe("VideoTrimmer", () => {
     expect(video.currentTime).toBeCloseTo(1.1);
     await user.keyboard("{End}");
     expect(video.currentTime).toBeCloseTo(2.1);
+  });
+
+  describe("con un audio", () => {
+    /** Suena todo el video, desde el segundo 40 de la canción. */
+    const addSong = () =>
+      act(() =>
+        state().setAudio({
+          ...createAudioClip({
+            file: new File([""], "cancion.mp3"),
+            title: "Mi canción",
+            artist: null,
+            cover: null,
+            duration: 200,
+          }),
+          start: 40,
+          length: 10,
+        })
+      );
+    const AUDIO_Y = 20;
+    /** De qué segundo a qué segundo del video suena, y desde cuál del audio. */
+    const heard = () => {
+      const { startsAt, length, start } = state().audio!;
+      return [startsAt, startsAt + length, start].map((value) =>
+        Number(value.toFixed(3))
+      );
+    };
+
+    it("al añadirlo, su barra es la activa; tocar la otra la activa, sin mover el video", async () => {
+      const user = userEvent.setup();
+      const { strip, video, audioStrip } = renderTrimmer();
+      addSong();
+      expect(slider("Inicio del audio")).toBeInTheDocument();
+      expect(screen.queryByRole("slider", { name: "Inicio del video" })).toBe(
+        null
+      );
+      expect(screen.getByText(/Audio: 0:40 – 0:50/)).toBeInTheDocument();
+
+      drag(strip, 5, 5)();
+      expect(slider("Inicio del video")).toBeInTheDocument();
+      expect(screen.getByText("Mi canción")).toBeInTheDocument();
+      expect(video.currentTime).toBe(0);
+      // La línea está encima de las dos: cuenta la barra que hay debajo.
+      drag(slider("Momento del video"), 0, 0, AUDIO_Y)();
+      expect(audioStrip()).toHaveAttribute("data-active");
+      drag(audioStrip(), 5, 5, AUDIO_Y)();
+      expect(video.currentTime).toBeCloseTo(5);
+
+      // Con el teclado, el foco pasa a la barra que se activa.
+      act(() =>
+        screen.getByRole("button", { name: "Recortar el video" }).focus()
+      );
+      await user.keyboard("{Enter}");
+      expect(slider("Inicio del video")).toHaveFocus();
+    });
+
+    it("sus asas eligen cuándo suena, y la onda, qué parte: cada gesto, un paso", () => {
+      const { video, audioStrip } = renderTrimmer();
+      addSong();
+      drag(slider("Inicio del audio"), 0, 3, AUDIO_Y)();
+      expect(heard()).toEqual([3, 10, 43]);
+      expect(video.currentTime).toBeCloseTo(3);
+      act(() => state().endMerge());
+
+      const release = drag(slider("Final del audio"), 10, 8, AUDIO_Y);
+      expect(video.currentTime).toBeCloseTo(8);
+      release();
+      expect(heard()).toEqual([3, 8, 43]);
+      // Al soltar, vuelve a donde entra.
+      expect(video.currentTime).toBeCloseTo(3);
+      act(() => state().endMerge());
+
+      drag(audioStrip(), 6, 4, AUDIO_Y)();
+      expect(heard()).toEqual([3, 8, 45]);
+      // Añadirlo, las dos asas y la onda.
+      expect(state().videoPast).toHaveLength(4);
+      act(() => state().undoVideo());
+      expect(heard()).toEqual([3, 8, 43]);
+      expect(state().videoClip).toBeNull();
+    });
+
+    it("la papelera lo quita, y deshacer lo devuelve", async () => {
+      const user = userEvent.setup();
+      renderTrimmer();
+      render(<PlayerControls />, { wrapper: TooltipProvider });
+      expect(screen.queryByRole("button", { name: "Quitar audio" })).toBe(null);
+      addSong();
+      await user.click(screen.getByRole("button", { name: "Quitar audio" }));
+      expect(state().audio).toBeNull();
+      expect(slider("Inicio del video")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Deshacer" }));
+      expect(state().audio?.title).toBe("Mi canción");
+    });
   });
 });
 

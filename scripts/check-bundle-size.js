@@ -414,12 +414,15 @@
 //   qué parte se oye con su trozo y el guardado automático. Video mide 136,7
 //   (antes 135,6): mezclar los dos sonidos al exportar. En Inicio solo entra
 //   pedir permiso para sonar (`videoAudioContext`), por la tecla K.
+// - 133 / 362 / Video 139 / Stickers 121: la barra del audio en Reproductor.
+//   Editor mide 360,1 (antes 358,4, +1,7): su onda a la escala del video, sus
+//   asas, las cuentas del trozo y cuál de las dos barras está activa.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 133, Editor: 360, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 133, Editor: 362, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan al abrir o exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile|readThumbnails|videoFormats)-/;

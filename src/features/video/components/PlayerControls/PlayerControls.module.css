@@ -20,7 +20,7 @@
 }
 
 /* Con el aspecto de los botones de la vista. */
-.history {
+.group {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -37,11 +37,11 @@
 /* En una pantalla estrecha no caben al lado del slider del volumen: dejan su
    sitio mientras está abierto y vuelven cuando termina de cerrarse. */
 @media (max-width: 460px) {
-  .history {
+  .group {
     transition-delay: 0.15s;
   }
 
-  .controls:has([aria-expanded="true"]) .history {
+  .controls:has([aria-expanded="true"]) .group {
     opacity: 0;
     visibility: hidden;
     transition-delay: 0s;
@@ -49,7 +49,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .history {
+  .group {
     transition: none;
   }
 }

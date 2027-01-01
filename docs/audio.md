@@ -55,6 +55,12 @@ Un elemento del lienzo con la carátula, el título y el artista del audio, como
 
 - **Cuándo suena:** `startsAt` es un segundo del archivo del video, no de su trozo: al recortar el principio, la música sigue en las mismas imágenes. Solo suena dentro del trozo: `audioInVideo` (`editor/model/videoAudio.ts`) calcula qué parte se oye, sin guardarla, así que al alargar el video el audio vuelve entero. Si el trozo se aleja tanto que no lo tocaría, el audio se pega a su borde más cercano y se oye 1 s. Suena una vez: no se repite.
 - **Añadirlo:** «Audio», en Insertar, lo pone desde el principio del trozo, empezando por su parte más fuerte, y abre Reproductor. `fillVideo` llena también el resto del video hasta donde llega el archivo: al alargar el trozo, la música sigue.
+- **Su barra** (`AudioStrip`, en `features/video`) va encima de la del video, las dos a la misma escala: lo que hay bajo la línea es lo que se ve y lo que suena.
+  - **Solo una barra está activa** (`activeStripStore`): mide 48 px y tiene las asas; la otra, 32 px, y tocarla la activa. Las dos juntas miden siempre lo mismo. Al añadir un audio, la activa es la suya.
+  - **Las asas** dicen cuándo entra y cuándo se calla, con 1 s como mínimo y sin salir del trozo del video (`trimAudioStart`, `trimAudioEnd`). **Arrastrar la onda** cambia qué parte de la canción suena entre ellas; un audio más corto que el trozo del video se mueve entero a otro momento (`slideAudio`).
+  - **Si llega a un borde del trozo, sigue por fuera** (`fillPastClip`): al alargar el video no queda un hueco sin música.
+  - **La onda** (`AudioWave`, en `features/audio`) va a la escala del video. En uno corto caben varias barras en cada medio segundo de la onda: el detalle lo ponen las bandas (`bandLevels`).
+  - **Quitarlo:** la papelera de encima, que sale con su barra activa. Deshacer lo devuelve.
 - **Escuchar** (`editor/stage/videoAudioPlayback.ts`): suena al reproducir el video, con Web Audio. Un `<audio>` no sirve: en un iPhone, al reproducir un video con sonido, WebKit pausa los demás. Web Audio queda fuera de esa norma.
   - **El reloj es el del video.** Al empezar, seguir o saltar, el audio se coloca en el segundo del video, adelantado lo que tarda en oírse (`outputLatency`; con Bluetooth, mucho). Cada 250 ms se mira cuánto se desvía: si dos veces seguidas pasa de 80 ms, se vuelve a colocar. Medido en Edge, se queda a menos de 20 ms.
   - **Por partes de 1 s,** con 3 s por delante (`createSoundMix`, el mismo que al exportar): entero, un audio de 20 minutos ocuparía casi 500 MB.

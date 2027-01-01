@@ -1,3 +1,5 @@
+import { Trash2 } from "lucide-react";
+import { IconButton } from "../../../../components/ui/Button";
 import { HistoryButtons } from "../../../../components/ui/HistoryButtons";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
@@ -5,26 +7,29 @@ import {
   selectCanUndoVideo,
 } from "../../../../editor/store/selectors";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
+import { useActiveStrip } from "../../stores/activeStripStore";
 import VolumeControl from "../VolumeControl/VolumeControl";
 import styles from "./PlayerControls.module.css";
 
 /**
- * Lo que va encima de la tira del video, a la izquierda: su volumen y los
- * botones de deshacer y rehacer de su propio historial (el recorte y el
- * volumen). En la sección Reproductor los de la cabecera, que son los del
- * dibujo, no salen.
+ * Lo que va encima de las barras, a la izquierda: el volumen del video, los
+ * botones de deshacer y rehacer de su propio historial (el recorte, el volumen
+ * y el audio) y, con la barra del audio activa, quitarlo. En la sección
+ * Reproductor los de la cabecera, que son los del dibujo, no salen.
  */
 const PlayerControls = () => {
   const canUndo = useEditorStore(selectCanUndoVideo);
   const canRedo = useEditorStore(selectCanRedoVideo);
   const undoVideo = useEditorStore((state) => state.undoVideo);
   const redoVideo = useEditorStore((state) => state.redoVideo);
+  const setAudio = useEditorStore((state) => state.setAudio);
+  const isAudioActive = useActiveStrip() === "audio";
 
   return (
     <div className={styles.controls}>
       <VolumeControl />
       <HistoryButtons
-        className={styles.history}
+        className={styles.group}
         label="Deshacer y rehacer los cambios del video"
         size="sm"
         tooltipSide="top"
@@ -34,6 +39,17 @@ const PlayerControls = () => {
         onRedo={redoVideo}
         shortcuts={SHORTCUT_LABELS}
       />
+      {isAudioActive && (
+        <div className={styles.group}>
+          <IconButton
+            icon={Trash2}
+            size="sm"
+            aria-label="Quitar audio"
+            tooltipSide="top"
+            onClick={() => setAudio(null)}
+          />
+        </div>
+      )}
     </div>
   );
 };

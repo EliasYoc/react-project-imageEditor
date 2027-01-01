@@ -1,4 +1,5 @@
 import { MAX_CLIP_SECONDS } from "../../../editor/model/audioClip";
+import { BAND_COUNT, bandLevelAt } from "../../../lib/audio/bandLevels";
 import { PEAK_SECONDS } from "../../../lib/audio/peaks";
 
 /** Cada barra de la onda: 2 px de ancho y 2 px de hueco. */
@@ -71,7 +72,8 @@ const levelAt = (peaks: Float32Array | null, time: number) => {
 };
 
 interface Bars {
-  peaks: Float32Array | null;
+  /** El volumen de la barra que empieza en ese segundo del audio (de 0 a 1). */
+  levelAt: (time: number) => number;
   /** Píxeles por segundo. */
   scale: number;
   /** Dónde (en px) cae el segundo 0 del audio. */
@@ -80,6 +82,8 @@ interface Bars {
   duration: number;
   /** Centro y altura máxima de las barras. */
   middle: number;
+  /** Las barras salen de abajo en vez de crecer desde su centro. */
+  isGrounded?: boolean;
   maxHeight: number;
   minHeight: number;
   from: number;
@@ -94,11 +98,12 @@ const drawBars = (context: CanvasRenderingContext2D, bars: Bars) => {
   for (let x = bars.origin + first * BAR_PITCH; x < endX; x += BAR_PITCH) {
     const time = (x - bars.origin + BAR_WIDTH / 2) / bars.scale;
     const height =
-      bars.minHeight +
-      levelAt(bars.peaks, time) * (bars.maxHeight - bars.minHeight);
+      bars.minHeight + bars.levelAt(time) * (bars.maxHeight - bars.minHeight);
     context.roundRect(
       x,
-      bars.middle - height / 2,
+      bars.isGrounded
+        ? bars.middle + bars.maxHeight / 2 - height
+        : bars.middle - height / 2,
       BAR_WIDTH,
       height,
       BAR_WIDTH / 2
@@ -147,7 +152,7 @@ export const drawTrimmer = (
   if (!context) return;
   const windowWidth = frame.length * scale;
   const bars: Bars = {
-    peaks: frame.peaks,
+    levelAt: (time) => levelAt(frame.peaks, time),
     scale,
     origin: windowLeft - frame.start * scale,
     duration: frame.duration,
@@ -234,7 +239,7 @@ export const drawOverview = (
   const scale = width / frame.duration;
   context.fillStyle = colors.wave;
   drawBars(context, {
-    peaks: frame.peaks,
+    levelAt: (time) => levelAt(frame.peaks, time),
     scale,
     origin: 0,
     duration: frame.duration,
@@ -260,4 +265,84 @@ export const drawOverview = (
   );
   context.fill();
   context.stroke();
+};
+
+export interface VideoWaveFrame {
+  peaks: Float32Array | null;
+  bandLevels: Uint8Array | null;
+  /** Lo que dura el archivo. */
+  duration: number;
+  /** Píxeles por segundo: los del video. */
+  scale: number;
+  /** Dónde (en px) cae el segundo 0 del archivo. */
+  origin: number;
+  /** De dónde a dónde suena (en px). */
+  from: number;
+  to: number;
+  /** Los px que quedan a cada lado del video. */
+  inset: number;
+  isCompact: boolean;
+}
+
+/**
+ * El volumen de una barra que dura `seconds`. En un video largo, la media de
+ * ese rato. En uno corto caben varias barras en cada tramo de la onda, y
+ * saldrían todas iguales: el detalle lo ponen las bandas, 30 por segundo.
+ */
+const detailedLevel = (
+  { peaks, bandLevels }: VideoWaveFrame,
+  time: number,
+  seconds: number
+) => {
+  if (!peaks) return 0;
+  if (seconds > PEAK_SECONDS) {
+    const first = Math.floor(time / PEAK_SECONDS);
+    const last = Math.max(
+      first + 1,
+      Math.ceil((time + seconds) / PEAK_SECONDS)
+    );
+    const levels = peaks.subarray(first, last);
+    return levels.reduce((sum, level) => sum + level, 0) / (levels.length || 1);
+  }
+  const level = levelAt(peaks, time);
+  if (!bandLevels) return level;
+  let sum = 0;
+  for (let band = 0; band < BAND_COUNT; band++) {
+    sum += bandLevelAt(bandLevels, band, time);
+  }
+  return level * (0.25 + (0.75 * sum) / BAND_COUNT);
+};
+
+/**
+ * La onda de un audio debajo de su video: lo que suena, en claro, y a los
+ * lados, el resto del archivo.
+ */
+export const drawVideoWave = (
+  canvas: HTMLCanvasElement,
+  colors: WaveColors,
+  { width, height }: { width: number; height: number },
+  frame: VideoWaveFrame
+) => {
+  const context = prepareCanvas(canvas, width, height);
+  if (!context) return;
+  const { scale, origin, duration, inset, isCompact } = frame;
+  const bars: Bars = {
+    levelAt: (time) => detailedLevel(frame, time, BAR_PITCH / scale),
+    scale,
+    origin,
+    duration,
+    // Antes del principio del archivo no hay nada que dibujar.
+    from: Math.max(inset, origin),
+    to: width - inset,
+    ...(isCompact
+      ? { middle: height - 6.5, maxHeight: 9, minHeight: 2, isGrounded: true }
+      : { middle: height / 2, maxHeight: 30, minHeight: 2 }),
+  };
+  if (!isCompact) {
+    context.fillStyle = colors.wave;
+    drawBars(context, { ...bars, to: frame.from - inset });
+    drawBars(context, { ...bars, from: frame.to + inset });
+  }
+  context.fillStyle = colors.selectedWave;
+  drawBars(context, { ...bars, from: frame.from, to: frame.to });
 };

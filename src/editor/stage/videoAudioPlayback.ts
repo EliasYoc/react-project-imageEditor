@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { clipWindow } from "../model/audioClip";
 import type { AudioClip, VideoSource } from "../model/types";
-import { audioInVideo } from "../model/videoAudio";
+import { audioInVideo, isSameSound } from "../model/videoAudio";
 import { editorStore } from "../store/editorStore";
 import { selectVideoClip } from "../store/selectors";
 import { videoAudioContext } from "./videoAudioContext";
@@ -33,13 +33,6 @@ const currentMusic = () => {
   const clip = selectVideoClip(state);
   return state.audio && clip && audioInVideo(state.audio, clip);
 };
-
-/** Suenan lo mismo y a la vez; el volumen se cambia sin volver a empezar. */
-const isSameSound = (a: AudioClip, b: AudioClip) =>
-  a.file === b.file &&
-  a.start === b.start &&
-  a.length === b.length &&
-  a.startsAt === b.startsAt;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -205,6 +198,7 @@ export const followVideoAudio = ({ element }: VideoSource) => {
     }
     const music = currentMusic();
     if (playing && music && isSameSound(playing.music, music)) {
+      // El volumen cambia sin volver a empezar.
       playing.setVolume(music.volume);
     } else {
       restart();

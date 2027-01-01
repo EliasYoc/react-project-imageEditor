@@ -50,8 +50,8 @@ import {
 import {
   handlePlayerTap,
   PlayerControls,
+  PlayerTimeline,
   PlayOverlay,
-  VideoTrimmer,
 } from "../features/video";
 import { GridOverlay, ViewMenu } from "../features/view";
 import {
@@ -93,8 +93,8 @@ setTextBoxMeasurer(measureTextBox);
  * "Insertar" (+). En la foto y el lienzo, el audio tiene su panel y, bajo la
  * cabecera, su píldora.
  * Con un video abierto, el selector tiene también la sección Reproductor: abajo
- * va la tira para recortarlo en vez de las herramientas (`FooterToolbar`), encima
- * de ella su volumen y su propio deshacer y rehacer (los de la cabecera, que son
+ * va la tira para recortarlo, con la de su audio, en vez de las herramientas
+ * (`FooterToolbar`), encima su volumen y su propio deshacer y rehacer (los de la cabecera, que son
  * los del dibujo, no salen), y tocar el lienzo reproduce o pausa. En modo
  * Texto, las herramientas solo salen con un texto seleccionado, como el slider
  * de tamaño.
@@ -252,7 +252,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           // Oculta: fuera del orden de Tab y de los lectores de pantalla.
           inert={areBarsHidden}
         >
-          {playerVideo && <VideoTrimmer video={playerVideo} />}
+          {playerVideo && <PlayerTimeline video={playerVideo} />}
           <FooterToolbar />
         </footer>
       )}

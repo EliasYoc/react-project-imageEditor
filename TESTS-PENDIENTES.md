@@ -30,6 +30,10 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   reproducir.
 - **e2e:** con el video al 0 %, se exporta solo el audio, y el diálogo no dice
   «sin sonido».
+- **e2e:** arrastrar la onda cambia la parte de la canción, y una nota más corta
+  que el video cambia de momento.
+- **unit:** la línea arrastrada desde la barra inactiva mueve el video sin activar
+  esa barra.
 - **manual (iPhone):** el audio y el video suenan a la vez, también con
   auriculares Bluetooth y con el interruptor de silencio.
 

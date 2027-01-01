@@ -1,0 +1,74 @@
+.strip {
+  position: relative;
+  height: 32px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: height 0.18s ease;
+}
+
+.strip[data-active] {
+  height: 48px;
+}
+
+/* Recortado, arrastrar la tira mueve el trozo. */
+.strip[data-active][data-trimmed] {
+  cursor: grab;
+}
+
+.strip[data-active][data-trimmed]:active {
+  cursor: grabbing;
+}
+
+/* Lo que queda fuera del trozo, hasta la mitad de cada asa. */
+.shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+}
+
+.shade[data-side="start"] {
+  left: 0;
+  width: calc(var(--frame-left) + var(--handle-width) / 2);
+  border-radius: 10px 0 0 10px;
+}
+
+.shade[data-side="end"] {
+  right: 0;
+  width: calc(var(--frame-right) + var(--handle-width) / 2);
+  border-radius: 0 10px 10px 0;
+}
+
+/* Sin asas, el trozo queda marcado con una línea fina. */
+.activate {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  cursor: inherit;
+}
+
+.activate::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--frame-right);
+  bottom: 0;
+  left: var(--frame-left);
+  border: 2px solid #b4b4b4;
+  border-radius: 10px;
+}
+
+.activate:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    transition: none;
+  }
+}
