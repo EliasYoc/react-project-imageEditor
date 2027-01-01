@@ -21,6 +21,7 @@ import {
   type GainShape,
 } from "./gainEnvelope";
 import { createBandMeter } from "./bandMeter";
+import { limitPeaks } from "./limitPeaks";
 import { createPeakMeter } from "./peaks";
 
 /*
@@ -73,6 +74,10 @@ export type AudioInfo =
   | { status: "noAudio" }
   /** No es un formato que se pueda leer, o el navegador no decodifica su códec. */
   | { status: "unsupported" };
+
+/** El archivo tiene sonido y el navegador sabe decodificarlo. */
+export const hasReadableSound = async (file: File) =>
+  (await (await inputFor(file).getPrimaryAudioTrack())?.canDecode()) ?? false;
 
 /** Lo primero que se mira al elegir un archivo: si se puede usar y sus datos. */
 export const readAudioInfo = async (file: File): Promise<AudioInfo> => {
@@ -206,6 +211,109 @@ const joinPieces = (
     }
   }
   return { joined, start: first.timestamp };
+};
+
+/** Un sonido de una mezcla: el tramo de un archivo y cuándo entra. */
+export interface MixSource {
+  file: File;
+  window: AudioWindow;
+  /** El segundo de la mezcla en el que empieza el tramo. */
+  at: number;
+}
+
+/**
+ * Cuánto se lee de más en cada parte, en segundos: pasar el sonido a 48 kHz
+ * mira también la muestra siguiente.
+ */
+const READ_AHEAD_SECONDS = 0.05;
+
+/**
+ * Lee el tramo de `source` de principio a fin, por partes, sin guardar lo que
+ * ya pasó. El decodificador no se reinicia entre una y otra: se oiría.
+ */
+const createSourceReader = async ({ file, window, at }: MixSource) => {
+  const sink = new AudioBufferSink(await audioTrackOf(file));
+  const envelope = gainEnvelope(window);
+  const buffers = sink.buffers(window.start, window.start + window.length);
+  let pieces: WrappedAudioBuffer[] = [];
+  let isFinished = false;
+
+  /** Los trozos del segundo `from` al `to` del archivo. */
+  const readPieces = async (from: number, to: number) => {
+    const endOf = ({ timestamp, duration }: WrappedAudioBuffer) =>
+      timestamp + duration;
+    pieces = pieces.filter((piece) => endOf(piece) > from);
+    while (!isFinished && !pieces.some((piece) => endOf(piece) >= to)) {
+      const { value, done } = await buffers.next();
+      if (done) isFinished = true;
+      else if (endOf(value) > from) pieces.push(value);
+    }
+    return pieces;
+  };
+
+  return {
+    /** Lo pone en `context`, que es la mezcla del segundo `from` al `to`. */
+    connect: async (context: BaseAudioContext, from: number, to: number) => {
+      const start = Math.max(from, at);
+      const end = Math.min(to, at + window.length);
+      if (end <= start) return;
+      const fileStart = window.start + start - at;
+      const needed = await readPieces(
+        fileStart,
+        fileStart + end - start + READ_AHEAD_SECONDS
+      );
+      if (needed.length === 0) return;
+      const { joined, start: joinedStart } = joinPieces(context, needed);
+      const node = context.createBufferSource();
+      node.buffer = joined;
+      const gain = context.createGain();
+      applyGainEnvelope(gain.gain, envelope, {
+        from: start - at,
+        when: start - from,
+      });
+      node.connect(gain).connect(context.destination);
+      // Si el archivo no tiene sonido hasta más tarde, entra entonces.
+      const delay = Math.max(0, joinedStart - fileStart);
+      if (delay >= end - start) return;
+      node.start(
+        start - from + delay,
+        Math.max(0, fileStart - joinedStart),
+        end - start - delay
+      );
+    },
+    stop: () => void buffers.return(undefined),
+  };
+};
+
+/**
+ * Mezcla varios sonidos para el MP4, por partes: un video de 20 minutos no
+ * cabe entero en memoria. `render` da cada parte, a 48 kHz y en estéreo; hay
+ * que pedirlas en orden, una detrás de otra.
+ */
+export const createSoundMix = async (sources: MixSource[]) => {
+  const readers = await Promise.all(sources.map(createSourceReader));
+  return {
+    render: async (from: number, to: number) => {
+      const context = new OfflineAudioContext(
+        2,
+        Math.max(1, Math.round((to - from) * OUTPUT_SAMPLE_RATE)),
+        OUTPUT_SAMPLE_RATE
+      );
+      await Promise.all(
+        readers.map((reader) => reader.connect(context, from, to))
+      );
+      const mixed = await context.startRendering();
+      // Un sonido solo ya cabe: se queda como es.
+      if (readers.length > 1) {
+        for (let channel = 0; channel < mixed.numberOfChannels; channel++) {
+          limitPeaks(mixed.getChannelData(channel));
+        }
+      }
+      return mixed;
+    },
+    /** Suelta los decodificadores. */
+    dispose: () => readers.forEach((reader) => reader.stop()),
+  };
 };
 
 /**

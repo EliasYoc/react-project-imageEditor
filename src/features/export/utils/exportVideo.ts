@@ -1,8 +1,10 @@
 import { clipWindow } from "../../../editor/model/audioClip";
-import type { AudioClip } from "../../../editor/model/types";
+import type { AudioClip, VideoClip } from "../../../editor/model/types";
+import { audioInVideo } from "../../../editor/model/videoAudio";
 import { isWholeVideo, videoClipEnd } from "../../../editor/model/videoClip";
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideo, selectVideoClip } from "../../../editor/store/selectors";
+import type { MixSource } from "../../../lib/audio/audioFile";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
 import {
@@ -58,6 +60,20 @@ const withScreenAwake = async <T>(task: () => Promise<T>) => {
   }
 };
 
+/** El audio del documento para la mezcla, o null si no se oiría. */
+const musicFor = (
+  audio: AudioClip | null,
+  clip: VideoClip
+): MixSource | null => {
+  if (!audio || audio.volume === 0) return null;
+  const heard = audioInVideo(audio, clip);
+  return {
+    file: heard.file,
+    window: clipWindow(heard),
+    at: heard.startsAt - clip.start,
+  };
+};
+
 /**
  * Exporta el video del documento con todo lo dibujado encima, en MP4.
  *
@@ -66,7 +82,8 @@ const withScreenAwake = async <T>(task: () => Promise<T>) => {
  * color) se pinta una vez, y en cada fotograma solo se repite lo que depende
  * del fondo y, si hay GIFs, los elementos, con el fotograma de ese momento
  * del video. El tamaño es el del documento, que se fijó al abrir el video. Si
- * está recortado o con otro volumen (`videoClip`), sale así.
+ * está recortado o con otro volumen (`videoClip`), sale así, y si tiene un
+ * audio, mezclado con su sonido.
  *
  * El MP4 se escribe en un archivo del disco si el navegador deja, y si no, en
  * memoria (`withExportFile`). Si no cabe en el disco, no se empieza
@@ -104,6 +121,7 @@ export const exportVideo = async ({
             ? null
             : { start: clip.start, end: videoClipEnd(clip) },
           volume: clip.volume,
+          music: musicFor(state.audio, clip),
           renderFrame: compositor.render,
           onProgress,
           signal,

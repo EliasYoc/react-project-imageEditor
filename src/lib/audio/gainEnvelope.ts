@@ -35,11 +35,28 @@ export const gainEnvelope = ({
     : []),
 ];
 
-/** Programa los puntos de `gainEnvelope` en un parámetro de Web Audio. */
-export const applyGainEnvelope = (param: AudioParam, points: GainPoint[]) => {
-  const [first, ...rest] = points;
-  param.setValueAtTime(first.value, first.time);
-  for (const { time, value } of rest) {
-    param.linearRampToValueAtTime(value, time);
+/** El volumen en el segundo `time` del trozo. */
+export const gainAt = (points: GainPoint[], time: number) => {
+  const nextIndex = points.findIndex((point) => point.time > time);
+  if (nextIndex === -1) return points[points.length - 1].value;
+  const next = points[nextIndex];
+  if (nextIndex === 0) return next.value;
+  const previous = points[nextIndex - 1];
+  const progress = (time - previous.time) / (next.time - previous.time);
+  return previous.value + (next.value - previous.value) * progress;
+};
+
+/**
+ * Programa los puntos de `gainEnvelope` en un parámetro de Web Audio, desde el
+ * segundo `from` del trozo, que suena en el momento `when` del contexto.
+ */
+export const applyGainEnvelope = (
+  param: AudioParam,
+  points: GainPoint[],
+  { from = 0, when = 0 }: { from?: number; when?: number } = {}
+) => {
+  param.setValueAtTime(gainAt(points, from), when);
+  for (const { time, value } of points) {
+    if (time > from) param.linearRampToValueAtTime(value, when + time - from);
   }
 };

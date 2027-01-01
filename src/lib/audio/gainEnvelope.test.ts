@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gainEnvelope } from "./gainEnvelope";
+import { gainAt, gainEnvelope } from "./gainEnvelope";
 
 describe("gainEnvelope", () => {
   it("sin fundidos, el volumen se queda igual todo el trozo", () => {
@@ -18,4 +18,18 @@ describe("gainEnvelope", () => {
       { time: 15, value: 0 },
     ]);
   });
+});
+
+it("gainAt da el volumen en cualquier momento, también a media subida o bajada", () => {
+  const points = gainEnvelope({
+    length: 10,
+    volume: 0.8,
+    fadeIn: 0.01,
+    fadeOut: 1,
+  });
+  expect(gainAt(points, 0)).toBe(0);
+  expect(gainAt(points, 0.005)).toBeCloseTo(0.4);
+  expect(gainAt(points, 5)).toBe(0.8);
+  expect(gainAt(points, 9.5)).toBeCloseTo(0.4);
+  expect(gainAt(points, 12)).toBe(0);
 });
