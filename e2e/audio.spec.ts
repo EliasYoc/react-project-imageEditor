@@ -361,6 +361,12 @@ test.describe("Audio", () => {
     await page.getByText("Mi canción").click({ force: true });
     await expect(slider("Inicio del audio")).toBeVisible();
 
+    await page.getByRole("button", { name: /^Volumen: / }).click();
+    await slider("Volumen del audio").press("Home");
+    await expect(
+      page.getByRole("button", { name: "Volumen: video 100 %, audio 0 %" })
+    ).toBeVisible();
+
     await page.getByRole("button", { name: "Quitar audio" }).click();
     await expect(strip("audio")).toHaveCount(0);
     await page.getByRole("button", { name: "Deshacer" }).click();

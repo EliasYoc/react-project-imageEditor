@@ -60,6 +60,7 @@ Un elemento del lienzo con la carátula, el título y el artista del audio, como
   - **Las asas** dicen cuándo entra y cuándo se calla, con 1 s como mínimo y sin salir del trozo del video (`trimAudioStart`, `trimAudioEnd`). **Arrastrar la onda** cambia qué parte de la canción suena entre ellas; un audio más corto que el trozo del video se mueve entero a otro momento (`slideAudio`).
   - **Si llega a un borde del trozo, sigue por fuera** (`fillPastClip`): al alargar el video no queda un hueco sin música.
   - **La onda** (`AudioWave`, en `features/audio`) va a la escala del video. En uno corto caben varias barras en cada medio segundo de la onda: el detalle lo ponen las bandas (`bandLevels`).
+  - **Su volumen** está en el botón del volumen, junto al del video (`VolumeMixer`), y se oye cambiar sin cortar el sonido.
   - **Quitarlo:** la papelera de encima, que sale con su barra activa. Deshacer lo devuelve.
 - **Escuchar** (`editor/stage/videoAudioPlayback.ts`): suena al reproducir el video, con Web Audio. Un `<audio>` no sirve: en un iPhone, al reproducir un video con sonido, WebKit pausa los demás. Web Audio queda fuera de esa norma.
   - **El reloj es el del video.** Al empezar, seguir o saltar, el audio se coloca en el segundo del video, adelantado lo que tarda en oírse (`outputLatency`; con Bluetooth, mucho). Cada 250 ms se mira cuánto se desvía: si dos veces seguidas pasa de 80 ms, se vuelve a colocar. Medido en Edge, se queda a menos de 20 ms.

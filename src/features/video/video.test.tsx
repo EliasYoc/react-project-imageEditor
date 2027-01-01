@@ -306,6 +306,46 @@ describe("VolumeControl", () => {
     expect(source.element.paused).toBe(false);
   });
 
+  it("con un audio, abre los dos volúmenes: cada uno cambia el suyo", async () => {
+    vi.stubGlobal("AudioEncoder", class {});
+    const user = userEvent.setup();
+    openVideo();
+    state().setAudio(
+      createAudioClip({
+        file: new File([""], "cancion.mp3"),
+        title: "Mi canción",
+        artist: null,
+        cover: null,
+        duration: 200,
+      })
+    );
+    render(<VolumeControl />, { wrapper: TooltipProvider });
+    await user.click(screen.getByRole("button", { name: /^Volumen: / }));
+    act(() =>
+      screen.getByRole("slider", { name: "Volumen del audio" }).focus()
+    );
+    await user.keyboard("{PageDown}{PageDown}");
+    expect(state().audio?.volume).toBe(0.8);
+    expect(state().videoClip).toBeNull();
+    act(() => state().endMerge());
+    act(() =>
+      screen.getByRole("slider", { name: "Volumen del video" }).focus()
+    );
+    await user.keyboard("{Home}");
+    expect(state().videoClip?.volume).toBe(0);
+    expect(state().audio?.volume).toBe(0.8);
+    expect(
+      screen.getByRole("button", { name: "Volumen: video 0 %, audio 80 %" })
+    ).toHaveAttribute("aria-expanded", "true");
+    // Añadirlo y los dos volúmenes.
+    expect(state().videoPast).toHaveLength(3);
+
+    act(() => state().setAudio(null));
+    expect(
+      screen.getByRole("button", { name: "Volumen: 0 %" })
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("si el navegador no sabe codificar el sonido, solo lo quita y lo devuelve", async () => {
     const user = userEvent.setup();
     openVideo();

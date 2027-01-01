@@ -12,7 +12,7 @@ import VolumeControl from "../VolumeControl/VolumeControl";
 import styles from "./PlayerControls.module.css";
 
 /**
- * Lo que va encima de las barras, a la izquierda: el volumen del video, los
+ * Lo que va encima de las barras, a la izquierda: el volumen, los
  * botones de deshacer y rehacer de su propio historial (el recorte, el volumen
  * y el audio) y, con la barra del audio activa, quitarlo. En la sección
  * Reproductor los de la cabecera, que son los del dibujo, no salen.

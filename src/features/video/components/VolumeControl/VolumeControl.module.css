@@ -9,6 +9,12 @@
   color: var(--color-text);
 }
 
+/* Con los dos volúmenes abiertos encima, se ve de qué botón salen. */
+.button[aria-expanded="true"] {
+  background: var(--color-surface-active);
+  color: var(--color-text-strong);
+}
+
 /* Se abre hacia la derecha, sin llegar a los botones de la vista. */
 .slider {
   display: flex;
