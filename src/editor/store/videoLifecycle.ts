@@ -28,13 +28,15 @@ interface VideoStateStore {
  * - al cambiar de documento (otra foto, otro video, un lienzo en blanco), el
  *   video anterior se suelta;
  * - al volver al inicio se pausa: el editor sigue montado pero oculto, y no
- *   debe seguir sonando.
+ *   debe seguir sonando;
+ * - al salir de Reproductor también: en Dibujar y en Texto, un toque dibuja o
+ *   mueve un elemento, y no habría cómo pausarlo con el dedo.
  */
 export const watchVideo = (store: VideoStateStore) =>
   store.subscribe((state, previous) => {
     const before = previous.photo.video;
     if (before && before !== state.photo.video) releaseVideo(before);
-    if (state.mode === "home" && previous.mode !== "home") {
-      state.photo.video?.element.pause();
-    }
+    const hasLeftPlayer = previous.mode === "player" && state.mode !== "player";
+    const hasGoneHome = previous.mode !== "home" && state.mode === "home";
+    if (hasLeftPlayer || hasGoneHome) state.photo.video?.element.pause();
   });

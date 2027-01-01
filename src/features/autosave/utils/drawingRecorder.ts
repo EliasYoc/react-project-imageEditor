@@ -8,6 +8,7 @@ import type {
   DocumentSnapshot,
   EditorState,
 } from "../../../editor/store/editorStore";
+import { startingModeFor } from "../../../editor/store/selectors";
 import { insertedFile } from "../../images";
 import type {
   SavedAudio,
@@ -179,10 +180,15 @@ export const createDrawingRecorder = (
       current: saveSnapshot({ ...state, log: withTextDraft(state.log, draft) }),
       past: state.past.map(saveVersion),
       future: state.future.map(saveVersion),
+      videoEdits: {
+        videoClip: state.videoClip,
+        videoPast: state.videoPast,
+        videoFuture: state.videoFuture,
+      },
       brush: state.brush,
-      // En el inicio, el documento sigue abierto detrás: se vuelve a Dibujar,
-      // como con «Seguir editando».
-      mode: state.mode === "home" ? "draw" : state.mode,
+      // En el inicio, el documento sigue abierto detrás: se vuelve a la misma
+      // sección que con «Seguir editando».
+      mode: state.mode === "home" ? startingModeFor(photo) : state.mode,
       selectedElementId: state.selectedElementId,
       shownNotificationId: state.shownNotificationId,
     };

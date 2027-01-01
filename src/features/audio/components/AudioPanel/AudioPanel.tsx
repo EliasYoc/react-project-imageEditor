@@ -5,15 +5,13 @@ import {
   Play,
   RefreshCw,
   Trash2,
-  Volume1,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import { Menu } from "../../../../components/ui/Menu";
 import { Panel } from "../../../../components/ui/Panel";
 import { Slider } from "../../../../components/ui/Slider";
+import { volumeIconFor } from "../../../../components/ui/volumeIcon";
 import { isWholeAudio } from "../../../../editor/model/audioClip";
 import type { AudioClip } from "../../../../editor/model/types";
 import {
@@ -44,9 +42,6 @@ import styles from "./AudioPanel.module.css";
 const PLAY_DELAY_MS = 150;
 
 const VOLUME_MERGE_KEY = "audio-volume";
-
-const volumeIconFor = (volume: number) =>
-  volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
 /** Lo de dentro del panel: solo está montado con el panel abierto. */
 const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {

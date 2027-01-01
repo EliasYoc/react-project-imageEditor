@@ -41,6 +41,13 @@ type Gesture =
       startedAt: number;
       hasMoved: boolean;
     }
+  | {
+      /** Un puntero apoyado que solo puede acabar en un toque (`onTap`). */
+      kind: "pressing";
+      pointerId: number;
+      start: Point;
+      hasMoved: boolean;
+    }
   | { kind: "panning"; pointerId: number; last: Point }
   | {
       kind: "pinching";
@@ -55,7 +62,7 @@ interface StageInputOptions {
   containerRef: RefObject<HTMLDivElement | null>;
   /** Dibujar con un dedo, el ratón o el lápiz (modo Dibujar). */
   canDraw: boolean;
-  /** Zoom y desplazamiento (modo Dibujar y modo Texto). */
+  /** Zoom y desplazamiento (en todas las secciones). */
   canNavigate: boolean;
   liveCanvas: HTMLCanvasElement;
   /** Nodos del trazo en curso en la capa de pintura y en la del resaltador. */
@@ -88,6 +95,8 @@ interface StageInputOptions {
    * clic sobre uno no pinta: pasa a modo Texto con él seleccionado.
    */
   findElementAt?: (point: Point) => string | null;
+  /** Un toque o un clic, sin arrastrar (sección Reproductor). */
+  onTap?: () => void;
 }
 
 /** Un clic sobre un elemento en modo Dibujar: se pasa a moverlo en modo Texto. */
@@ -109,6 +118,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  *
  * - dibujar: botón principal, un dedo o la punta del lápiz. Un clic sobre un
  *   elemento (sin arrastrar) no pinta: pasa a modo Texto con él seleccionado;
+ * - tocar: en Reproductor, un dedo o un clic que no se mueve (`onTap`);
  * - desplazar: espacio + arrastrar, botón central o la rueda;
  * - zoom: Ctrl/⌘ + rueda, pellizco del trackpad o con dos dedos;
  * - escalar y girar el elemento seleccionado: pellizcarlo con dos dedos;
@@ -133,6 +143,7 @@ export function useStageInput({
   onPinchStart,
   startElementPinch,
   findElementAt,
+  onTap,
 }: StageInputOptions) {
   useEffect(() => {
     const container = containerRef.current;
@@ -271,6 +282,8 @@ export function useStageInput({
             strokes.cancel();
             gesture = { kind: "idle" };
           }
+          // Con dos dedos ya no es un toque.
+          if (gesture.kind === "pressing") gesture = { kind: "idle" };
           if (gesture.kind === "idle" && canNavigate) {
             onPinchStart?.();
             startPinch();
@@ -291,6 +304,18 @@ export function useStageInput({
         gesture = { kind: "panning", pointerId: event.pointerId, last: point };
         setPanCursor("active");
         brushCursor?.hide();
+        return;
+      }
+
+      if (onTap) {
+        if (event.button !== 0) return;
+        capture(event.pointerId);
+        gesture = {
+          kind: "pressing",
+          pointerId: event.pointerId,
+          start: point,
+          hasMoved: false,
+        };
         return;
       }
 
@@ -327,6 +352,14 @@ export function useStageInput({
           }
           strokes.extend(getPointerSamples(event), rect);
           if (isHoverDevice) brushCursor?.follow(point);
+          return;
+        case "pressing":
+          if (
+            gesture.pointerId === event.pointerId &&
+            distance(point, gesture.start) > CLICK_SLOP
+          ) {
+            gesture.hasMoved = true;
+          }
           return;
         case "panning":
           if (gesture.pointerId !== event.pointerId) return;
@@ -366,6 +399,13 @@ export function useStageInput({
         else strokes.cancel();
         gesture = { kind: "idle" };
         if (clickedElement) selectInTextMode(clickedElement);
+      } else if (
+        gesture.kind === "pressing" &&
+        gesture.pointerId === event.pointerId
+      ) {
+        const isTap = commit && !gesture.hasMoved;
+        gesture = { kind: "idle" };
+        if (isTap) onTap?.();
       } else if (
         gesture.kind === "panning" &&
         gesture.pointerId === event.pointerId
@@ -500,5 +540,6 @@ export function useStageInput({
     onPinchStart,
     startElementPinch,
     findElementAt,
+    onTap,
   ]);
 }

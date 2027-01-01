@@ -3,6 +3,66 @@
 Casos que se apuntan al hacer una tarea para escribirlos cuando el dueño lo
 pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
+## Sección «Reproductor» (video)
+
+- **e2e (móvil):** en Reproductor, dos dedos hacen zoom sin reproducir el
+  video, también si empiezan encima del ▶.
+- **e2e:** con las barras ocultas, tocar el lienzo reproduce y pausa, y el ▶ no
+  sale.
+- **unit:** «Seguir editando» y el guardado automático vuelven a la sección en la
+  que se estaba.
+- **unit:** con el foco en el ▶, Intro y Espacio reproducen y pausan.
+- **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
+  botones de la cabecera.
+
+## El historial del video
+
+- **e2e:** desde Reproductor, cambiar el color en Fondo no cambia de sección, y
+  «Deshacer» en Dibujar lo devuelve.
+- **e2e:** tras recortar y deshacer, recargar y «Seguir editando» deja rehacer.
+- **unit:** los botones de la cabecera no reciben el foco en Reproductor.
+
+## El volumen del video
+
+- **e2e:** un video exportado con el volumen al 50 % suena a la mitad.
+- **e2e:** con el volumen bajado, recargar y «Seguir editando» lo conserva.
+- **unit:** en iOS, soltar el video desconecta su `GainNode` y suspende el
+  contexto.
+- **manual (iPhone):** bajar el volumen se oye en el editor, también con el
+  interruptor de silencio puesto, y sigue sonando al volver de otra app.
+- **manual (iPhone con iOS anterior al 26):** el botón solo quita y devuelve el
+  sonido.
+
+## La tira del video
+
+- **e2e:** con el video recortado, arrastrar la tira por el medio mueve el trozo
+  sin cambiar lo que dura.
+- **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
+  momento.
+- **unit:** un segundo dedo en la tira no cambia el arrastre del primero.
+- **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde
+  iba y no cuenta como un toque.
+- **unit:** `readThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
+  del centro.
+- **manual (iPhone):** arrastrar las asas desde los bordes no cambia de página
+  (el gesto de Safari), en Safari, en Chrome y con la app instalada.
+- **manual (Android):** lo mismo, con la navegación por gestos del sistema.
+- **manual (iPhone y Android):** las miniaturas de un video HEVC y de uno de 10
+  minutos, y el arrastre de las asas mientras se leen.
+
+## Trozo y volumen del video (el documento)
+
+- **unit:** «Editar la notificación» en un video recortado lo lleva a su momento
+  contado desde el principio del trozo y, si quedó fuera, al final.
+- **unit:** `discardNewText` no vuelve a la versión de antes si mientras se
+  escribía cambió el trozo.
+- **unit:** el diálogo de exportar dice «sin sonido» con el volumen a 0.
+- **e2e:** un video exportado al 50 % suena la mitad, y a 0 no lleva pista de
+  sonido ni avisa de haberlo perdido.
+- **e2e:** en un video recortado, una notificación sale en el MP4 en el mismo
+  segundo que en el lienzo.
+- **manual:** exportar recortado un MOV del iPhone y un WebM.
+
 ## Radial en óvalo o círculo (panel Fondo)
 
 - **e2e:** la imagen exportada de un radial en círculo (a la resolución de
@@ -157,7 +217,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** mientras se dibuja (se aprieta el lienzo), las manchas se quedan
   quietas y siguen al soltar.
 - **e2e:** con un video de fondo, las manchas siguen el tiempo del video: se
-  paran con él y saltan con la barra de tiempo.
+  paran con él y saltan con la tira del video.
 - **e2e:** con trazos del pincel de desenfoque, lo desenfocado se mueve con
   las manchas.
 - **e2e:** si se pierde el contexto WebGL (`WEBGL_lose_context`), el lienzo
@@ -302,7 +362,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** dos elementos con el mismo GIF se mueven los dos (comparten el
   decodificador y el canvas).
 - **e2e:** con un video de fondo, el GIF se para cuando el video está en pausa
-  y cambia de fotograma al mover la barra de tiempo.
+  y cambia de fotograma al mover la línea de la tira.
 - **e2e:** sin `ImageDecoder` (como en Safari; se simula borrándolo con
   `page.addInitScript`), el GIF se inserta quieto (solo se ve rojo) y no hay
   errores en la consola.

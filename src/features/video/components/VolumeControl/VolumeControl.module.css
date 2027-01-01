@@ -1,0 +1,51 @@
+/* Su sitio lo pone `PlayerControls`. */
+.control {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Se abre hacia la derecha, sin llegar a los botones de la vista. */
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    width 0.2s ease,
+    padding 0.2s ease,
+    visibility 0.2s;
+}
+
+.slider[data-open] {
+  width: min(190px, 100vw - 172px);
+  /* Lo que ocupa el aro de foco de la barra, que si no se corta. */
+  padding: 4px;
+  visibility: visible;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  touch-action: none;
+}
+
+.value {
+  flex: none;
+  width: 44px;
+  color: var(--color-text-active);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slider {
+    transition: none;
+  }
+}

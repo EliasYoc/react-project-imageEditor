@@ -47,7 +47,12 @@ import {
   TimeDateEditButton,
   TimeDatePanel,
 } from "../features/time-date";
-import { PlaybackBar } from "../features/video";
+import {
+  handlePlayerTap,
+  PlayerControls,
+  PlayOverlay,
+  VideoTrimmer,
+} from "../features/video";
 import { GridOverlay, ViewMenu } from "../features/view";
 import {
   openWeather,
@@ -87,15 +92,21 @@ setTextBoxMeasurer(measureTextBox);
  * solo con iconos en el móvil. A su derecha, en los dos modos, el menú
  * "Insertar" (+), que en la foto y el lienzo tiene también «Audio»;
  * el audio tiene su panel y, bajo la cabecera, su píldora.
- * Con un video abierto, la barra de reproducción va encima de las
- * herramientas (`FooterToolbar`). En modo Texto, las herramientas solo salen
- * con un texto seleccionado, como el slider de tamaño.
+ * Con un video abierto, el selector tiene también la sección Reproductor: abajo
+ * va la tira para recortarlo en vez de las herramientas (`FooterToolbar`), encima
+ * de ella su volumen y su propio deshacer y rehacer (los de la cabecera, que son
+ * los del dibujo, no salen), y tocar el lienzo reproduce o pausa. En modo
+ * Texto, las herramientas solo salen con un texto seleccionado, como el slider
+ * de tamaño.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
  * montado: el documento y sus rasters no se pierden.
  */
 const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const video = useEditorStore(selectVideo);
+  const playerVideo = useEditorStore((state) =>
+    state.mode === "player" ? selectVideo(state) : null
+  );
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
@@ -144,7 +155,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       const stage = stageRef.current;
       const footer = footerRef.current;
       if (!stage || !footer) return;
-      // Su altura cambia con el modo y con la barra de reproducción.
+      // Su altura cambia con el modo.
       const update = () =>
         stage.style.setProperty(
           "--footer-height",
@@ -194,6 +205,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       <main ref={stageRef} className={styles.stage}>
         <div className={styles.canvas} hidden={!isOpen}>
           <EditorStage
+            onPlayerTap={handlePlayerTap}
             // Va con el elemento, no con las barras: si se ocultan, sigue.
             selectionBar={
               isOpen && (
@@ -215,6 +227,14 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
             }
           />
         </div>
+        {/* Con las barras ocultas, el video se ve sin nada encima; tocarlo
+            sigue reproduciendo y pausando. */}
+        {playerVideo && !areBarsHidden && (
+          <>
+            <PlayOverlay video={playerVideo} />
+            <PlayerControls video={playerVideo} />
+          </>
+        )}
         {isOpen && (
           <>
             <SizeSlider />
@@ -232,7 +252,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
           // Oculta: fuera del orden de Tab y de los lectores de pantalla.
           inert={areBarsHidden}
         >
-          {video && <PlaybackBar video={video} />}
+          {playerVideo && <VideoTrimmer video={playerVideo} />}
           <FooterToolbar />
         </footer>
       )}

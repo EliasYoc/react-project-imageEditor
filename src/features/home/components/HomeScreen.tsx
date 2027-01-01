@@ -19,7 +19,10 @@ import {
   VIDEO_EXPORT_UNSUPPORTED_MESSAGE,
 } from "../../../lib/messages";
 import { useEditorStore } from "../../../editor/store/editorStore";
-import { selectHasDocumentContent } from "../../../editor/store/selectors";
+import {
+  selectHasDocumentContent,
+  startingModeFor,
+} from "../../../editor/store/selectors";
 import { useFilePicker } from "../../../hooks/useFilePicker";
 import { HOVER_QUERY, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { ReleaseNotesNotice, openReleaseNotes } from "../../release-notes";
@@ -68,6 +71,7 @@ const HomeScreen = ({
   const isDocumentOpen = useEditorStore(selectHasDocumentContent);
   const hasContent = isDocumentOpen || hasSavedDrawing;
   const setMode = useEditorStore((state) => state.setMode);
+  const startingMode = useEditorStore((state) => startingModeFor(state.photo));
   const setStatus = useEditorStore((state) => state.setStatus);
   const loadPhoto = useEditorStore((state) => state.loadPhoto);
   const newDocument = useEditorStore((state) => state.newDocument);
@@ -79,7 +83,7 @@ const HomeScreen = ({
   const [pending, setPending] = useState<(() => void) | null>(null);
 
   const continueEditing = () => {
-    if (isDocumentOpen) setMode("draw");
+    if (isDocumentOpen) setMode(startingMode);
     else onOpenSavedDrawing?.();
   };
 
@@ -105,7 +109,7 @@ const HomeScreen = ({
     setStatus("loadingVideo");
     try {
       loadPhoto(await openVideoFile(file));
-      setMode("draw");
+      setMode("player");
     } catch (error) {
       console.error(error);
       toast.error(

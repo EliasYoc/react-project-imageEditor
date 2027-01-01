@@ -1,0 +1,55 @@
+/* Encima de la tira, a la izquierda: enfrente de los botones de la vista
+   (`ViewMenu`), con su centro a la misma altura: el del volumen es más alto. */
+.controls {
+  position: absolute;
+  bottom: calc(
+    var(--footer-height, 0px) + var(--space-2) -
+      (var(--size-touch) - var(--size-icon-button-sm)) / 2
+  );
+  left: var(--space-2);
+  z-index: var(--z-toolbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Entre los botones, el toque llega al lienzo. */
+  pointer-events: none;
+}
+
+.controls > * {
+  pointer-events: auto;
+}
+
+/* Con el aspecto de los botones de la vista. */
+.history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition:
+    opacity 0.15s ease,
+    visibility 0s;
+}
+
+/* En una pantalla estrecha no caben al lado del slider del volumen: dejan su
+   sitio mientras está abierto y vuelven cuando termina de cerrarse. */
+@media (max-width: 460px) {
+  .history {
+    transition-delay: 0.15s;
+  }
+
+  .controls:has([aria-expanded="true"]) .history {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history {
+    transition: none;
+  }
+}

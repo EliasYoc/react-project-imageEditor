@@ -11,24 +11,26 @@ import { uiStore } from "../../../app/uiStore";
 import {
   selectCurrentBrush,
   selectSelectedText,
-  selectVideo,
 } from "../../../editor/store/selectors";
 import { toggledFontWeight } from "../../text";
-import { togglePlayback } from "../../video";
+import { toggleDocumentPlayback } from "../../video";
 import { isTypingTarget } from "../../../lib/isTypingTarget";
 import {
   getShortcutAction,
   type ShortcutAction,
 } from "../utils/getShortcutAction";
 
-const run = (action: ShortcutAction) => {
+const run = (action: ShortcutAction, isInOverlay: boolean) => {
   const editor = editorStore.getState();
   const view = viewStore.getState();
+  // En Reproductor, el historial que se ve es el del video. Dentro de un panel
+  // no: ahí el único que edita es Fondo, que es del dibujo.
+  const isVideoHistory = editor.mode === "player" && !isInOverlay;
   switch (action.type) {
     case "undo":
-      return editor.undo();
+      return isVideoHistory ? editor.undoVideo() : editor.undo();
     case "redo":
-      return editor.redo();
+      return isVideoHistory ? editor.redoVideo() : editor.redo();
     case "fit":
       return view.fitToScreen();
     case "zoomIn":
@@ -61,11 +63,8 @@ const run = (action: ShortcutAction) => {
       return uiStore.getState().toggleBars();
     case "toggleGrid":
       return uiStore.getState().toggleGrid();
-    case "togglePlayback": {
-      // Sin un video abierto, la tecla no hace nada.
-      const video = selectVideo(editor);
-      return video ? togglePlayback(video.element) : undefined;
-    }
+    case "togglePlayback":
+      return toggleDocumentPlayback();
     case "brushSize": {
       const { size } = selectCurrentBrush(editor);
       const scaled = Math.round(size * action.factor);
@@ -114,10 +113,11 @@ export function useKeyboardShortcuts() {
       if (!action) return;
       const actsOnSelection =
         action.type === "deleteElement" || action.type === "deselect";
-      if (actsOnSelection && isInsideOverlay(event.target)) return;
+      const isInOverlay = isInsideOverlay(event.target);
+      if (actsOnSelection && isInOverlay) return;
       // Evita la acción del navegador (p. ej. Ctrl + = haría zoom de la página).
       event.preventDefault();
-      run(action);
+      run(action, isInOverlay);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

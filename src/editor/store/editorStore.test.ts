@@ -23,22 +23,26 @@ import {
   selectEditingPhotoFrame,
   selectEditingTimeDate,
   selectHasDocumentContent,
+  selectHasEdits,
   selectElements,
   selectHasAnimation,
   selectIsSelectedAtBack,
   selectIsSelectedAtFront,
   selectMusicCard,
+  selectNotificationTimeLimit,
   selectNotifications,
   selectSelectedElement,
   selectSelectedText,
   selectShownNotificationId,
   selectStrokeLayers,
   selectStrokes,
+  selectVideoClip,
   selectWeather,
 } from "./selectors";
 import { toastTiming } from "../../lib/canvasToast/toastTiming";
 import { TOUCH_QUERY } from "../../lib/isTouchDevice";
 import { mockMediaQueries } from "../../test/media";
+import { createFakeVideoSource, mockObjectUrls } from "../../test/video";
 
 const stroke = (size = 10): StrokeEntry => ({
   ...createStroke({
@@ -428,6 +432,120 @@ describe("audio", () => {
     state().setAudio(song);
     state().loadPhoto({ ...emptyPhoto, size: { width: 10, height: 10 } });
     expect(state().audio).toBeNull();
+  });
+});
+
+describe("trozo del video", () => {
+  const trimmed = { start: 2, length: 5, volume: 1 };
+  const openVideo = () =>
+    state().loadPhoto({
+      ...emptyPhoto,
+      video: createFakeVideoSource({ duration: 10 }),
+      size: { width: 640, height: 360 },
+    });
+
+  beforeEach(() => {
+    mockObjectUrls();
+    openVideo();
+  });
+
+  it("sin tocar es el video entero, y no cuenta como edición", () => {
+    expect(selectVideoClip(state())).toEqual({
+      start: 0,
+      length: 10,
+      volume: 1,
+    });
+    // El mismo objeto: si no, React volvería a pintar sin fin.
+    expect(selectVideoClip(state())).toBe(selectVideoClip(state()));
+    expect(selectHasEdits(state())).toBe(false);
+  });
+
+  it("tiene su propio historial: deshacer en el dibujo no lo cambia, ni al revés", () => {
+    for (const start of [1, 2, 3]) {
+      state().setVideoClip({ start, length: 5, volume: 1 }, "video-start");
+    }
+    // Un gesto es un solo paso.
+    expect(state().videoPast).toEqual([null]);
+    expect(state().past).toHaveLength(0);
+    expect(selectHasEdits(state())).toBe(true);
+
+    state().addStroke(stroke());
+    state().undo();
+    expect(state().videoClip?.start).toBe(3);
+
+    state().redo();
+    state().undoVideo();
+    expect(state().videoClip).toBeNull();
+    expect(state().log).toHaveLength(1);
+    // Aún se puede rehacer: cuenta como algo que se perdería.
+    state().undo();
+    expect(selectHasEdits(state())).toBe(true);
+    state().redoVideo();
+    expect(state().videoClip?.start).toBe(3);
+    expect(state().log).toHaveLength(0);
+
+    // Un cambio nuevo ya no deja rehacer el del video, y el del dibujo sí.
+    state().undoVideo();
+    state().setVideoClip(trimmed);
+    state().redoVideo();
+    expect(state().videoClip).toBe(trimmed);
+    state().redo();
+    expect(state().log).toHaveLength(1);
+  });
+
+  it("volver a ponerlo como está no es un paso", () => {
+    state().setVideoClip({ start: 0, length: 10, volume: 1 });
+    expect(state().videoPast).toHaveLength(0);
+    state().setVideoClip(trimmed);
+    state().setVideoClip({ ...trimmed });
+    expect(state().videoPast).toHaveLength(1);
+  });
+
+  it("cambiar el fondo o borrar el dibujo desde Reproductor no cambia de sección", () => {
+    state().addStroke(stroke());
+    state().setMode("player");
+    state().setBackdrop({ ...state().backdrop, opacity: 0.5 });
+    state().clearLog();
+    expect(state().mode).toBe("player");
+    expect(state().videoPast).toHaveLength(0);
+  });
+
+  it("devolverlo a como estaba es no tener trozo; bajar solo el volumen, no", () => {
+    state().setVideoClip(trimmed);
+    // Un arrastre no siempre da justo la duración.
+    state().setVideoClip({ start: 0, length: 9.9999, volume: 1 });
+    expect(state().videoClip).toBeNull();
+    state().setVideoClip({ start: 0, length: 10, volume: 0.5 });
+    expect(state().videoClip?.volume).toBe(0.5);
+  });
+
+  it("las notificaciones caben en el trozo, no en el video entero", () => {
+    expect(selectNotificationTimeLimit(state())).toBe(10);
+    state().setVideoClip(trimmed);
+    expect(selectNotificationTimeLimit(state())).toBe(5);
+  });
+
+  it("«Borrar todo» y otro documento lo quitan; «Borrar el dibujo», no", () => {
+    state().setVideoClip(trimmed);
+    state().addStroke(stroke());
+    state().clearLog();
+    expect(state().videoClip).toBe(trimmed);
+    state().resetDrawing();
+    expect(state().videoClip).toBeNull();
+    expect(selectHasEdits(state())).toBe(false);
+
+    state().setVideoClip(trimmed);
+    openVideo();
+    expect(state().videoClip).toBeNull();
+    expect(state().videoPast).toHaveLength(0);
+  });
+
+  it("sin video no hace nada", () => {
+    state().newDocument({ width: 100, height: 100 });
+    state().setVideoClip(trimmed);
+    expect(state().videoClip).toBeNull();
+    expect(selectVideoClip(state())).toBeNull();
+    expect(state().videoPast).toHaveLength(0);
   });
 });
 

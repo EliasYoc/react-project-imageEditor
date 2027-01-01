@@ -11,7 +11,12 @@ import type { ToastConfig } from "../../lib/canvasToast/toastTypes";
 import { isTouchDevice } from "../../lib/isTouchDevice";
 import type { FontId } from "../elements/fonts";
 
-export type Mode = "home" | "draw" | "text";
+/**
+ * Dónde está la app: en el inicio o en una sección del editor. «Reproductor»
+ * (`player`) solo existe con un video abierto.
+ */
+export type Mode = "home" | "player" | "draw" | "text";
+export type EditorMode = Exclude<Mode, "home">;
 /**
  * Qué está haciendo la app. `exportingVideo` va aparte de `exporting` porque
  * tarda: no se tapa la pantalla, el avance se ve en el diálogo de exportar.
@@ -765,6 +770,20 @@ export interface VideoSource {
   url: string;
   /** Duración en segundos. */
   duration: number;
+}
+
+/**
+ * Lo que se usa del video de fondo: su trozo y su volumen, en el lienzo y al
+ * exportar. El segundo 0 del documento (textos que entran, notificaciones,
+ * GIFs) es el principio del trozo. Va en el historial, como el audio.
+ */
+export interface VideoClip {
+  /** Dónde empieza el trozo, en segundos del archivo. */
+  start: number;
+  /** Lo que dura el trozo, en segundos. */
+  length: number;
+  /** Volumen, de 0 a 1. */
+  volume: number;
 }
 
 /**

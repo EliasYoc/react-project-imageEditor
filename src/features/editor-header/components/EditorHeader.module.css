@@ -53,10 +53,28 @@
   pointer-events: auto;
 }
 
+/* Con «Reproductor», el selector tiene un botón más y en los móviles más
+   estrechos la cabecera no cabría: se aprietan los márgenes, no los botones. */
+@media (max-width: 349px) {
+  .header[data-has-player] {
+    padding-inline: var(--space-1);
+  }
+
+  .header[data-has-player] .group {
+    padding-inline: 2px;
+  }
+}
+
 /* Cada grupo en su columna, aunque falte el del centro (en el móvil). */
 .start {
   grid-column: 1;
   justify-self: start;
+}
+
+/* En Reproductor no salen, pero guardan su sitio: si no, en el móvil las
+   secciones se moverían justo al tocarlas. */
+.header[data-in-player] .start {
+  visibility: hidden;
 }
 
 .center {

@@ -18,6 +18,10 @@
   cursor: crosshair;
 }
 
+.stage[data-tappable] {
+  cursor: pointer;
+}
+
 /* Espacio apretado (listo para desplazar) y desplazando. */
 .stage[data-pan="ready"] {
   cursor: grab;

@@ -1,7 +1,8 @@
 import { clipWindow } from "../../../editor/model/audioClip";
 import type { AudioClip } from "../../../editor/model/types";
+import { isWholeVideo, videoClipEnd } from "../../../editor/model/videoClip";
 import { editorStore } from "../../../editor/store/editorStore";
-import { selectVideo } from "../../../editor/store/selectors";
+import { selectVideo, selectVideoClip } from "../../../editor/store/selectors";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
 import { fitVideoSize } from "../../../lib/videoSize";
 import {
@@ -64,7 +65,8 @@ const withScreenAwake = async <T>(task: () => Promise<T>) => {
  * (`createDocumentCompositor`): lo fijo (trazos, textos, imágenes, capa de
  * color) se pinta una vez, y en cada fotograma solo se repite lo que depende
  * del fondo y, si hay GIFs, los elementos, con el fotograma de ese momento
- * del video. El tamaño es el del documento, que se fijó al abrir el video.
+ * del video. El tamaño es el del documento, que se fijó al abrir el video. Si
+ * está recortado o con otro volumen (`videoClip`), sale así.
  *
  * El MP4 se escribe en un archivo del disco si el navegador deja, y si no, en
  * memoria (`withExportFile`). Si no cabe en el disco, no se empieza
@@ -80,7 +82,8 @@ export const exportVideo = async ({
 }: ExportOpenVideoOptions): Promise<ExportVideoResult> => {
   const state = editorStore.getState();
   const video = selectVideo(state);
-  if (!video) throw new Error("No hay un video abierto");
+  const clip = selectVideoClip(state);
+  if (!video || !clip) throw new Error("No hay un video abierto");
   // El video del lienzo no se usa para exportar (se lee el archivo), pero no
   // tiene sentido que siga sonando mientras tanto.
   video.element.pause();
@@ -92,11 +95,15 @@ export const exportVideo = async ({
   ]);
   try {
     return await withScreenAwake(() =>
-      withExportFile(estimateVideoBytes(size, video.duration), (destination) =>
+      withExportFile(estimateVideoBytes(size, clip.length), (destination) =>
         encodeVideo({
           file: video.file,
           size,
           frameRate,
+          trim: isWholeVideo(clip, video.duration)
+            ? null
+            : { start: clip.start, end: videoClipEnd(clip) },
+          volume: clip.volume,
           renderFrame: compositor.render,
           onProgress,
           signal,

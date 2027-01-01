@@ -1,36 +1,33 @@
 import {
   AudioBufferSource,
+  AudioSample,
   BlobSource,
   BufferTarget,
   CanvasSource,
   Conversion,
+  type ConversionAudioOptions,
   ConversionCanceledError,
   getFirstEncodableAudioCodec,
   getFirstEncodableVideoCodec,
   Input,
-  MATROSKA,
-  MP4,
   Mp4OutputFormat,
   Output,
-  QTFF,
   QUALITY_HIGH,
   StreamTarget,
-  WEBM,
 } from "mediabunny";
 import type { Size } from "../../../editor/model/types";
 import type { ScratchFile } from "../../../lib/scratchFiles";
+import { VIDEO_FORMATS } from "../../../lib/videoFormats";
 import type { DrawBackground } from "./documentCompositor";
 
 /*
- * Uno de los dos archivos que importan mediabunny, con `lib/audio/audioFile.ts`.
- * Los dos se cargan bajo demanda (ver `exportVideo.ts`): así la biblioteca
- * va en su propio trozo de JavaScript (`mediabunny-*.js`, ver
- * vite.config.js), que solo se descarga al usar audio o exportar un video.
+ * Uno de los tres archivos que usan mediabunny, con `lib/audio/audioFile.ts` y
+ * `features/video/utils/readThumbnails.ts`. Se cargan bajo demanda (ver
+ * `exportVideo.ts`): así la biblioteca va en su propio trozo de JavaScript
+ * (`mediabunny-*.js`, ver vite.config.js), que solo se descarga al usar audio,
+ * abrir un video o exportar uno.
  * No lo reexportes desde un `index.ts` ni lo importes de forma estática.
  */
-
-/** Solo los formatos de los videos habituales: MP4, MOV, WebM y MKV. */
-const VIDEO_FORMATS = [MP4, QTFF, WEBM, MATROSKA];
 
 /**
  * Cuántos fotogramas del principio se miran para saber los fps (los mismos
@@ -73,10 +70,14 @@ export interface EncodeVideoOptions {
    * original tal cual (también si su ritmo es variable).
    */
   frameRate: number | null;
+  /** El trozo que se exporta, en segundos del original, o null: entero. */
+  trim: { start: number; end: number } | null;
+  /** Volumen del sonido, de 0 (sale sin sonido) a 1 (como el original). */
+  volume: number;
   /**
    * Compone un fotograma: `drawBackground` pinta el fotograma original y el
    * resultado lleva encima el resto del documento, con los GIFs en el
-   * fotograma del segundo `seconds` del video.
+   * fotograma del segundo `seconds` del MP4 (0 es el principio del trozo).
    */
   renderFrame: (
     drawBackground: DrawBackground,
@@ -134,6 +135,31 @@ const createOutput = (destination: ScratchFile | null) => {
   };
 };
 
+/** El mismo tramo de sonido, más bajo. */
+const withVolume = (sample: AudioSample, volume: number) => {
+  const { numberOfFrames, numberOfChannels, sampleRate, timestamp } = sample;
+  const data = new Float32Array(numberOfFrames * numberOfChannels);
+  sample.copyTo(data, { planeIndex: 0, format: "f32" });
+  for (let index = 0; index < data.length; index++) data[index] *= volume;
+  return new AudioSample({
+    data,
+    format: "f32",
+    numberOfChannels,
+    sampleRate,
+    timestamp,
+  });
+};
+
+/** Qué se hace con el sonido del original (ver `encodeVideo`, «Sonido»). */
+const audioOptionsFor = (volume: number): ConversionAudioOptions => {
+  if (volume === 0) return { discard: true };
+  if (volume === 1) return {};
+  return {
+    quality: QUALITY_HIGH,
+    process: (sample) => withVolume(sample, volume),
+  };
+};
+
 /**
  * Vuelve a codificar el video en MP4, pasando cada fotograma por
  * `renderFrame` (que le pone el dibujo encima).
@@ -147,8 +173,11 @@ const createOutput = (destination: ScratchFile | null) => {
  * - **Fotogramas por segundo:** con `frameRate`, mediabunny deja un fotograma
  *   por cada hueco de ese ritmo antes de componerlo: a menos fps, menos
  *   fotogramas que componer.
+ * - **Trozo:** con `trim`, el MP4 empieza en su principio, aunque caiga entre
+ *   dos fotogramas clave: todos se vuelven a codificar.
  * - **Sonido:** se copia tal cual cuando el MP4 admite su códec (AAC, el de
- *   casi todos los teléfonos); si no, se vuelve a codificar.
+ *   casi todos los teléfonos), también con `trim`. Si no lo admite, o si lleva
+ *   otro `volume`, se vuelve a codificar; con `volume` 0 no hay sonido.
  * - **Giro:** los videos de teléfono suelen guardarse tumbados, con una nota
  *   de "girar 90°". Aquí cada fotograma llega ya derecho y la salida no lleva
  *   esa nota (`allowTransformationMetadata: false`).
@@ -162,6 +191,8 @@ export const encodeVideo = async ({
   file,
   size,
   frameRate,
+  trim,
+  volume,
   renderFrame,
   onProgress,
   signal,
@@ -189,6 +220,8 @@ export const encodeVideo = async ({
           sample.timestamp
         ),
     },
+    audio: audioOptionsFor(volume),
+    trim: trim ?? undefined,
     // Lo que no se pueda convertir se comprueba justo debajo.
     showWarnings: false,
   });
@@ -217,7 +250,8 @@ export const encodeVideo = async ({
   return {
     status: "done",
     blob: await readFile(),
-    hasLostSound: discarded.some((track) => track.isAudioTrack()),
+    // Sin sonido porque se pidió así no es haberlo perdido.
+    hasLostSound: volume > 0 && discarded.some((track) => track.isAudioTrack()),
   };
 };
 

@@ -92,6 +92,15 @@ describe("pauseAnimations", () => {
     resumeAfterHome();
     expect(video.paused).toBe(true);
   });
+
+  it("al cerrar un menú que llevó de Reproductor a Texto, sigue en pausa", () => {
+    const video = openPlayingVideo();
+    editorStore.getState().setMode("player");
+    const resume = pauseAnimations();
+    editorStore.getState().setMode("text");
+    resume();
+    expect(video.paused).toBe(true);
+  });
 });
 
 describe("holdAnimations", () => {

@@ -106,13 +106,11 @@ Cada una necesita un plan propio, aprobado antes de empezar:
 Recomendadas al hacer la primera versión (abrir, reproducir y exportar, 17/11/2026), de menos a más trabajo:
 
 1. **Guardar el fotograma actual como imagen.** Casi gratis: la exportación de imagen ya sabe componer un fotograma.
-2. **Exportar sin sonido.** Una opción en el diálogo de exportar.
-3. **Arrastrar o pegar un video en el inicio**, como una foto. Pequeño, pero cambia el texto del aviso al arrastrar.
-4. **Elegir la resolución y la calidad** al exportar. Pequeño; el 4K necesita además trabajo de memoria.
-5. **Recortar el inicio y el fin** (lo más útil de todo). Medio: mediabunny lo trae, pero empezar más tarde obliga a volver a codificar el sonido, y algunos navegadores (Firefox, Linux) no tienen codificador AAC.
-6. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
-7. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
-8. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
+2. **Arrastrar o pegar un video en el inicio**, como una foto. Pequeño, pero cambia el texto del aviso al arrastrar.
+3. **Elegir la resolución y la calidad** al exportar. Pequeño; el 4K necesita además trabajo de memoria.
+4. **Girar o recortar el encuadre.** Medio: cambia el tamaño del documento.
+5. **Filtros de color sobre el video.** De medio a grande: un filtro por fotograma. Los filtros de foto (`editor/engine/filters/`, WebGL) ya existen; faltaría pasarles cada fotograma del video.
+6. **Textos y dibujos con tiempo** (p. ej. un texto del segundo 3 al 8). Grande: cada elemento necesita su intervalo y hace falta una línea de tiempo.
 
 ### Ideas para el audio
 
@@ -147,7 +145,7 @@ Recomendadas por Claude al preguntarle qué funciones faltan. El dueño pidió a
 11. **Quitar el fondo de una foto** (recortar la persona). **Necesita instalar** un modelo de IA para el navegador (`@imgly/background-removal`, con licencia AGPL, o un modelo ONNX con `onnxruntime-web`); el modelo pesa decenas de MB y se descargaría solo al usarlo. Antes, comparar tamaño, mantenimiento y licencia.
 12. **Abrir fotos HEIC del iPhone en Chrome o Windows** (Safari ya las abre). **Necesita instalar** `heic2any` o `libheif-js` (~1 MB, cargado bajo demanda).
 
-Orden recomendado entonces (el guardado en el navegador, que iba primero, ya está hecho): recortar y girar, ajustes y filtros de color, cuentagotas, y formas y flechas. Del video, subir de prioridad «Recortar el inicio y el fin» y «Guardar el fotograma actual como imagen».
+Orden recomendado entonces (el guardado en el navegador, que iba primero, ya está hecho): recortar y girar, ajustes y filtros de color, cuentagotas, y formas y flechas. Del video, subir de prioridad «Guardar el fotograma actual como imagen».
 
 #### Ideas que no tiene ninguna app
 

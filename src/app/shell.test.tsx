@@ -166,6 +166,23 @@ describe("cabecera", () => {
     expect(state().mode).toBe("draw");
   });
 
+  it("«Reproductor» solo sale con un video", () => {
+    render(<ModeSwitcher />, { wrapper: TooltipProvider });
+    const names = () =>
+      screen.getAllByRole("radio").map((radio) => radio.textContent);
+    expect(names()).toEqual(["Dibujar", "Texto"]);
+
+    const video = createFakeVideoSource();
+    act(() =>
+      editorStore.setState({
+        photo: { ...state().photo, video },
+        mode: "player",
+      })
+    );
+    expect(names()).toEqual(["Reproductor", "Dibujar", "Texto"]);
+    expect(screen.getByRole("radio", { name: "Reproductor" })).toBeChecked();
+  });
+
   it("borrar el dibujo pide confirmación (y se puede deshacer)", async () => {
     const user = userEvent.setup();
     addStroke();
@@ -333,6 +350,56 @@ describe("atajos globales", () => {
   };
 
   beforeEach(() => uiStore.setState({ dialog: null }));
+
+  it("Ctrl/⌘ + Z deshace el dibujo o, en Reproductor, los cambios del video", () => {
+    mockObjectUrls();
+    state().loadPhoto({
+      ...state().photo,
+      video: createFakeVideoSource({ duration: 10 }),
+      size: { width: 640, height: 360 },
+    });
+    state().setMode("player");
+    addStroke();
+    state().setVideoClip({ start: 2, length: 5, volume: 1 });
+    render(<Shell />);
+
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(state().videoClip).toBeNull();
+    expect(state().log).toHaveLength(1);
+    fireEvent.keyDown(window, { key: "y", ctrlKey: true });
+    expect(state().videoClip?.start).toBe(2);
+
+    act(() => state().setMode("draw"));
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(state().log).toHaveLength(0);
+    expect(state().videoClip?.start).toBe(2);
+  });
+
+  it("Ctrl/⌘ + Z dentro del panel Fondo deshace el fondo, también en Reproductor", () => {
+    mockObjectUrls();
+    state().loadPhoto({
+      ...state().photo,
+      video: createFakeVideoSource({ duration: 10 }),
+      size: { width: 640, height: 360 },
+    });
+    state().setMode("player");
+    state().setVideoClip({ start: 2, length: 5, volume: 1 });
+    render(
+      <TooltipProvider>
+        <Shell />
+        <BackdropButton />
+      </TooltipProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Fondo" }));
+    act(() => state().setBackdrop({ ...state().backdrop, opacity: 0.5 }));
+
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Fondo" }), {
+      key: "z",
+      ctrlKey: true,
+    });
+    expect(state().backdrop.opacity).not.toBe(0.5);
+    expect(state().videoClip?.start).toBe(2);
+  });
 
   it("Ctrl/⌘ + S abre el diálogo de exportar", () => {
     render(<Shell />);

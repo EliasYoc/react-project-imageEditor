@@ -122,7 +122,7 @@ export const previewSeconds = (textId: string | null) => {
  */
 export const playingSeconds = (state: EditorStore) => {
   const video = selectVideo(state);
-  if (video) return video.element.paused ? null : video.element.currentTime;
+  if (video) return video.element.paused ? null : currentAnimationTime(video);
   const audio = state.audio ? audioPlaybackSeconds() : null;
   return audio ?? previewSeconds(null);
 };
