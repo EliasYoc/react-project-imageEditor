@@ -164,23 +164,23 @@ El zoom funciona en todos los modos. En modo Texto, un dedo mueve el elemento y 
 
 Cómo funciona cada parte, por dentro, en `docs/`:
 
-| Tema                                                | Qué cuenta                                                                                                           |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado                    |
-| [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                                          |
-| [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                    |
-| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros, animaciones de entrada, diseños y color principal         |
-| [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                   |
-| [Video](docs/video.md)                              | Abrir, límites, reproducir, recortar, volumen y exportar a MP4                                                       |
-| [Audio](docs/audio.md)                              | Un audio en la foto o el lienzo: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |
-| [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado         |
-| [Clima](docs/clima.md)                              | El sticker de clima: la temperatura a mano, las 8 escenas WebGL, el panel y la exportación                           |
-| [Hora y fecha](docs/hora-fecha.md)                  | Los stickers de hora y fecha: 8 diseños cada uno, la hora a mano, el panel y la exportación                          |
-| [Marcos de foto](docs/marcos.md)                    | Una foto con marco: los 12 diseños, el recorte, el título y la fecha                                                 |
-| [Guardado automático](docs/guardado-automatico.md)  | Qué se guarda en el navegador, cuándo, cómo se vuelve a abrir y qué hacer al cambiar el documento                    |
-| [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                                           |
-| [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                                           |
-| [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                                                |
+| Tema                                                | Qué cuenta                                                                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [Cómo funciona el lienzo](docs/lienzo.md)           | Coordenadas, trazos como vectores, deshacer, entrada del puntero, barra del elemento seleccionado                              |
+| [Pinceles](docs/pinceles.md)                        | Motores de tinta y de sellos, presets, resaltador, Formas, Neón, Desenfoque                                                    |
+| [Fondo y filtros de foto](docs/fondo-y-filtros.md)  | Color, degradados, manchas (también animadas) y los filtros WebGL                                                              |
+| [Textos](docs/textos.md)                            | Fuentes, estilos, caja por líneas, fondo líquido, filtros, animaciones de entrada, diseños y color principal                   |
+| [GIFs y stickers animados](docs/gifs-y-stickers.md) | GIFs y stickers Lottie, los workers que pintan los stickers y el tiempo de pintado                                             |
+| [Video](docs/video.md)                              | Abrir, límites, reproducir, recortar, volumen y exportar a MP4                                                                 |
+| [Audio](docs/audio.md)                              | Un audio en la foto, el lienzo o el video: el panel, el recortador, la escucha, la tarjeta de la canción y el video con sonido |
+| [Notificaciones](docs/notificaciones.md)            | Avisos animados en el lienzo: el panel, una detrás de otra, el núcleo `lib/canvasToast` y el video exportado                   |
+| [Clima](docs/clima.md)                              | El sticker de clima: la temperatura a mano, las 8 escenas WebGL, el panel y la exportación                                     |
+| [Hora y fecha](docs/hora-fecha.md)                  | Los stickers de hora y fecha: 8 diseños cada uno, la hora a mano, el panel y la exportación                                    |
+| [Marcos de foto](docs/marcos.md)                    | Una foto con marco: los 12 diseños, el recorte, el título y la fecha                                                           |
+| [Guardado automático](docs/guardado-automatico.md)  | Qué se guarda en el navegador, cuándo, cómo se vuelve a abrir y qué hacer al cambiar el documento                              |
+| [Interfaz](docs/interfaz.md)                        | Inicio y avisos, componentes de Radix UI, estilos y tokens                                                                     |
+| [Rendimiento y PWA](docs/rendimiento.md)            | Carga bajo demanda, memoria, app instalable y sin conexión                                                                     |
+| [Tests e2e y CI](docs/tests-y-ci.md)                | Playwright, fixtures y GitHub Actions                                                                                          |
 
 Al cambiar una parte de la app, se actualiza su archivo de `docs/` en el mismo commit.
 

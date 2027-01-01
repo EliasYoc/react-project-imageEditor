@@ -90,8 +90,8 @@ setTextBoxMeasurer(measureTextBox);
  * la cuadrícula (`GridOverlay`), que va sobre el lienzo. El selector de modo va en la
  * cabecera, con el botón "Fondo" al lado de "Texto": con texto en escritorio y
  * solo con iconos en el móvil. A su derecha, en los dos modos, el menú
- * "Insertar" (+), que en la foto y el lienzo tiene también «Audio»;
- * el audio tiene su panel y, bajo la cabecera, su píldora.
+ * "Insertar" (+). En la foto y el lienzo, el audio tiene su panel y, bajo la
+ * cabecera, su píldora.
  * Con un video abierto, el selector tiene también la sección Reproductor: abajo
  * va la tira para recortarlo en vez de las herramientas (`FooterToolbar`), encima
  * de ella su volumen y su propio deshacer y rehacer (los de la cabecera, que son
@@ -185,8 +185,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
               <InsertMenu
                 options={{
                   weather: { onSelect: openWeather },
-                  // De momento, solo en la foto y el lienzo.
-                  audio: video ? undefined : { onSelect: addAudio.pickAudio },
+                  audio: { onSelect: addAudio.pickAudio },
                   photoFrame: { onSelect: addPhotoFrames.pickPhotos },
                   notification: {
                     onSelect: addNotification,
@@ -198,7 +197,8 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
               />
             </div>
           }
-          below={<AudioChip />}
+          // En un video, el audio suena con él.
+          below={!video && <AudioChip />}
         />
       )}
 

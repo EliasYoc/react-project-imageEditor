@@ -22,6 +22,17 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** tras recortar y deshacer, recargar y «Seguir editando» deja rehacer.
 - **unit:** los botones de la cabecera no reciben el foco en Reproductor.
 
+## El audio de un video
+
+- **unit:** añadir un audio con un video abre Reproductor, sin el panel, y con la
+  onda leída empieza por su parte más fuerte.
+- **e2e:** recargar y «Seguir editando» conserva el audio, que suena al
+  reproducir.
+- **e2e:** con el video al 0 %, se exporta solo el audio, y el diálogo no dice
+  «sin sonido».
+- **manual (iPhone):** el audio y el video suenan a la vez, también con
+  auriculares Bluetooth y con el interruptor de silencio.
+
 ## El volumen del video
 
 - **e2e:** un video exportado con el volumen al 50 % suena a la mitad.

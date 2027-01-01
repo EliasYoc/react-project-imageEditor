@@ -228,13 +228,20 @@ export interface MixSource {
 const READ_AHEAD_SECONDS = 0.05;
 
 /**
- * Lee el tramo de `source` de principio a fin, por partes, sin guardar lo que
- * ya pasó. El decodificador no se reinicia entre una y otra: se oiría.
+ * Lee el tramo de `source` por partes y en orden, desde el segundo `mixStart`
+ * de la mezcla, sin guardar lo que ya pasó. El decodificador no se reinicia
+ * entre una y otra: se oiría.
  */
-const createSourceReader = async ({ file, window, at }: MixSource) => {
+const createSourceReader = async (
+  { file, window, at }: MixSource,
+  mixStart: number
+) => {
   const sink = new AudioBufferSink(await audioTrackOf(file));
   const envelope = gainEnvelope(window);
-  const buffers = sink.buffers(window.start, window.start + window.length);
+  const buffers = sink.buffers(
+    window.start + Math.max(0, mixStart - at),
+    window.start + window.length
+  );
   let pieces: WrappedAudioBuffer[] = [];
   let isFinished = false;
 
@@ -286,12 +293,14 @@ const createSourceReader = async ({ file, window, at }: MixSource) => {
 };
 
 /**
- * Mezcla varios sonidos para el MP4, por partes: un video de 20 minutos no
+ * Mezcla uno o varios sonidos, por partes: un video de 20 minutos no
  * cabe entero en memoria. `render` da cada parte, a 48 kHz y en estéreo; hay
- * que pedirlas en orden, una detrás de otra.
+ * que pedirlas en orden, una detrás de otra, la primera desde `mixStart`.
  */
-export const createSoundMix = async (sources: MixSource[]) => {
-  const readers = await Promise.all(sources.map(createSourceReader));
+export const createSoundMix = async (sources: MixSource[], mixStart = 0) => {
+  const readers = await Promise.all(
+    sources.map((source) => createSourceReader(source, mixStart))
+  );
   return {
     render: async (from: number, to: number) => {
       const context = new OfflineAudioContext(

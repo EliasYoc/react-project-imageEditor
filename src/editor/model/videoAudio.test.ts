@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createAudioClip } from "./audioClip";
-import { audioInVideo } from "./videoAudio";
+import { audioInVideo, fillVideo } from "./videoAudio";
 
 /** Suena del segundo 2 al 12 del video, desde el 30 de la canción. */
 const audio = {
@@ -19,6 +19,28 @@ const clip = (start: number, end: number) => ({
   start,
   length: end - start,
   volume: 1,
+});
+
+describe("fillVideo", () => {
+  it("el trozo empieza en el segundo pedido, y la música sigue fuera de él hasta donde llega", () => {
+    const placed = fillVideo(audio, 40, {
+      clip: clip(5, 9),
+      videoDuration: 20,
+    });
+    expect(placed).toMatchObject({ start: 35, startsAt: 0, length: 20 });
+    expect(audioInVideo(placed, clip(5, 9))).toMatchObject({
+      start: 40,
+      startsAt: 5,
+      length: 4,
+    });
+  });
+
+  it("una nota de voz corta suena entera, desde el principio del trozo", () => {
+    const note = { ...audio, duration: 3 };
+    expect(
+      fillVideo(note, 0, { clip: clip(5, 15), videoDuration: 20 })
+    ).toMatchObject({ start: 0, startsAt: 5, length: 3 });
+  });
 });
 
 describe("audioInVideo", () => {

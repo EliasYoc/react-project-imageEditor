@@ -10,7 +10,7 @@ export interface InsertOption {
   disabled?: boolean;
 }
 
-/** Lo que hace cada opción. La que falta no sale (el audio, en un video). */
+/** Lo que hace cada opción. La que falta no sale. */
 export type InsertOptions = Partial<Record<InsertOptionId, InsertOption>>;
 
 export interface InsertGridProps {
@@ -35,8 +35,6 @@ const InsertGrid = ({ options, theme, onChoose }: InsertGridProps) => (
           type="button"
           className={styles.option}
           data-option={id}
-          // Sin audio debajo, el clima ocupa también su sitio: no queda hueco.
-          data-tall={(id === "weather" && !options.audio) || undefined}
           disabled={option.disabled}
           onClick={() => onChoose(option)}
         >

@@ -9,6 +9,7 @@ import {
 } from "../../../../components/ui/Dialog";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
+  selectAudio,
   selectHasPhoto,
   selectVideo,
   selectVideoClip,
@@ -52,7 +53,8 @@ const VideoExportDialog = ({ open, onOpenChange }: ExportDialogProps) => {
   const canvasSize = useEditorStore((state) => state.canvasSize);
   const file = useEditorStore((state) => selectVideo(state)?.file ?? null);
   const isSilent = useEditorStore(
-    (state) => selectVideoClip(state)?.volume === 0
+    (state) =>
+      selectVideoClip(state)?.volume === 0 && !selectAudio(state)?.volume
   );
   const sourceFrameRate = useVideoFrameRate(file, open);
   const [isWorking, setIsWorking] = useState(false);

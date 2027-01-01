@@ -1,4 +1,4 @@
-# Audio en la foto y el lienzo
+# Audio
 
 [← Volver al README](../README.md)
 
@@ -54,6 +54,11 @@ Un elemento del lienzo con la carátula, el título y el artista del audio, como
 ## En un video
 
 - **Cuándo suena:** `startsAt` es un segundo del archivo del video, no de su trozo: al recortar el principio, la música sigue en las mismas imágenes. Solo suena dentro del trozo: `audioInVideo` (`editor/model/videoAudio.ts`) calcula qué parte se oye, sin guardarla, así que al alargar el video el audio vuelve entero. Si el trozo se aleja tanto que no lo tocaría, el audio se pega a su borde más cercano y se oye 1 s. Suena una vez: no se repite.
+- **Añadirlo:** «Audio», en Insertar, lo pone desde el principio del trozo, empezando por su parte más fuerte, y abre Reproductor. `fillVideo` llena también el resto del video hasta donde llega el archivo: al alargar el trozo, la música sigue.
+- **Escuchar** (`editor/stage/videoAudioPlayback.ts`): suena al reproducir el video, con Web Audio. Un `<audio>` no sirve: en un iPhone, al reproducir un video con sonido, WebKit pausa los demás. Web Audio queda fuera de esa norma.
+  - **El reloj es el del video.** Al empezar, seguir o saltar, el audio se coloca en el segundo del video, adelantado lo que tarda en oírse (`outputLatency`; con Bluetooth, mucho). Cada 250 ms se mira cuánto se desvía: si dos veces seguidas pasa de 80 ms, se vuelve a colocar. Medido en Edge, se queda a menos de 20 ms.
+  - **Por partes de 1 s,** con 3 s por delante (`createSoundMix`, el mismo que al exportar): entero, un audio de 20 minutos ocuparía casi 500 MB.
+  - **El permiso para sonar** se pide al reproducir (`unlockVideoAudio`), en el toque. Va en otro archivo, `videoAudioContext.ts`, porque la tecla K está en el JavaScript del inicio.
 - **Al exportar** (`convertWithMusic`, en `encodeVideo.ts`), la pista de sonido del MP4 la hace la app con el sonido del video y el audio mezclados (`createSoundMix`, en `audioFile.ts`). No se mezcla dentro del sonido del video porque la música se cortaría si ese sonido falta o se acaba antes que la imagen.
   - **Por partes de 5 s,** al paso de la imagen: un video de 20 minutos no cabe en memoria. Cada archivo se lee de corrido, sin reiniciar el decodificador entre una parte y otra (se oiría).
   - **Los picos de la suma se bajan** (`limitPeaks`): dos sonidos fuertes a la vez no caben, y cortarlos en seco suena a roto.
