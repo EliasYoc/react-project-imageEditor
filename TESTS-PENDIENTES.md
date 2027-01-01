@@ -17,8 +17,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
 ## El historial del video
 
-- **e2e:** desde Reproductor, cambiar el color en Fondo lleva a Dibujar, y su
-  «Deshacer» lo devuelve.
+- **e2e:** desde Reproductor, cambiar el color en Fondo no cambia de sección, y
+  «Deshacer» en Dibujar lo devuelve.
 - **e2e:** tras recortar y deshacer, recargar y «Seguir editando» deja rehacer.
 - **unit:** los botones de la cabecera no reciben el foco en Reproductor.
 

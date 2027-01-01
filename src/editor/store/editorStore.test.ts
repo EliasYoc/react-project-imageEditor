@@ -501,19 +501,13 @@ describe("trozo del video", () => {
     expect(state().videoPast).toHaveLength(1);
   });
 
-  it("cambiar el fondo o borrar el dibujo desde Reproductor lleva a Dibujar, donde se puede deshacer", () => {
-    state().setMode("player");
-    state().setVideoClip(trimmed);
-    expect(state().mode).toBe("player");
-    state().setBackdrop({ ...state().backdrop, opacity: 0.5 });
-    expect(state().mode).toBe("draw");
-
+  it("cambiar el fondo o borrar el dibujo desde Reproductor no cambia de sección", () => {
     state().addStroke(stroke());
     state().setMode("player");
+    state().setBackdrop({ ...state().backdrop, opacity: 0.5 });
     state().clearLog();
-    expect(state().mode).toBe("draw");
-    state().undo();
-    expect(state().log).toHaveLength(1);
+    expect(state().mode).toBe("player");
+    expect(state().videoPast).toHaveLength(0);
   });
 
   it("devolverlo a como estaba es no tener trozo; bajar solo el volumen, no", () => {

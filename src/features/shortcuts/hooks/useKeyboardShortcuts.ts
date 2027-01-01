@@ -20,16 +20,17 @@ import {
   type ShortcutAction,
 } from "../utils/getShortcutAction";
 
-const run = (action: ShortcutAction) => {
+const run = (action: ShortcutAction, isInOverlay: boolean) => {
   const editor = editorStore.getState();
   const view = viewStore.getState();
-  // En Reproductor, el historial que se ve es el del video.
-  const isInPlayer = editor.mode === "player";
+  // En Reproductor, el historial que se ve es el del video. Dentro de un panel
+  // no: ahí el único que edita es Fondo, que es del dibujo.
+  const isVideoHistory = editor.mode === "player" && !isInOverlay;
   switch (action.type) {
     case "undo":
-      return isInPlayer ? editor.undoVideo() : editor.undo();
+      return isVideoHistory ? editor.undoVideo() : editor.undo();
     case "redo":
-      return isInPlayer ? editor.redoVideo() : editor.redo();
+      return isVideoHistory ? editor.redoVideo() : editor.redo();
     case "fit":
       return view.fitToScreen();
     case "zoomIn":
@@ -112,10 +113,11 @@ export function useKeyboardShortcuts() {
       if (!action) return;
       const actsOnSelection =
         action.type === "deleteElement" || action.type === "deselect";
-      if (actsOnSelection && isInsideOverlay(event.target)) return;
+      const isInOverlay = isInsideOverlay(event.target);
+      if (actsOnSelection && isInOverlay) return;
       // Evita la acción del navegador (p. ej. Ctrl + = haría zoom de la página).
       event.preventDefault();
-      run(action);
+      run(action, isInOverlay);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

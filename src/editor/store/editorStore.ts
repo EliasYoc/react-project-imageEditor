@@ -217,8 +217,7 @@ export interface EditorActions {
   /**
    * Cambia la capa de color o degradado (un paso del historial). Con
    * `mergeKey`, los cambios seguidos con la misma clave (arrastrar una parada,
-   * el dial…) se juntan en un solo paso mientras dura el gesto. Desde
-   * Reproductor pasa a Dibujar (ver `modeForDrawingChange`).
+   * el dial…) se juntan en un solo paso mientras dura el gesto.
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
   /**
@@ -496,14 +495,6 @@ const findMusicCard = (log: LogEntry[]) => log.find(isMusicCardElement);
  */
 const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
   mode === "text" && selectedElementId === null ? "draw" : mode;
-
-/**
- * Fondo y «Borrar el dibujo» también se usan desde Reproductor, donde los
- * botones de deshacer son los del video: su cambio pasa a Dibujar, donde sí se
- * puede deshacer.
- */
-const modeForDrawingChange = (mode: Mode): Mode =>
-  mode === "player" ? "draw" : mode;
 
 /**
  * Mantiene la selección y la edición solo si el elemento sigue existiendo
@@ -814,7 +805,6 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   ? { backdrop }
                   : {
                       ...commit(state, state.log, backdrop),
-                      mode: modeForDrawingChange(state.mode),
                       lastMergeKey: mergeKey ?? null,
                     },
               false,
@@ -1028,13 +1018,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) =>
                 state.log.length
-                  ? {
-                      ...commit(state, []),
-                      ...keepElementUi([], {
-                        ...state,
-                        mode: modeForDrawingChange(state.mode),
-                      }),
-                    }
+                  ? { ...commit(state, []), ...keepElementUi([], state) }
                   : {},
               false,
               "clearLog"

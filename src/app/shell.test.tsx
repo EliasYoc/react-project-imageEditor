@@ -375,6 +375,32 @@ describe("atajos globales", () => {
     expect(state().videoClip?.start).toBe(2);
   });
 
+  it("Ctrl/⌘ + Z dentro del panel Fondo deshace el fondo, también en Reproductor", () => {
+    mockObjectUrls();
+    state().loadPhoto({
+      ...state().photo,
+      video: createFakeVideoSource({ duration: 10 }),
+      size: { width: 640, height: 360 },
+    });
+    state().setMode("player");
+    state().setVideoClip({ start: 2, length: 5, volume: 1 });
+    render(
+      <TooltipProvider>
+        <Shell />
+        <BackdropButton />
+      </TooltipProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Fondo" }));
+    act(() => state().setBackdrop({ ...state().backdrop, opacity: 0.5 }));
+
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Fondo" }), {
+      key: "z",
+      ctrlKey: true,
+    });
+    expect(state().backdrop.opacity).not.toBe(0.5);
+    expect(state().videoClip?.start).toBe(2);
+  });
+
   it("Ctrl/⌘ + S abre el diálogo de exportar", () => {
     render(<Shell />);
     fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });

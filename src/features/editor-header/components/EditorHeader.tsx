@@ -232,7 +232,8 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
         open={isClearOpen}
         onOpenChange={setIsClearOpen}
         title="¿Borrar el dibujo?"
-        description="Se borrarán los trazos, los textos y todo lo que hayas insertado. Podrás recuperarlo con Deshacer."
+        // En Reproductor, los botones de deshacer son los del video.
+        description={`Se borrarán los trazos, los textos y todo lo que hayas insertado. Podrás recuperarlo con Deshacer${isInPlayer ? ", en la sección Dibujar" : ""}.`}
         confirmLabel="Borrar"
         isDestructive
         onConfirm={clearLog}
