@@ -142,6 +142,18 @@ describe("VideoTrimmer", () => {
     expect(clip()).toEqual([2, 6]);
   });
 
+  it("el toque en la tira o en un asa se cancela: en iOS, deslizar desde el borde no cambia de página", () => {
+    const { strip } = renderTrimmer();
+    for (const target of [
+      strip,
+      slider("Inicio del video"),
+      slider("Final del video"),
+    ]) {
+      // `fireEvent` devuelve false si alguien lo canceló.
+      expect(fireEvent.touchStart(target)).toBe(false);
+    }
+  });
+
   it("con el teclado, las flechas mueven las asas y la línea", async () => {
     const user = userEvent.setup();
     const { video } = renderTrimmer();

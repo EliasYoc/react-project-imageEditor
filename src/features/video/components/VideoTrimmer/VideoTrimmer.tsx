@@ -28,6 +28,7 @@ import {
 } from "../../../../lib/formatTime";
 import { seekVideo, seekVideoNow } from "../../../../lib/seekVideo";
 import { TAP_TOLERANCE } from "../../../../lib/tapTolerance";
+import { useBlockBackSwipe } from "../../hooks/useBlockBackSwipe";
 import { useVideoPlayback } from "../../hooks/useVideoPlayback";
 import { playVideo } from "../../utils/playback";
 import ThumbnailTrack from "../ThumbnailTrack/ThumbnailTrack";
@@ -91,6 +92,7 @@ const sliderProps = (value: number, min: number, max: number) => ({
 const VideoTrimmer = ({ video }: { video: VideoSource }) => {
   const { element, duration } = video;
   const stripRef = useRef<HTMLDivElement>(null);
+  useBlockBackSwipe(stripRef);
   const dragRef = useRef<Drag | null>(null);
   const [dragView, setDragView] = useState<DragView | null>(null);
   const { currentTime } = useVideoPlayback(element);

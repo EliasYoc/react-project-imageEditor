@@ -44,8 +44,9 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   iba y no cuenta como un toque.
 - **unit:** `readThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
   del centro.
-- **manual (iPhone):** arrastrar el asa del inicio desde el borde izquierdo no
-  vuelve a la página anterior (el gesto de Safari).
+- **manual (iPhone):** arrastrar las asas desde los bordes no cambia de página
+  (el gesto de Safari), en Safari, en Chrome y con la app instalada.
+- **manual (Android):** lo mismo, con la navegación por gestos del sistema.
 - **manual (iPhone y Android):** las miniaturas de un video HEVC y de uno de 10
   minutos, y el arrastre de las asas mientras se leen.
 
