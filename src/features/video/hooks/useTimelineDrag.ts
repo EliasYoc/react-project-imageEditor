@@ -1,6 +1,7 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { seekVideoNow } from "../../../lib/seekVideo";
 import { TAP_TOLERANCE } from "../../../lib/tapTolerance";
+import { HOLD_MS, HOLD_TOLERANCE } from "../constants/timeline";
 import { playVideo } from "../utils/playback";
 
 /** Algo de la línea de tiempo que se arrastra. */
@@ -18,15 +19,30 @@ export interface DragTarget {
   isPlayhead?: boolean;
   /** Un toque, sin arrastrar. */
   onTap?: (event: PointerEvent<HTMLElement>) => void;
+  /** Lo que se arrastra en su lugar si antes se mantiene pulsado. */
+  hold?: DragTarget & { onHold: () => void };
 }
+
+type HoldTarget = NonNullable<DragTarget["hold"]>;
 
 interface Drag {
   target: DragTarget;
   pointerId: number;
   x: number;
   wasPlaying: boolean;
-  /** A qué segundo ha llegado (null: no se ha movido y puede ser un toque). */
+  /** A qué segundo ha llegado (null: aún puede ser un toque). */
   reached: number | null;
+  isHeld: boolean;
+  holdTimer?: ReturnType<typeof setTimeout>;
+}
+
+/** Lo que se ve mientras se arrastra. */
+interface DragView {
+  /** El video va un poco por detrás. */
+  seconds: number;
+  isPlayhead: boolean;
+  /** Se arrastra lo que se mantuvo pulsado. */
+  isHeld: boolean;
 }
 
 interface Options {
@@ -38,11 +54,22 @@ interface Options {
 /** Arrastrar con el dedo o el ratón lo que hay en la línea de tiempo. */
 export const useTimelineDrag = ({ video, toSeconds }: Options) => {
   const dragRef = useRef<Drag | null>(null);
-  /** Lo que se ve mientras se arrastra: el video va un poco por detrás. */
-  const [view, setView] = useState<{
-    seconds: number;
-    isPlayhead: boolean;
-  } | null>(null);
+  const [view, setView] = useState<DragView | null>(null);
+
+  useEffect(function forgetHoldOnUnmount() {
+    return () => clearTimeout(dragRef.current?.holdTimer);
+  }, []);
+
+  const startHold = (drag: Drag, { onHold, ...target }: HoldTarget) => {
+    drag.target = target;
+    drag.isHeld = true;
+    drag.reached = video.currentTime;
+    video.pause();
+    // En Android se nota en el dedo; los demás no vibran.
+    navigator.vibrate?.(12);
+    setView({ seconds: drag.reached, isPlayhead: false, isHeld: true });
+    onHold();
+  };
 
   const startDrag = (event: PointerEvent<HTMLElement>, target: DragTarget) => {
     // Las asas están dentro de su barra, y las barras, de la línea de tiempo: el
@@ -50,13 +77,17 @@ export const useTimelineDrag = ({ video, toSeconds }: Options) => {
     event.stopPropagation();
     if (event.button !== 0 || dragRef.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = {
+    const drag: Drag = {
       target,
       pointerId: event.pointerId,
       x: event.clientX,
       wasPlaying: !video.paused,
       reached: null,
+      isHeld: false,
     };
+    dragRef.current = drag;
+    const { hold } = target;
+    if (hold) drag.holdTimer = setTimeout(() => startHold(drag, hold), HOLD_MS);
   };
 
   const moveDrag = (event: PointerEvent<HTMLElement>) => {
@@ -65,17 +96,24 @@ export const useTimelineDrag = ({ video, toSeconds }: Options) => {
     const distance = event.clientX - drag.x;
     if (drag.reached === null) {
       // Hasta aquí podía ser un toque, y el video seguía en marcha.
-      if (Math.abs(distance) <= TAP_TOLERANCE) return;
+      const tolerance = drag.target.hold ? HOLD_TOLERANCE : TAP_TOLERANCE;
+      if (Math.abs(distance) <= tolerance) return;
+      clearTimeout(drag.holdTimer);
       video.pause();
     }
     const seconds = drag.target.move(toSeconds(distance));
     drag.reached = seconds;
-    setView({ seconds, isPlayhead: drag.target.isPlayhead ?? false });
+    setView({
+      seconds,
+      isPlayhead: drag.target.isPlayhead ?? false,
+      isHeld: drag.isHeld,
+    });
   };
 
   const endDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    clearTimeout(drag.holdTimer);
     dragRef.current = null;
     setView(null);
     const { target, reached, wasPlaying } = drag;

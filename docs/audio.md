@@ -57,7 +57,12 @@ Un elemento del lienzo con la carátula, el título y el artista del audio, como
 - **Añadirlo:** «Audio», en Insertar, lo pone desde el principio del trozo, empezando por su parte más fuerte, y abre Reproductor. `fillVideo` llena también el resto del video hasta donde llega el archivo: al alargar el trozo, la música sigue.
 - **Su barra** (`AudioStrip`, en `features/video`) va encima de la del video, las dos a la misma escala: lo que hay bajo la línea es lo que se ve y lo que suena.
   - **Como mucho hay una barra seleccionada** (`selectedStripStore`): tiene las asas, y tocarla otra vez la suelta (ver [Video](video.md), «La tira»). Al añadir un audio, o si vuelve al deshacer, sale seleccionada la suya (`watchSelectedStrip`). Seleccionada mide 48 px y la del video, 32; si no, al revés: las dos juntas miden siempre lo mismo.
-  - **Las asas** dicen cuándo entra y cuándo se calla, con 1 s como mínimo y sin salir del trozo del video (`trimAudioStart`, `trimAudioEnd`). **Arrastrar la onda** cambia qué parte de la canción suena entre ellas; un audio más corto que el trozo del video se mueve entero a otro momento (`slideAudio`).
+  - **Las asas** dicen cuándo entra y cuándo se calla, con 1 s como mínimo y sin salir del trozo del video (`trimAudioStart`, `trimAudioEnd`).
+  - **Mantenerla pulsada y arrastrar** cambia qué parte de la canción suena entre las asas; un audio más corto que el trozo del video se mueve entero a otro momento (`slideAudio`). Sin mantenerla pulsada, se arrastra la línea.
+    - Son 340 ms (`HOLD_MS`), y mientras tanto el dedo puede moverse hasta 8 px (`HOLD_TOLERANCE`): quieto del todo no se queda. Entonces sale seleccionada, con el borde azul, y en Android vibra.
+    - **El video se queda donde estaba** (`moveAudio`): la canción pasa por debajo de la línea. Si estaba en marcha, al soltar sigue, y se oye la parte nueva.
+    - **El aviso,** debajo de las barras (`PlayerTimes`), sale con ella seleccionada: «Mantén pulsado para elegir otra parte» o «… para moverlo». Si ya suena entera, no sale.
+    - Con el teclado no hace falta: la onda es un slider.
   - **Si llega a un borde del trozo, sigue por fuera** (`fillPastClip`): al alargar el video no queda un hueco sin música.
   - **La onda** (`AudioWave`, en `features/audio`) va a la escala del video. En uno corto caben varias barras en cada medio segundo de la onda: el detalle lo ponen las bandas (`bandLevels`).
   - **Su volumen** está en el botón del volumen, junto al del video (`VolumeMixer`), y se oye cambiar sin cortar el sonido.

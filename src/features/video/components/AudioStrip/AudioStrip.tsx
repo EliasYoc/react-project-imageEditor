@@ -17,7 +17,9 @@ interface AudioStripProps {
   audio: AudioClip;
   videoDuration: number;
   isSelected: boolean;
-  /** La onda, que se arrastra para elegir qué parte suena. */
+  /** Se mantiene pulsada: se arrastra ella, y no la línea. */
+  isHeld: boolean;
+  /** La onda: qué parte suena o, en un audio corto, en qué momento. */
   wave: SecondsSlider;
   start: TrimHandle;
   end: TrimHandle;
@@ -35,6 +37,7 @@ const AudioStrip = ({
   audio,
   videoDuration,
   isSelected,
+  isHeld,
   wave,
   start,
   end,
@@ -49,6 +52,7 @@ const AudioStrip = ({
     )}
     data-strip="audio"
     data-selected={isSelected || undefined}
+    data-held={isHeld || undefined}
     onPointerDown={onPointerDown}
   >
     {isSelected ? (
@@ -61,7 +65,7 @@ const AudioStrip = ({
             inset={HANDLE_WIDTH}
           />
         </div>
-        <TrimFrame start={start} end={end} />
+        <TrimFrame start={start} end={end} isHeld={isHeld} />
       </>
     ) : (
       <button

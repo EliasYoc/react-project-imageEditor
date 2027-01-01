@@ -11,6 +11,11 @@
   pointer-events: none;
 }
 
+.frame[data-held] {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -1.5px;
+}
+
 /* La marca de cada asa. */
 .frame::before,
 .frame::after {

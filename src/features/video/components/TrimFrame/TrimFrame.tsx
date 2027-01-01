@@ -9,13 +9,20 @@ export interface TrimHandle extends SecondsSlider {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void;
 }
 
+interface TrimFrameProps {
+  start: TrimHandle;
+  end: TrimHandle;
+  /** La barra se mantiene pulsada: lleva un borde azul y se puede mover. */
+  isHeld?: boolean;
+}
+
 /**
  * La píldora blanca con las dos asas de la barra seleccionada. Su sitio lo da la
  * barra (`framePosition`).
  */
-const TrimFrame = ({ start, end }: { start: TrimHandle; end: TrimHandle }) => (
+const TrimFrame = ({ start, end, isHeld = false }: TrimFrameProps) => (
   <>
-    <div className={styles.frame} />
+    <div className={styles.frame} data-held={isHeld || undefined} />
     <div
       className={styles.handle}
       data-side="start"

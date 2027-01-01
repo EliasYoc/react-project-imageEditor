@@ -40,8 +40,14 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   reproducir.
 - **e2e:** con el video al 0 %, se exporta solo el audio, y el diálogo no dice
   «sin sonido».
-- **e2e:** arrastrar la onda cambia la parte de la canción, y una nota más corta
-  que el video cambia de momento.
+- **e2e:** con la barra pulsada, una nota más corta que el video cambia de
+  momento.
+- **unit:** mover el dedo más de 8 px antes de tiempo arrastra la línea, aunque
+  después se quede quieto.
+- **unit:** si el video estaba en marcha, al soltar la canción sigue.
+- **unit:** una canción que ya suena entera no lleva aviso.
+- **manual (iPhone y Android):** mantener pulsada la canción no abre el menú del
+  sistema ni selecciona nada, y en Android vibra.
 - **e2e:** «Seguir editando» un video con audio lo abre sin ninguna barra
   seleccionada, y sin la papelera ni el disco.
 - **unit:** deshacer «añadir el audio» con la barra del video seleccionada no la

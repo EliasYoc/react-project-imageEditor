@@ -33,9 +33,9 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - **Un toque la selecciona** (`selectedStripStore`): sale la píldora blanca con sus asas. Otro toque, o uno fuera de las barras, la suelta; el video no se mueve ni se pausa. Al abrir un video no hay nada seleccionado. Tocar el lienzo reproduce, como siempre, y no la suelta.
     - **No cambia el alto de las barras:** el video se ajusta encima de ellas, y cambiaría de tamaño con cada toque.
     - Es de la vista: no va en el documento, ni en el historial, ni en el guardado. Sigue al ir a otra sección y volver.
-  - **La línea** se arrastra desde ella misma o desde la tira sin seleccionar: salta hasta el dedo y lo sigue. El video espera y, si estaba en marcha, sigue al soltarla.
+  - **La línea** se arrastra desde ella misma, desde la tira sin seleccionar o desde la barra del audio: salta hasta el dedo y lo sigue. El video espera y, si estaba en marcha, sigue al soltarla.
   - **Las asas** cambian el inicio y el final, con 1 s como mínimo, y el lienzo muestra el fotograma de ese borde. Tras mover el final, el video vuelve al principio del trozo.
-  - **Arrastrar la tira seleccionada** mueve el trozo, como en el audio. Sin recortar no hay trozo que mover, y mueve la línea.
+  - **Arrastrar la tira seleccionada** mueve el trozo. Sin recortar no hay trozo que mover, y mueve la línea.
   - **Con el teclado,** la tira es un botón: Enter la selecciona y Escape la suelta, con el foco dentro o fuera de ella. Seleccionada, son tres sliders: las flechas mueven un asa 0,1 s (Mayús o RePág/AvPág, 1 s) y la línea, 1/200 del video.
   - **El gesto de volver atrás de iOS** empieza en los lados de la pantalla, donde están las asas. Se evita cancelando el `touchstart` de la tira (`useBlockBackSwipe`). En Android, el gesto es del sistema y una web no lo puede cancelar.
   - **Con un audio,** encima va su barra, y la línea cruza las dos (ver [Audio](audio.md), «En un video»).

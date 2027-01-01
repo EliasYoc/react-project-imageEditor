@@ -8,10 +8,9 @@
 
 .strip[data-selected] {
   height: 48px;
-  cursor: grab;
 }
 
-.strip[data-selected]:active {
+.strip[data-held] {
   cursor: grabbing;
 }
 

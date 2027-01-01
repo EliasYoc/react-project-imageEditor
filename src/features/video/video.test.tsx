@@ -24,6 +24,7 @@ import {
 import { MusicCardPanel } from "../audio";
 import PlayerControls from "./components/PlayerControls/PlayerControls";
 import PlayerTimeline from "./components/PlayerTimeline/PlayerTimeline";
+import { HOLD_MS } from "./constants/timeline";
 import VolumeControl from "./components/VolumeControl/VolumeControl";
 import {
   selectStrip,
@@ -248,6 +249,25 @@ describe("PlayerTimeline", () => {
         })
       );
     const AUDIO_Y = 20;
+    const HINT = "/ 0:10 · Mantén pulsado para elegir otra parte";
+    /** Mantiene pulsada la barra del audio y la arrastra. Devuelve cómo soltarla. */
+    const holdAndDrag = (target: HTMLElement, from: number, to: number) => {
+      vi.useFakeTimers();
+      const pointer = (seconds: number) => ({
+        pointerId: 1,
+        button: 0,
+        clientX: at(seconds),
+        clientY: AUDIO_Y,
+      });
+      target.setPointerCapture = vi.fn();
+      fireEvent.pointerDown(target, pointer(from));
+      // El dedo no se queda quieto del todo.
+      fireEvent.pointerMove(target, pointer(from + 0.06));
+      act(() => vi.advanceTimersByTime(HOLD_MS));
+      vi.useRealTimers();
+      if (to !== from) fireEvent.pointerMove(target, pointer(to));
+      return () => fireEvent.pointerUp(target, pointer(to));
+    };
     /** De qué segundo a qué segundo del video suena, y desde cuál del audio. */
     const heard = () => {
       const { startsAt, length, start } = state().audio!;
@@ -263,7 +283,7 @@ describe("PlayerTimeline", () => {
       expect(screen.queryByRole("slider", { name: "Inicio del video" })).toBe(
         null
       );
-      expect(screen.getByText(/Audio: 0:40 – 0:50/)).toBeInTheDocument();
+      expect(screen.getByText(HINT)).toBeInTheDocument();
 
       drag(strip, 5, 5)();
       expect(slider("Inicio del video")).toBeInTheDocument();
@@ -290,7 +310,7 @@ describe("PlayerTimeline", () => {
       expect(screen.getAllByRole("slider")).toHaveLength(1);
     });
 
-    it("sus asas eligen cuándo suena, y la onda, qué parte: cada gesto, un paso", () => {
+    it("sus asas eligen cuándo suena, y mantenerla pulsada, qué parte: cada gesto, un paso", () => {
       const { video, audioStrip } = renderTrimmer();
       addSong();
       drag(slider("Inicio del audio"), 0, 3, AUDIO_Y)();
@@ -306,13 +326,53 @@ describe("PlayerTimeline", () => {
       expect(video.currentTime).toBeCloseTo(3);
       act(() => state().endMerge());
 
-      drag(audioStrip(), 6, 4, AUDIO_Y)();
+      const releaseSong = holdAndDrag(audioStrip(), 6, 4);
+      expect(audioStrip()).toHaveAttribute("data-held");
+      expect(screen.getByText(/Audio: 0:45 – 0:50/)).toBeInTheDocument();
+      releaseSong();
+      expect(audioStrip()).not.toHaveAttribute("data-held");
       expect(heard()).toEqual([3, 8, 45]);
+      // La canción pasa por debajo de la línea, que sigue donde estaba.
+      expect(video.currentTime).toBeCloseTo(3);
       // Añadirlo, las dos asas y la onda.
       expect(state().videoPast).toHaveLength(4);
       act(() => state().undoVideo());
       expect(heard()).toEqual([3, 8, 43]);
       expect(state().videoClip).toBeNull();
+    });
+
+    it("sin mantenerla pulsada, arrastrar su barra mueve la línea", () => {
+      const { video, audioStrip } = renderTrimmer();
+      addSong();
+      drag(audioStrip(), 6, 4, AUDIO_Y)();
+      expect(video.currentTime).toBeCloseTo(4);
+      expect(heard()).toEqual([0, 10, 40]);
+    });
+
+    it("mantenerla pulsada la selecciona, también con la línea encima, y soltarla sin moverla no cuenta como un toque", () => {
+      const { audioStrip } = renderTrimmer();
+      addSong();
+      act(() => selectStrip(null));
+      const release = holdAndDrag(slider("Momento del video"), 0, 0);
+      expect(audioStrip()).toHaveAttribute("data-selected");
+      release();
+      expect(audioStrip()).toHaveAttribute("data-selected");
+      expect(heard()).toEqual([0, 10, 40]);
+      expect(state().videoPast).toHaveLength(1);
+    });
+
+    it("uno más corto que el video cambia de momento", () => {
+      const { audioStrip } = renderTrimmer();
+      addSong();
+      act(() => {
+        const { audio } = state();
+        state().setAudio({ ...audio!, duration: 4, start: 0, length: 4 });
+      });
+      expect(
+        screen.getByText("/ 0:10 · Mantén pulsado para moverlo")
+      ).toBeInTheDocument();
+      holdAndDrag(audioStrip(), 1, 4)();
+      expect(heard()).toEqual([3, 7, 0]);
     });
 
     it("el disco abre la tarjeta de la canción, que se pone sin salir de Reproductor", async () => {

@@ -318,7 +318,7 @@ test.describe("Audio", () => {
     expect(songTone).toBeGreaterThan(0.5);
   });
 
-  test("en un video, las asas de su barra eligen cuándo suena; tocar la otra barra la activa, y la papelera lo quita", async ({
+  test("en un video, las asas de su barra eligen cuándo suena y mantenerla pulsada, qué parte; tocar la otra la selecciona, y la papelera lo quita", async ({
     page,
     isMobile,
   }) => {
@@ -352,6 +352,27 @@ test.describe("Audio", () => {
     await expect
       .poll(() => seconds("Momento del video"))
       .toBeCloseTo(await seconds("Inicio del audio"), 1);
+
+    // Mantenerla pulsada y arrastrar elige otra parte de la canción, sin mover
+    // el video; sin mantenerla, se mueve la línea.
+    const at = (fraction: number) => ({
+      x: audioBox.x + audioBox.width * fraction,
+      y,
+    });
+    const part = await seconds("Parte del audio");
+    const entersAt = await seconds("Momento del video");
+    await drag(page, [at(0.8), at(0.5)], isMobile, { holdMs: 500 });
+    await expect
+      .poll(() => seconds("Parte del audio"))
+      .toBeCloseTo(part + 0.3 * VIDEO.duration, 0);
+    expect(await seconds("Parte del audio")).toBeGreaterThan(part + 0.3);
+    expect(await seconds("Momento del video")).toBeCloseTo(entersAt, 1);
+    const chosen = await seconds("Parte del audio");
+    await drag(page, [at(0.5), at(0.9)], isMobile);
+    await expect
+      .poll(() => seconds("Momento del video"))
+      .toBeGreaterThan(entersAt + 0.5);
+    expect(await seconds("Parte del audio")).toBe(chosen);
 
     const videoBox = (await strip("video").boundingBox())!;
     await tapAt(

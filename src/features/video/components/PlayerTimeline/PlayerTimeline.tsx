@@ -30,7 +30,7 @@ import {
   selectAudio,
   selectVideoClip,
 } from "../../../../editor/store/selectors";
-import { formatSeconds, formatTime } from "../../../../lib/formatTime";
+import { formatTime } from "../../../../lib/formatTime";
 import { seekVideo, seekVideoNow } from "../../../../lib/seekVideo";
 import { HANDLE_WIDTH } from "../../constants/timeline";
 import { useBlockBackSwipe } from "../../hooks/useBlockBackSwipe";
@@ -43,8 +43,9 @@ import {
 } from "../../stores/selectedStripStore";
 import { framePosition } from "../../utils/framePosition";
 import { secondsSliderProps } from "../../utils/sliderProps";
-import { showAudio, showVideoClip } from "../../utils/timelineEdits";
+import { moveAudio, showAudio, showVideoClip } from "../../utils/timelineEdits";
 import AudioStrip from "../AudioStrip/AudioStrip";
+import PlayerTimes from "../PlayerTimes/PlayerTimes";
 import VideoStrip from "../VideoStrip/VideoStrip";
 import styles from "./PlayerTimeline.module.css";
 
@@ -65,12 +66,14 @@ const clamp = (value: number, min: number, max: number) =>
  *
  * - **Tocar una barra** la selecciona: solo entonces tiene asas. Tocarla otra
  *   vez, o tocar fuera de las dos, la suelta. El video no se mueve.
- * - **La línea** se arrastra desde ella misma o desde una barra sin seleccionar.
+ * - **La línea** se arrastra desde ella misma o desde cualquiera de las barras,
+ *   salvo la del video seleccionada y recortada.
  * - **Las asas** cambian el inicio y el final; mientras tanto, el lienzo muestra
  *   el fotograma de ese borde.
+ * - **Mantener pulsada la del audio** y arrastrar cambia qué parte de la canción
+ *   suena (ver `slideAudio`). El video no se mueve.
  * - **Arrastrar la barra del video seleccionada** mueve el trozo; con el video
- *   sin recortar no hay trozo que mover, y mueve la línea. **Arrastrar la onda**
- *   cambia qué parte de la canción suena (ver `slideAudio`).
+ *   sin recortar no hay trozo que mover, y mueve la línea.
  *
  * Las dos barras juntas miden siempre lo mismo: el video se ajusta encima de
  * ellas, y cambiaría de tamaño al seleccionar.
@@ -150,20 +153,30 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
     setSelectedWithFocus(selectedStrip, false);
   };
 
-  const playheadDrag = (from: number): DragTarget => ({
-    move: (moved) => {
-      const target = clamp(from + moved, start, end);
-      seekVideo(element, target);
-      return target;
-    },
+  const slide = (moved: number) =>
+    audio ? moveAudio(video, slideAudio(audio, clip, moved)) : seconds;
+  const songHold: DragTarget["hold"] = {
+    move: slide,
     keepsPlaying: true,
-    isPlayhead: true,
-    onTap: toggleStrip,
-  });
+    onHold: () => selectStrip("audio"),
+  };
 
-  /** La línea salta hasta el dedo y lo sigue. */
-  const startPlayheadDrag = (event: PointerEvent<HTMLElement>) =>
-    startDrag(event, playheadDrag(secondsAt(event.clientX)));
+  const startPlayheadDrag = (event: PointerEvent<HTMLElement>, from: number) =>
+    startDrag(event, {
+      move: (moved) => {
+        const target = clamp(from + moved, start, end);
+        seekVideo(element, target);
+        return target;
+      },
+      keepsPlaying: true,
+      isPlayhead: true,
+      onTap: toggleStrip,
+      hold: stripAt(event.clientY) === "audio" ? songHold : undefined,
+    });
+
+  /** Desde una barra: la línea salta hasta el dedo y lo sigue. */
+  const startStripDrag = (event: PointerEvent<HTMLElement>) =>
+    startPlayheadDrag(event, secondsAt(event.clientX));
 
   const startClipDrag = (event: PointerEvent<HTMLElement>) =>
     startDrag(event, {
@@ -192,13 +205,12 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
       showAudio(video, trimAudioStart(audio, clip, to), "start");
     const moveEnd = (to: number) =>
       showAudio(video, trimAudioEnd(audio, clip, to), "end");
-    const slide = (moved: number) =>
-      showAudio(video, slideAudio(audio, clip, moved), "whole");
     return (
       <AudioStrip
         audio={audio}
         videoDuration={duration}
         isSelected={selectedStrip === "audio"}
+        isHeld={view?.isHeld ?? false}
         wave={
           isShort
             ? {
@@ -247,16 +259,7 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
               keepsPlaying: true,
             }),
         }}
-        onPointerDown={
-          selectedStrip === "audio"
-            ? (event) =>
-                startDrag(event, {
-                  move: slide,
-                  keepsPlaying: true,
-                  onTap: toggleStrip,
-                })
-            : startPlayheadDrag
-        }
+        onPointerDown={startStripDrag}
         onSelect={() => setSelectedWithFocus("audio", true)}
       />
     );
@@ -295,7 +298,7 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
             step: Math.max(1 / 30, duration / SEEK_STEPS),
             onMove: (to) => seekVideoNow(element, clamp(to, start, end)),
           })}
-          onPointerDown={(event) => startDrag(event, playheadDrag(seconds))}
+          onPointerDown={(event) => startPlayheadDrag(event, seconds)}
         />
         {audioStrip()}
         <VideoStrip
@@ -333,32 +336,17 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
           onPointerDown={
             selectedStrip === "video" && isTrimmed
               ? startClipDrag
-              : startPlayheadDrag
+              : startStripDrag
           }
           onSelect={() => setSelectedWithFocus("video", true)}
         />
       </div>
-      {/* El lector de pantalla ya lee los tiempos en los sliders. */}
-      <p className={styles.times} aria-hidden="true">
-        {view?.isPlayhead ? (
-          formatTime(seconds)
-        ) : audio && selectedStrip === "audio" ? (
-          <>
-            Audio: {formatTime(audio.start)} –{" "}
-            {formatTime(audio.start + audio.length)}{" "}
-            <span className={styles.length}>
-              · {formatSeconds(audio.length)}
-            </span>
-          </>
-        ) : (
-          <>
-            {formatTime(start)} – {formatTime(end)}{" "}
-            <span className={styles.length}>
-              · {formatSeconds(clip.length)}
-            </span>
-          </>
-        )}
-      </p>
+      <PlayerTimes
+        clip={clip}
+        seconds={seconds}
+        audio={selectedStrip === "audio" ? audio : null}
+        dragged={view && (view.isPlayhead ? "playhead" : "edit")}
+      />
     </div>
   );
 };
