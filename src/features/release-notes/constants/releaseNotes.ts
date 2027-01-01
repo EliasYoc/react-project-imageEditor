@@ -5,6 +5,7 @@ import {
   Clock,
   CloudSun,
   Droplets,
+  Film,
   Grid3x3,
   Layers,
   Megaphone,
@@ -15,6 +16,7 @@ import {
   Settings,
   SquareSquare,
   Video,
+  Volume2,
   type LucideIcon,
 } from "lucide-react";
 import { BRUSH_ICONS } from "../../drawing";
@@ -94,6 +96,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
           " y desliza la fila; la velocidad y lo demás se cambian en ",
           TEXT_STYLE,
           ".",
+        ],
+      },
+      {
+        kind: "new",
+        text: [
+          "Ahora puedes recortar tus videos y ajustar su volumen. Abre un video y, en ",
+          { icon: Film, name: "Reproductor" },
+          ", arrastra las asas de la tira; el botón de encima cambia el ",
+          { icon: Volume2, name: "volumen" },
+          ". El video se exporta así.",
         ],
       },
       {
