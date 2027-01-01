@@ -232,7 +232,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         {playerVideo && !areBarsHidden && (
           <>
             <PlayOverlay video={playerVideo} />
-            <PlayerControls video={playerVideo} />
+            <PlayerControls />
           </>
         )}
         {isOpen && (

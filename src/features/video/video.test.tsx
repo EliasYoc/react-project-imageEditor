@@ -180,7 +180,7 @@ describe("VolumeControl", () => {
     vi.stubGlobal("AudioEncoder", class {});
     const user = userEvent.setup();
     const source = openVideo();
-    render(<VolumeControl video={source} />, { wrapper: TooltipProvider });
+    render(<VolumeControl />, { wrapper: TooltipProvider });
     const button = screen.getByRole("button", { name: "Volumen: 100 %" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     await user.click(button);
@@ -200,7 +200,8 @@ describe("VolumeControl", () => {
 
   it("si el navegador no sabe codificar el sonido, solo lo quita y lo devuelve", async () => {
     const user = userEvent.setup();
-    render(<VolumeControl video={openVideo()} />, { wrapper: TooltipProvider });
+    openVideo();
+    render(<VolumeControl />, { wrapper: TooltipProvider });
     await user.click(screen.getByRole("button", { name: "Silenciar" }));
     expect(state().videoClip?.volume).toBe(0);
     await user.click(screen.getByRole("button", { name: "Activar el sonido" }));

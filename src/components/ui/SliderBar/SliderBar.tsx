@@ -18,8 +18,6 @@ export interface SliderBarProps {
    * lineal.
    */
   onStep?: (steps: number) => void;
-  /** Se llama al soltar la barra (el dedo, el ratón o una tecla). */
-  onCommit?: () => void;
   /**
    * Al empezar y al terminar de arrastrar con el ratón o el dedo. Con el
    * teclado no se llama: cada tecla es un cambio suelto, no un arrastre.
@@ -50,7 +48,6 @@ export function SliderBar({
   step = 1,
   onChange,
   onStep,
-  onCommit,
   onDraggingChange,
   valueText,
   describedBy,
@@ -86,7 +83,6 @@ export function SliderBar({
       step={step}
       value={[value]}
       onValueChange={([next]) => onChange(next)}
-      onValueCommit={onCommit}
       onKeyDown={onStep && ((event) => handleStepKeys(event, onStep))}
       // Radix captura el puntero al apretar: el arrastre acaba al soltarlo
       // o al perderlo.

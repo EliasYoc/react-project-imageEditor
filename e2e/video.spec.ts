@@ -35,6 +35,51 @@ const playButton = (page: Page) =>
 const pauseButton = (page: Page) =>
   page.getByRole("button", { name: "Pausar el video" });
 
+/**
+ * Imita el `<video>` de un iPhone: el volumen que se le pone vuelve a 1 en otra
+ * tarea, y no cambia lo que suena. Lo que sale por Web Audio se puede medir
+ * (ver `webAudioLevel`).
+ */
+const imitateIPhoneVolume = (page: Page) =>
+  page.addInitScript(() => {
+    const volumes = new WeakMap<HTMLMediaElement, number>();
+    Object.defineProperty(HTMLMediaElement.prototype, "volume", {
+      configurable: true,
+      get(this: HTMLMediaElement) {
+        return volumes.get(this) ?? 1;
+      },
+      set(this: HTMLMediaElement, volume: number) {
+        volumes.set(this, volume);
+        setTimeout(() => volumes.delete(this));
+      },
+    });
+    const connect = AudioNode.prototype.connect as (
+      this: AudioNode,
+      target: AudioNode
+    ) => AudioNode;
+    AudioNode.prototype.connect = function (
+      this: AudioNode,
+      target: AudioNode
+    ) {
+      if (target instanceof AudioDestinationNode) {
+        const meter = this.context.createAnalyser();
+        connect.call(this, meter);
+        Object.assign(window, { meter });
+      }
+      return connect.call(this, target);
+    } as typeof AudioNode.prototype.connect;
+  });
+
+/** Lo fuerte que sale ahora el sonido por Web Audio (0 si nada pasa por él). */
+const webAudioLevel = (page: Page) =>
+  page.evaluate(() => {
+    const { meter } = window as { meter?: AnalyserNode };
+    if (!meter) return 0;
+    const samples = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return Math.hypot(...samples) / Math.sqrt(samples.length);
+  });
+
 /** La línea de lo que se ve. */
 const timeSlider = (page: Page) =>
   page.getByRole("slider", { name: "Momento del video" });
@@ -274,6 +319,36 @@ test.describe("Reproducción del video", () => {
     await page.getByRole("button", { name: "Mostrar las barras" }).click();
     await expect(videoTrimmer(page)).toBeVisible();
     await expect(volumeButton).toBeVisible();
+  });
+
+  test("en un iPhone, el volumen se oye bajar mientras se arrastra", async ({
+    page,
+  }) => {
+    await imitateIPhoneVolume(page);
+    await openVideo(page);
+    await page.getByRole("button", { name: /^Volumen: / }).click();
+    const slider = page.getByRole("slider", { name: "Volumen" });
+    // Espera a que el slider termine de abrirse, que lo mueve.
+    await slider.hover();
+    const thumb = await slider.boundingBox();
+    if (!thumb) throw new Error("No se ve el slider del volumen");
+
+    /** Lo que suena, descontado lo que dice el slider. */
+    const toneLevel = async () => {
+      // El video de prueba dura 2 s: si se acabó, empieza otra vez.
+      if (await playButton(page).isVisible()) await page.keyboard.press("k");
+      const volume = Number(await slider.getAttribute("aria-valuenow")) / 100;
+      return (await webAudioLevel(page)) / volume;
+    };
+
+    await page.mouse.down();
+    for (const pixels of [30, 65]) {
+      await page.mouse.move(thumb.x - pixels, thumb.y + thumb.height / 2, {
+        steps: 4,
+      });
+      await expect.poll(toneLevel).toBeCloseTo(VIDEO.toneLevel, 2);
+    }
+    await page.mouse.up();
   });
 
   test("el video y el dibujo tienen cada uno su deshacer", async ({

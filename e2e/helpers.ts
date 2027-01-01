@@ -46,6 +46,8 @@ export const VIDEO = {
   width: 320,
   height: 240,
   duration: 2,
+  /** Lo fuerte que suena su tono (valor eficaz, de 0 a 1). */
+  toneLevel: 0.283,
 } as const;
 
 /**

@@ -2,8 +2,7 @@ import { useEffect, useId, type KeyboardEvent } from "react";
 import { IconButton } from "../../../../components/ui/Button";
 import { SliderBar } from "../../../../components/ui/SliderBar";
 import { volumeIconFor } from "../../../../components/ui/volumeIcon";
-import type { VideoSource } from "../../../../editor/model/types";
-import { unlockVideoVolume } from "../../../../editor/stage/videoVolume";
+import { unlockWebAudio } from "../../../../editor/stage/videoVolume";
 import {
   editorStore,
   useEditorStore,
@@ -26,7 +25,7 @@ const canEncodeSound = () => "AudioEncoder" in globalThis;
  * lado o, si el navegador solo puede quitar el sonido, lo quita y lo devuelve.
  * El volumen es del documento: el video exportado lo lleva.
  */
-const VolumeControl = ({ video: { element } }: { video: VideoSource }) => {
+const VolumeControl = () => {
   const volume = useEditorStore((state) => selectVideoClip(state)?.volume ?? 1);
   const isOpen = useIsVolumeOpen();
   const sliderId = useId();
@@ -42,7 +41,6 @@ const VolumeControl = ({ video: { element } }: { video: VideoSource }) => {
     const clip = selectVideoClip(state);
     if (!clip) return;
     state.setVideoClip({ ...clip, volume: next }, VOLUME_MERGE_KEY);
-    unlockVideoVolume(element, next);
   };
 
   if (!hasSlider) {
@@ -58,6 +56,11 @@ const VolumeControl = ({ video: { element } }: { video: VideoSource }) => {
     );
   }
 
+  const toggleSlider = () => {
+    if (!isOpen) unlockWebAudio();
+    setVolumeOpen(!isOpen);
+  };
+
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !isOpen) return;
     event.stopPropagation();
@@ -72,7 +75,7 @@ const VolumeControl = ({ video: { element } }: { video: VideoSource }) => {
         aria-expanded={isOpen}
         aria-controls={sliderId}
         tooltipSide="top"
-        onClick={() => setVolumeOpen(!isOpen)}
+        onClick={toggleSlider}
       />
       <div
         id={sliderId}
@@ -87,7 +90,6 @@ const VolumeControl = ({ video: { element } }: { video: VideoSource }) => {
           max={100}
           valueText={`${percent} %`}
           onChange={(next) => setVolume(next / 100)}
-          onCommit={() => unlockVideoVolume(element, volume)}
         />
         <output className={styles.value}>{percent} %</output>
       </div>
