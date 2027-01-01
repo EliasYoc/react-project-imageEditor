@@ -1,5 +1,4 @@
 import { HistoryButtons } from "../../../../components/ui/HistoryButtons";
-import type { VideoSource } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import {
   selectCanRedoVideo,
@@ -15,7 +14,7 @@ import styles from "./PlayerControls.module.css";
  * volumen). En la sección Reproductor los de la cabecera, que son los del
  * dibujo, no salen.
  */
-const PlayerControls = ({ video }: { video: VideoSource }) => {
+const PlayerControls = () => {
   const canUndo = useEditorStore(selectCanUndoVideo);
   const canRedo = useEditorStore(selectCanRedoVideo);
   const undoVideo = useEditorStore((state) => state.undoVideo);
@@ -23,7 +22,7 @@ const PlayerControls = ({ video }: { video: VideoSource }) => {
 
   return (
     <div className={styles.controls}>
-      <VolumeControl video={video} />
+      <VolumeControl />
       <HistoryButtons
         className={styles.history}
         label="Deshacer y rehacer los cambios del video"

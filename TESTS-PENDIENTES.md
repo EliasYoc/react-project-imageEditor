@@ -28,8 +28,9 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** con el volumen bajado, recargar y «Seguir editando» lo conserva.
 - **unit:** en iOS, soltar el video desconecta su `GainNode` y suspende el
   contexto.
-- **manual (iPhone):** bajar el volumen se oye en el editor, también con el
-  interruptor de silencio puesto, y sigue sonando al volver de otra app.
+- **manual (iPhone):** bajar el volumen se oye en el editor mientras se
+  arrastra, también con el interruptor de silencio puesto, y sigue sonando al
+  volver de otra app.
 - **manual (iPhone con iOS anterior al 26):** el botón solo quita y devuelve el
   sonido.
 

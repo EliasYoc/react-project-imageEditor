@@ -1,29 +1,37 @@
 import { playThroughSilentSwitch } from "../../lib/audio/playbackSession";
 
 /*
- * El volumen con el que suena el video en el editor. En iOS, el de un `<video>`
- * siempre es 1 y cambiarlo no hace nada (`muted` sí funciona): allí el sonido
- * pasa por Web Audio, que sí puede bajarlo. Solo desde que hace falta, porque
- * a partir de ese momento el video solo suena si el contexto está en marcha.
+ * El volumen con el que suena el video en el editor. En un iPhone, el de un
+ * `<video>` siempre es 1 y cambiarlo no hace nada (`muted` sí funciona): allí
+ * el sonido pasa por Web Audio, que sí puede bajarlo. Solo desde que hace
+ * falta, porque a partir de ese momento el video solo suena si el contexto está
+ * en marcha.
  */
 
-let canSetVolume: boolean | null = null;
-const isVolumeSettable = () => {
-  if (canSetVolume === null) {
-    const probe = document.createElement("video");
-    probe.volume = 0.5;
-    canSetVolume = probe.volume === 0.5;
-  }
-  return canSetVolume;
-};
+const PROBE_VOLUME = 0.5;
+/**
+ * Un `<video>` para saber si el volumen se puede cambiar. Se lee cada vez que
+ * hace falta y no al ponerlo: Safari lo da por cambiado y lo devuelve a 1 un
+ * momento después, sin avisar.
+ */
+const probe = document.createElement("video");
+probe.volume = PROBE_VOLUME;
+const isVolumeSettable = () => probe.volume === PROBE_VOLUME;
 
+/** Entero o en silencio basta con el propio video. */
+const needsGain = (volume: number) => volume > 0 && volume < 1;
+
+/** Existe desde el primer toque que lo necesita (`unlockWebAudio`). */
 let context: AudioContext | null = null;
 /** Por dónde pasa el sonido de cada video en iOS. */
 const gains = new WeakMap<HTMLVideoElement, GainNode>();
 
 /** Pasa el sonido del video por Web Audio; ya no se puede deshacer. */
-const connectGain = (video: HTMLVideoElement, volume: number) => {
-  const audio = (context ??= new AudioContext());
+const connectGain = (
+  audio: AudioContext,
+  video: HTMLVideoElement,
+  volume: number
+) => {
   const gain = audio.createGain();
   gain.gain.value = volume;
   audio
@@ -47,26 +55,36 @@ export const setVideoVolume = (video: HTMLVideoElement, volume: number) => {
     video.volume = volume;
     return;
   }
+  if (!context) return;
   const gain = gains.get(video);
-  // Sin saltos (que suenan como un clic) al arrastrar el volumen.
-  if (gain && context) {
+  if (gain) {
+    // Sin saltos (que suenan como un clic) al arrastrar el volumen.
     gain.gain.setTargetAtTime(volume, context.currentTime, 0.015);
+  } else if (needsGain(volume)) {
+    connectGain(context, video, volume);
   }
 };
 
 /**
- * Consigue que el volumen se oiga en iOS. Se llama en un toque (al reproducir
- * o al mover el volumen): solo entonces deja sonar a Web Audio.
+ * Deja sonar a Web Audio, si el volumen lo necesita. iOS solo lo permite en un
+ * toque, y arrastrar el slider puede no contar como tal: se llama al abrirlo, y
+ * así el volumen ya se oye cambiar mientras se arrastra.
+ */
+export const unlockWebAudio = () => {
+  if (isVolumeSettable()) return;
+  // Sin un toque nacería parado, y el video conectado a él no se oiría.
+  if (!context && navigator.userActivation?.isActive === false) return;
+  context ??= new AudioContext();
+  playThroughSilentSwitch();
+  void context.resume();
+};
+
+/**
+ * Consigue que el volumen se oiga en iOS al reproducir, aunque no se haya
+ * abierto el slider (p. ej., tras «Seguir editando»).
  */
 export const unlockVideoVolume = (video: HTMLVideoElement, volume: number) => {
-  if (isVolumeSettable()) return;
-  if (!gains.has(video)) {
-    // Entero o en silencio, no hace falta.
-    if (volume === 0 || volume === 1) return;
-    // Apretar el dedo aún no cuenta como toque; soltarlo, sí.
-    if (navigator.userActivation?.isActive === false) return;
-    connectGain(video, volume);
-  }
-  playThroughSilentSwitch();
-  void context?.resume();
+  if (!gains.has(video) && !needsGain(volume)) return;
+  unlockWebAudio();
+  setVideoVolume(video, volume);
 };
