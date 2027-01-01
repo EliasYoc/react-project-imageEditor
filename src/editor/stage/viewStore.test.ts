@@ -49,6 +49,19 @@ describe("viewStore", () => {
     expect(state().isFitted).toBe(true);
   });
 
+  it("la hoja de un panel tapa las barras de abajo y, al cerrarla, cuentan las que haya entonces", () => {
+    const bars = { top: 100, right: 0, bottom: 200, left: 0 };
+    state().setInsets(bars);
+    state().setSheetHeight(500);
+    expect(state().insets).toEqual({ ...bars, bottom: 500 });
+    // Con la hoja abierta, se pasa a una sección sin nada que dejar libre abajo.
+    state().setInsets({ ...bars, bottom: 0 });
+    expect(state().insets).toEqual({ ...bars, bottom: 500 });
+    state().setSheetHeight(0);
+    expect(state().insets).toEqual({ ...bars, bottom: 0 });
+    expect(state().view).toEqual({ x: 0, y: 300, scale: 0.5 });
+  });
+
   it("al tapar la cabecera parte del área, se vuelve a ajustar en el resto", () => {
     state().setStageSize({ width: 1000, height: 600 });
     state().setInsets({ top: 100, right: 0, bottom: 0, left: 0 });

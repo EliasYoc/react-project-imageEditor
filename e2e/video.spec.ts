@@ -23,6 +23,7 @@ import {
   tapAt,
   videoRect,
   webAudioLevel,
+  type Rect,
   type Rgba,
 } from "./helpers";
 import { SITE_NAME } from "../src/lib/site";
@@ -120,6 +121,27 @@ test.describe("Video", () => {
     await expectColorAt(page, pointIn(video, 0.75, 0.6), isWhite);
     await expectColorAt(page, pointIn(video, 0.75, 1 / 12), isRed);
     await expectColorAt(page, pointIn(video, 0.75, 0.25), isWhite);
+  });
+
+  test("en Reproductor se ve entero, encima de sus botones, y en Dibujar usa toda la pantalla", async ({
+    page,
+  }) => {
+    await openVideo(page);
+    const video = await videoRect(page);
+    const volume = await page
+      .getByRole("button", { name: /^Volumen/ })
+      .boundingBox();
+    if (!volume) throw new Error("No se ve el botón del volumen");
+    expect(video.y + video.height).toBeLessThan(volume.y);
+
+    await openSection(page, "Dibujar");
+    const center = video.y + video.height / 2;
+    await expect
+      .poll(async () => {
+        const { y, height } = await videoRect(page);
+        return y + height / 2;
+      })
+      .toBeGreaterThan(center + 20);
   });
 
   test("se dibuja encima del video y se puede deshacer", async ({
@@ -343,10 +365,11 @@ test.describe("Reproducción del video", () => {
     for (let i = 0; i < 5; i++) await start.press("ArrowRight");
     await expect(trimmed).toBeVisible();
 
-    const video = await videoRect(page);
-    const onWhite = pointIn(video, 0.75, 0.6);
+    const onWhiteInPlayer = pointIn(await videoRect(page), 0.75, 0.6);
     await openSection(page, "Dibujar");
     await expect(undo).toBeDisabled();
+    const video = await videoRect(page);
+    const onWhite = pointIn(video, 0.75, 0.6);
     await drag(
       page,
       [pointIn(video, 0.6, 0.6), pointIn(video, 0.9, 0.6)],
@@ -360,7 +383,7 @@ test.describe("Reproducción del video", () => {
     await expect(trimmed).toBeVisible();
     while (await undo.isEnabled()) await undo.press("Enter");
     await expect(videoTrimmer(page)).toContainText("0:00 – 0:02 · 2 s");
-    await expectColorAt(page, onWhite, isDark);
+    await expectColorAt(page, onWhiteInPlayer, isDark);
     while (await redo.isEnabled()) await redo.press("Enter");
     await expect(trimmed).toBeVisible();
 
@@ -377,14 +400,14 @@ test.describe("Reproducción del video", () => {
     isMobile,
   }) => {
     await openVideo(page);
-    const video = await videoRect(page);
-    await openSection(page, "Dibujar");
-    await chooseBrush(page, "Desenfoque");
-
     // Un punto justo debajo del borde entre la franja de color y el blanco
     // (a 1,4 px del video): nítido, es blanco.
-    const belowEdge = pointIn(video, 0.75, 1 / 6 + 0.006);
-    await expectColorAt(page, belowEdge, isUntinted);
+    const belowEdgeOf = (video: Rect) => pointIn(video, 0.75, 1 / 6 + 0.006);
+    const belowEdge = belowEdgeOf(await videoRect(page));
+    await openSection(page, "Dibujar");
+    const video = await videoRect(page);
+    await chooseBrush(page, "Desenfoque");
+    await expectColorAt(page, belowEdgeOf(video), isUntinted);
 
     // Un trazo de desenfoque por ese borde. En Dibujar, el video solo se pone
     // en marcha con el teclado.

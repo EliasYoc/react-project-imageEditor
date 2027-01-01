@@ -83,6 +83,12 @@
    * En px fijos: el editor lo lee desde JS para ajustar el documento.
    */
   --header-height: 67px;
+  /*
+   * En Reproductor, lo que ocupan los botones de encima de sus barras
+   * (`PlayerControls`): su cápsula más alta (51px), los 1,5px que la separan
+   * de las barras y 8px hasta el video. En px fijos, por lo mismo.
+   */
+  --player-controls-height: 60px;
   --panel-width: 360px;
   /* Las hojas con mucho contenido (Fondo) llegan al 90 % del alto: arriba
      queda a la vista un trozo del lienzo, que se toca para cerrarla. */

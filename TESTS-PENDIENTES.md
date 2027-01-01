@@ -15,6 +15,16 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
   botones de la cabecera.
 
+## El video, encima de las barras de Reproductor
+
+- **e2e:** con zoom hecho, pasar de Reproductor a Dibujar y volver no cambia el
+  zoom.
+- **e2e:** con las barras ocultas, el video ocupa toda la pantalla, y al
+  mostrarlas vuelve a caber encima.
+- **e2e (móvil):** poner una notificación desde Reproductor deja el video encima
+  de la hoja de su panel y, al cerrarla, en Texto, ocupa toda la pantalla.
+- **e2e:** el ▶ queda en el centro del video, también con la barra del audio.
+
 ## El historial del video
 
 - **e2e:** desde Reproductor, cambiar el color en Fondo no cambia de sección, y

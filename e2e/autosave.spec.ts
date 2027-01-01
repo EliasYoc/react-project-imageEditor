@@ -195,12 +195,14 @@ test.describe("Guardado automático", () => {
     // Lo blanco, a la derecha: ahí se ve el trazo.
     const onWhite = pointIn(video, 0.75, 0.5);
     await openSection(page, "Dibujar");
+    // Aquí el video se ve más grande que en Reproductor.
+    const canvas = await videoRect(page);
     await drag(
       page,
-      [pointIn(video, 0.6, 0.5), pointIn(video, 0.9, 0.5)],
+      [pointIn(canvas, 0.6, 0.5), pointIn(canvas, 0.9, 0.5)],
       isMobile
     );
-    await expectColorAt(page, onWhite, isDark);
+    await expectColorAt(page, pointIn(canvas, 0.75, 0.5), isDark);
     // Al final del video, la franja de arriba es azul.
     await openSection(page, "Reproductor");
     await page.getByRole("slider", { name: "Momento del video" }).press("End");

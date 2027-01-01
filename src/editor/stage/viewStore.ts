@@ -38,12 +38,18 @@ export interface ViewState {
    */
   isFitted: boolean;
   /**
-   * Bordes del área tapados por algo opaco que flota encima (la cabecera):
-   * al ajustar, el documento los deja libres.
+   * Bordes del área tapados por algo que flota encima (las barras y la hoja de
+   * un panel): al ajustar, el documento los deja libres.
    */
   insets: Insets;
   setStageSize: (stageSize: Size) => void;
+  /** Lo que tapan las barras. */
   setInsets: (insets: Insets) => void;
+  /**
+   * Lo que mide la hoja del panel abierto (0 al cerrarla). Va aparte de las
+   * barras, que pueden cambiar mientras está abierta.
+   */
+  setSheetHeight: (height: number) => void;
   fitToScreen: () => void;
   /** Zoom manteniendo fijo un punto de la pantalla (cursor, dedos). */
   zoomAt: (screen: Point, factor: number) => void;
@@ -75,6 +81,15 @@ export const createViewStore = () =>
         isFitted: false,
       });
 
+    let barInsets = NO_INSETS;
+    let sheetHeight = 0;
+    /** La hoja va encima de las barras de abajo: cuenta la más alta. */
+    const applyInsets = () => {
+      const bottom = Math.max(barInsets.bottom, sheetHeight);
+      set({ insets: { ...barInsets, bottom } });
+      if (get().isFitted) get().fitToScreen();
+    };
+
     return {
       stageSize: { width: 0, height: 0 },
       view: IDENTITY_VIEW,
@@ -88,8 +103,14 @@ export const createViewStore = () =>
       },
 
       setInsets: (insets) => {
-        set({ insets });
-        if (get().isFitted) get().fitToScreen();
+        barInsets = insets;
+        applyInsets();
+      },
+
+      setSheetHeight: (height) => {
+        if (height === sheetHeight) return;
+        sheetHeight = height;
+        applyInsets();
       },
 
       fitToScreen: () =>

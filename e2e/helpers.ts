@@ -160,7 +160,8 @@ export async function stageRect(page: Page): Promise<Rect> {
 /**
  * El centro del documento ajustado. El lienzo ocupa toda la pantalla y el
  * ajuste deja libre la cabecera: el documento queda centrado entre la
- * cabecera y el borde de abajo.
+ * cabecera y el borde de abajo o, en Reproductor, los botones de encima de sus
+ * barras.
  */
 export async function fittedCenter(page: Page): Promise<Point> {
   const stage = await stageRect(page);
@@ -169,9 +170,20 @@ export async function fittedCenter(page: Page): Promise<Point> {
   const headerHeight = await page
     .getByRole("banner")
     .evaluate((header) => (header as HTMLElement).offsetHeight);
+  const isInPlayer = await page
+    .getByRole("group", { name: "Reproducción del video" })
+    .isVisible();
+  const playerHeight = isInPlayer
+    ? await page.getByRole("main").evaluate((main) => {
+        const style = getComputedStyle(main);
+        const read = (name: string) =>
+          parseFloat(style.getPropertyValue(name)) || 0;
+        return read("--footer-height") + read("--player-controls-height");
+      })
+    : 0;
   return {
     x: Math.round(stage.x + stage.width / 2),
-    y: Math.round(stage.y + (headerHeight + stage.height) / 2),
+    y: Math.round(stage.y + (headerHeight + stage.height - playerHeight) / 2),
   };
 }
 

@@ -80,8 +80,9 @@ setTextBoxMeasurer(measureTextBox);
  *
  * Al ajustar a pantalla, el documento deja libre la altura de la cabecera
  * (sus botones quedan siempre a mano, sin tapar el dibujo). Bajo la barra
- * inferior sí puede quedar. Con las barras ocultas (menú de la vista), el
- * documento usa toda la pantalla.
+ * inferior sí puede quedar, salvo en Reproductor: ahí el video se ve entero
+ * encima de sus barras. Con las barras ocultas (menú de la vista), el documento
+ * usa toda la pantalla.
  *
  * El lienzo es el Stage de Konva con el fondo, la pintura, los textos y las
  * imágenes. Encima, el slider de tamaño (borde izquierdo) y el menú de la
@@ -108,6 +109,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   const playerVideo = useEditorStore((state) =>
     state.mode === "player" ? selectVideo(state) : null
   );
+  const isInPlayer = playerVideo !== null;
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const areBarsHidden = useUiStore((state) => state.areBarsHidden);
   const stageRef = useRef<HTMLElement>(null);
@@ -136,41 +138,35 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   useEffect(() => endMergeOnRelease(editorStore), []);
 
   useEffect(
-    function keepDocumentClearOfHeader() {
+    function keepDocumentClearOfBars() {
       const stage = stageRef.current;
       if (!stage) return;
-      const headerHeight = parseFloat(
-        getComputedStyle(stage).getPropertyValue("--header-height")
-      );
-      const top =
-        areBarsHidden || !Number.isFinite(headerHeight) ? 0 : headerHeight;
-      viewStore.getState().setInsets({ ...NO_INSETS, top });
+      const readHeight = (name: string) =>
+        parseFloat(getComputedStyle(stage).getPropertyValue(name)) || 0;
+      const top = areBarsHidden ? 0 : readHeight("--header-height");
+      const controlsHeight = readHeight("--player-controls-height");
       // Para colocar el slider de tamaño (0 con las barras ocultas).
       stage.style.setProperty("--header-offset", `${top}px`);
-    },
-    [areBarsHidden]
-  );
 
-  useEffect(
-    function shareFooterHeight() {
-      const stage = stageRef.current;
       const footer = footerRef.current;
-      if (!stage || !footer) return;
+      const update = () => {
+        const footerHeight = areBarsHidden ? 0 : (footer?.offsetHeight ?? 0);
+        stage.style.setProperty("--footer-height", `${footerHeight}px`);
+        viewStore.getState().setInsets({
+          ...NO_INSETS,
+          top,
+          bottom:
+            isInPlayer && !areBarsHidden ? footerHeight + controlsHeight : 0,
+        });
+      };
+      update();
+      if (!footer) return;
       // Su altura cambia con el modo.
-      const update = () =>
-        stage.style.setProperty(
-          "--footer-height",
-          `${areBarsHidden ? 0 : footer.offsetHeight}px`
-        );
       const observer = new ResizeObserver(update);
       observer.observe(footer);
-      update();
-      return () => {
-        observer.disconnect();
-        stage.style.removeProperty("--footer-height");
-      };
+      return () => observer.disconnect();
     },
-    [isOpen, areBarsHidden]
+    [isOpen, areBarsHidden, isInPlayer]
   );
 
   return (

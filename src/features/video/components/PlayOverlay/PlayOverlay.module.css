@@ -1,8 +1,15 @@
 .button {
   position: absolute;
-  /* En el centro del documento ajustado, que empieza bajo la cabecera
-     (EditorShell pone su altura). */
-  top: calc(50% + var(--header-offset, 0px) / 2);
+  /* En el centro del video ajustado, entre la cabecera y los botones de encima
+     de las barras (EditorShell pone las dos alturas). */
+  top: calc(
+    50% +
+      (
+        var(--header-offset, 0px) - var(--footer-height, 0px) -
+          var(--player-controls-height)
+      ) /
+      2
+  );
   left: 50%;
   display: grid;
   place-items: center;

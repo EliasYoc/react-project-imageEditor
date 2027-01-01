@@ -10,6 +10,7 @@ import {
   openBlankCanvas,
   openMenuItem,
   openVideo,
+  pointIn,
   readVideo,
   screenPixels,
   tapAt,
@@ -381,13 +382,17 @@ test.describe("Audio", () => {
     test.setTimeout(120_000);
     if (isMobile) await fakeShareSheet(page);
     await openVideo(page);
-    const video = await videoRect(page);
+    // Se mide en cada sección: en Dibujar se ve más grande.
+    await page.getByRole("radio", { name: "Dibujar" }).click();
+    const canvas = await videoRect(page);
     await addToneWav(page, {
       name: "Marea alta.wav",
       seconds: 5,
       loudFrom: 0,
       loudTo: 5,
     });
+    await expect(page.locator('[data-strip="audio"]')).toBeVisible();
+    const video = await videoRect(page);
     await page.getByRole("button", { name: "Tarjeta de la canción" }).click();
     const panel = page.getByRole("dialog", { name: "Tarjeta de la canción" });
     await panel.getByRole("radio", { name: "Casete" }).click();
@@ -416,7 +421,11 @@ test.describe("Audio", () => {
 
     // Para moverla, se toca en el lienzo: el panel es el mismo.
     await page.getByRole("radio", { name: "Dibujar" }).click();
-    await tapAt(page, { x: video.x + label.x, y: video.y + label.y }, isMobile);
+    await tapAt(
+      page,
+      pointIn(canvas, label.x / video.width, label.y / video.height),
+      isMobile
+    );
     await page.getByRole("button", { name: "Estilo de la tarjeta" }).click();
     await expect(panel.getByRole("radio", { name: "Casete" })).toBeChecked();
   });
