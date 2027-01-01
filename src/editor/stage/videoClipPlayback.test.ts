@@ -57,9 +57,9 @@ describe("followVideoClip", () => {
     expect(video.currentTime).toBe(1.5);
 
     // Dentro del trozo no se mueve.
-    state().undo();
+    state().undoVideo();
     expect(video.currentTime).toBe(2);
-    state().undo();
+    state().undoVideo();
     expect(video.currentTime).toBe(2);
   });
 });
@@ -69,7 +69,7 @@ it("el video suena con el volumen del trozo, también al deshacer", () => {
   expect(video.volume).toBe(0.3);
   state().setVideoClip({ start: 0, length: 10, volume: 0 });
   expect(video.muted).toBe(true);
-  state().undo();
+  state().undoVideo();
   expect(video.muted).toBe(false);
   expect(video.volume).toBe(0.3);
 });
@@ -87,7 +87,7 @@ describe("el segundo 0 del documento", () => {
     expect(onTick).toHaveBeenLastCalledWith(1);
     expect(currentAnimationTime(source)).toBe(1);
 
-    state().undo();
+    state().undoVideo();
     expect(onTick).toHaveBeenLastCalledWith(4);
     stopTicking();
   });

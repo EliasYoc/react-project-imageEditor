@@ -75,15 +75,14 @@ import {
   zIndexAtStackEdge,
   type StackEdge,
 } from "../model/stacking";
-import { isWholeVideo } from "../model/videoClip";
+import { isSameVideoClip, isWholeVideo } from "../model/videoClip";
 import { watchVideo } from "./videoLifecycle";
 
-/** Lo que guarda cada paso del historial. */
+/** Lo que guarda cada paso del historial del dibujo. */
 export interface DocumentSnapshot {
   log: LogEntry[];
   backdrop: Backdrop;
   audio: AudioClip | null;
-  videoClip: VideoClip | null;
 }
 
 export interface EditorState {
@@ -118,6 +117,13 @@ export interface EditorState {
    */
   past: DocumentSnapshot[];
   future: DocumentSnapshot[];
+  /**
+   * El historial del video, aparte del del dibujo: versiones anteriores y
+   * deshechas de `videoClip`. Recortar y dibujar son trabajos distintos, en
+   * secciones distintas: deshacer en una no cambia lo de la otra.
+   */
+  videoPast: (VideoClip | null)[];
+  videoFuture: (VideoClip | null)[];
   selectedElementId: string | null;
   /** Texto que se está editando con el textarea (null = ninguno). */
   editingTextId: string | null;
@@ -181,6 +187,8 @@ export type RestoredDocument = Pick<
   | "log"
   | "past"
   | "future"
+  | "videoPast"
+  | "videoFuture"
   | "selectedElementId"
   | "shownNotificationId"
   | "brush"
@@ -209,7 +217,8 @@ export interface EditorActions {
   /**
    * Cambia la capa de color o degradado (un paso del historial). Con
    * `mergeKey`, los cambios seguidos con la misma clave (arrastrar una parada,
-   * el dial…) se juntan en un solo paso mientras dura el gesto.
+   * el dial…) se juntan en un solo paso mientras dura el gesto. Desde
+   * Reproductor pasa a Dibujar (ver `modeForDrawingChange`).
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
   /**
@@ -219,10 +228,13 @@ export interface EditorActions {
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
   /**
-   * Cambia el trozo o el volumen del video de fondo: un paso del historial.
-   * Con `mergeKey`, como `setAudio`. Sin video no hace nada.
+   * Cambia el trozo o el volumen del video de fondo: un paso del historial del
+   * video. Con `mergeKey`, como `setAudio`. Sin video no hace nada.
    */
   setVideoClip: (clip: VideoClip, mergeKey?: string) => void;
+  /** Deshace y rehace los cambios del video; el dibujo no cambia. */
+  undoVideo: () => void;
+  redoVideo: () => void;
   /**
    * Abre el panel «Audio», si hay audio. Mientras está abierto, suena.
    */
@@ -435,8 +447,7 @@ const snapshotOf = ({
   log,
   backdrop,
   audio,
-  videoClip,
-}: DocumentSnapshot): DocumentSnapshot => ({ log, backdrop, audio, videoClip });
+}: DocumentSnapshot): DocumentSnapshot => ({ log, backdrop, audio });
 
 type HistoryState = DocumentSnapshot & Pick<EditorState, "past">;
 
@@ -485,6 +496,14 @@ const findMusicCard = (log: LogEntry[]) => log.find(isMusicCardElement);
  */
 const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
   mode === "text" && selectedElementId === null ? "draw" : mode;
+
+/**
+ * Fondo y «Borrar el dibujo» también se usan desde Reproductor, donde los
+ * botones de deshacer son los del video: su cambio pasa a Dibujar, donde sí se
+ * puede deshacer.
+ */
+const modeForDrawingChange = (mode: Mode): Mode =>
+  mode === "player" ? "draw" : mode;
 
 /**
  * Mantiene la selección y la edición solo si el elemento sigue existiendo
@@ -647,8 +666,9 @@ export const EMPTY_PHOTO: Photo = {
 
 /**
  * Lo que se vacía al empezar un documento (foto nueva o lienzo en blanco):
- * dibujo, capa de color, audio, trozo del video, selección e historial. No se
- * puede deshacer, por eso la UI pide confirmación si había algo.
+ * dibujo, capa de color, audio, trozo del video, selección y los dos
+ * historiales. No se puede deshacer, por eso la UI pide confirmación si había
+ * algo.
  */
 const createDocumentReset = () => ({
   backdrop: createInitialBackdrop(),
@@ -657,6 +677,8 @@ const createDocumentReset = () => ({
   log: [],
   past: [],
   future: [],
+  videoPast: [],
+  videoFuture: [],
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
@@ -680,6 +702,8 @@ export const createInitialState = (): EditorState => ({
   log: [],
   past: [],
   future: [],
+  videoPast: [],
+  videoFuture: [],
   selectedElementId: null,
   editingTextId: null,
   editingNotificationId: null,
@@ -790,6 +814,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   ? { backdrop }
                   : {
                       ...commit(state, state.log, backdrop),
+                      mode: modeForDrawingChange(state.mode),
                       lastMergeKey: mergeKey ?? null,
                     },
               false,
@@ -833,17 +858,57 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 const isUntouched =
                   clip.volume === 1 && isWholeVideo(clip, video.duration);
                 const videoClip = isUntouched ? null : clip;
+                // Un asa que ya está en su tope no deja un paso que no hace
+                // nada al deshacer.
+                if (isSameVideoClip(videoClip, state.videoClip)) return {};
                 // Mismo gesto que el anterior: se actualiza el último paso.
                 if (mergeKey && mergeKey === state.lastMergeKey) {
                   return { videoClip };
                 }
                 return {
-                  ...commitSnapshot(state, { ...snapshotOf(state), videoClip }),
+                  videoClip,
+                  videoPast: [...state.videoPast, state.videoClip].slice(
+                    -MAX_HISTORY
+                  ),
+                  videoFuture: [],
                   lastMergeKey: mergeKey ?? null,
                 };
               },
               false,
               "setVideoClip"
+            ),
+
+          undoVideo: () =>
+            set(
+              (state) => {
+                const previous = state.videoPast.at(-1);
+                // `null` es una versión: el video sin tocar.
+                if (previous === undefined) return {};
+                return {
+                  videoClip: previous,
+                  videoPast: state.videoPast.slice(0, -1),
+                  videoFuture: [...state.videoFuture, state.videoClip],
+                  lastMergeKey: null,
+                };
+              },
+              false,
+              "undoVideo"
+            ),
+
+          redoVideo: () =>
+            set(
+              (state) => {
+                const next = state.videoFuture.at(-1);
+                if (next === undefined) return {};
+                return {
+                  videoClip: next,
+                  videoPast: [...state.videoPast, state.videoClip],
+                  videoFuture: state.videoFuture.slice(0, -1),
+                  lastMergeKey: null,
+                };
+              },
+              false,
+              "redoVideo"
             ),
 
           completeAudio: (previous, next) =>
@@ -963,7 +1028,13 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) =>
                 state.log.length
-                  ? { ...commit(state, []), ...keepElementUi([], state) }
+                  ? {
+                      ...commit(state, []),
+                      ...keepElementUi([], {
+                        ...state,
+                        mode: modeForDrawingChange(state.mode),
+                      }),
+                    }
                   : {},
               false,
               "clearLog"
@@ -1393,7 +1464,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             ),
 
           discardNewText: (id) => {
-            const { log, backdrop, audio, videoClip, past } = get();
+            const { log, backdrop, audio, past } = get();
             // La versión de antes de crearlo: la última del historial sin él.
             // Mientras se escribía solo pudo cambiar ese texto (su estilo,
             // desde la barra): si todo lo demás sigue igual, se vuelve a ella.
@@ -1406,7 +1477,6 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
               before !== undefined &&
               before.backdrop === backdrop &&
               before.audio === audio &&
-              before.videoClip === videoClip &&
               rest.length === before.log.length &&
               rest.every((entry, index) => entry === before.log[index]);
             if (!isOnlyThisText) {

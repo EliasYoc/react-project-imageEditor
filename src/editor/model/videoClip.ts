@@ -33,6 +33,15 @@ export const playbackStart = (clip: VideoClip, seconds: number) => {
   return isInside ? seconds : clip.start;
 };
 
+/** Los dos dejan el video igual (`null` es el video sin tocar). */
+export const isSameVideoClip = (a: VideoClip | null, b: VideoClip | null) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.start === b.start &&
+    a.length === b.length &&
+    a.volume === b.volume);
+
 /** El trozo es todo el video. */
 export const isWholeVideo = ({ start, length }: VideoClip, duration: number) =>
   start <= ROUNDING_SECONDS && length >= duration - ROUNDING_SECONDS;

@@ -341,7 +341,9 @@ export const selectHasEdits = (state: EditorStore) =>
   state.audio !== null ||
   state.videoClip !== null ||
   state.past.length > 0 ||
-  state.future.length > 0;
+  state.future.length > 0 ||
+  selectCanUndoVideo(state) ||
+  selectCanRedoVideo(state);
 
 /**
  * El documento tiene algo que se perdería al empezar otro: una foto, un video
@@ -350,3 +352,9 @@ export const selectHasEdits = (state: EditorStore) =>
 export const selectHasDocumentContent = (state: EditorStore) =>
   selectHasBackground(state) || selectHasEdits(state);
 export const selectCanRedo = (state: EditorStore) => state.future.length > 0;
+
+export const selectCanUndoVideo = (state: EditorStore) =>
+  state.videoPast.length > 0;
+
+export const selectCanRedoVideo = (state: EditorStore) =>
+  state.videoFuture.length > 0;

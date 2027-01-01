@@ -306,19 +306,26 @@ describe("guardar y volver a abrir un dibujo", () => {
       size: { width: 640, height: 360 },
     });
     const clip = { start: 2, length: 5, volume: 0.5 };
+    state().setVideoClip({ ...clip, start: 0 });
     state().setVideoClip(clip);
+    state().setVideoClip({ ...clip, volume: 1 });
+    state().undoVideo();
     state().addStroke(stroke());
     const changes = createDrawingRecorder().record(state(), null);
     const { document } = await saveAndReopen(changes);
-    expect(document.videoClip).toEqual(clip);
-    expect(document.past.map(({ videoClip }) => videoClip)).toEqual([
-      null,
-      clip,
-    ]);
+    expect(document).toMatchObject({
+      videoClip: clip,
+      videoPast: [null, { ...clip, start: 0 }],
+      videoFuture: [{ ...clip, volume: 1 }],
+    });
 
-    delete changes.drawing.current.videoClip;
+    delete changes.drawing.videoEdits;
     const old = await saveAndReopen(changes);
-    expect(old.document.videoClip).toBeNull();
+    expect(old.document).toMatchObject({
+      videoClip: null,
+      videoPast: [],
+      videoFuture: [],
+    });
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {

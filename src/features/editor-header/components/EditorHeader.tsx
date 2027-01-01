@@ -6,15 +6,14 @@ import {
   House,
   Keyboard,
   Megaphone,
-  Redo2,
   Trash2,
   TriangleAlert,
-  Undo2,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useUiStore } from "../../../app/uiStore";
 import { IconButton } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
+import { HistoryButtons } from "../../../components/ui/HistoryButtons";
 import {
   Menu,
   type MenuItem,
@@ -61,7 +60,8 @@ const openInNewTab = (url: string | null) => {
  * botones lleva su propio fondo, como la barra inferior. Sus botones de icono
  * de los lados son del tamaño «md» de `IconButton` en escritorio y «sm» en el
  * móvil. Se oculta con las barras (menú de la vista → "Ocultar las barras").
- * - a la izquierda, deshacer y rehacer;
+ * - a la izquierda, deshacer y rehacer (menos en Reproductor, donde el video
+ *   tiene los suyos encima de su tira);
  * - en el centro, lo que pase el shell (el selector de modo con "Fondo" y el
  *   menú "Insertar") y, flotando debajo sin ocupar sitio en la cabecera,
  *   "Actualizar" (solo si hay una versión nueva de la app) y lo que pase el
@@ -95,6 +95,7 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
   const resetDrawing = useEditorStore((state) => state.resetDrawing);
   const hasAnythingToReset = useEditorStore(selectHasEdits);
   const hasVideo = useEditorStore(selectHasVideo);
+  const isInPlayer = useEditorStore((state) => state.mode === "player");
   const keptBackgroundText = useEditorStore((state) => {
     if (state.videoClip) return " El video se queda, entero y con su volumen.";
     if (selectHasVideo(state)) return " El video se queda.";
@@ -171,36 +172,20 @@ const EditorHeader = ({ center, below }: EditorHeaderProps) => {
       className={styles.header}
       data-hidden={areBarsHidden || undefined}
       data-has-player={hasVideo || undefined}
+      data-in-player={isInPlayer || undefined}
       // Oculta: fuera del orden de Tab y de los lectores de pantalla.
       inert={areBarsHidden}
     >
-      <Toolbar
-        label="Deshacer y rehacer"
+      <HistoryButtons
         className={classNames(styles.start, styles.group)}
-      >
-        {/* Siempre visibles (deshabilitados si no hay nada): así los botones
-            no cambian de sitio mientras se dibuja. */}
-        <ToolbarButton>
-          <IconButton
-            icon={Undo2}
-            size={iconSize}
-            aria-label="Deshacer"
-            shortcut={SHORTCUT_LABELS.undo}
-            disabled={!canUndo}
-            onClick={undo}
-          />
-        </ToolbarButton>
-        <ToolbarButton>
-          <IconButton
-            icon={Redo2}
-            size={iconSize}
-            aria-label="Rehacer"
-            shortcut={SHORTCUT_LABELS.redo}
-            disabled={!canRedo}
-            onClick={redo}
-          />
-        </ToolbarButton>
-      </Toolbar>
+        label="Deshacer y rehacer"
+        size={iconSize}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={undo}
+        onRedo={redo}
+        shortcuts={SHORTCUT_LABELS}
+      />
 
       <div className={styles.center}>
         {center && (

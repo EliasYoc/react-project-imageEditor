@@ -351,6 +351,30 @@ describe("atajos globales", () => {
 
   beforeEach(() => uiStore.setState({ dialog: null }));
 
+  it("Ctrl/⌘ + Z deshace el dibujo o, en Reproductor, los cambios del video", () => {
+    mockObjectUrls();
+    state().loadPhoto({
+      ...state().photo,
+      video: createFakeVideoSource({ duration: 10 }),
+      size: { width: 640, height: 360 },
+    });
+    state().setMode("player");
+    addStroke();
+    state().setVideoClip({ start: 2, length: 5, volume: 1 });
+    render(<Shell />);
+
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(state().videoClip).toBeNull();
+    expect(state().log).toHaveLength(1);
+    fireEvent.keyDown(window, { key: "y", ctrlKey: true });
+    expect(state().videoClip?.start).toBe(2);
+
+    act(() => state().setMode("draw"));
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(state().log).toHaveLength(0);
+    expect(state().videoClip?.start).toBe(2);
+  });
+
   it("Ctrl/⌘ + S abre el diálogo de exportar", () => {
     render(<Shell />);
     fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });

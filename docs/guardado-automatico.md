@@ -7,7 +7,7 @@ El dibujo se guarda solo en el navegador mientras se edita (`features/autosave`)
 ## Qué se guarda
 
 - **El documento:** la foto o el video, los trazos, los elementos, el fondo, los filtros, el audio y su tamaño.
-- **Cómo se estaba editando:** deshacer y rehacer, el pincel y sus ajustes, el elemento seleccionado, el momento del video y el texto que se está escribiendo.
+- **Cómo se estaba editando:** deshacer y rehacer (del dibujo y del video), el pincel y sus ajustes, el elemento seleccionado, el momento del video y el texto que se está escribiendo.
 - **No se guardan** el zoom (se ajusta a la pantalla) ni los paneles abiertos.
 - **Un lienzo en blanco sin tocar** tampoco: no hay nada que perder. Si está vacío pero tiene pasos por deshacer o rehacer, sí: tras «Borrar el dibujo», Deshacer lo recupera aunque se recargue la página.
 

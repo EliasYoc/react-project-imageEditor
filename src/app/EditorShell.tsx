@@ -49,9 +49,9 @@ import {
 } from "../features/time-date";
 import {
   handlePlayerTap,
+  PlayerControls,
   PlayOverlay,
   VideoTrimmer,
-  VolumeControl,
 } from "../features/video";
 import { GridOverlay, ViewMenu } from "../features/view";
 import {
@@ -94,8 +94,10 @@ setTextBoxMeasurer(measureTextBox);
  * el audio tiene su panel y, bajo la cabecera, su píldora.
  * Con un video abierto, el selector tiene también la sección Reproductor: abajo
  * va la tira para recortarlo en vez de las herramientas (`FooterToolbar`), encima
- * de ella su volumen, y tocar el lienzo reproduce o pausa. En modo Texto, las herramientas solo salen
- * con un texto seleccionado, como el slider de tamaño.
+ * de ella su volumen y su propio deshacer y rehacer (los de la cabecera, que son
+ * los del dibujo, no salen), y tocar el lienzo reproduce o pausa. En modo
+ * Texto, las herramientas solo salen con un texto seleccionado, como el slider
+ * de tamaño.
  *
  * Con el editor cerrado (en el inicio) el lienzo se oculta pero sigue
  * montado: el documento y sus rasters no se pierden.
@@ -230,7 +232,7 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
         {playerVideo && !areBarsHidden && (
           <>
             <PlayOverlay video={playerVideo} />
-            <VolumeControl video={playerVideo} />
+            <PlayerControls video={playerVideo} />
           </>
         )}
         {isOpen && (

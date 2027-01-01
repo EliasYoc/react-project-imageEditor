@@ -6,8 +6,8 @@ import type {
   LogEntry,
   Size,
   SourceFileElement,
-  VideoClip,
 } from "../../../editor/model/types";
+import type { EditorState } from "../../../editor/store/editorStore";
 
 /**
  * El formato en que se guarda un dibujo. Hay dibujos guardados con versiones
@@ -44,8 +44,6 @@ export interface SavedSnapshot {
   log: number[];
   backdrop: Backdrop;
   audio: SavedAudio | null;
-  /** Falta en los dibujos guardados antes de poder recortar el video. */
-  videoClip?: VideoClip | null;
 }
 
 /** El documento y su historial, sin las entradas ni los archivos. */
@@ -58,6 +56,11 @@ export interface SavedDrawing {
   current: SavedSnapshot;
   past: SavedSnapshot[];
   future: SavedSnapshot[];
+  /**
+   * El trozo y el volumen del video, con su historial. Falta en los dibujos
+   * guardados antes de poder recortarlo.
+   */
+  videoEdits?: Pick<EditorState, "videoClip" | "videoPast" | "videoFuture">;
   brush: BrushState;
   mode: EditorMode;
   selectedElementId: string | null;

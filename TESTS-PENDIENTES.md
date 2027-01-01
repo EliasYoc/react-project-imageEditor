@@ -15,6 +15,13 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
   botones de la cabecera.
 
+## El historial del video
+
+- **e2e:** desde Reproductor, cambiar el color en Fondo lleva a Dibujar, y su
+  «Deshacer» lo devuelve.
+- **e2e:** tras recortar y deshacer, recargar y «Seguir editando» deja rehacer.
+- **unit:** los botones de la cabecera no reciben el foco en Reproductor.
+
 ## El volumen del video
 
 - **e2e:** un video exportado con el volumen al 50 % suena a la mitad.

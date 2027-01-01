@@ -156,12 +156,10 @@ export const createDrawingRecorder = (
       log,
       backdrop,
       audio,
-      videoClip,
     }: DocumentSnapshot): SavedSnapshot => ({
       log: saveLog(log),
       backdrop,
       audio: audio && saveAudio(audio),
-      videoClip,
     });
 
     const saveVersion = (version: DocumentSnapshot) =>
@@ -182,6 +180,11 @@ export const createDrawingRecorder = (
       current: saveSnapshot({ ...state, log: withTextDraft(state.log, draft) }),
       past: state.past.map(saveVersion),
       future: state.future.map(saveVersion),
+      videoEdits: {
+        videoClip: state.videoClip,
+        videoPast: state.videoPast,
+        videoFuture: state.videoFuture,
+      },
       brush: state.brush,
       // En el inicio, el documento sigue abierto detrás: se vuelve a la misma
       // sección que con «Seguir editando».

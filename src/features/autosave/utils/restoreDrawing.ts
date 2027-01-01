@@ -30,6 +30,12 @@ import type {
   SavedSnapshot,
 } from "./savedDrawing";
 
+const UNTOUCHED_VIDEO: NonNullable<SavedDrawing["videoEdits"]> = {
+  videoClip: null,
+  videoPast: [],
+  videoFuture: [],
+};
+
 /** Todos los números de las entradas que usa un dibujo guardado. */
 export const entryNumbersIn = ({ current, past, future }: SavedDrawing) => [
   ...new Set([current, ...past, ...future].flatMap(({ log }) => log)),
@@ -196,15 +202,13 @@ export const restoreDrawing = async (
     log,
     backdrop,
     audio,
-    videoClip = null,
   }: SavedSnapshot): DocumentSnapshot => ({
     log: restoreLog(log),
     backdrop,
     audio: audio && restoreAudio(audio),
-    videoClip,
   });
 
-  const { log, backdrop, audio, videoClip } = restoreSnapshot(drawing.current);
+  const { log, backdrop, audio } = restoreSnapshot(drawing.current);
   const hasEntry = (id: string | null) => log.some((entry) => entry.id === id);
   const isSelectionKept = hasEntry(drawing.selectedElementId);
   // El modo Texto es para el elemento seleccionado (`modeForSelection`).
@@ -216,9 +220,9 @@ export const restoreDrawing = async (
       log,
       backdrop,
       audio,
-      videoClip,
       past: drawing.past.map(restoreSnapshot),
       future: drawing.future.map(restoreSnapshot),
+      ...(drawing.videoEdits ?? UNTOUCHED_VIDEO),
       brush: restoreBrush(drawing.brush),
       mode: canKeepMode ? drawing.mode : "draw",
       selectedElementId: isSelectionKept ? drawing.selectedElementId : null,

@@ -215,12 +215,12 @@ test.describe("Reproducción del video", () => {
     // Arrastrar no es un toque: sigue en pausa.
     await drag(page, [onWhite, pointIn(video, 0.9, 0.8)], isMobile);
     await expect(playButton(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Deshacer" })).toBeDisabled();
 
     const pausedAt = await currentTime(page);
     await tapAt(page, onWhite, isMobile);
     await openSection(page, "Dibujar");
     await expect(bar).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Deshacer" })).toBeDisabled();
     await openSection(page, "Reproductor");
     await expect(playButton(page)).toBeVisible();
     const leftAt = await currentTime(page);
@@ -274,6 +274,50 @@ test.describe("Reproducción del video", () => {
     await page.getByRole("button", { name: "Mostrar las barras" }).click();
     await expect(videoTrimmer(page)).toBeVisible();
     await expect(volumeButton).toBeVisible();
+  });
+
+  test("el video y el dibujo tienen cada uno su deshacer", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    // Solo se ven los de la sección: en Reproductor, los del video.
+    const undo = page.getByRole("button", { name: "Deshacer" });
+    const redo = page.getByRole("button", { name: "Rehacer" });
+    const start = page.getByRole("slider", { name: "Inicio del video" });
+    const trimmed = videoTrimmer(page).getByText("· 1,5 s");
+    await start.press("End");
+    await start.press("Home");
+    for (let i = 0; i < 5; i++) await start.press("ArrowRight");
+    await expect(trimmed).toBeVisible();
+
+    const video = await videoRect(page);
+    const onWhite = pointIn(video, 0.75, 0.6);
+    await openSection(page, "Dibujar");
+    await expect(undo).toBeDisabled();
+    await drag(
+      page,
+      [pointIn(video, 0.6, 0.6), pointIn(video, 0.9, 0.6)],
+      isMobile
+    );
+    if (!isMobile) await page.mouse.move(2, 2);
+    await expectColorAt(page, onWhite, isDark);
+
+    // Deshacer el recorte deja el trazo; rehacerlo, también.
+    await openSection(page, "Reproductor");
+    await expect(trimmed).toBeVisible();
+    while (await undo.isEnabled()) await undo.press("Enter");
+    await expect(videoTrimmer(page)).toContainText("0:00 – 0:02 · 2 s");
+    await expectColorAt(page, onWhite, isDark);
+    while (await redo.isEnabled()) await redo.press("Enter");
+    await expect(trimmed).toBeVisible();
+
+    // Y deshacer el trazo deja el recorte.
+    await openSection(page, "Dibujar");
+    await undo.press("Enter");
+    await expectColorAt(page, onWhite, isWhite);
+    await openSection(page, "Reproductor");
+    await expect(trimmed).toBeVisible();
   });
 
   test("el desenfoque sigue al video, y empezar a desenfocar lo pausa", async ({
@@ -476,7 +520,7 @@ test.describe("Exportar el video", () => {
     expect(isRed(exported.colors[0][0])).toBe(true);
     expect(isBlue(exported.colors[1][0])).toBe(true);
 
-    // Cada asa es un paso del historial.
+    // Cada asa es un paso del historial del video.
     const undo = page.getByRole("button", { name: "Deshacer" });
     await undo.click();
     await undo.click();

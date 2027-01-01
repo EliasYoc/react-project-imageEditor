@@ -71,6 +71,12 @@
   justify-self: start;
 }
 
+/* En Reproductor no salen, pero guardan su sitio: si no, en el móvil las
+   secciones se moverían justo al tocarlas. */
+.header[data-in-player] .start {
+  visibility: hidden;
+}
+
 .center {
   position: relative;
   grid-column: 2;

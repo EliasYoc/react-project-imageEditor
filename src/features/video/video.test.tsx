@@ -100,7 +100,7 @@ describe("VideoTrimmer", () => {
     expect(video.currentTime).toBeCloseTo(3);
     release();
     expect(clip()).toEqual([3, 10]);
-    expect(state().past).toHaveLength(1);
+    expect(state().videoPast).toHaveLength(1);
     state().endMerge();
 
     const releaseEnd = drag(slider("Final del video"), 10, 8);
@@ -110,7 +110,7 @@ describe("VideoTrimmer", () => {
     // Al soltar, vuelve al principio del trozo.
     expect(video.currentTime).toBeCloseTo(3);
     expect(screen.getByText("· 5 s")).toBeInTheDocument();
-    expect(state().past).toHaveLength(2);
+    expect(state().videoPast).toHaveLength(2);
   });
 
   it("arrastrar la tira mueve la línea o, si el video está recortado, el trozo", () => {

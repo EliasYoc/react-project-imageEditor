@@ -460,22 +460,60 @@ describe("trozo del video", () => {
     expect(selectHasEdits(state())).toBe(false);
   });
 
-  it("recortarlo se puede deshacer, y un gesto es un solo paso", () => {
+  it("tiene su propio historial: deshacer en el dibujo no lo cambia, ni al revés", () => {
     for (const start of [1, 2, 3]) {
       state().setVideoClip({ start, length: 5, volume: 1 }, "video-start");
     }
-    expect(state().past).toHaveLength(1);
-    expect(selectVideoClip(state())?.start).toBe(3);
+    // Un gesto es un solo paso.
+    expect(state().videoPast).toEqual([null]);
+    expect(state().past).toHaveLength(0);
     expect(selectHasEdits(state())).toBe(true);
-    // Lo siguiente que se edita no pierde el trozo.
+
     state().addStroke(stroke());
+    state().undo();
     expect(state().videoClip?.start).toBe(3);
 
-    state().undo();
-    state().undo();
-    expect(state().videoClip).toBeNull();
     state().redo();
+    state().undoVideo();
+    expect(state().videoClip).toBeNull();
+    expect(state().log).toHaveLength(1);
+    // Aún se puede rehacer: cuenta como algo que se perdería.
+    state().undo();
+    expect(selectHasEdits(state())).toBe(true);
+    state().redoVideo();
     expect(state().videoClip?.start).toBe(3);
+    expect(state().log).toHaveLength(0);
+
+    // Un cambio nuevo ya no deja rehacer el del video, y el del dibujo sí.
+    state().undoVideo();
+    state().setVideoClip(trimmed);
+    state().redoVideo();
+    expect(state().videoClip).toBe(trimmed);
+    state().redo();
+    expect(state().log).toHaveLength(1);
+  });
+
+  it("volver a ponerlo como está no es un paso", () => {
+    state().setVideoClip({ start: 0, length: 10, volume: 1 });
+    expect(state().videoPast).toHaveLength(0);
+    state().setVideoClip(trimmed);
+    state().setVideoClip({ ...trimmed });
+    expect(state().videoPast).toHaveLength(1);
+  });
+
+  it("cambiar el fondo o borrar el dibujo desde Reproductor lleva a Dibujar, donde se puede deshacer", () => {
+    state().setMode("player");
+    state().setVideoClip(trimmed);
+    expect(state().mode).toBe("player");
+    state().setBackdrop({ ...state().backdrop, opacity: 0.5 });
+    expect(state().mode).toBe("draw");
+
+    state().addStroke(stroke());
+    state().setMode("player");
+    state().clearLog();
+    expect(state().mode).toBe("draw");
+    state().undo();
+    expect(state().log).toHaveLength(1);
   });
 
   it("devolverlo a como estaba es no tener trozo; bajar solo el volumen, no", () => {
@@ -500,10 +538,12 @@ describe("trozo del video", () => {
     expect(state().videoClip).toBe(trimmed);
     state().resetDrawing();
     expect(state().videoClip).toBeNull();
+    expect(selectHasEdits(state())).toBe(false);
 
     state().setVideoClip(trimmed);
     openVideo();
     expect(state().videoClip).toBeNull();
+    expect(state().videoPast).toHaveLength(0);
   });
 
   it("sin video no hace nada", () => {
@@ -511,7 +551,7 @@ describe("trozo del video", () => {
     state().setVideoClip(trimmed);
     expect(state().videoClip).toBeNull();
     expect(selectVideoClip(state())).toBeNull();
-    expect(state().past).toHaveLength(0);
+    expect(state().videoPast).toHaveLength(0);
   });
 });
 

@@ -23,11 +23,13 @@ import {
 const run = (action: ShortcutAction) => {
   const editor = editorStore.getState();
   const view = viewStore.getState();
+  // En Reproductor, el historial que se ve es el del video.
+  const isInPlayer = editor.mode === "player";
   switch (action.type) {
     case "undo":
-      return editor.undo();
+      return isInPlayer ? editor.undoVideo() : editor.undo();
     case "redo":
-      return editor.redo();
+      return isInPlayer ? editor.redoVideo() : editor.redo();
     case "fit":
       return view.fitToScreen();
     case "zoomIn":

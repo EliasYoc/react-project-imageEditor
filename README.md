@@ -156,6 +156,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Ir a otro momento            | En "Reproductor", clic en la tira o arrastrar la línea; con el foco en ella, flechas  | Tocar la tira o arrastrar la línea      |
 | Recortar el video            | En "Reproductor", arrastrar las asas de la tira; con el foco en una, flechas          | Arrastrar las asas de la tira           |
 | Volumen del video            | En "Reproductor", el botón redondo de encima de la tira                               | Igual                                   |
+| Deshacer / rehacer el video  | En "Reproductor", los botones al lado del volumen, o los mismos atajos del dibujo     | Botones al lado del volumen             |
 
 El zoom funciona en todos los modos. En modo Texto, un dedo mueve el elemento y dos dedos hacen zoom. Al exportar desde el móvil se abre la hoja de "Compartir" del sistema. Con un video abierto, Exportar guarda el video en MP4 (ver [Video](docs/video.md)).
 

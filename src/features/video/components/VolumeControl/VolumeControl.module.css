@@ -1,13 +1,5 @@
-/* Encima de la tira, a la izquierda: enfrente de los botones de la vista
-   (`ViewMenu`), que son más bajos, con su centro a la misma altura. */
+/* Su sitio lo pone `PlayerControls`. */
 .control {
-  position: absolute;
-  bottom: calc(
-    var(--footer-height, 0px) + var(--space-2) -
-      (var(--size-touch) - var(--size-icon-button-sm)) / 2
-  );
-  left: var(--space-2);
-  z-index: var(--z-toolbar);
   display: flex;
   align-items: center;
   padding: 2px;
