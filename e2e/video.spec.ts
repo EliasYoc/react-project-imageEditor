@@ -73,16 +73,29 @@ async function stripPoint(page: Page, fraction: number, y = 24) {
 }
 
 /**
- * Toca la tira en una proporción (0–1) del video. Al llegar a la sección, los
- * toques se pierden mientras dura su transición: se repite hasta que el video
- * salta.
+ * Arrastra la línea hasta una proporción (0–1) del video. Al llegar a la
+ * sección, los toques se pierden mientras dura su transición: se repite hasta
+ * que el video salta.
  */
 async function seekTo(page: Page, fraction: number) {
   await expect(async () => {
     const { x, y } = await stripPoint(page, fraction);
-    await page.mouse.click(x, y);
+    await page.mouse.move(x - 30, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 3 });
+    await page.mouse.up();
     const distance = (await currentTime(page)) - fraction * VIDEO.duration;
     expect(Math.abs(distance)).toBeLessThan(0.1);
+  }).toPass({ timeout: 5000 });
+}
+
+/** Toca la barra del video, que sale seleccionada: se ven sus asas. */
+async function selectVideoStrip(page: Page, isMobile: boolean) {
+  await expect(async () => {
+    await tapAt(page, await stripPoint(page, 0.4), isMobile);
+    await expect(
+      page.getByRole("slider", { name: "Inicio del video" })
+    ).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 5000 });
 }
 
@@ -291,6 +304,40 @@ test.describe("Reproducción del video", () => {
     expect(await currentTime(page)).toBe(0);
   });
 
+  test("tocar la barra la selecciona, y tocarla otra vez, fuera o Escape la suelta, sin mover el video", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    await seekTo(page, 0.75);
+    const pausedAt = await currentTime(page);
+    const handle = page.getByRole("slider", { name: "Inicio del video" });
+    const video = await videoRect(page);
+    await expect(handle).toHaveCount(0);
+
+    await selectVideoStrip(page, isMobile);
+    // Seleccionar no cambia el alto de las barras: el video no se mueve.
+    expect(await videoRect(page)).toEqual(video);
+    await tapAt(page, await stripPoint(page, 0.4), isMobile);
+    await expect(handle).toHaveCount(0);
+
+    await selectVideoStrip(page, isMobile);
+    const times = videoTrimmer(page).getByText("· 2 s");
+    await tapAt(
+      page,
+      pointIn((await times.boundingBox())!, 0.5, 0.5),
+      isMobile
+    );
+    await expect(handle).toHaveCount(0);
+
+    await selectVideoStrip(page, isMobile);
+    await page.keyboard.press("Escape");
+    await expect(handle).toHaveCount(0);
+
+    expect(await currentTime(page)).toBe(pausedAt);
+    await expect(playButton(page)).toBeVisible();
+  });
+
   test("el volumen se baja con su slider, y las barras ocultas se llevan la reproducción", async ({
     page,
     isMobile,
@@ -360,6 +407,9 @@ test.describe("Reproducción del video", () => {
     const redo = page.getByRole("button", { name: "Rehacer" });
     const start = page.getByRole("slider", { name: "Inicio del video" });
     const trimmed = videoTrimmer(page).getByText("· 1,5 s");
+    await page
+      .getByRole("button", { name: "Recortar el video" })
+      .press("Enter");
     await start.press("End");
     await start.press("Home");
     for (let i = 0; i < 5; i++) await start.press("ArrowRight");
@@ -574,6 +624,7 @@ test.describe("Exportar el video", () => {
         isMobile
       );
     };
+    await selectVideoStrip(page, isMobile);
     await trim("Inicio del video", 0.25);
     await trim("Final del video", -0.25);
     await expect(videoTrimmer(page)).toContainText("0:00 – 0:01 · 1 s");

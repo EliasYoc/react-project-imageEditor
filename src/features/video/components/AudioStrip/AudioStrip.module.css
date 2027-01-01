@@ -6,17 +6,17 @@
   transition: height 0.18s ease;
 }
 
-.strip[data-active] {
+.strip[data-selected] {
   height: 48px;
   cursor: grab;
 }
 
-.strip[data-active]:active {
+.strip[data-selected]:active {
   cursor: grabbing;
 }
 
 .wave,
-.activate {
+.select {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -34,7 +34,7 @@
 }
 
 .wave:focus-visible,
-.activate:focus-visible {
+.select:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -50,7 +50,7 @@
   background: #333;
 }
 
-.activate .box {
+.select .box {
   background: #3a3a3aeb;
 }
 

@@ -53,6 +53,7 @@ import {
   PlayerControls,
   PlayerTimeline,
   PlayOverlay,
+  watchSelectedStrip,
 } from "../features/video";
 import { GridOverlay, ViewMenu } from "../features/view";
 import {
@@ -129,6 +130,8 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
   // Los archivos insertados que ya no usa el documento ni su historial se
   // sueltan: su URL y la imagen o la animación que se abrió de ellos.
   useEffect(() => watchUnusedFiles(editorStore), []);
+
+  useEffect(() => watchSelectedStrip(), []);
 
   // El dibujo se guarda solo en el navegador: recargar no lo pierde.
   useEffect(() => drawingSaver.watch(), []);

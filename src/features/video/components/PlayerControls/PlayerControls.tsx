@@ -9,15 +9,15 @@ import {
 } from "../../../../editor/store/selectors";
 import { MusicCardButton } from "../../../audio";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
-import { useActiveStrip } from "../../stores/activeStripStore";
+import { useSelectedStrip } from "../../stores/selectedStripStore";
 import VolumeControl from "../VolumeControl/VolumeControl";
 import styles from "./PlayerControls.module.css";
 
 /**
  * Lo que va encima de las barras, a la izquierda: el volumen, los
  * botones de deshacer y rehacer de su propio historial (el recorte, el volumen
- * y el audio) y, con la barra del audio activa, la tarjeta de la canción y
- * quitarlo. En la sección Reproductor los de la cabecera, que son los del
+ * y el audio) y, con la barra del audio seleccionada, la tarjeta de la canción
+ * y quitarlo. En la sección Reproductor los de la cabecera, que son los del
  * dibujo, no salen.
  */
 const PlayerControls = () => {
@@ -27,7 +27,7 @@ const PlayerControls = () => {
   const redoVideo = useEditorStore((state) => state.redoVideo);
   const setAudio = useEditorStore((state) => state.setAudio);
   const hasAudio = useEditorStore(selectAudio) !== null;
-  const isAudioActive = useActiveStrip() === "audio";
+  const isAudioSelected = useSelectedStrip() === "audio";
 
   return (
     <div className={styles.controls} data-has-audio={hasAudio || undefined}>
@@ -43,7 +43,7 @@ const PlayerControls = () => {
         onRedo={redoVideo}
         shortcuts={SHORTCUT_LABELS}
       />
-      {isAudioActive && (
+      {isAudioSelected && (
         <div className={styles.group}>
           <MusicCardButton />
           <IconButton

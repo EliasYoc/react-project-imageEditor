@@ -35,7 +35,7 @@
 }
 
 /* En los móviles más estrechos, con un audio, los botones se juntan para caber
-   al lado de los de la vista. Siempre que lo haya, no solo con su barra activa:
+   al lado de los de la vista. Siempre que lo haya, no solo con su barra seleccionada:
    al tocar la otra barra, los demás no se mueven. */
 @media (max-width: 350px) {
   .controls[data-has-audio] {

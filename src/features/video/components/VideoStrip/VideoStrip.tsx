@@ -9,29 +9,32 @@ import styles from "./VideoStrip.module.css";
 interface VideoStripProps {
   video: VideoSource;
   clip: VideoClip;
-  isActive: boolean;
+  isSelected: boolean;
+  /** Más baja, para dejar sitio a la del audio seleccionada. */
+  isCompact: boolean;
   /** Arrastrarla mueve el trozo, no la línea. */
   isTrimmed: boolean;
   start: TrimHandle;
   end: TrimHandle;
   onPointerDown: (event: PointerEvent<HTMLElement>) => void;
   /** Con una tecla o el lector de pantalla; los toques van con el puntero. */
-  onActivate: () => void;
+  onSelect: () => void;
 }
 
 /**
  * La barra del video: sus miniaturas de lado a lado y el trozo elegido, con sus
- * asas si es la activa. Si no, es un botón que la activa.
+ * asas si está seleccionada. Si no, es un botón que la selecciona.
  */
 const VideoStrip = ({
   video,
   clip,
-  isActive,
+  isSelected,
+  isCompact,
   isTrimmed,
   start,
   end,
   onPointerDown,
-  onActivate,
+  onSelect,
 }: VideoStripProps) => (
   <div
     className={styles.strip}
@@ -40,21 +43,22 @@ const VideoStrip = ({
       videoClipEnd(clip) / video.duration
     )}
     data-strip="video"
-    data-active={isActive || undefined}
+    data-selected={isSelected || undefined}
+    data-compact={isCompact || undefined}
     data-trimmed={isTrimmed || undefined}
     onPointerDown={onPointerDown}
   >
     <ThumbnailTrack video={video} />
     <div className={styles.shade} data-side="start" />
     <div className={styles.shade} data-side="end" />
-    {isActive ? (
+    {isSelected ? (
       <TrimFrame start={start} end={end} />
     ) : (
       <button
         type="button"
-        className={styles.activate}
+        className={styles.select}
         aria-label="Recortar el video"
-        onClick={onActivate}
+        onClick={onSelect}
       />
     )}
   </div>

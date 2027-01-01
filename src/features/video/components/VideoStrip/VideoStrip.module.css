@@ -1,21 +1,21 @@
 .strip {
   position: relative;
-  height: 32px;
+  height: 48px;
   border-radius: 10px;
   cursor: pointer;
   transition: height 0.18s ease;
 }
 
-.strip[data-active] {
-  height: 48px;
+.strip[data-compact] {
+  height: 32px;
 }
 
 /* Recortado, arrastrar la tira mueve el trozo. */
-.strip[data-active][data-trimmed] {
+.strip[data-selected][data-trimmed] {
   cursor: grab;
 }
 
-.strip[data-active][data-trimmed]:active {
+.strip[data-selected][data-trimmed]:active {
   cursor: grabbing;
 }
 
@@ -41,7 +41,7 @@
 }
 
 /* Sin asas, el trozo queda marcado con una línea fina. */
-.activate {
+.select {
   position: absolute;
   inset: 0;
   padding: 0;
@@ -51,7 +51,7 @@
   cursor: inherit;
 }
 
-.activate::before {
+.select::before {
   content: "";
   position: absolute;
   top: 0;
@@ -62,7 +62,7 @@
   border-radius: 10px;
 }
 
-.activate:focus-visible {
+.select:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

@@ -10,7 +10,7 @@ export interface TrimHandle extends SecondsSlider {
 }
 
 /**
- * La píldora blanca con las dos asas de la barra activa. Su sitio lo da la
+ * La píldora blanca con las dos asas de la barra seleccionada. Su sitio lo da la
  * barra (`framePosition`).
  */
 const TrimFrame = ({ start, end }: { start: TrimHandle; end: TrimHandle }) => (

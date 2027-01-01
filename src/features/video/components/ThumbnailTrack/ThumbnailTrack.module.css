@@ -8,8 +8,8 @@
 
 .canvas {
   position: absolute;
-  /* Siempre del alto de la barra activa: en la otra, más baja, se recortan
-     por arriba y por abajo en vez de aplastarse. */
+  /* Siempre del mismo alto: con la barra más baja se recortan por arriba y
+     por abajo en vez de aplastarse. */
   top: 50%;
   left: var(--handle-width);
   width: calc(100% - 2 * var(--handle-width));

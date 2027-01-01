@@ -45,7 +45,8 @@ export const useTimelineDrag = ({ video, toSeconds }: Options) => {
   } | null>(null);
 
   const startDrag = (event: PointerEvent<HTMLElement>, target: DragTarget) => {
-    // Las asas están dentro de su barra: su toque no es de ella.
+    // Las asas están dentro de su barra, y las barras, de la línea de tiempo: el
+    // toque es solo de lo de más adentro.
     event.stopPropagation();
     if (event.button !== 0 || dragRef.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);

@@ -42,8 +42,10 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   «sin sonido».
 - **e2e:** arrastrar la onda cambia la parte de la canción, y una nota más corta
   que el video cambia de momento.
-- **unit:** la línea arrastrada desde la barra inactiva mueve el video sin activar
-  esa barra.
+- **e2e:** «Seguir editando» un video con audio lo abre sin ninguna barra
+  seleccionada, y sin la papelera ni el disco.
+- **unit:** deshacer «añadir el audio» con la barra del video seleccionada no la
+  suelta.
 - **manual (iPhone):** el audio y el video suenan a la vez, también con
   auriculares Bluetooth y con el interruptor de silencio.
 
@@ -66,6 +68,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
   momento.
 - **unit:** un segundo dedo en la tira no cambia el arrastre del primero.
+- **unit:** Escape dentro de un panel o con el volumen abierto no suelta la barra
+  seleccionada.
 - **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde
   iba y no cuenta como un toque.
 - **unit:** `openThumbnails` usa el fotograma clave del tramo y, sin ninguno, el

@@ -16,30 +16,30 @@ interface AudioStripProps {
   /** El audio tal como se oye con el trozo del video (`audioInVideo`). */
   audio: AudioClip;
   videoDuration: number;
-  isActive: boolean;
+  isSelected: boolean;
   /** La onda, que se arrastra para elegir qué parte suena. */
   wave: SecondsSlider;
   start: TrimHandle;
   end: TrimHandle;
   onPointerDown: (event: PointerEvent<HTMLElement>) => void;
   /** Con una tecla o el lector de pantalla; los toques van con el puntero. */
-  onActivate: () => void;
+  onSelect: () => void;
 }
 
 /**
  * La barra del audio de un video, a la escala del video: lo que hay bajo la
- * línea es lo que suena. Activa, enseña la onda entera alrededor del trozo y
- * sus asas; si no, es un botón con su título que la activa.
+ * línea es lo que suena. Seleccionada, enseña la onda entera alrededor del trozo
+ * y sus asas; si no, es un botón con su título que la selecciona.
  */
 const AudioStrip = ({
   audio,
   videoDuration,
-  isActive,
+  isSelected,
   wave,
   start,
   end,
   onPointerDown,
-  onActivate,
+  onSelect,
 }: AudioStripProps) => (
   <div
     className={styles.strip}
@@ -48,10 +48,10 @@ const AudioStrip = ({
       videoAudioEnd(audio) / videoDuration
     )}
     data-strip="audio"
-    data-active={isActive || undefined}
+    data-selected={isSelected || undefined}
     onPointerDown={onPointerDown}
   >
-    {isActive ? (
+    {isSelected ? (
       <>
         <div className={styles.wave} {...secondsSliderProps(wave)}>
           <div className={styles.box} />
@@ -66,9 +66,9 @@ const AudioStrip = ({
     ) : (
       <button
         type="button"
-        className={styles.activate}
+        className={styles.select}
         aria-label={`Recortar el audio: ${audio.title}`}
-        onClick={onActivate}
+        onClick={onSelect}
       >
         <span className={styles.box} />
         <AudioWave
