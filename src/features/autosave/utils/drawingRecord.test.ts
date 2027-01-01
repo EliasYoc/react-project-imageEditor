@@ -18,6 +18,7 @@ import {
 } from "../../../editor/store/editorStore";
 import * as fakeDatabase from "../../../test/idbKeyval";
 import { createFakeVideoSource, mockObjectUrls } from "../../../test/video";
+import { openVideoFile } from "../../home";
 import { insertedFile, reinsertFile } from "../../images";
 import { createDrawingRecorder, type DrawingChanges } from "./drawingRecorder";
 import {
@@ -315,8 +316,11 @@ describe("guardar y volver a abrir un dibujo", () => {
     const { document } = await saveAndReopen(changes);
     expect(document).toMatchObject({
       videoClip: clip,
-      videoPast: [null, { ...clip, start: 0 }],
-      videoFuture: [{ ...clip, volume: 1 }],
+      videoPast: [
+        { videoClip: null, audio: null },
+        { videoClip: { ...clip, start: 0 }, audio: null },
+      ],
+      videoFuture: [{ videoClip: { ...clip, volume: 1 }, audio: null }],
     });
 
     delete changes.drawing.videoEdits;
@@ -326,6 +330,49 @@ describe("guardar y volver a abrir un dibujo", () => {
       videoPast: [],
       videoFuture: [],
     });
+  });
+
+  it("el audio de un video vuelve con su historial, y un dibujo de la versión 2 se puede deshacer", async () => {
+    mockObjectUrls();
+    const video = createFakeVideoSource({ duration: 10 });
+    const size = { width: 640, height: 360 };
+    vi.mocked(openVideoFile).mockResolvedValue({ ...EMPTY_PHOTO, video, size });
+    state().loadPhoto({ ...EMPTY_PHOTO, video, size });
+    const clip = { start: 2, length: 5, volume: 0.5 };
+    state().addStroke(stroke());
+    addSong();
+    const song = state().audio;
+    state().setVideoClip(clip);
+    state().setAudio(null);
+    const changes = createDrawingRecorder().record(state(), null);
+    // Ya no está en el documento, pero deshacer lo devuelve: sus archivos van.
+    const entries = new Map(changes.newEntries);
+    expect(fileNumbersIn(changes.drawing, entries)).toHaveLength(3);
+
+    const { document } = await saveAndReopen(changes);
+    store.getState().restoreDocument({ documentId: "d", ...document });
+    expect(state().audio).toBeNull();
+    state().undoVideo();
+    expect(state()).toMatchObject({ audio: song, videoClip: clip });
+    state().undo();
+    expect(state().audio).toEqual(song);
+
+    // Así se guardaba antes de poder poner audio en un video.
+    const { drawing } = changes;
+    drawing.videoEdits = {
+      videoClip: clip,
+      videoPast: [null],
+      videoFuture: [],
+    };
+    drawing.past = drawing.past.map((step) => ({ ...step, audio: null }));
+    const old = await saveAndReopen(changes);
+    store.getState().restoreDocument({ documentId: "d", ...old.document });
+    addSong();
+    state().undo();
+    expect(state().audio).not.toBeNull();
+    state().undoVideo();
+    state().undoVideo();
+    expect(state()).toMatchObject({ audio: null, videoClip: null });
   });
 
   it("solo escribe lo nuevo, también al seguir con un dibujo que se volvió a abrir", async () => {

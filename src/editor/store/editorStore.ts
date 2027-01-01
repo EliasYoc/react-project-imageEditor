@@ -82,6 +82,13 @@ import { watchVideo } from "./videoLifecycle";
 export interface DocumentSnapshot {
   log: LogEntry[];
   backdrop: Backdrop;
+  /** Solo en una foto o un lienzo: el de un video va en `VideoSnapshot`. */
+  audio?: AudioClip | null;
+}
+
+/** Lo que guarda cada paso del historial del video. */
+export interface VideoSnapshot {
+  videoClip: VideoClip | null;
   audio: AudioClip | null;
 }
 
@@ -101,7 +108,10 @@ export interface EditorState {
   photo: Photo;
   /** Capa de color o degradado (fondo, o filtro sobre la foto). */
   backdrop: Backdrop;
-  /** El audio que suena al exportar como video (null = sin audio). */
+  /**
+   * El audio que suena al exportar como video (null = sin audio). Con un
+   * video de fondo se mezcla con su sonido, y va en el historial del video.
+   */
   audio: AudioClip | null;
   /**
    * El trozo y el volumen del video de fondo (null = entero y a todo
@@ -119,11 +129,11 @@ export interface EditorState {
   future: DocumentSnapshot[];
   /**
    * El historial del video, aparte del del dibujo: versiones anteriores y
-   * deshechas de `videoClip`. Recortar y dibujar son trabajos distintos, en
-   * secciones distintas: deshacer en una no cambia lo de la otra.
+   * deshechas de `videoClip` y de su `audio`. Recortar y dibujar son trabajos
+   * distintos, en secciones distintas: deshacer en una no cambia lo de la otra.
    */
-  videoPast: (VideoClip | null)[];
-  videoFuture: (VideoClip | null)[];
+  videoPast: VideoSnapshot[];
+  videoFuture: VideoSnapshot[];
   selectedElementId: string | null;
   /** Texto que se está editando con el textarea (null = ninguno). */
   editingTextId: string | null;
@@ -221,8 +231,8 @@ export interface EditorActions {
    */
   setBackdrop: (backdrop: Backdrop, mergeKey?: string) => void;
   /**
-   * Pone, cambia o quita (null) el audio: un paso del historial. Con
-   * `mergeKey`, los cambios seguidos con la misma clave (arrastrar el trozo
+   * Pone, cambia o quita (null) el audio: un paso del historial (con un video
+   * de fondo, del historial del video). Con `mergeKey`, los cambios seguidos con la misma clave (arrastrar el trozo
    * o el volumen) se juntan en un solo paso mientras dura el gesto.
    */
   setAudio: (audio: AudioClip | null, mergeKey?: string) => void;
@@ -231,7 +241,7 @@ export interface EditorActions {
    * video. Con `mergeKey`, como `setAudio`. Sin video no hace nada.
    */
   setVideoClip: (clip: VideoClip, mergeKey?: string) => void;
-  /** Deshace y rehace los cambios del video; el dibujo no cambia. */
+  /** Deshace y rehace los cambios del video y de su audio; el dibujo no cambia. */
   undoVideo: () => void;
   redoVideo: () => void;
   /**
@@ -446,9 +456,15 @@ const snapshotOf = ({
   log,
   backdrop,
   audio,
-}: DocumentSnapshot): DocumentSnapshot => ({ log, backdrop, audio });
+  photo,
+}: Omit<HistoryState, "past">): DocumentSnapshot =>
+  // Con un video, sin `audio`: volver a este paso no cambia el que haya.
+  photo.video ? { log, backdrop } : { log, backdrop, audio };
 
-type HistoryState = DocumentSnapshot & Pick<EditorState, "past">;
+type HistoryState = Pick<
+  EditorState,
+  "log" | "backdrop" | "audio" | "photo" | "past"
+>;
 
 /**
  * Nueva versión del documento que se puede deshacer: guarda la actual en
@@ -473,6 +489,45 @@ const commit = (
     backdrop: nextBackdrop,
   });
 
+const videoSnapshotOf = ({
+  videoClip,
+  audio,
+}: VideoSnapshot): VideoSnapshot => ({ videoClip, audio });
+
+/** Como `commitSnapshot`, en el historial del video. */
+const commitVideo = (
+  state: VideoSnapshot & Pick<EditorState, "videoPast">,
+  change: Partial<VideoSnapshot>
+) => ({
+  ...change,
+  videoPast: [...state.videoPast, videoSnapshotOf(state)].slice(-MAX_HISTORY),
+  videoFuture: [],
+});
+
+/**
+ * Pasa por `replace` cada audio del documento y de los dos historiales, sin
+ * crear un paso.
+ */
+const replaceAudio = (
+  state: EditorState,
+  replace: (audio: AudioClip) => AudioClip
+) => {
+  const inSnapshot = <Snapshot extends Pick<DocumentSnapshot, "audio">>(
+    snapshot: Snapshot
+  ): Snapshot => {
+    if (!snapshot.audio) return snapshot;
+    const audio = replace(snapshot.audio);
+    return audio === snapshot.audio ? snapshot : { ...snapshot, audio };
+  };
+  return {
+    audio: state.audio && replace(state.audio),
+    past: state.past.map(inSnapshot),
+    future: state.future.map(inSnapshot),
+    videoPast: state.videoPast.map(inSnapshot),
+    videoFuture: state.videoFuture.map(inSnapshot),
+  };
+};
+
 const hasElement = (log: LogEntry[], id: string | null) =>
   id !== null && log.some((entry) => isEditorElement(entry) && entry.id === id);
 
@@ -495,6 +550,21 @@ const findMusicCard = (log: LogEntry[]) => log.find(isMusicCardElement);
  */
 const modeForSelection = (mode: Mode, selectedElementId: string | null) =>
   mode === "text" && selectedElementId === null ? "draw" : mode;
+
+/**
+ * En un video, la tarjeta de la canción se queda en el dibujo al quitar el
+ * audio, sin verse: son dos historiales, y así vuelve con él al deshacer. Si
+ * estaba seleccionada, deja de estarlo.
+ */
+const deselectHiddenCard = (
+  state: Pick<EditorState, "log" | "mode" | "selectedElementId">,
+  audio: AudioClip | null
+) =>
+  audio === null &&
+  state.selectedElementId !== null &&
+  findMusicCard(state.log)?.id === state.selectedElementId
+    ? { selectedElementId: null, mode: modeForSelection(state.mode, null) }
+    : {};
 
 /**
  * Mantiene la selección y la edición solo si el elemento sigue existiendo
@@ -818,6 +888,13 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 if (mergeKey && mergeKey === state.lastMergeKey) {
                   return { audio };
                 }
+                if (state.photo.video) {
+                  return {
+                    ...commitVideo(state, { audio }),
+                    lastMergeKey: mergeKey ?? null,
+                    ...deselectHiddenCard(state, audio),
+                  };
+                }
                 // Sin audio, la tarjeta de la canción no tiene qué mostrar: se
                 // va en el mismo paso.
                 const card = audio ? undefined : findMusicCard(state.log);
@@ -856,11 +933,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                   return { videoClip };
                 }
                 return {
-                  videoClip,
-                  videoPast: [...state.videoPast, state.videoClip].slice(
-                    -MAX_HISTORY
-                  ),
-                  videoFuture: [],
+                  ...commitVideo(state, { videoClip }),
                   lastMergeKey: mergeKey ?? null,
                 };
               },
@@ -872,13 +945,13 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) => {
                 const previous = state.videoPast.at(-1);
-                // `null` es una versión: el video sin tocar.
-                if (previous === undefined) return {};
+                if (!previous) return {};
                 return {
-                  videoClip: previous,
+                  ...previous,
                   videoPast: state.videoPast.slice(0, -1),
-                  videoFuture: [...state.videoFuture, state.videoClip],
+                  videoFuture: [...state.videoFuture, videoSnapshotOf(state)],
                   lastMergeKey: null,
+                  ...deselectHiddenCard(state, previous.audio),
                 };
               },
               false,
@@ -889,12 +962,13 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
             set(
               (state) => {
                 const next = state.videoFuture.at(-1);
-                if (next === undefined) return {};
+                if (!next) return {};
                 return {
-                  videoClip: next,
-                  videoPast: [...state.videoPast, state.videoClip],
+                  ...next,
+                  videoPast: [...state.videoPast, videoSnapshotOf(state)],
                   videoFuture: state.videoFuture.slice(0, -1),
                   lastMergeKey: null,
+                  ...deselectHiddenCard(state, next.audio),
                 };
               },
               false,
@@ -903,17 +977,10 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
 
           completeAudio: (previous, next) =>
             set(
-              (state) => {
-                const swap = (snapshot: DocumentSnapshot) =>
-                  snapshot.audio === previous
-                    ? { ...snapshot, audio: next }
-                    : snapshot;
-                return {
-                  audio: state.audio === previous ? next : state.audio,
-                  past: state.past.map(swap),
-                  future: state.future.map(swap),
-                };
-              },
+              (state) =>
+                replaceAudio(state, (audio) =>
+                  audio === previous ? next : audio
+                ),
               false,
               "completeAudio"
             ),
@@ -924,8 +991,8 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                 // Un mismo audio puede estar en varios pasos: cada uno se
                 // cambia por la misma copia, para que sigan siendo el mismo.
                 const completed = new Map<AudioClip, AudioClip>();
-                const complete = (audio: AudioClip | null) => {
-                  if (!audio || audio.file !== file) return audio;
+                return replaceAudio(state, (audio) => {
+                  if (audio.file !== file) return audio;
                   if (audio.peaks && audio.bandLevels) return audio;
                   let next = completed.get(audio);
                   if (!next) {
@@ -933,18 +1000,7 @@ const createStateStore = (initialState?: Partial<EditorState>) =>
                     completed.set(audio, next);
                   }
                   return next;
-                };
-                const swap = (snapshot: DocumentSnapshot) => {
-                  const audio = complete(snapshot.audio);
-                  return audio === snapshot.audio
-                    ? snapshot
-                    : { ...snapshot, audio };
-                };
-                return {
-                  audio: complete(state.audio),
-                  past: state.past.map(swap),
-                  future: state.future.map(swap),
-                };
+                });
               },
               false,
               "addAudioWaveform"

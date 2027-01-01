@@ -46,6 +46,7 @@ export const createAudioClip = (info: AudioFileInfo): AudioClip => ({
   ...info,
   start: 0,
   length: Math.min(info.duration, MAX_CLIP_SECONDS),
+  startsAt: 0,
   volume: 1,
   peaks: null,
   bandLevels: null,
