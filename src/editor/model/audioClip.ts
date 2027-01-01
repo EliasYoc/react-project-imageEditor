@@ -46,6 +46,7 @@ export const createAudioClip = (info: AudioFileInfo): AudioClip => ({
   ...info,
   start: 0,
   length: Math.min(info.duration, MAX_CLIP_SECONDS),
+  startsAt: 0,
   volume: 1,
   peaks: null,
   bandLevels: null,
@@ -75,13 +76,17 @@ export const resizeClip = (clip: AudioClip, length: number): AudioClip =>
 
 /**
  * Los fundidos del trozo, en segundos: de entrada solo si no empieza en el 0,
- * y de salida solo si acaba antes que el audio.
+ * y de salida solo si acaba antes que el audio. En un trozo muy corto (en un
+ * video puede durar 1 s), el de salida ocupa como mucho su última cuarta parte.
  */
 export const fadesFor = ({ start, length, duration }: AudioClip) => ({
   fadeIn: start > 0 ? FADE_IN_SECONDS : 0,
   // Medio milisegundo de margen: el inicio puede venir de un arrastre y no
   // dar justo el final por los decimales.
-  fadeOut: start + length < duration - 0.0005 ? FADE_OUT_SECONDS : 0,
+  fadeOut:
+    start + length < duration - 0.0005
+      ? Math.min(FADE_OUT_SECONDS, length / 4)
+      : 0,
 });
 
 /**

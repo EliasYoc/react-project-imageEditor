@@ -94,12 +94,11 @@ describe("InsertMenu", () => {
     }
   );
 
-  it("sin audio (un video) no sale su opción, y la desactivada no se puede elegir", async () => {
+  it("una opción desactivada no se puede elegir", async () => {
     const notification = { onSelect: vi.fn(), disabled: true };
     const { user, menu } = await openInsertMenu({
-      options: { ...ALL_OPTIONS, audio: undefined, notification },
+      options: { ...ALL_OPTIONS, notification },
     });
-    expect(within(menu).queryByRole("button", { name: "Audio" })).toBeNull();
     const option = within(menu).getByRole("button", { name: "Notificación" });
     expect(option).toBeDisabled();
     await user.click(option);

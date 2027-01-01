@@ -1,12 +1,8 @@
-/*
- * Su tamaño lo pueden cambiar la opción alta (`--tall-*`, de `InsertGrid`) y
- * el diseño en un móvil estrecho (`--narrow-sticker-scale`).
- */
+/* Su tamaño lo puede cambiar el diseño en un móvil estrecho. */
 .sticker {
   position: absolute;
   max-width: none;
-  translate: var(--tall-sticker-shift, none);
-  scale: var(--tall-sticker-scale, var(--narrow-sticker-scale, none));
+  scale: var(--narrow-sticker-scale, none);
   pointer-events: none;
 }
 

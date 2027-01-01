@@ -6,9 +6,8 @@ import type {
   LogEntry,
   Size,
   SourceFileElement,
+  VideoClip,
 } from "../../../editor/model/types";
-import type { EditorState } from "../../../editor/store/editorStore";
-
 /**
  * El formato en que se guarda un dibujo. Hay dibujos guardados con versiones
  * anteriores de la app: al añadir algo al documento, los que no lo tienen
@@ -18,8 +17,10 @@ import type { EditorState } from "../../../editor/store/editorStore";
  *
  * - 2: las fotos con marco. La versión anterior no sabe que llevan un archivo
  *   y lo borraría.
+ * - 3: el audio de un video, en el historial del video. La versión anterior
+ *   espera en cada paso solo el trozo, y borraría los archivos del audio.
  */
-export const DRAWING_VERSION = 2;
+export const DRAWING_VERSION = 3;
 
 /**
  * Un elemento guardado que se pinta con un archivo: su URL deja de valer al
@@ -43,7 +44,22 @@ export interface SavedAudio extends Omit<AudioClip, "file" | "cover"> {
 export interface SavedSnapshot {
   log: number[];
   backdrop: Backdrop;
+  /** Falta en los pasos del historial de un video: va en `videoEdits`. */
+  audio?: SavedAudio | null;
+}
+
+/** Un paso del historial del video. */
+export interface SavedVideoSnapshot {
+  videoClip: VideoClip | null;
   audio: SavedAudio | null;
+}
+
+/** El trozo y el volumen del video, y los pasos de su historial. */
+export interface SavedVideoEdits {
+  videoClip: VideoClip | null;
+  /** Hasta la versión 2, cada paso era solo el trozo. */
+  videoPast: (SavedVideoSnapshot | VideoClip | null)[];
+  videoFuture: (SavedVideoSnapshot | VideoClip | null)[];
 }
 
 /** El documento y su historial, sin las entradas ni los archivos. */
@@ -60,7 +76,7 @@ export interface SavedDrawing {
    * El trozo y el volumen del video, con su historial. Falta en los dibujos
    * guardados antes de poder recortarlo.
    */
-  videoEdits?: Pick<EditorState, "videoClip" | "videoPast" | "videoFuture">;
+  videoEdits?: SavedVideoEdits;
   brush: BrushState;
   mode: EditorMode;
   selectedElementId: string | null;

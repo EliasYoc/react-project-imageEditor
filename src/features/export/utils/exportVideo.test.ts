@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAudioClip } from "../../../editor/model/audioClip";
 import {
   createInitialState,
   editorStore,
@@ -69,6 +70,7 @@ describe("exportVideo", () => {
       frameRate: 30,
       trim: null,
       volume: 1,
+      music: null,
       renderFrame: render,
       onProgress,
       signal,
@@ -95,6 +97,39 @@ describe("exportVideo", () => {
     expect(encodeVideo).toHaveBeenLastCalledWith(
       expect.objectContaining({ trim: null, volume: 0 })
     );
+  });
+
+  it("el audio entra en su momento del trozo; sin volumen, no va", async () => {
+    openVideo();
+    const options = {
+      onProgress: vi.fn(),
+      signal: new AbortController().signal,
+      frameRate: null,
+    };
+    const song = {
+      ...createAudioClip({
+        file: new File([""], "cancion.mp3"),
+        title: "cancion",
+        artist: null,
+        cover: null,
+        duration: 200,
+      }),
+      start: 30,
+      length: 4,
+      startsAt: 3,
+    };
+    editorStore.getState().setVideoClip({ start: 2, length: 3, volume: 1 });
+    editorStore.getState().setAudio(song);
+    await exportVideo(options);
+    expect(vi.mocked(encodeVideo).mock.lastCall?.[0].music).toMatchObject({
+      file: song.file,
+      at: 1,
+      window: { start: 30, length: 2, volume: 1, fadeOut: 0.5 },
+    });
+
+    editorStore.getState().setAudio({ ...song, volume: 0 });
+    await exportVideo(options);
+    expect(vi.mocked(encodeVideo).mock.lastCall?.[0].music).toBeNull();
   });
 
   it("pausa el video del lienzo antes de exportar", async () => {

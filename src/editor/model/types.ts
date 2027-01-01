@@ -787,9 +787,10 @@ export interface VideoClip {
 }
 
 /**
- * El audio de una foto o un lienzo: un trozo de un archivo que suena al
- * exportar el documento como video. Va en el historial, como la capa de
- * color. Los límites del trozo y sus fundidos están en `audioClip.ts`.
+ * El audio del documento: un trozo de un archivo que suena al exportarlo como
+ * video, mezclado con el sonido del video si lo tiene. Va en el historial: en
+ * una foto o un lienzo, en el del dibujo, y en un video, en el suyo. Los
+ * límites del trozo y sus fundidos están en `audioClip.ts`.
  */
 export interface AudioClip {
   /** El archivo original: se lee por partes, sin cargarlo entero en memoria. */
@@ -806,6 +807,12 @@ export interface AudioClip {
   start: number;
   /** Lo que dura el trozo, en segundos. */
   length: number;
+  /**
+   * En un video, el segundo de su archivo en el que empieza a sonar: así la
+   * música sigue en las mismas imágenes al recortarlo. En una foto o un
+   * lienzo suena desde el principio, y es 0.
+   */
+  startsAt: number;
   /** Volumen, de 0 a 1. */
   volume: number;
   /**

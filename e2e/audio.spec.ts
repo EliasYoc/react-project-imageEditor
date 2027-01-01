@@ -1,15 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   documentRect,
+  drag,
   exportVideo,
   fakeShareSheet,
   isDark,
   isWhite,
+  meterWebAudio,
   openBlankCanvas,
   openMenuItem,
+  openVideo,
   readVideo,
   screenPixels,
   tapAt,
+  toneLevels,
+  VIDEO,
+  videoRect,
+  webAudioLevel,
   type Rect,
   type Rgba,
 } from "./helpers";
@@ -21,6 +28,8 @@ interface ToneWav {
   /** El tramo fuerte (como el estribillo de una canción), en segundos. */
   loudFrom: number;
   loudTo: number;
+  /** El tono; 440 Hz, el mismo que el del video de prueba, si no se dice. */
+  hz?: number;
 }
 
 /**
@@ -34,38 +43,41 @@ async function addToneWav(page: Page, wav: ToneWav) {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Audio", exact: true }).click();
   const input = (await chooser).element();
-  await input.evaluate((element, { name, seconds, loudFrom, loudTo }) => {
-    const rate = 8000;
-    const count = rate * seconds;
-    const view = new DataView(new ArrayBuffer(44 + count * 2));
-    const writeText = (offset: number, text: string) => {
-      for (let index = 0; index < text.length; index++) {
-        view.setUint8(offset + index, text.charCodeAt(index));
+  await input.evaluate(
+    (element, { name, seconds, loudFrom, loudTo, hz = 440 }) => {
+      const rate = 8000;
+      const count = rate * seconds;
+      const view = new DataView(new ArrayBuffer(44 + count * 2));
+      const writeText = (offset: number, text: string) => {
+        for (let index = 0; index < text.length; index++) {
+          view.setUint8(offset + index, text.charCodeAt(index));
+        }
+      };
+      writeText(0, "RIFF");
+      view.setUint32(4, 36 + count * 2, true);
+      writeText(8, "WAVEfmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // mono
+      view.setUint32(24, rate, true);
+      view.setUint32(28, rate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeText(36, "data");
+      view.setUint32(40, count * 2, true);
+      for (let index = 0; index < count; index++) {
+        const time = index / rate;
+        const level = time >= loudFrom && time < loudTo ? 0.8 : 0.1;
+        const sample = level * Math.sin(2 * Math.PI * hz * time);
+        view.setInt16(44 + index * 2, Math.round(sample * 32767), true);
       }
-    };
-    writeText(0, "RIFF");
-    view.setUint32(4, 36 + count * 2, true);
-    writeText(8, "WAVEfmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // mono
-    view.setUint32(24, rate, true);
-    view.setUint32(28, rate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeText(36, "data");
-    view.setUint32(40, count * 2, true);
-    for (let index = 0; index < count; index++) {
-      const time = index / rate;
-      const level = time >= loudFrom && time < loudTo ? 0.8 : 0.1;
-      const sample = level * Math.sin(2 * Math.PI * 440 * time);
-      view.setInt16(44 + index * 2, Math.round(sample * 32767), true);
-    }
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([view.buffer], name, { type: "audio/wav" }));
-    (element as HTMLInputElement).files = transfer.files;
-    element.dispatchEvent(new Event("change", { bubbles: true }));
-  }, wav);
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([view.buffer], name, { type: "audio/wav" }));
+      (element as HTMLInputElement).files = transfer.files;
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    wav
+  );
 }
 
 /**
@@ -266,6 +278,147 @@ test.describe("Audio", () => {
     const exported = await readVideo(page, bytes, { times: [], points: [] });
     expect(exported.duration).toBeCloseTo(15, 0);
     expect(exported.soundSeconds).toBeCloseTo(15, 0);
+  });
+
+  test("en un video, el audio suena con él, y se exporta mezclado con su sonido", async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await meterWebAudio(page);
+    await openVideo(page);
+    await page.getByRole("radio", { name: "Dibujar" }).click();
+    await addToneWav(page, {
+      name: "Mi canción.wav",
+      seconds: 30,
+      loudFrom: 10,
+      loudTo: 20,
+      hz: 1000,
+    });
+    // Se oye en Reproductor: ni panel ni píldora.
+    await expect(
+      page.getByRole("radio", { name: "Reproductor" })
+    ).toBeChecked();
+    await expect(page.getByText("Mi canción")).toBeHidden();
+
+    await page.getByRole("button", { name: "Reproducir el video" }).focus();
+    await page.keyboard.press("Enter");
+    // Solo el audio pasa por Web Audio, y entra en su parte fuerte.
+    await expect
+      .poll(() => webAudioLevel(page), { intervals: [50] })
+      .toBeGreaterThan(0.5);
+    // El video dura 2 s: al acabarse, el audio calla con él.
+    await expect.poll(() => webAudioLevel(page)).toBe(0);
+
+    const { bytes } = await exportVideo(page, isMobile);
+    const [videoTone, songTone] = await toneLevels(page, bytes, [440, 1000]);
+    expect(videoTone).toBeGreaterThan(VIDEO.toneLevel);
+    expect(songTone).toBeGreaterThan(0.5);
+  });
+
+  test("en un video, las asas de su barra eligen cuándo suena; tocar la otra barra la activa, y la papelera lo quita", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    await addToneWav(page, {
+      name: "Mi canción.wav",
+      seconds: 30,
+      loudFrom: 10,
+      loudTo: 20,
+    });
+    const slider = (name: string) => page.getByRole("slider", { name });
+    const seconds = async (name: string) =>
+      Number(await slider(name).getAttribute("aria-valuenow"));
+    // Con la onda leída, suena desde su parte fuerte.
+    await expect.poll(() => seconds("Parte del audio")).toBeCloseTo(10, 0);
+
+    const strip = (name: string) => page.locator(`[data-strip="${name}"]`);
+    const centerY = (box: Rect) => box.y + box.height / 2;
+    const audioBox = (await strip("audio").boundingBox())!;
+    const y = centerY(audioBox);
+    await drag(
+      page,
+      [
+        { x: audioBox.x + 7, y },
+        { x: audioBox.x + audioBox.width * 0.4, y },
+      ],
+      isMobile
+    );
+    expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
+    expect(await seconds("Final del audio")).toBeCloseTo(VIDEO.duration, 1);
+    await expect
+      .poll(() => seconds("Momento del video"))
+      .toBeCloseTo(await seconds("Inicio del audio"), 1);
+
+    const videoBox = (await strip("video").boundingBox())!;
+    await tapAt(
+      page,
+      { x: videoBox.x + videoBox.width * 0.8, y: centerY(videoBox) },
+      isMobile
+    );
+    await expect(slider("Inicio del video")).toBeVisible();
+    await page.getByText("Mi canción").click({ force: true });
+    await expect(slider("Inicio del audio")).toBeVisible();
+
+    await page.getByRole("button", { name: /^Volumen: / }).click();
+    await slider("Volumen del audio").press("Home");
+    await expect(
+      page.getByRole("button", { name: "Volumen: video 100 %, audio 0 %" })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Quitar audio" }).click();
+    await expect(strip("audio")).toHaveCount(0);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
+  });
+
+  test("en un video, el disco pone la tarjeta: se ve en Reproductor, sale en el video y se edita en Texto", async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    if (isMobile) await fakeShareSheet(page);
+    await openVideo(page);
+    const video = await videoRect(page);
+    await addToneWav(page, {
+      name: "Marea alta.wav",
+      seconds: 5,
+      loudFrom: 0,
+      loudTo: 5,
+    });
+    await page.getByRole("button", { name: "Tarjeta de la canción" }).click();
+    const panel = page.getByRole("dialog", { name: "Tarjeta de la canción" });
+    await panel.getByRole("radio", { name: "Casete" }).click();
+    await expect(panel.getByRole("radio", { name: "Casete" })).toBeChecked();
+    await panel.getByRole("button", { name: "Cerrar" }).click();
+    await expect(panel).toBeHidden();
+    await expect(
+      page.getByRole("radio", { name: "Reproductor" })
+    ).toBeChecked();
+    await expect.poll(() => cassetteLabelCenter(page, video)).not.toBeNull();
+    const label = (await cassetteLabelCenter(page, video))!;
+
+    const { bytes } = await exportVideo(page, isMobile);
+    const exported = await readVideo(page, bytes, {
+      times: [0.2, 1.5],
+      points: [
+        {
+          x: Math.round((label.x / video.width) * VIDEO.width),
+          y: Math.round((label.y / video.height) * VIDEO.height),
+        },
+      ],
+    });
+    for (const [color] of exported.colors) {
+      expect(isCassetteLabel(color)).toBe(true);
+    }
+
+    // Para moverla, se toca en el lienzo: el panel es el mismo.
+    await page.getByRole("radio", { name: "Dibujar" }).click();
+    await tapAt(page, { x: video.x + label.x, y: video.y + label.y }, isMobile);
+    await page.getByRole("button", { name: "Estilo de la tarjeta" }).click();
+    await expect(panel.getByRole("radio", { name: "Casete" })).toBeChecked();
   });
 
   test("«Tarjeta en el lienzo» pone la tarjeta; tocarla cambia de estilo y su barra abre el panel", async ({

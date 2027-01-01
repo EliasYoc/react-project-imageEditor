@@ -230,15 +230,15 @@ describe("foto y capa de color", () => {
   });
 });
 
-describe("audio", () => {
-  const song = createAudioClip({
-    file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
-    title: "cancion",
-    artist: null,
-    cover: null,
-    duration: 222,
-  });
+const song = createAudioClip({
+  file: new File([""], "cancion.mp3", { type: "audio/mpeg" }),
+  title: "cancion",
+  artist: null,
+  cover: null,
+  duration: 222,
+});
 
+describe("audio", () => {
   it("setAudio pone y quita el audio, y se puede deshacer y rehacer", () => {
     state().setAudio(song);
     expect(state().audio).toBe(song);
@@ -465,7 +465,7 @@ describe("trozo del video", () => {
       state().setVideoClip({ start, length: 5, volume: 1 }, "video-start");
     }
     // Un gesto es un solo paso.
-    expect(state().videoPast).toEqual([null]);
+    expect(state().videoPast).toEqual([{ videoClip: null, audio: null }]);
     expect(state().past).toHaveLength(0);
     expect(selectHasEdits(state())).toBe(true);
 
@@ -538,6 +538,49 @@ describe("trozo del video", () => {
     openVideo();
     expect(state().videoClip).toBeNull();
     expect(state().videoPast).toHaveLength(0);
+  });
+
+  it("el audio va en el historial del video: deshacer en el dibujo no lo cambia", () => {
+    state().addStroke(stroke());
+    state().setAudio(song);
+    state().setVideoClip(trimmed);
+    expect(state().past).toHaveLength(1);
+
+    state().undo();
+    expect(state().audio).toBe(song);
+    state().redo();
+    expect(state().audio).toBe(song);
+
+    state().undoVideo();
+    expect(state()).toMatchObject({ audio: song, videoClip: null });
+    state().undoVideo();
+    expect(state().audio).toBeNull();
+    expect(state().log).toHaveLength(1);
+    state().redoVideo();
+    expect(state().audio).toBe(song);
+
+    // La onda llega también a los pasos del video.
+    state().setAudio(null);
+    const loudest = moveClip(song, 42);
+    state().completeAudio(song, loudest);
+    state().undoVideo();
+    expect(state().audio).toBe(loudest);
+  });
+
+  it("al quitar el audio, la tarjeta de la canción se queda sin seleccionar y vuelve con él", () => {
+    state().setAudio(song);
+    const id = state().addMusicCard({
+      style: "pill",
+      center: { x: 100, y: 100 },
+      scale: 1,
+    });
+    state().setMode("text");
+    state().setAudio(null);
+    expect(state()).toMatchObject({ selectedElementId: null, mode: "draw" });
+
+    state().undoVideo();
+    expect(state().audio).toBe(song);
+    expect(selectMusicCard(state())?.id).toBe(id);
   });
 
   it("sin video no hace nada", () => {

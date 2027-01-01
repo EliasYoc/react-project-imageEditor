@@ -12,6 +12,7 @@ import {
   isDark,
   isRed,
   isWhite,
+  meterWebAudio,
   openMenuItem,
   openPhoto,
   openSection,
@@ -21,6 +22,7 @@ import {
   scratchFileNames,
   tapAt,
   videoRect,
+  webAudioLevel,
   type Rgba,
 } from "./helpers";
 import { SITE_NAME } from "../src/lib/site";
@@ -37,8 +39,7 @@ const pauseButton = (page: Page) =>
 
 /**
  * Imita el `<video>` de un iPhone: el volumen que se le pone vuelve a 1 en otra
- * tarea, y no cambia lo que suena. Lo que sale por Web Audio se puede medir
- * (ver `webAudioLevel`).
+ * tarea, y no cambia lo que suena.
  */
 const imitateIPhoneVolume = (page: Page) =>
   page.addInitScript(() => {
@@ -53,31 +54,6 @@ const imitateIPhoneVolume = (page: Page) =>
         setTimeout(() => volumes.delete(this));
       },
     });
-    const connect = AudioNode.prototype.connect as (
-      this: AudioNode,
-      target: AudioNode
-    ) => AudioNode;
-    AudioNode.prototype.connect = function (
-      this: AudioNode,
-      target: AudioNode
-    ) {
-      if (target instanceof AudioDestinationNode) {
-        const meter = this.context.createAnalyser();
-        connect.call(this, meter);
-        Object.assign(window, { meter });
-      }
-      return connect.call(this, target);
-    } as typeof AudioNode.prototype.connect;
-  });
-
-/** Lo fuerte que sale ahora el sonido por Web Audio (0 si nada pasa por él). */
-const webAudioLevel = (page: Page) =>
-  page.evaluate(() => {
-    const { meter } = window as { meter?: AnalyserNode };
-    if (!meter) return 0;
-    const samples = new Float32Array(meter.fftSize);
-    meter.getFloatTimeDomainData(samples);
-    return Math.hypot(...samples) / Math.sqrt(samples.length);
   });
 
 /** La línea de lo que se ve. */
@@ -325,6 +301,7 @@ test.describe("Reproducción del video", () => {
     page,
   }) => {
     await imitateIPhoneVolume(page);
+    await meterWebAudio(page);
     await openVideo(page);
     await page.getByRole("button", { name: /^Volumen: / }).click();
     const slider = page.getByRole("slider", { name: "Volumen" });

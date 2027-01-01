@@ -22,6 +22,21 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** tras recortar y deshacer, recargar y «Seguir editando» deja rehacer.
 - **unit:** los botones de la cabecera no reciben el foco en Reproductor.
 
+## El audio de un video
+
+- **unit:** añadir un audio con un video abre Reproductor, sin el panel, y con la
+  onda leída empieza por su parte más fuerte.
+- **e2e:** recargar y «Seguir editando» conserva el audio, que suena al
+  reproducir.
+- **e2e:** con el video al 0 %, se exporta solo el audio, y el diálogo no dice
+  «sin sonido».
+- **e2e:** arrastrar la onda cambia la parte de la canción, y una nota más corta
+  que el video cambia de momento.
+- **unit:** la línea arrastrada desde la barra inactiva mueve el video sin activar
+  esa barra.
+- **manual (iPhone):** el audio y el video suenan a la vez, también con
+  auriculares Bluetooth y con el interruptor de silencio.
+
 ## El volumen del video
 
 - **e2e:** un video exportado con el volumen al 50 % suena a la mitad.
@@ -1694,6 +1709,12 @@ break-word` es estándar, pero queda por comprobar a mano que las líneas
 - **unit:** `addAudioWaveform` no cambia un audio que ya tiene su onda.
 - **e2e:** las barras de la Píldora saltan con cada golpe, en el lienzo mientras
   suena y en el video exportado.
+- **e2e:** en un video con el audio recortado, la barra del Reproductor está a 0
+  antes de que entre, avanza mientras suena y se queda al final, igual en el
+  lienzo y en el MP4.
+- **e2e:** en un video, quitar el audio esconde la tarjeta y deshacer la devuelve.
+- **e2e (móvil, 320 px):** el volumen, deshacer, el disco, la papelera y los
+  botones de la vista caben en una fila.
 
 ## El panel de la notificación
 

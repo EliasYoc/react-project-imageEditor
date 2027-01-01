@@ -19,6 +19,7 @@ import {
   EMPTY_PHOTO,
   type DocumentSnapshot,
   type RestoredDocument,
+  type VideoSnapshot,
 } from "../../../editor/store/editorStore";
 import { openImageFile, openVideoFile } from "../../home";
 import { reinsertFile } from "../../images";
@@ -28,9 +29,11 @@ import type {
   SavedDrawing,
   SavedEntry,
   SavedSnapshot,
+  SavedVideoEdits,
+  SavedVideoSnapshot,
 } from "./savedDrawing";
 
-const UNTOUCHED_VIDEO: NonNullable<SavedDrawing["videoEdits"]> = {
+const UNTOUCHED_VIDEO: SavedVideoEdits = {
   videoClip: null,
   videoPast: [],
   videoFuture: [],
@@ -41,13 +44,21 @@ export const entryNumbersIn = ({ current, past, future }: SavedDrawing) => [
   ...new Set([current, ...past, ...future].flatMap(({ log }) => log)),
 ];
 
+/** Un paso del historial del video. Hasta la versión 2, era solo el trozo. */
+const toVideoSnapshot = (
+  step: SavedVideoEdits["videoPast"][number]
+): SavedVideoSnapshot =>
+  step && "videoClip" in step ? step : { videoClip: step, audio: null };
+
 /** Todos los números de los archivos que usa un dibujo guardado. */
 export const fileNumbersIn = (
-  { background, current, past, future }: SavedDrawing,
+  { background, current, past, future, videoEdits }: SavedDrawing,
   entries: ReadonlyMap<number, SavedEntry>
 ) => {
   const numbers = new Set<number | null>([background?.file ?? null]);
-  for (const { audio } of [current, ...past, ...future]) {
+  const { videoPast, videoFuture } = videoEdits ?? UNTOUCHED_VIDEO;
+  const videoSteps = [...videoPast, ...videoFuture].map(toVideoSnapshot);
+  for (const { audio } of [current, ...past, ...future, ...videoSteps]) {
     numbers.add(audio?.file ?? null).add(audio?.cover ?? null);
   }
   for (const entry of entries.values()) {
@@ -143,8 +154,14 @@ const restoreBrush = (brush: BrushState): BrushState => {
   };
 };
 
-/** Un audio guardado antes de medir las bandas: las lee `restoreWaveform`. */
-const NO_BAND_LEVELS: Pick<AudioClip, "bandLevels"> = { bandLevels: null };
+/**
+ * Lo que le falta a un audio de una versión anterior: las bandas, que lee
+ * `restoreWaveform`, y cuándo empieza (en una foto, siempre al principio).
+ */
+const FIRST_AUDIO: Pick<AudioClip, "bandLevels" | "startsAt"> = {
+  bandLevels: null,
+  startsAt: 0,
+};
 
 const openBackground = async (
   { background }: SavedDrawing,
@@ -193,11 +210,12 @@ export const restoreDrawing = async (
       const file = files.get(saved.file);
       const cover =
         saved.cover === null ? null : (files.get(saved.cover) ?? null);
-      audio = file ? { ...NO_BAND_LEVELS, ...saved, file, cover } : null;
+      audio = file ? { ...FIRST_AUDIO, ...saved, file, cover } : null;
       audios.set(saved, audio);
     }
     return audio;
   };
+  const hasVideo = drawing.background?.kind === "video";
   const restoreSnapshot = ({
     log,
     backdrop,
@@ -205,10 +223,19 @@ export const restoreDrawing = async (
   }: SavedSnapshot): DocumentSnapshot => ({
     log: restoreLog(log),
     backdrop,
-    audio: audio && restoreAudio(audio),
+    // Un video de la versión 2 lo tiene, vacío: deshacer quitaría el audio.
+    ...(!hasVideo && { audio: audio ? restoreAudio(audio) : null }),
   });
+  const restoreVideoSnapshot = (
+    step: SavedVideoEdits["videoPast"][number]
+  ): VideoSnapshot => {
+    const { videoClip, audio } = toVideoSnapshot(step);
+    return { videoClip, audio: audio && restoreAudio(audio) };
+  };
 
-  const { log, backdrop, audio } = restoreSnapshot(drawing.current);
+  const { log, backdrop } = restoreSnapshot(drawing.current);
+  const { audio } = drawing.current;
+  const videoEdits = drawing.videoEdits ?? UNTOUCHED_VIDEO;
   const hasEntry = (id: string | null) => log.some((entry) => entry.id === id);
   const isSelectionKept = hasEntry(drawing.selectedElementId);
   // El modo Texto es para el elemento seleccionado (`modeForSelection`).
@@ -219,10 +246,12 @@ export const restoreDrawing = async (
       photo: background ?? { ...EMPTY_PHOTO },
       log,
       backdrop,
-      audio,
+      audio: audio ? restoreAudio(audio) : null,
       past: drawing.past.map(restoreSnapshot),
       future: drawing.future.map(restoreSnapshot),
-      ...(drawing.videoEdits ?? UNTOUCHED_VIDEO),
+      videoClip: videoEdits.videoClip,
+      videoPast: videoEdits.videoPast.map(restoreVideoSnapshot),
+      videoFuture: videoEdits.videoFuture.map(restoreVideoSnapshot),
       brush: restoreBrush(drawing.brush),
       mode: canKeepMode ? drawing.mode : "draw",
       selectedElementId: isSelectionKept ? drawing.selectedElementId : null,

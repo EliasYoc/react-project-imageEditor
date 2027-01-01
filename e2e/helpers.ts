@@ -754,6 +754,61 @@ export const scratchFileNames = (page: Page) =>
     return names;
   });
 
+/** Deja medir lo que suena por Web Audio (`webAudioLevel`). Antes de abrir la app. */
+export const meterWebAudio = (page: Page) =>
+  page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect as (
+      this: AudioNode,
+      target: AudioNode
+    ) => AudioNode;
+    AudioNode.prototype.connect = function (
+      this: AudioNode,
+      target: AudioNode
+    ) {
+      // Al preparar o exportar el audio, el contexto no suena.
+      if (
+        target instanceof AudioDestinationNode &&
+        this.context instanceof AudioContext
+      ) {
+        const meter = this.context.createAnalyser();
+        connect.call(this, meter);
+        Object.assign(window, { meter });
+      }
+      return connect.call(this, target);
+    } as typeof AudioNode.prototype.connect;
+  });
+
+/** Lo fuerte que sale ahora el sonido por Web Audio (0 si nada pasa por él). */
+export const webAudioLevel = (page: Page) =>
+  page.evaluate(() => {
+    const { meter } = window as { meter?: AnalyserNode };
+    if (!meter) return 0;
+    const samples = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return Math.hypot(...samples) / Math.sqrt(samples.length);
+  });
+
+/** La amplitud (0–1) de cada tono de `tones` (Hz) en el sonido de un video. */
+export const toneLevels = (page: Page, bytes: Uint8Array, tones: number[]) =>
+  page.evaluate(
+    async ({ base64, tones }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const context = new OfflineAudioContext(1, 1, 48_000);
+      const sound = await context.decodeAudioData(bytes.buffer);
+      const samples = sound.getChannelData(0);
+      return tones.map((hz) => {
+        let [cosine, sine] = [0, 0];
+        samples.forEach((sample, index) => {
+          const angle = (2 * Math.PI * hz * index) / sound.sampleRate;
+          cosine += sample * Math.cos(angle);
+          sine += sample * Math.sin(angle);
+        });
+        return (2 * Math.hypot(cosine, sine)) / samples.length;
+      });
+    },
+    { base64: bytesToBase64(bytes), tones }
+  );
+
 /** Lo que se lee de un video exportado (ver `readVideo`). */
 export interface VideoContents {
   width: number;

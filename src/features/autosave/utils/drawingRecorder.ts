@@ -7,6 +7,7 @@ import {
 import type {
   DocumentSnapshot,
   EditorState,
+  VideoSnapshot,
 } from "../../../editor/store/editorStore";
 import { startingModeFor } from "../../../editor/store/selectors";
 import { insertedFile } from "../../images";
@@ -15,6 +16,7 @@ import type {
   SavedDrawing,
   SavedEntry,
   SavedSnapshot,
+  SavedVideoSnapshot,
 } from "./savedDrawing";
 
 /** Lo que se está escribiendo en el editor de texto, aún fuera del documento. */
@@ -159,6 +161,13 @@ export const createDrawingRecorder = (
     }: DocumentSnapshot): SavedSnapshot => ({
       log: saveLog(log),
       backdrop,
+      ...(audio !== undefined && { audio: audio && saveAudio(audio) }),
+    });
+    const saveVideoSnapshot = ({
+      videoClip,
+      audio,
+    }: VideoSnapshot): SavedVideoSnapshot => ({
+      videoClip,
       audio: audio && saveAudio(audio),
     });
 
@@ -182,8 +191,8 @@ export const createDrawingRecorder = (
       future: state.future.map(saveVersion),
       videoEdits: {
         videoClip: state.videoClip,
-        videoPast: state.videoPast,
-        videoFuture: state.videoFuture,
+        videoPast: state.videoPast.map(saveVideoSnapshot),
+        videoFuture: state.videoFuture.map(saveVideoSnapshot),
       },
       brush: state.brush,
       // En el inicio, el documento sigue abierto detrás: se vuelve a la misma

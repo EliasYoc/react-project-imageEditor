@@ -33,15 +33,8 @@
   border-radius: 4px;
 }
 
-.option[data-option="files"],
-.option[data-tall] {
+.option[data-option="files"] {
   grid-row: span 2;
-}
-
-/* Con el doble de alto, el dibujo crece y baja: si no, queda medio vacía. */
-.option[data-tall] {
-  --tall-sticker-scale: 1.35;
-  --tall-sticker-shift: -20px 60px;
 }
 
 .option[data-option="photoFrame"],

@@ -1,4 +1,5 @@
 import { playbackStart } from "../../../editor/model/videoClip";
+import { unlockVideoAudio } from "../../../editor/stage/videoAudioContext";
 import { unlockVideoVolume } from "../../../editor/stage/videoVolume";
 import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideo, selectVideoClip } from "../../../editor/store/selectors";
@@ -14,6 +15,7 @@ export const playVideo = (video: HTMLVideoElement) => {
     const start = playbackStart(clip, video.currentTime);
     if (start !== video.currentTime) seekVideoNow(video, start);
     unlockVideoVolume(video, clip.volume);
+    unlockVideoAudio();
   }
   // `play` falla si el navegador no deja reproducir (p. ej. sin un toque del
   // usuario): el video se queda en pausa, que es lo que se ve.

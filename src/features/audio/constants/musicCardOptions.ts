@@ -60,7 +60,7 @@ interface MusicCardOption {
   icon: LucideIcon;
 }
 
-/** Cada estilo de la tarjeta en el panel Audio. */
+/** Cada estilo de la tarjeta en su panel. */
 export const MUSIC_CARD_STYLE_OPTIONS: Record<MusicCardStyle, MusicCardOption> =
   {
     pill: { label: "Píldora", icon: Pill },
@@ -109,6 +109,8 @@ export const MUSIC_CARD_COLOR_NAMES: Record<
 };
 
 export const MUSIC_CARD_TEXTS = {
+  /** En un video, su panel y el botón que lo abre en Reproductor. */
+  panelTitle: "Tarjeta de la canción",
   heading: "Tarjeta en el lienzo",
   tone: "Color",
   styleButton: "Estilo de la tarjeta",

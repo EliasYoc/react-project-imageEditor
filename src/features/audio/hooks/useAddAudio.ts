@@ -1,4 +1,6 @@
 import type { ReactElement } from "react";
+import { editorStore } from "../../../editor/store/editorStore";
+import { selectHasVideo } from "../../../editor/store/selectors";
 import { useFilePicker } from "../../../hooks/useFilePicker";
 import { AUDIO_FILE_TYPES } from "../constants/audioFiles";
 import { addAudioFile } from "../utils/addAudioFile";
@@ -17,7 +19,7 @@ interface AddAudio {
 /**
  * Elegir el audio del documento. El toque que abre el selector deja lista la
  * escucha (`unlockPreview`): en iOS, al elegir el archivo ya no hay gesto y
- * el audio no sonaría.
+ * el audio no sonaría. En un video no hace falta: suena al reproducirlo.
  */
 export const useAddAudio = (): AddAudio => {
   const { openPicker, fileInput } = useFilePicker({
@@ -25,7 +27,7 @@ export const useAddAudio = (): AddAudio => {
     onFile: addAudioFile,
   });
   const pickAudio = () => {
-    unlockPreview();
+    if (!selectHasVideo(editorStore.getState())) unlockPreview();
     openPicker();
   };
   return { pickAudio, fileInput };

@@ -29,7 +29,7 @@
   translate: 2px 0;
 }
 
-.button[data-playing] {
+.button[data-hidden] {
   opacity: 0;
   scale: 1.25;
 }

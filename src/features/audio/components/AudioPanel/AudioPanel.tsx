@@ -14,12 +14,10 @@ import { Slider } from "../../../../components/ui/Slider";
 import { volumeIconFor } from "../../../../components/ui/volumeIcon";
 import { isWholeAudio } from "../../../../editor/model/audioClip";
 import type { AudioClip } from "../../../../editor/model/types";
-import {
-  editorStore,
-  useEditorStore,
-} from "../../../../editor/store/editorStore";
-import { selectAudio } from "../../../../editor/store/selectors";
+import { editorStore } from "../../../../editor/store/editorStore";
 import { formatTime } from "../../../../lib/formatTime";
+import { MUSIC_CARD_TEXTS } from "../../constants/musicCardOptions";
+import { useAudioPanel } from "../../hooks/useAudioPanel";
 import {
   playClip,
   resetPreview,
@@ -140,7 +138,7 @@ const AudioPanelBody = ({ audio }: { audio: AudioClip }) => {
         peaks={peaks}
         onAdjustingChange={setIsAdjusting}
       />
-      <MusicCardPicker />
+      <MusicCardPicker heading={MUSIC_CARD_TEXTS.heading} />
     </div>
   );
 };
@@ -153,16 +151,11 @@ export interface AudioPanelProps {
 /**
  * El panel Audio: la canción (que suena mientras está abierto), su volumen y
  * el recortador para elegir el trozo. Lo abren «Audio» (menú Insertar), la píldora del
- * audio y la tarjeta de la canción; ⋮ deja cambiarlo o quitarlo.
+ * audio y la tarjeta de la canción; ⋮ deja cambiarlo o quitarlo. En un video
+ * está `MusicCardPanel` en su lugar.
  */
 const AudioPanel = ({ onChangeAudio }: AudioPanelProps) => {
-  const audio = useEditorStore(selectAudio);
-  const isOpen = useEditorStore((state) => state.isEditingAudio);
-
-  // Sin audio (quitado, deshecho o un documento nuevo), el panel se cierra.
-  useEffect(() => {
-    if (!audio) editorStore.getState().stopAudioEditing();
-  }, [audio]);
+  const { audio, isOpen, onOpenChange } = useAudioPanel();
 
   const menu = (
     <Menu
@@ -185,10 +178,8 @@ const AudioPanel = ({ onChangeAudio }: AudioPanelProps) => {
 
   return (
     <Panel
-      open={isOpen && audio !== null}
-      onOpenChange={(open) =>
-        !open && editorStore.getState().stopAudioEditing()
-      }
+      open={isOpen}
+      onOpenChange={onOpenChange}
       title="Audio"
       icon={Music}
       description={

@@ -11,7 +11,8 @@ import { MUSIC_CARD_TEXTS } from "../../constants/musicCardOptions";
 
 /**
  * «Estilo de la tarjeta», en la barra de la tarjeta de la canción
- * seleccionada: abre el panel Audio, donde se eligen su estilo y su color.
+ * seleccionada: abre el panel donde se eligen su estilo y su color (Audio o, en
+ * un video, el suyo).
  * Con otro elemento seleccionado no sale.
  */
 const MusicCardStyleButton = () => {

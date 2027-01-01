@@ -1,5 +1,6 @@
 import {
   AudioBufferSource,
+  type AudioCodec,
   AudioSample,
   BlobSource,
   BufferTarget,
@@ -16,6 +17,12 @@ import {
   StreamTarget,
 } from "mediabunny";
 import type { Size } from "../../../editor/model/types";
+import {
+  createSoundMix,
+  hasReadableSound,
+  OUTPUT_SAMPLE_RATE,
+  type MixSource,
+} from "../../../lib/audio/audioFile";
 import type { ScratchFile } from "../../../lib/scratchFiles";
 import { VIDEO_FORMATS } from "../../../lib/videoFormats";
 import type { DrawBackground } from "./documentCompositor";
@@ -74,6 +81,8 @@ export interface EncodeVideoOptions {
   trim: { start: number; end: number } | null;
   /** Volumen del sonido, de 0 (sale sin sonido) a 1 (como el original). */
   volume: number;
+  /** El audio que se añade (`at`: el segundo del MP4 en que entra), o null. */
+  music: MixSource | null;
   /**
    * Compone un fotograma: `drawBackground` pinta el fotograma original y el
    * resultado lleva encima el resto del documento, con los GIFs en el
@@ -95,13 +104,36 @@ export interface EncodeVideoOptions {
 }
 
 export type EncodeVideoResult =
-  /** `hasLostSound`: el video tenía sonido y no se pudo conservar. */
+  /** `hasLostSound`: el video o su audio tenían sonido y no se pudo conservar. */
   | { status: "done"; blob: Blob; hasLostSound: boolean }
   | { status: "canceled" }
   /** El navegador no puede decodificar este video o codificar el MP4. */
   | { status: "unsupported" };
 
 const MP4_TYPE = "video/mp4";
+
+/** Los códecs de sonido para el MP4, por orden: AAC, y si no, Opus. */
+const AUDIO_CODECS = ["aac", "opus"] as const;
+
+type SoundFormat = Pick<AudioBuffer, "numberOfChannels" | "sampleRate">;
+
+/** El de `createSoundMix`. */
+const MIX_FORMAT: SoundFormat = {
+  numberOfChannels: 2,
+  sampleRate: OUTPUT_SAMPLE_RATE,
+};
+
+/**
+ * El códec para el sonido del MP4, o null si el navegador no sabe codificar ni
+ * AAC ni Opus (Safari 18 o anterior).
+ */
+const findAudioCodec = ({ numberOfChannels, sampleRate }: SoundFormat) => {
+  const supported = new Mp4OutputFormat().getSupportedAudioCodecs();
+  return getFirstEncodableAudioCodec(
+    AUDIO_CODECS.filter((candidate) => supported.includes(candidate)),
+    { numberOfChannels, sampleRate, quality: QUALITY_HIGH }
+  );
+};
 
 /**
  * Dónde escribe mediabunny el MP4 y cómo se lee al terminar.
@@ -151,8 +183,12 @@ const withVolume = (sample: AudioSample, volume: number) => {
 };
 
 /** Qué se hace con el sonido del original (ver `encodeVideo`, «Sonido»). */
-const audioOptionsFor = (volume: number): ConversionAudioOptions => {
-  if (volume === 0) return { discard: true };
+const audioOptionsFor = (
+  volume: number,
+  isMixed: boolean
+): ConversionAudioOptions => {
+  // Con un audio añadido, el sonido va en la pista de la mezcla.
+  if (volume === 0 || isMixed) return { discard: true };
   if (volume === 1) return {};
   return {
     quality: QUALITY_HIGH,
@@ -178,6 +214,9 @@ const audioOptionsFor = (volume: number): ConversionAudioOptions => {
  * - **Sonido:** se copia tal cual cuando el MP4 admite su códec (AAC, el de
  *   casi todos los teléfonos), también con `trim`. Si no lo admite, o si lleva
  *   otro `volume`, se vuelve a codificar; con `volume` 0 no hay sonido.
+ * - **Audio añadido:** con `music`, la pista de sonido la hacemos aquí, con
+ *   los dos mezclados (`convertWithMusic`). Así se oye aunque el video no
+ *   tenga sonido, o se le acabe antes que la imagen.
  * - **Giro:** los videos de teléfono suelen guardarse tumbados, con una nota
  *   de "girar 90°". Aquí cada fotograma llega ya derecho y la salida no lleva
  *   esa nota (`allowTransformationMetadata: false`).
@@ -193,6 +232,7 @@ export const encodeVideo = async ({
   frameRate,
   trim,
   volume,
+  music,
   renderFrame,
   onProgress,
   signal,
@@ -203,6 +243,7 @@ export const encodeVideo = async ({
     formats: VIDEO_FORMATS,
   });
   const { output, readFile } = createOutput(destination);
+  const musicCodec = music && (await findAudioCodec(MIX_FORMAT));
 
   const conversion = await Conversion.init({
     input,
@@ -220,8 +261,11 @@ export const encodeVideo = async ({
           sample.timestamp
         ),
     },
-    audio: audioOptionsFor(volume),
-    trim: trim ?? undefined,
+    audio: audioOptionsFor(volume, musicCodec !== null),
+    // La mezcla empieza en el 0: la imagen, también, aunque su primer
+    // fotograma llegue un poco después.
+    trim: trim ?? (musicCodec ? { start: 0 } : undefined),
+    composable: musicCodec !== null,
     // Lo que no se pueda convertir se comprueba justo debajo.
     showWarnings: false,
   });
@@ -232,14 +276,36 @@ export const encodeVideo = async ({
   }
   if (signal.aborted) return { status: "canceled" };
 
+  let isOriginalSoundLost =
+    volume > 0 && discarded.some((track) => track.isAudioTrack());
   conversion.onProgress = onProgress;
   const cancel = () => void conversion.cancel();
   signal.addEventListener("abort", cancel);
   try {
-    await conversion.execute();
+    if (music && musicCodec) {
+      // Descartado para mezclarlo, no perdido: solo si no se puede leer.
+      const hasSound = volume > 0 && (await hasReadableSound(file));
+      isOriginalSoundLost &&= !hasSound;
+      const start = trim?.start ?? 0;
+      const duration = (trim?.end ?? (await input.computeDuration())) - start;
+      const original: MixSource = {
+        file,
+        window: { start, length: duration, volume, fadeIn: 0, fadeOut: 0 },
+        at: 0,
+      };
+      await convertWithMusic({
+        conversion,
+        codec: musicCodec,
+        sources: hasSound ? [original, music] : [music],
+        duration,
+      });
+    } else {
+      await conversion.execute();
+    }
   } catch (error) {
     // mediabunny cierra el archivo al cancelar, pero sin esperar: se espera
     // aquí, para que quien lo borre después lo encuentre ya cerrado.
+    if (conversion.state !== "canceled") await conversion.cancel();
     await output.cancel().catch(() => {});
     if (error instanceof ConversionCanceledError) return { status: "canceled" };
     throw error;
@@ -251,8 +317,49 @@ export const encodeVideo = async ({
     status: "done",
     blob: await readFile(),
     // Sin sonido porque se pidió así no es haberlo perdido.
-    hasLostSound: volume > 0 && discarded.some((track) => track.isAudioTrack()),
+    hasLostSound: isOriginalSoundLost || (music !== null && !musicCodec),
   };
+};
+
+/** El video y su sonido avanzan juntos, en partes de este largo, en segundos. */
+const MIX_CHUNK_SECONDS = 5;
+
+interface ConvertWithMusicOptions {
+  /** La del video, sin sonido y `composable`: la salida la llevamos nosotros. */
+  conversion: Conversion;
+  codec: AudioCodec;
+  sources: MixSource[];
+  /** Lo que dura el MP4, en segundos. */
+  duration: number;
+}
+
+/**
+ * Convierte el video y le pone una pista de sonido con `sources` mezclados. Se
+ * alternan una parte del sonido y la misma de la imagen: si una pista se
+ * adelantara mucho, el MP4 la guardaría en memoria mientras espera a la otra.
+ */
+const convertWithMusic = async ({
+  conversion,
+  codec,
+  sources,
+  duration,
+}: ConvertWithMusicOptions) => {
+  const { output } = conversion;
+  const track = new AudioBufferSource({ codec, quality: QUALITY_HIGH });
+  output.addAudioTrack(track);
+  await output.start();
+  const mix = await createSoundMix(sources);
+  try {
+    for (let from = 0; from < duration; from += MIX_CHUNK_SECONDS) {
+      const to = Math.min(from + MIX_CHUNK_SECONDS, duration);
+      await track.add(await mix.render(from, to));
+      await conversion.execute({ until: to });
+    }
+    await conversion.execute();
+    await output.finalize();
+  } finally {
+    mix.dispose();
+  }
 };
 
 export interface EncodeFramesOptions {
@@ -278,8 +385,6 @@ export interface EncodeFramesOptions {
   audio?: AudioBuffer;
 }
 
-/** Los códecs de sonido para el MP4, por orden: AAC, y si no, Opus. */
-const AUDIO_CODECS = ["aac", "opus"] as const;
 /** El sonido se añade en trozos de este largo, en segundos. */
 const AUDIO_CHUNK_SECONDS = 1;
 
@@ -305,19 +410,11 @@ const sliceAudio = (buffer: AudioBuffer, from: number, seconds: number) => {
 };
 
 /**
- * La pista de sonido del MP4, o null si el navegador no sabe codificar ni
- * AAC ni Opus (Safari 18 o anterior): entonces el video sale sin sonido.
+ * La pista de sonido del MP4, o null si no hay códec: entonces el video sale
+ * sin sonido.
  */
 const createAudioTrack = async (audio: AudioBuffer) => {
-  const supported = new Mp4OutputFormat().getSupportedAudioCodecs();
-  const codec = await getFirstEncodableAudioCodec(
-    AUDIO_CODECS.filter((candidate) => supported.includes(candidate)),
-    {
-      numberOfChannels: audio.numberOfChannels,
-      sampleRate: audio.sampleRate,
-      quality: QUALITY_HIGH,
-    }
-  );
+  const codec = await findAudioCodec(audio);
   if (!codec) return null;
   const source = new AudioBufferSource({ codec, quality: QUALITY_HIGH });
   let addedSeconds = 0;

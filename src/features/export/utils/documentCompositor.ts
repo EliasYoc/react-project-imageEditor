@@ -15,12 +15,14 @@ import {
   type Size,
   type StrokeEntry,
 } from "../../../editor/model/types";
+import { musicCardTrack } from "../../../editor/stage/musicCardClock";
 import type { EditorStore } from "../../../editor/store/editorStore";
 import {
   selectElements,
   selectHasBackground,
   selectNotifications,
   selectStrokeLayers,
+  selectVideoClip,
 } from "../../../editor/store/selectors";
 import { notificationAt } from "../../../editor/elements/notification/notificationTimeline";
 import { createCanvas, get2dContext } from "../../../lib/canvas";
@@ -128,8 +130,7 @@ export const createDocumentCompositor = async (
   output: Size,
   /**
    * El segundo del trozo que muestra la tarjeta de la canción en cada
-   * `render(seconds)`. Por omisión, el de un video, que empieza con el
-   * trozo: `seconds`, una vuelta tras otra.
+   * `render(seconds)`. Por omisión, el de un video (`musicCardTrack`).
    */
   musicCardSecondsAt?: (seconds: number) => number,
   /**
@@ -215,18 +216,14 @@ export const createDocumentCompositor = async (
     : null;
   let liveElements: ElementsRenderer | null = null;
   if (elements.length) {
-    const { audio } = state;
+    const track = state.audio
+      ? musicCardTrack(state.audio, selectVideoClip(state))
+      : null;
     const renderer = await createElementsRenderer(
       elements,
       canvasSize,
       output,
-      audio
-        ? {
-            audio,
-            secondsAt:
-              musicCardSecondsAt ?? ((seconds) => seconds % audio.length),
-          }
-        : null,
+      track && { ...track, secondsAt: musicCardSecondsAt ?? track.secondsAt },
       notificationViewAt ??
         ((seconds) => notificationAt(selectNotifications(state), seconds)),
       blurBackdrop,
