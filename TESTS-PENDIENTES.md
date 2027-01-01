@@ -68,7 +68,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **unit:** un segundo dedo en la tira no cambia el arrastre del primero.
 - **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde
   iba y no cuenta como un toque.
-- **unit:** `readThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
+- **unit:** `openThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
   del centro.
 - **manual (iPhone):** arrastrar las asas desde los bordes no cambia de página
   (el gesto de Safari), en Safari, en Chrome y con la app instalada.

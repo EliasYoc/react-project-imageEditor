@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { VideoSource } from "../../../../editor/model/types";
 import { useResizeObserver } from "../../../../hooks/useResizeObserver";
 import { get2dContext, resizeCanvas } from "../../../../lib/canvas";
+import type { ThumbnailSlot } from "../../utils/readThumbnails";
+import { createThumbnailLoader } from "../../utils/thumbnailLoader";
 import styles from "./ThumbnailTrack.module.css";
 
 /** Lo que mide cada miniatura en pantalla, más o menos: caben enteras. */
@@ -19,58 +21,34 @@ const CELL_HEIGHT = THUMBNAIL_HEIGHT * PIXEL_RATIO;
 const thumbnailCount = (width: number) =>
   Math.max(MIN_THUMBNAILS, Math.round(width / THUMBNAIL_WIDTH));
 
-/**
- * Las tiras ya terminadas de cada video: al volver a la sección Reproductor
- * salen enteras y no se vuelven a leer.
- */
-const finishedTracks = new WeakMap<File, HTMLCanvasElement>();
+const THUMBNAIL_SIZE = { width: CELL_WIDTH - GAP, height: CELL_HEIGHT };
 
-/**
- * Pinta en `canvas` las miniaturas del video según llegan. Devuelve cómo
- * parar. Si no se pueden leer, la tira se queda lisa y funciona igual.
- */
+/** El video repartido en `count` tramos iguales, uno por miniatura. */
+const thumbnailSlots = (duration: number, count: number): ThumbnailSlot[] =>
+  Array.from({ length: count }, (_, index) => ({
+    start: (index / count) * duration,
+    end: ((index + 1) / count) * duration,
+  }));
+
+/** Pinta en `canvas` las miniaturas del video según llegan. Devuelve cómo parar. */
 const paintThumbnails = (
   canvas: HTMLCanvasElement,
   { file, duration }: VideoSource,
   count: number
 ) => {
-  const size = { width: count * CELL_WIDTH, height: CELL_HEIGHT };
-  resizeCanvas(canvas, size);
+  resizeCanvas(canvas, { width: count * CELL_WIDTH, height: CELL_HEIGHT });
   const ctx = get2dContext(canvas);
-  const finished = finishedTracks.get(file);
-  if (finished?.width === size.width) {
-    ctx.drawImage(finished, 0, 0);
-    return () => {};
-  }
-
-  const abort = new AbortController();
-  const { signal } = abort;
-  const paint = async () => {
-    const { readThumbnails } = await import("../../utils/readThumbnails");
-    const thumbnails = readThumbnails(file, {
-      duration,
-      count,
-      width: CELL_WIDTH - GAP,
-      height: CELL_HEIGHT,
-      signal,
+  const slots = thumbnailSlots(duration, count);
+  const draw = () => {
+    slots.forEach((slot, index) => {
+      const image = loader.get(slot);
+      if (image) ctx.drawImage(image, index * CELL_WIDTH, 0);
     });
-    for await (const { index, image } of thumbnails) {
-      if (signal.aborted) return;
-      ctx.drawImage(image, index * CELL_WIDTH, 0);
-    }
-    if (!signal.aborted) finishedTracks.set(file, copyOf(canvas));
   };
-  void paint().catch((error: unknown) => {
-    console.error("No se pudieron leer las miniaturas del video", error);
-  });
-  return () => abort.abort();
-};
-
-const copyOf = (canvas: HTMLCanvasElement) => {
-  const copy = document.createElement("canvas");
-  resizeCanvas(copy, canvas);
-  get2dContext(copy).drawImage(canvas, 0, 0);
-  return copy;
+  const loader = createThumbnailLoader(file, THUMBNAIL_SIZE, draw);
+  draw();
+  loader.show(slots);
+  return loader.stop;
 };
 
 /** El fondo de la tira del video: miniaturas de todo él, de lado a lado. */
