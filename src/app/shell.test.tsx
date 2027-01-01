@@ -419,7 +419,7 @@ describe("atajos globales", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("la lista incluye el atajo del video solo con un video abierto", () => {
+  it("la lista incluye los atajos del video solo con un video abierto", () => {
     const { unmount } = render(<Shell />);
     fireEvent.keyDown(document.body, { key: "?", shiftKey: true });
     expect(screen.queryByText("Reproducir / pausar")).toBeNull();
@@ -441,6 +441,8 @@ describe("atajos globales", () => {
     const group = screen.getByRole("region", { name: "Video" });
     expect(within(group).getByText("Reproducir / pausar")).toBeInTheDocument();
     expect(within(group).getByText("K")).toBeInTheDocument();
+    expect(within(group).getByText("Soltar la barra")).toBeInTheDocument();
+    expect(within(group).getByText("Esc")).toBeInTheDocument();
   });
 
   it("la opción del menú solo aparece con teclado y ratón", async () => {
