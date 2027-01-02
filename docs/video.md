@@ -38,7 +38,8 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
     - **El aviso** «Toca una barra para recortarla» sale al lado de los tiempos (`PlayerTimes`), en pausa y sin ninguna seleccionada: entonces no hay asas a la vista.
   - **Las asas** cambian el inicio y el final, con 1 s como mínimo, y el lienzo muestra el fotograma de ese borde. Al soltar, el borde va a la línea y el video se queda en él.
     - **Un imán las pega a la línea** (`SCREEN_MAGNET`, el mismo de las guías del lienzo): se para el video en un momento y se corta justo ahí. Mientras el asa está en ella, la línea se ve entera en vez de apagada, y en Android vibra.
-    - **Lo recortado no se ve:** la barra mide lo que su trozo, y al estirar el asa vuelve.
+    - **Lo recortado sale en gris a los lados** mientras la barra está seleccionada, como el resto de la canción en la del audio: se ve lo que se quita y lo que se puede recuperar. Solo se mira: la línea no entra en él, y tocarlo suelta la barra. Sin seleccionar no sale, y la barra mide siempre lo que su trozo. La regla de arriba cuenta solo lo editado.
+      - Es solo de la vista. Qué partes se pintan lo dice `stripParts` (`ThumbnailTrack`): con varios clips, al lado de uno estará el siguiente, y habrá que decidir ahí en qué lados sale.
     - **En un lado de la pantalla,** las barras siguen solas debajo del asa, más deprisa cuanto más cerca del borde esté el dedo (`pushAtEdges`). Cada lado es un 15 % del ancho (`EDGE_ZONE`): el asa no llega al borde, y se ve lo que se recorta. Solo si el dedo va hacia ese lado.
     - Van por fuera de la barra: no tapan nada, y las áreas que se tocan son más anchas que lo que se ve.
   - **La escala:** 20 px por segundo. En un video corto, los que hagan falta para que ocupe el 60 % del ancho (`initialScale`).

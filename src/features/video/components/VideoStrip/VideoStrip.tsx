@@ -10,7 +10,10 @@ interface VideoStripProps extends BarProps {
   timeline: TimelineView;
 }
 
-/** La barra del video: las miniaturas de su trozo. Lo recortado no sale. */
+/**
+ * La barra del video: las miniaturas de su trozo. Seleccionada, lo recortado
+ * sigue en gris a los lados, como en la del audio.
+ */
 const VideoStrip = ({ video, clip, timeline, ...bar }: VideoStripProps) => (
   <div className={styles.strip}>
     <ThumbnailTrack

@@ -80,6 +80,10 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** en un video largo, llevar un asa al lado de la pantalla sigue
   recortando, y un asa que ya estaba ahí se lleva hacia dentro sin que las
   barras empujen.
+- **e2e:** sin la barra seleccionada, lo recortado no sale en gris a los lados, y
+  tocar el gris la suelta.
+- **manual (iPhone y Android):** lo recortado del video se ve en gris, y no en
+  negro ni a color.
 - **e2e:** ensanchar la ventana con un video corto lo sigue dejando al 60 % del
   ancho, con sus miniaturas.
 - **unit:** con el movimiento reducido, al soltar un asa su borde salta a la

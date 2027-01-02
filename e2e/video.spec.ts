@@ -119,6 +119,9 @@ async function selectVideoStrip(page: Page, isMobile: boolean) {
 const isReddish = ({ r, g, b }: Rgba) => r - g > 30 && r - b > 30;
 const isBluish = ({ r, g, b }: Rgba) => b - r > 30 && b - g > 30;
 const isUntinted = (color: Rgba) => !isReddish(color) && !isBluish(color);
+/** Una miniatura de lo recortado: en gris, pero más clara que el fondo. */
+const isDimmedGray = (color: Rgba) =>
+  isUntinted(color) && color.r > 26 && color.r < 140;
 
 test.describe("Video", () => {
   test("se pausa al enfocar otra ventana y sigue donde estaba al volver", async ({
@@ -716,6 +719,9 @@ test.describe("Exportar el video", () => {
     await selectVideoStrip(page, isMobile);
     await trim("Inicio del video", 0.25);
     expect(await currentTime(page)).toBeCloseTo(0.5, 1);
+    // Lo recortado sigue a la vista, en gris, al otro lado del asa.
+    const bar = await videoBar(page);
+    await expectColorAt(page, { x: bar.x - 30, y: bar.y + 5 }, isDimmedGray);
     await trim("Final del video", -0.25);
     expect(await currentTime(page)).toBeCloseTo(1.5, 1);
     const length = (text: string) =>
