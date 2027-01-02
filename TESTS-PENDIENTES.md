@@ -84,6 +84,9 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   la imagen detrás, en un video de 10 minutos en 4K.
 - **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
   momento.
+- **unit:** el asa del audio también se pega a la línea, y si la línea cae fuera
+  de lo que puede recortarse, no cuenta como pegada.
+- **manual (Android):** al pegarse el asa a la línea, vibra una vez.
 - **unit:** con un tercer dedo, o al levantar uno y volver a ponerlo, las barras
   no dan un salto.
 - **unit:** con los dos dedos casi juntos, pellizcar no da un salto.

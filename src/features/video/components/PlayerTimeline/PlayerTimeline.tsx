@@ -100,13 +100,14 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
 
   const { start } = clip;
   const end = videoClipEnd(clip);
-  const { gesture, startDrag, jumpTo, dragHandlers } = useTimelineGestures({
-    video: element,
-    timeline,
-    start,
-    end,
-    ref: timelineRef,
-  });
+  const { gesture, isAtLine, startDrag, jumpTo, dragHandlers } =
+    useTimelineGestures({
+      video: element,
+      timeline,
+      start,
+      end,
+      ref: timelineRef,
+    });
 
   /**
    * Con el teclado, el foco sigue en la barra que se selecciona o se suelta: en
@@ -252,7 +253,8 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
           start={start}
           end={end}
           duration={duration}
-          isDimmed={gesture === "trim"}
+          // Con el asa en la línea, lo que enseña el video sí es lo de debajo.
+          isDimmed={gesture === "trim" && !isAtLine}
           onMove={jumpTo}
         />
       </div>

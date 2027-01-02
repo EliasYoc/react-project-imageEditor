@@ -36,6 +36,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
     - Es de la vista: no va en el documento, ni en el historial, ni en el guardado. Sigue al ir a otra sección y volver.
     - **El aviso** «Toca una barra para recortarla» sale al lado de los tiempos (`PlayerTimes`), en pausa y sin ninguna seleccionada: entonces no hay asas a la vista.
   - **Las asas** cambian el inicio y el final, con 1 s como mínimo, y el lienzo muestra el fotograma de ese borde. Al soltar, el borde va a la línea y el video se queda en él.
+    - **Un imán las pega a la línea** (`SCREEN_MAGNET`, el mismo de las guías del lienzo): se para el video en un momento y se corta justo ahí. Mientras el asa está en ella, la línea se ve entera en vez de apagada, y en Android vibra.
     - **Lo recortado no se ve:** la barra mide lo que su trozo, y al estirar el asa vuelve.
     - **En un lado de la pantalla,** las barras siguen solas debajo del asa, más deprisa cuanto más dentro esté el dedo (`pushAtEdges`). Solo si el dedo va hacia ese lado.
     - Van por fuera de la barra: no tapan nada, y las áreas que se tocan son más anchas que lo que se ve.

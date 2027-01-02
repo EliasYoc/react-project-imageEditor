@@ -6,6 +6,11 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
+import {
+  SCREEN_MAGNET,
+  gestureDistance,
+  pulledDistance,
+} from "../../../editor/elements/magnet";
 import type { Point } from "../../../editor/model/types";
 import { clamp } from "../../../lib/clamp";
 import {
@@ -55,6 +60,13 @@ interface Drag {
   y: number;
   moves: FingerMove[];
   wasPlaying: boolean;
+  /** El borde que se recorta está justo en la línea. */
+  isAtLine: boolean;
+  /**
+   * Lo que se aparta el asa del dedo, en segundos: la que ya descansaba cerca
+   * de la línea no salta a ella al agarrarla.
+   */
+  gripOffset: number;
   holdTimer?: ReturnType<typeof setTimeout>;
 }
 
@@ -88,6 +100,9 @@ const MAX_FRAME_MS = 50;
 /** Al soltar un asa, lo que tarda su borde en llegar a la línea, en ms. */
 const SETTLE_MS = 220;
 
+/** En Android se nota en el dedo; los demás no vibran. */
+const vibrate = () => navigator.vibrate?.(12);
+
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 interface Options {
@@ -105,7 +120,8 @@ interface Options {
  * - **Arrastrar** recorre el video y, si se lanza, sigue y frena. La rueda
  *   también. El video se pausa, y la imagen va detrás (`seekVideo`).
  * - **Un asa** recorta. Las barras no se mueven, salvo que el dedo llegue al
- *   lado de la pantalla; al soltar, el borde va a la línea.
+ *   lado de la pantalla; al soltar, el borde va a la línea. Cerca de la línea,
+ *   un imán la pega a ella: se corta justo donde se paró el video.
  * - **Mantener pulsado** arrastra lo que hay debajo; si el video estaba en
  *   marcha, al soltar sigue.
  * - **Pellizcar**, o Ctrl + rueda, acerca o aleja las barras. La línea se queda
@@ -126,6 +142,7 @@ export const useTimelineGestures = ({
   /** El frame pedido mientras algo se mueve solo. */
   const motionRef = useRef<number | null>(null);
   const [gesture, setGesture] = useState<TimelineGesture | null>(null);
+  const [isAtLine, setIsAtLine] = useState(false);
 
   /**
    * Llama a `step` en cada frame, con los ms que han pasado, hasta que dé falso.
@@ -196,14 +213,45 @@ export const useTimelineGestures = ({
     });
   };
 
-  /** A dónde lleva el dedo el asa, aunque pase de sus topes. */
-  const wantedEdge = (drag: Drag, handle: SecondsSlider) => {
+  /**
+   * El segundo que queda a la distancia de la línea que dé `change`, en px, a
+   * partir de la que tiene `seconds`.
+   */
+  const withLineDistance = (
+    seconds: number,
+    change: typeof pulledDistance | typeof gestureDistance
+  ) => {
     const { now, scale } = timeline.getState();
-    return handle.value + (drag.x - drag.startX) / scale + now - drag.startNow;
+    const distance = (seconds - now) * scale;
+    const changed = change(Math.abs(distance), SCREEN_MAGNET);
+    return now + (Math.sign(distance) * changed) / scale;
   };
 
-  const trim = (drag: Drag, handle: SecondsSlider) =>
-    handle.onMove(clamp(wantedEdge(drag, handle), handle.min, handle.max));
+  /** A dónde lleva el dedo el asa, aunque pase de sus topes y sin el imán. */
+  const wantedEdge = (drag: Drag, handle: SecondsSlider) => {
+    const { now, scale } = timeline.getState();
+    const moved = (drag.x - drag.startX) / scale + now - drag.startNow;
+    return handle.value + drag.gripOffset + moved;
+  };
+
+  const startTrim = (drag: Drag, handle: SecondsSlider) => {
+    const grip = withLineDistance(handle.value, gestureDistance);
+    drag.gripOffset = grip - handle.value;
+    drag.isAtLine = grip === timeline.getState().now;
+    setIsAtLine(drag.isAtLine);
+    timeline.setState({ followsVideo: false });
+    pushAtEdges(drag, handle);
+  };
+
+  const trim = (drag: Drag, handle: SecondsSlider) => {
+    const pulled = withLineDistance(wantedEdge(drag, handle), pulledDistance);
+    const seconds = clamp(pulled, handle.min, handle.max);
+    handle.onMove(seconds);
+    const isAtLineNow = seconds === timeline.getState().now;
+    if (isAtLineNow && !drag.isAtLine) vibrate();
+    drag.isAtLine = isAtLineNow;
+    setIsAtLine(isAtLineNow);
+  };
 
   /**
    * Cuánto ha entrado el dedo en un lado de la pantalla, en px (negativo en el
@@ -316,14 +364,15 @@ export const useTimelineGestures = ({
       y: event.clientY,
       moves: [{ time: event.timeStamp, x: event.clientX }],
       wasPlaying: !video.paused,
+      isAtLine: false,
+      gripOffset: 0,
     };
     dragRef.current = drag;
     const { hold } = target;
     if (!hold) return;
     drag.holdTimer = setTimeout(() => {
       begin(drag, "hold");
-      // En Android se nota en el dedo; los demás no vibran.
-      navigator.vibrate?.(12);
+      vibrate();
       hold.onHold();
     }, HOLD_MS);
   };
@@ -347,10 +396,7 @@ export const useTimelineGestures = ({
       const tolerance = hold ? HOLD_TOLERANCE : TAP_TOLERANCE;
       if (Math.abs(distance) <= tolerance) return;
       begin(drag, handle ? "trim" : "scroll");
-      if (handle) {
-        timeline.setState({ followsVideo: false });
-        pushAtEdges(drag, handle);
-      }
+      if (handle) startTrim(drag, handle);
     }
     if (drag.gesture === "trim" && handle) trim(drag, handle);
     else {
@@ -443,6 +489,8 @@ export const useTimelineGestures = ({
 
   return {
     gesture,
+    /** El asa que se arrastra está justo en la línea. */
+    isAtLine,
     startDrag,
     /** Con el teclado: salta a ese segundo del trozo. */
     jumpTo: (seconds: number) => {

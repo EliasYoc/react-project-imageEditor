@@ -10,6 +10,13 @@ export interface Magnet {
   reach: number;
 }
 
+/**
+ * El de las guías del lienzo y la línea de Reproductor, en píxeles de pantalla.
+ * Con más `hold` cuesta menos alinear, pero tarda más en soltarse de la línea;
+ * con menos `reach`, al soltarse corre más para alcanzar al dedo.
+ */
+export const SCREEN_MAGNET: Magnet = { hold: 4, reach: 16 };
+
 /** A qué distancia de la línea queda algo que el gesto lleva a `distance`. */
 export const pulledDistance = (distance: number, { hold, reach }: Magnet) => {
   if (distance <= hold) return 0;

@@ -1,17 +1,10 @@
 import type { Node as KonvaNode } from "konva/lib/Node";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { Magnet } from "../elements/magnet";
+import { SCREEN_MAGNET, type Magnet } from "../elements/magnet";
 import { gripOffset, snapToDocument } from "../elements/snapping";
 import { editorStore } from "../store/editorStore";
 import { viewStore } from "./viewStore";
-
-/**
- * El imán, en píxeles de pantalla. Con más `hold` cuesta menos alinear, pero el
- * elemento tarda más en soltarse de la línea; con menos `reach`, al soltarse
- * corre más para alcanzar al dedo.
- */
-const SCREEN_MAGNET: Magnet = { hold: 4, reach: 16 };
 
 /**
  * Guías del imán que se ven mientras se arrastra o se pellizca un elemento:

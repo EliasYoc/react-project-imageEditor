@@ -195,6 +195,31 @@ describe("PlayerTimeline", () => {
     expect(hint()).not.toBeInTheDocument();
   });
 
+  it("cerca de la línea, el asa se pega a ella, y se suelta sin saltos", () => {
+    const vibrate = vi.fn(() => true);
+    // jsdom no lo tiene.
+    navigator.vibrate = vibrate;
+    const { strip } = renderTimeline("video");
+    const line = slider("Momento del video");
+    drag(strip, -4)();
+
+    // 3 px después de la línea.
+    drag(slider("Final del video"), -6 + 3 / SCALE)();
+    expect(clip()).toEqual([0, 4]);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+
+    // Desde la línea, el dedo tiene que alejarse un poco para soltarla.
+    const release = drag(slider("Final del video"), 4 / SCALE);
+    expect(clip()).toEqual([0, 4]);
+    expect(line).not.toHaveAttribute("data-dimmed");
+    release();
+    const releaseFarther = drag(slider("Final del video"), 10 / SCALE);
+    expect(clip()).toEqual([0, Number((4 + 8 / SCALE).toFixed(3))]);
+    expect(line).toHaveAttribute("data-dimmed");
+    releaseFarther();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
   describe("acercar y alejar", () => {
     /** Un dedo en las barras, a `x` px de la línea. */
     const finger = (
