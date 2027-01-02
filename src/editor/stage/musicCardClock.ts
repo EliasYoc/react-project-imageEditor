@@ -23,7 +23,7 @@ export const musicCardTrack = (
   const heard = audioInVideo(audio, clip);
   return {
     audio: heard,
-    secondsAt: (seconds) => heardSecondsAt(heard, clip.start + seconds),
+    secondsAt: (seconds) => heardSecondsAt(heard, seconds),
   };
 };
 

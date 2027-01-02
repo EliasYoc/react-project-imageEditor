@@ -7,7 +7,7 @@ import {
 import { createAudioClip } from "../model/audioClip";
 import { editorStore } from "../store/editorStore";
 
-/** Lo que se pide preparar, en segundos del video. */
+/** Lo que se pide preparar, en segundos del trozo del video. */
 const render = vi.fn(async (from: number, to: number) => ({
   duration: to - from,
 }));
@@ -42,7 +42,7 @@ const state = () => editorStore.getState();
 let video: FakeVideo;
 let stopFollowing: () => void;
 
-/** Suena del segundo 4 al 10 del video, desde el 30 de la canción. */
+/** Suena del segundo 4 al 10 del trozo, desde el 30 de la canción. */
 const song = {
   ...createAudioClip({
     file: new File([""], "cancion.mp3"),
@@ -119,6 +119,18 @@ describe("followVideoAudio", () => {
     expect(nodes[0].start.mock.calls[0][0]).toBeCloseTo(50);
     expect(nodes[0].start.mock.calls[0][1]).toBeCloseTo(0);
     expect(nodes[1].start.mock.calls[0][0]).toBeCloseTo(51);
+  });
+
+  it("con el principio del video recortado, cuenta desde donde empieza el trozo; al cambiarlo, se vuelve a colocar", async () => {
+    state().setVideoClip({ start: 3, length: 12, volume: 1 });
+    video.currentTime = 9;
+    await play();
+    expect(render.mock.calls[0]).toEqual([6.1, 7.1]);
+
+    render.mockClear();
+    state().setVideoClip({ start: 2, length: 12, volume: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(render.mock.calls[0]).toEqual([7.1, 8.1]);
   });
 
   it("si el audio entra más tarde, espera su momento, y solo prepara lo que toca pronto", async () => {

@@ -149,11 +149,12 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
 
   const audioStrip = () => {
     if (!audio) return null;
-    const { startsAt } = audio;
-    const audioEnd = videoAudioEnd(audio);
+    // El audio cuenta desde el principio del trozo, y las barras, del archivo.
+    const audioStart = start + audio.startsAt;
+    const audioEnd = start + videoAudioEnd(audio);
     const minAudio = Math.min(MIN_VIDEO_AUDIO_SECONDS, audio.length);
     const slide = (moved: number) =>
-      moveAudio(video, slideAudio(audio, clip, moved));
+      moveAudio(video, clip, slideAudio(audio, clip, moved));
     return (
       <AudioStrip
         {...barProps("audio", {
@@ -167,11 +168,11 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
           isShorterThanClip(audio, clip)
             ? {
                 label: "Momento del audio",
-                value: startsAt,
+                value: audioStart,
                 min: start,
                 max: end - audio.length,
                 step: SLIDE_STEP_SECONDS,
-                onMove: (to) => slide(to - startsAt),
+                onMove: (to) => slide(to - audioStart),
               }
             : {
                 label: "Parte del audio",
@@ -186,21 +187,26 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
         }
         start={{
           label: "Inicio del audio",
-          value: startsAt,
-          min: Math.max(start, startsAt - audio.start),
+          value: audioStart,
+          min: Math.max(start, audioStart - audio.start),
           max: audioEnd - minAudio,
           step: TRIM_STEP_SECONDS,
           onMove: (to) =>
-            showAudio(video, trimAudioStart(audio, clip, to), "start"),
+            showAudio(video, clip, trimAudioStart(audio, to - start), "start"),
         }}
         end={{
           label: "Final del audio",
           value: audioEnd,
-          min: startsAt + minAudio,
-          max: Math.min(end, startsAt + audio.duration - audio.start),
+          min: audioStart + minAudio,
+          max: Math.min(end, audioStart + audio.duration - audio.start),
           step: TRIM_STEP_SECONDS,
           onMove: (to) =>
-            showAudio(video, trimAudioEnd(audio, clip, to), "end"),
+            showAudio(
+              video,
+              clip,
+              trimAudioEnd(audio, clip, to - start),
+              "end"
+            ),
         }}
       />
     );

@@ -17,6 +17,8 @@ interface Timeline {
 interface AudioWaveProps {
   /** El audio tal como se oye en el video (`audioInVideo`). */
   audio: AudioClip;
+  /** El segundo de la línea de tiempo en el que empieza a sonar. */
+  startsAt: number;
   timeline: Timeline;
   height: number;
   /** El radio de sus esquinas. */
@@ -31,6 +33,7 @@ interface AudioWaveProps {
  */
 const AudioWave = ({
   audio,
+  startsAt,
   timeline,
   height,
   radius,
@@ -48,7 +51,7 @@ const AudioWave = ({
       if (!canvas) return;
       const colors = readVideoWaveColors(canvas);
       return timeline.onPaint(({ now, scale, width }) => {
-        const from = width / 2 + (audio.startsAt - now) * scale;
+        const from = width / 2 + (startsAt - now) * scale;
         drawVideoWave(canvas, colors, {
           width,
           height,
@@ -64,7 +67,7 @@ const AudioWave = ({
         });
       });
     },
-    [audio, peaks, timeline, height, radius, isSelected]
+    [audio, startsAt, peaks, timeline, height, radius, isSelected]
   );
 
   return <canvas ref={canvasRef} className={styles.wave} aria-hidden="true" />;

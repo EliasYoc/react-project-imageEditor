@@ -417,7 +417,7 @@ describe("PlayerTimeline", () => {
       if (seconds !== 0) fireEvent.pointerMove(target, end);
       return () => fireEvent.pointerUp(target, end);
     };
-    /** De qué segundo a qué segundo del video suena, y desde cuál del audio. */
+    /** De qué segundo a qué segundo del trozo suena, y desde cuál del audio. */
     const heard = () => {
       const { startsAt, length, start } = state().audio!;
       return [startsAt, startsAt + length, start].map((value) =>
@@ -484,6 +484,29 @@ describe("PlayerTimeline", () => {
       act(() => state().undoVideo());
       expect(heard()).toEqual([3, 8, 43]);
       expect(state().videoClip).toBeNull();
+    });
+
+    it("recortar el principio del video solo lleva su barra detrás: entra en el segundo 0 y desde la misma parte", () => {
+      const { strip, video } = renderTimeline();
+      addSong();
+      const { audio } = state();
+      tap(strip);
+      drag(slider("Inicio del video"), 3)();
+      act(() => state().endMerge());
+      expect(clip()).toEqual([3, 10]);
+      expect(state().audio).toBe(audio);
+
+      // En la línea de tiempo, su barra empieza donde la del video.
+      act(() => selectStrip("audio"));
+      expect(slider("Inicio del audio")).toHaveAttribute("aria-valuenow", "3");
+      expect(slider("Parte del audio")).toHaveAttribute("aria-valuenow", "40");
+
+      // Sus asas siguen al dedo, con el video ya recortado.
+      drag(slider("Inicio del audio"), 2)();
+      // Guardado, sigue después del final: por si el video se alarga.
+      expect(heard()).toEqual([2, 10, 42]);
+      expect(slider("Final del audio")).toHaveAttribute("aria-valuenow", "10");
+      expect(video.currentTime).toBeCloseTo(5);
     });
 
     it("sin mantenerla pulsada, arrastrar su barra recorre el video", () => {

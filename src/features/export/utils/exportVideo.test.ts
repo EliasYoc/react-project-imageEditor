@@ -116,7 +116,7 @@ describe("exportVideo", () => {
       }),
       start: 30,
       length: 4,
-      startsAt: 3,
+      startsAt: 1,
     };
     editorStore.getState().setVideoClip({ start: 2, length: 3, volume: 1 });
     editorStore.getState().setAudio(song);

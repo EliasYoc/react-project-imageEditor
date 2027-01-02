@@ -26,6 +26,7 @@ const AudioStrip = ({ audio, timeline, wave, ...bar }: AudioStripProps) => (
   <div className={styles.strip}>
     <AudioWave
       audio={audio}
+      startsAt={bar.start.value}
       timeline={timeline}
       height={AUDIO_STRIP_HEIGHT}
       radius={BAR_RADIUS}

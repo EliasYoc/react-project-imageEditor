@@ -27,11 +27,19 @@ const SUSPEND_DELAY_MS = 500;
 
 const loadMixer = () => import("../../lib/audio/audioFile");
 
-/** El audio tal como suena con el trozo actual del video (null sin audio). */
-const currentMusic = () => {
+interface VideoMusic {
+  /** El audio tal como suena con el trozo actual del video. */
+  music: AudioClip;
+  /** El segundo del video en el que empieza su trozo. */
+  clipStart: number;
+}
+
+/** Lo que tiene que sonar ahora (null sin audio). */
+const currentMusic = (): VideoMusic | null => {
   const state = editorStore.getState();
   const clip = selectVideoClip(state);
-  return state.audio && clip && audioInVideo(state.audio, clip);
+  if (!state.audio || !clip) return null;
+  return { music: audioInVideo(state.audio, clip), clipStart: clip.start };
 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -42,12 +50,13 @@ const latencyOf = ({ outputLatency, baseLatency }: AudioContext) =>
 
 /**
  * Hace sonar `music` al compás del video, que ya está en marcha, hasta que se
- * llama a `stop`. Si se desvía del video, llama a `onDrift`.
+ * llama a `stop`. Si se desvía del video, llama a `onDrift`. Aquí los segundos
+ * son los del trozo del video, como en `startsAt`.
  */
 const playAlong = (
   audio: AudioContext,
   video: HTMLVideoElement,
-  music: AudioClip,
+  { music, clipStart }: VideoMusic,
   onDrift: () => void
 ) => {
   let isStopped = false;
@@ -57,9 +66,9 @@ const playAlong = (
   output.gain.value = music.volume;
   output.connect(audio.destination);
 
-  /** El segundo del video que debe dar ahora el contexto para oírse a tiempo. */
-  const neededSecond = () => video.currentTime + latencyOf(audio);
-  /** El segundo del video en el momento 0 del contexto. */
+  /** El segundo que debe dar ahora el contexto para oírse a tiempo. */
+  const neededSecond = () => video.currentTime - clipStart + latencyOf(audio);
+  /** El segundo en el momento 0 del contexto. */
   let origin = 0;
   const playedSecond = () => origin + audio.currentTime;
 
@@ -73,7 +82,7 @@ const playAlong = (
     }, DRIFT_CHECK_MS);
   };
 
-  /** Programa la parte que empieza en el segundo `from` del video. */
+  /** Programa la parte que empieza en el segundo `from`. */
   const schedule = (buffer: AudioBuffer, from: number) => {
     const late = Math.max(0, playedSecond() - from);
     if (late >= buffer.duration) return;
@@ -122,7 +131,9 @@ const playAlong = (
   void play();
 
   return {
-    music,
+    /** Si `next` es lo mismo que ya suena, salvo el volumen. */
+    isPlaying: (next: VideoMusic) =>
+      next.clipStart === clipStart && isSameSound(next.music, music),
     setVolume: (volume: number) => {
       output.gain.setTargetAtTime(volume, audio.currentTime, 0.015);
     },
@@ -176,10 +187,10 @@ export const followVideoAudio = ({ element }: VideoSource) => {
       return;
     }
     const context = videoAudioContext();
-    const music = currentMusic();
-    if (playing || !context || !music) return;
+    const current = currentMusic();
+    if (playing || !context || !current) return;
     clearTimeout(suspendTimer);
-    playing = playAlong(context, element, music, restart);
+    playing = playAlong(context, element, current, restart);
   };
   const restart = () => {
     stop();
@@ -196,10 +207,10 @@ export const followVideoAudio = ({ element }: VideoSource) => {
     ) {
       return;
     }
-    const music = currentMusic();
-    if (playing && music && isSameSound(playing.music, music)) {
+    const current = currentMusic();
+    if (playing && current && playing.isPlaying(current)) {
       // El volumen cambia sin volver a empezar.
-      playing.setVolume(music.volume);
+      playing.setVolume(current.music.volume);
     } else {
       restart();
     }

@@ -44,6 +44,10 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   «sin sonido».
 - **e2e:** con la barra pulsada, una nota más corta que el video cambia de
   momento.
+- **e2e:** con el principio del video recortado, el MP4 empieza con la misma
+  parte de la canción que antes de recortarlo.
+- **unit:** una nota más corta que el video, a mitad de él, sigue en su segundo
+  al recortar el principio; si ya no cabe, se adelanta.
 - **unit:** mover el dedo más de 8 px antes de tiempo recorre el video, aunque
   después se quede quieto.
 - **unit:** si el video estaba en marcha, al soltar la canción sigue.
