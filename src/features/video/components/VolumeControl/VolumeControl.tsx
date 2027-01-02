@@ -61,6 +61,7 @@ const VolumeControl = () => {
       <div className={styles.control}>
         <IconButton
           icon={volumeIconFor(volume)}
+          size="sm"
           aria-label={isMuted ? "Activar el sonido" : "Silenciar"}
           tooltipSide="top"
           onClick={() => setVideoVolume(isMuted ? 1 : 0)}
@@ -87,6 +88,7 @@ const VolumeControl = () => {
         <IconButton
           className={styles.button}
           icon={volumeIconFor(Math.max(volume, audioVolume))}
+          size="sm"
           aria-label={`Volumen: video ${percent} %, audio ${audioPercent} %`}
           aria-expanded={isOpen}
           aria-controls={sliderId}
@@ -112,6 +114,7 @@ const VolumeControl = () => {
     >
       <IconButton
         icon={volumeIconFor(volume)}
+        size="sm"
         aria-label={`Volumen: ${percent} %`}
         aria-expanded={isOpen}
         aria-controls={sliderId}

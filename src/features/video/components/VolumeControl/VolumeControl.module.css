@@ -2,7 +2,9 @@
 .control {
   display: flex;
   align-items: center;
-  padding: 2px;
+  /* Redondo: a los lados, lo mismo que el botón deja arriba y abajo (su
+     margen) y los 2px de las demás cápsulas. */
+  padding: 2px calc(0.2rem + 2px);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
