@@ -150,11 +150,11 @@ test.describe("Exportar", () => {
     await expect(page.getByRole("menu")).toBeHidden();
     await expect.poll(() => seesColor(isGray)).toBe(true);
 
-    // Todo negro: la cuadrícula pasa a blanca.
+    // Todo negro: la cuadrícula pasa a blanca. En el móvil, la línea cae entre
+    // dos píxeles y su brillo (178) se reparte: el más claro baja hasta 89. Si
+    // siguiera negra, su borde blanco no pasaría de 71.
     await page.getByRole("button", { name: "Rellenar el lienzo" }).click();
-    await expect
-      .poll(() => seesColor(({ r }) => r > 120 && r < 240))
-      .toBe(true);
+    await expect.poll(() => seesColor(({ r }) => r > 80 && r < 240)).toBe(true);
 
     const { bytes } = await exportImage(page, isMobile);
     const image = await readPng(page, bytes, {

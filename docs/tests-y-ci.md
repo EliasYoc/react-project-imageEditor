@@ -37,25 +37,29 @@ Los tests de `e2e/` usan la app como una persona, en un navegador real, con [Pla
   - **un toque que se pierde:** mientras React prepara la transición de la barra de abajo, descarta los eventos. Se espera a la barra del modo nuevo (`waitForFooterToolbar`; `openNewText` ya lo hace);
   - **el color de un video sale vacío:** se lee con `readVideo` o `readEveryFrame`, que esperan a `requestVideoFrameCallback`; el evento `seeked` no basta;
   - **un elemento que se arrastra no está donde debe:** se busca por su nombre, no con `.last()` (al arrastrarlo cambia el orden), y se espera con `expect.poll`.
+- **Si solo falla en la CI,** casi siempre es porque sus máquinas son distintas:
+  - **no tienen tarjeta gráfica:** el WebGL se pinta en la CPU y todo va más lento. A un test largo con WebGL se le da más tiempo con `test.slow()`. Un gesto rápido del dedo no deja inercia: se desliza lo bastante para no contar con ella;
+  - **la fuente del sistema es otra:** los textos miden distinto. Se cuentan los píxeles de toda la zona, no los de una sola fila;
+  - **para imitarla en local,** en `use` de `playwright.config.ts`, sin subirlo: `launchOptions: { args: ["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }`.
 
 ## CI (GitHub Actions)
 
-En cada PR y cada push a `dev` y `main`, GitHub ejecuta `.github/workflows/ci.yml` en sus servidores (Ubuntu). En la PR aparecen dos comprobaciones con ✅ o ❌.
+En cada PR y cada push a `dev` y `main`, GitHub ejecuta `.github/workflows/ci.yml` en sus servidores (Ubuntu). En la PR aparecen cinco comprobaciones con ✅ o ❌.
 
-| Comprobación                             | Pasos                                                                           | Para repetirlo en local                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| **Formato, lint, tipos, tests y tamaño** | `npm ci` → `npm run check` → build → presupuesto de tamaño                      | `npm run check`, `npm run build && npm run size` |
-| **Tests e2e (Playwright)**               | Solo si la anterior pasa. Los e2e en el Edge del runner, con hasta 2 reintentos | `npm run test:e2e`                               |
+| Comprobación                             | Pasos                                                                                                                                                                                            | Para repetirlo en local                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| **Formato, lint, tipos, tests y tamaño** | `npm ci` → `npm run check` → build → presupuesto de tamaño                                                                                                                                       | `npm run check`, `npm run build && npm run size`                   |
+| **Tests e2e (1/4)** a **(4/4)**          | Solo si la anterior pasa. Los e2e en el Edge del runner, con hasta 2 reintentos, repartidos en cuatro máquinas a la vez: las dos primeras hacen los de escritorio y las otras dos, los del móvil | `npm run test:e2e`, o una parte: `npx playwright test --shard=3/4` |
 
 - **Si sale ❌:** en la PR, _Details_ lleva a la ejecución; se abre el paso en rojo para ver su salida. Después se repite el comando en local.
   - **Formato:** `npm run format` lo arregla.
-  - **e2e:** el informe con capturas y trazas está en _Artifacts → informe-playwright_. Se descomprime y se abre con `npx playwright show-report <carpeta>/playwright-report`.
+  - **e2e:** el informe con capturas y trazas está en _Artifacts → informe-playwright-N_, con el número de la máquina que falló. Se descomprime y se abre con `npx playwright show-report <carpeta>/playwright-report`.
   - **Si al repetirlo pasa, era "flaky":** un fallo intermitente que conviene investigar.
 - **Por qué en Linux:** distingue mayúsculas en los nombres de archivo y Windows no. Un import `./button` hacia `Button.tsx` funciona en Windows y falla aquí, como fallaría en muchos servidores.
 - **Presupuesto de tamaño** (`scripts/check-bundle-size.js`):
   - mide con gzip el JS del **inicio** (lo que enlaza `build/index.html`), el del **video** (lo que solo se descarga para exportar un video, el de un video abierto o el de un lienzo con GIFs: el diálogo y el codificador, `VideoExportDialog-*` y `encodeVideo-*`), el de los **stickers** (lo que solo se descarga con el primer sticker: lottie-web y la lectura del archivo, `lottieSticker-*` y `lottieFile-*`) y el del **editor** (el resto);
-  - falla si pasan de **124 kB**, **119 kB**, **59 kB** y **228 kB**: hoy son unos 123,0, 116,1, 56,8 y 227,5;
+  - falla si alguno pasa de su límite, que está en ese archivo. `npm run size` dice cuánto mide hoy cada uno (antes, `npm run build`);
   - si un cambio necesita más, se sube el límite en ese archivo, en la misma PR, explicando por qué.
 - **Acciones fijadas por commit (SHA):** el comentario indica la versión (`# v7.0.1`). **Dependabot** (`.github/dependabot.yml`) abre una vez al mes una PR a `dev` para actualizarlas, solo con versiones de más de 14 días. Empieza a funcionar cuando el archivo llega a `main`.
-- **Coste:** gratis en repos públicos. En privados, el plan gratuito incluye unos 2.000 minutos al mes, y cada ejecución tarda unos 5. Un push nuevo a la misma PR cancela la ejecución anterior.
+- **Coste:** gratis en repos públicos. En privados, el plan gratuito incluye unos 2.000 minutos al mes, y cada ejecución gasta más de 20 (los minutos de todas las máquinas se suman). Un push nuevo a la misma PR cancela la ejecución anterior.
 - **Opcional:** en GitHub, _Settings → Branches → Add branch ruleset_ (o _branch protection rule_) para `dev` y `main`, con _Require status checks to pass_. Así no se puede fusionar una PR en rojo.

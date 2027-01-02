@@ -43,11 +43,19 @@ jobs:
         run: npm run size
 
   e2e:
-    name: Tests e2e (Playwright)
+    name: Tests e2e (${{ matrix.shard }}/${{ strategy.job-total }})
     # Solo si lo anterior pasa: no se gastan minutos en algo que ya falla.
     needs: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # En una sola máquina tardaban unos 18 minutos y a veces pasaban del límite.
+    # Cada una hace su parte a la vez que las demás. Para añadir otra, basta con
+    # ponerla en la lista.
+    strategy:
+      # Si una falla, las demás siguen: así se ven todos los fallos de una vez.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -61,14 +69,15 @@ jobs:
       #   en el informe, en lugar de bloquear la PR.
       # --forbid-only: falla si se quedó un test.only por error.
       - name: Tests e2e
-        run: npx playwright test --forbid-only --retries=2
+        run: npx playwright test --forbid-only --retries=2 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       # Si algo falla, el informe (con capturas y trazas de cada paso) se
       # descarga desde la página de la ejecución, en "Artifacts".
       - name: Subir el informe de Playwright
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: informe-playwright
+          # Uno por máquina: dos con el mismo nombre no se pueden subir.
+          name: informe-playwright-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
