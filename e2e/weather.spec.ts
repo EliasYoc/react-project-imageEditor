@@ -5,6 +5,7 @@ import {
   drag,
   exportVideo,
   fakeShareSheet,
+  insertedPanel,
   isWhite,
   openBlankCanvas,
   pointIn,
@@ -60,9 +61,7 @@ const countTemperaturePixels = async (page: Page, doc: Rect) =>
 async function addWeather(page: Page) {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Clima" }).click();
-  const panel = page.getByRole("dialog", { name: "Clima" });
-  await expect(panel).toBeVisible();
-  return panel;
+  return insertedPanel(page, "Clima");
 }
 
 test.describe("Clima", () => {
@@ -143,6 +142,9 @@ test.describe("Clima", () => {
   test("«Clima» lo pinta en el lienzo; 30 °C pasa a 86 °F y vuelve a 30; otra vez «Clima» edita el mismo; con −11 °C o vacío, sale sin temperatura", async ({
     page,
   }) => {
+    // Abre el panel cuatro veces y lee muchos píxeles: en la CI, sin GPU, no le
+    // bastan 30 s.
+    test.slow();
     await openBlankCanvas(page);
     const doc = await documentRect(page);
     const panel = await addWeather(page);

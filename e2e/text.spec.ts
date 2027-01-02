@@ -196,7 +196,10 @@ const openColorRow = async (page: Page) => {
 const scrollTextRow = async (page: Page, row: Locator, touch: boolean) => {
   const center = centerOf((await row.boundingBox()) as Rect);
   if (touch) {
-    await drag(page, [center, { x: center.x - 170, y: center.y }], true);
+    // Lo bastante para pasar de la opción de al lado sin contar con la inercia
+    // del gesto: en una máquina lenta, como la de la CI, no la hay.
+    const start = { x: center.x + 100, y: center.y };
+    await drag(page, [start, { x: start.x - 240, y: start.y }], true);
     return;
   }
   await page.mouse.move(center.x, center.y);
@@ -2240,11 +2243,15 @@ test("un filtro cambia las letras y no su caja: se mueve en el lienzo, y sale en
   const toImage = (x: number, y: number) =>
     image.at(Math.floor((x - doc.x) * scale), Math.floor((y - doc.y) * scale));
   expect(toImage(boxEdge.x, boxEdge.y)).toEqual(boxColor);
+  // En toda la caja: cuánto naranja hay en una sola fila depende de la fuente
+  // del sistema, que en la CI es otra.
   let orange = 0;
-  for (let x = where.x; x < where.x + where.width; x++) {
-    if (isPixelOrange(toImage(x, centerOf(where).y))) orange++;
+  for (let y = where.y; y < where.y + where.height; y++) {
+    for (let x = where.x; x < where.x + where.width; x++) {
+      if (isPixelOrange(toImage(x, y))) orange++;
+    }
   }
-  expect(orange).toBeGreaterThan(5);
+  expect(orange).toBeGreaterThan(50);
 });
 
 test("una animación: el texto entra al elegirla, al pulsarla otra vez y con ▶, y queda como estaba", async ({
