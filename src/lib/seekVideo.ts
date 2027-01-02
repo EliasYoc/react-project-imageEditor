@@ -23,6 +23,10 @@ export const seekVideo = (video: HTMLVideoElement, seconds: number) => {
   else video.currentTime = seconds;
 };
 
+/** A qué segundo va el video: el del salto que espera o, si no hay, en el que está. */
+export const seekTarget = (video: HTMLVideoElement) =>
+  pendingTimes.get(video) ?? video.currentTime;
+
 /** Lleva el video a otro momento sin esperar al salto en curso, que se cancela. */
 export const seekVideoNow = (video: HTMLVideoElement, seconds: number) => {
   if (pendingTimes.has(video)) pendingTimes.set(video, null);

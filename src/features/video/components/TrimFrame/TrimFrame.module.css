@@ -1,14 +1,16 @@
-/* La píldora blanca: sus lados son las asas. */
+/* La píldora blanca: sus lados son las asas, por fuera de la barra. */
 .frame {
   position: absolute;
-  top: 0;
-  right: var(--frame-right);
-  bottom: 0;
-  left: var(--frame-left);
+  inset: -3px calc(-1 * var(--handle-width));
   border: solid var(--color-text-strong);
   border-width: 3px var(--handle-width);
   border-radius: 10px;
   pointer-events: none;
+}
+
+.frame[data-held] {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -1.5px;
 }
 
 /* La marca de cada asa. */
@@ -33,29 +35,27 @@
 }
 
 /*
- * Las áreas que se tocan, más anchas que lo que se ve. Van hacia fuera, para no
- * tapar la línea cuando está en un extremo del trozo, y por encima de ella.
+ * Las áreas que se tocan, más anchas que lo que se ve: 13px por fuera y otros
+ * tantos por dentro. En una barra muy corta, cada una llega hasta la mitad.
  */
 .handle {
+  --inside: min(13px, 50%);
   position: absolute;
-  top: -4px;
-  bottom: -4px;
+  top: -8px;
+  bottom: -8px;
   z-index: 2;
   border-radius: var(--radius-sm);
   cursor: ew-resize;
-  touch-action: none;
 }
 
-/* Sin pasar del borde de la ventana, a `--space-2` de la tira: si no, la
-   página se podría desplazar de lado. */
 .handle[data-side="start"] {
-  left: max(var(--frame-left) - 14px, -1 * var(--space-2));
-  right: calc(100% - var(--frame-left) - 18px);
+  left: calc(-1 * var(--handle-width) - 13px);
+  right: calc(100% - var(--inside));
 }
 
 .handle[data-side="end"] {
-  left: calc(100% - var(--frame-right) - 18px);
-  right: max(var(--frame-right) - 14px, -1 * var(--space-2));
+  left: calc(100% - var(--inside));
+  right: calc(-1 * var(--handle-width) - 13px);
 }
 
 .handle:focus-visible {

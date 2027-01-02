@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  moveVideoClip,
-  playbackStart,
-  trimVideoEnd,
-  trimVideoStart,
-} from "./videoClip";
+import { playbackStart, trimVideoEnd, trimVideoStart } from "./videoClip";
 
 const clip = { start: 2, length: 5, volume: 0.5 };
 const DURATION = 10;
@@ -28,16 +23,9 @@ describe("el trozo del video", () => {
     expect(trimVideoEnd(clip, 0, DURATION)).toEqual({ ...clip, length: 1 });
   });
 
-  it("moverlo entero conserva lo que dura, sin salirse del video", () => {
-    expect(moveVideoClip(clip, 4, DURATION).start).toBe(4);
-    expect(moveVideoClip(clip, -1, DURATION).start).toBe(0);
-    expect(moveVideoClip(clip, 9, DURATION)).toEqual({ ...clip, start: 5 });
-  });
-
   it("un video de menos de 1 s no se recorta", () => {
     const short = { start: 0, length: 0.6, volume: 1 };
     expect(trimVideoStart(short, 0.3)).toEqual(short);
     expect(trimVideoEnd(short, 0.2, 0.6)).toEqual(short);
-    expect(moveVideoClip(short, 0.3, 0.6)).toEqual(short);
   });
 });

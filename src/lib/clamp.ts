@@ -1,0 +1,3 @@
+/** El número más cercano a `value` entre `min` y `max`. */
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));

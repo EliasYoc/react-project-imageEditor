@@ -51,6 +51,13 @@ describe("getShortcutAction", () => {
     expect(getShortcutAction(key("Delete"), "draw")).toBeNull();
   });
 
+  it("en Reproductor, Escape suelta la barra seleccionada", () => {
+    expect(getShortcutAction(key("Escape"), "player")).toEqual({
+      type: "deselect",
+    });
+    expect(getShortcutAction(key("Delete"), "player")).toBeNull();
+  });
+
   it("Ctrl/⌘ + D duplica el elemento, solo en modo Texto", () => {
     expect(getShortcutAction(key("d", { ctrlKey: true }), "text")).toEqual({
       type: "duplicateElement",

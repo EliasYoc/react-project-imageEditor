@@ -66,6 +66,8 @@ const INSERT: NamedControl = { icon: Plus, name: "Insertar" };
 const DRAW: NamedControl = { icon: Brush, name: "Dibujar" };
 const BACKDROP: NamedControl = { icon: Layers, name: "Fondo" };
 const TEXT_STYLE: NamedControl = { icon: Settings, name: "«Fuente y estilo»" };
+const PLAYER: NamedControl = { icon: Film, name: "Reproductor" };
+const AUDIO: NamedControl = { icon: Music, name: "Audio" };
 const ADD_VIDEO: NamedControl = { icon: Video, name: "«Agregar video»" };
 
 /**
@@ -101,11 +103,23 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         kind: "new",
         text: [
-          "Ahora puedes recortar tus videos y ajustar su volumen. Abre un video y, en ",
-          { icon: Film, name: "Reproductor" },
-          ", arrastra las asas de la tira; el botón de encima cambia el ",
+          "Ahora puedes recortar tus videos y ajustar su volumen. En ",
+          PLAYER,
+          ", desliza las barras para ir a otro momento, pellízcalas para verlas de cerca y toca la del video para recortarlo con sus asas; el botón de encima cambia el ",
           { icon: Volume2, name: "volumen" },
-          ". El video se exporta así.",
+          ".",
+        ],
+      },
+      {
+        kind: "new",
+        text: [
+          "Ahora puedes ponerle música a tus videos. Está en ",
+          INSERT,
+          " → ",
+          AUDIO,
+          "; en ",
+          PLAYER,
+          ", toca su barra para elegir cuándo suena y mantenla pulsada para elegir qué parte.",
         ],
       },
       {
@@ -189,7 +203,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
           "Ahora puedes ponerle música a tus fotos y lienzos: elige un trozo de 15 a 60 segundos y expórtalo como video. Está en ",
           INSERT,
           " → ",
-          { icon: Music, name: "Audio" },
+          AUDIO,
           ".",
         ],
       },
@@ -197,7 +211,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: "new",
         text: [
           "Pon una tarjeta con la canción en tu foto o lienzo: seis estilos, algunos con movimiento, en siete colores, en claro u oscuro. Está en el panel ",
-          { icon: Music, name: "Audio" },
+          AUDIO,
           ", en Tarjeta en el lienzo; tócala para cambiar de estilo.",
         ],
       },

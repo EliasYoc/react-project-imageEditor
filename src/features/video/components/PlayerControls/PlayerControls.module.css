@@ -1,11 +1,8 @@
-/* Encima de la tira, a la izquierda: enfrente de los botones de la vista
-   (`ViewMenu`), con su centro a la misma altura: el del volumen es más alto. */
+/* Encima de las barras, a la izquierda: enfrente de los botones de la vista
+   (`ViewMenu`) y a su altura. */
 .controls {
   position: absolute;
-  bottom: calc(
-    var(--footer-height, 0px) + var(--space-2) -
-      (var(--size-touch) - var(--size-icon-button-sm)) / 2
-  );
+  bottom: calc(var(--footer-height, 0px) + var(--space-2));
   left: var(--space-2);
   z-index: var(--z-toolbar);
   display: flex;
@@ -35,7 +32,7 @@
 }
 
 /* En los móviles más estrechos, con un audio, los botones se juntan para caber
-   al lado de los de la vista. Siempre que lo haya, no solo con su barra activa:
+   al lado de los de la vista. Siempre que lo haya, no solo con su barra seleccionada:
    al tocar la otra barra, los demás no se mueven. */
 @media (max-width: 350px) {
   .controls[data-has-audio] {

@@ -12,6 +12,9 @@ describe("formatTime", () => {
   it("no cambia hasta que pasa un segundo entero", () => {
     expect(formatTime(2.999)).toBe("0:02");
     expect(formatTime(59.9)).toBe("0:59");
+    // Un segundo justo, con el error de los decimales.
+    expect(formatTime(2.1 - 1.1)).toBe("0:01");
+    expect(formatTime(0.99999)).toBe("0:01");
   });
 
   it("sin un tiempo válido muestra cero", () => {

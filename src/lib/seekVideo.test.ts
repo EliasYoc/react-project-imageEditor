@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFakeVideo } from "../test/video";
-import { seekVideo, seekVideoNow } from "./seekVideo";
+import { seekTarget, seekVideo, seekVideoNow } from "./seekVideo";
 
 describe("seekVideo", () => {
   it("salta al momento pedido", () => {
@@ -15,10 +15,12 @@ describe("seekVideo", () => {
     seekVideo(video, 3);
     seekVideo(video, 7);
     expect(video.currentTime).toBe(0);
+    expect(seekTarget(video)).toBe(7);
 
     video.seeking = false;
     video.dispatchEvent(new Event("seeked"));
     expect(video.currentTime).toBe(7);
+    expect(seekTarget(video)).toBe(7);
   });
 
   it("seekVideoNow no espera, y lo que esperaba ya no se pide", () => {

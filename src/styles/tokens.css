@@ -41,6 +41,13 @@
   --color-change-improvement: rgba(0, 173, 255, 0.25);
   --color-change-fix: rgba(255, 140, 40, 0.25);
   --color-focus: rgb(68, 171, 255);
+  /* Las barras de Reproductor: cada una, de un color vivo, con lo escrito en
+     uno oscuro (el audio, 6,3:1). Lo que no suena de la canción, en gris. */
+  --color-audio-strip: #7aa2ff;
+  --color-audio-strip-wave: #3f6be0;
+  --color-audio-strip-text: #0d2050;
+  --color-audio-rest: #262626;
+  --color-audio-rest-wave: #858585;
   /* El lienzo en blanco (EditorStage lo pinta de blanco debajo del fondo). */
   --color-paper: #fff;
   /*
@@ -83,6 +90,13 @@
    * En px fijos: el editor lo lee desde JS para ajustar el documento.
    */
   --header-height: 67px;
+  /*
+   * En Reproductor, lo que ocupan los botones de encima de sus barras
+   * (`PlayerControls`): sus cápsulas (44px) y 8px por encima y por debajo. En
+   * px fijos, por lo mismo.
+   */
+  --player-controls-height: 60px;
+  --play-button-size: 64px; /* el ▶ del centro del video */
   --panel-width: 360px;
   /* Las hojas con mucho contenido (Fondo) llegan al 90 % del alto: arriba
      queda a la vista un trozo del lienzo, que se toca para cerrarla. */
@@ -111,4 +125,16 @@
   --z-tooltip: 500;
   --z-toast: 600;
   --z-loader: 1000;
+}
+
+/*
+ * Un móvil girado: entre la cabecera y las barras de Reproductor apenas queda
+ * alto. El video ocupa también la fila de los botones, que van a los lados, y
+ * solo lo separan 8px de las barras. El ▶ es más pequeño, para no taparlo.
+ */
+@media (max-height: 500px) {
+  :root {
+    --player-controls-height: 8px;
+    --play-button-size: 40px;
+  }
 }

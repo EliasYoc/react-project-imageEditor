@@ -808,9 +808,9 @@ export interface AudioClip {
   /** Lo que dura el trozo, en segundos. */
   length: number;
   /**
-   * En un video, el segundo de su archivo en el que empieza a sonar: así la
-   * música sigue en las mismas imágenes al recortarlo. En una foto o un
-   * lienzo suena desde el principio, y es 0.
+   * En un video, cuándo empieza a sonar, en segundos desde el principio de su
+   * trozo, como en el MP4: recortar ese principio no cambia la canción. En una
+   * foto o un lienzo suena desde el principio, y es 0.
    */
   startsAt: number;
   /** Volumen, de 0 a 1. */

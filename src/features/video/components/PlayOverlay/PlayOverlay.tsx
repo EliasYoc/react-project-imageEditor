@@ -2,7 +2,7 @@ import { Play } from "lucide-react";
 import type { VideoSource } from "../../../../editor/model/types";
 import { useEditorStore } from "../../../../editor/store/editorStore";
 import { SHORTCUT_LABELS } from "../../../shortcuts";
-import { useIsVideoPlaying } from "../../hooks/useVideoPlayback";
+import { useIsVideoPlaying } from "../../hooks/useIsVideoPlaying";
 import { togglePlayback } from "../../utils/playback";
 import styles from "./PlayOverlay.module.css";
 

@@ -67,11 +67,7 @@ const musicFor = (
 ): MixSource | null => {
   if (!audio || audio.volume === 0) return null;
   const heard = audioInVideo(audio, clip);
-  return {
-    file: heard.file,
-    window: clipWindow(heard),
-    at: heard.startsAt - clip.start,
-  };
+  return { file: heard.file, window: clipWindow(heard), at: heard.startsAt };
 };
 
 /**

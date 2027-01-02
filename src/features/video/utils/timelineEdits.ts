@@ -11,48 +11,35 @@ import {
 } from "../../../editor/model/videoAudio";
 import { videoClipEnd } from "../../../editor/model/videoClip";
 import { editorStore } from "../../../editor/store/editorStore";
-import { selectVideoClip } from "../../../editor/store/selectors";
 import { seekVideo } from "../../../lib/seekVideo";
 
-/** Qué se mueve: el inicio, el final o todo entre los dos. */
-type EditedPart = "start" | "end" | "whole";
+/** El borde que se mueve. */
+type Edge = "start" | "end";
 
-/**
- * Cambia el trozo del video y enseña el fotograma del borde que se mueve.
- * Devuelve de qué segundo es.
- */
+/** Cambia el trozo del video y enseña el fotograma del borde que se mueve. */
 export const showVideoClip = (
   { element }: VideoSource,
   next: VideoClip,
-  part: EditedPart
+  edge: Edge
 ) => {
-  const seconds = part === "end" ? videoClipEnd(next) : next.start;
   element.pause();
-  editorStore.getState().setVideoClip(next, `video-${part}`);
-  seekVideo(element, seconds);
-  return seconds;
+  editorStore.getState().setVideoClip(next, `video-${edge}`);
+  seekVideo(element, edge === "end" ? videoClipEnd(next) : next.start);
 };
 
 /**
- * Cambia el audio, tal como se oye (ver `audioInVideo`), y enseña el
- * fotograma en el que entra o, al mover su final, en el que se calla.
- * Devuelve de qué segundo es.
+ * Cambia el audio del documento para que se oiga `next` con ese trozo del video
+ * (ver `audioInVideo`).
  */
-export const showAudio = (
-  { element, duration }: VideoSource,
+const setHeardAudio = (
+  { duration }: VideoSource,
+  clip: VideoClip,
   next: AudioClip,
-  part: EditedPart
+  part: Edge | "whole"
 ) => {
-  const seconds = part === "end" ? videoAudioEnd(next) : next.startsAt;
-  element.pause();
   const state = editorStore.getState();
-  const clip = selectVideoClip(state);
   // En su tope no cambia nada, y no deja un paso vacío en el historial.
-  if (
-    state.audio &&
-    clip &&
-    !isSameSound(next, audioInVideo(state.audio, clip))
-  ) {
+  if (state.audio && !isSameSound(next, audioInVideo(state.audio, clip))) {
     const { start, startsAt, length } = fillPastClip(next, {
       clip,
       videoDuration: duration,
@@ -63,6 +50,35 @@ export const showAudio = (
       `audio-${part}`
     );
   }
-  seekVideo(element, seconds);
-  return seconds;
+};
+
+/**
+ * Cambia un borde del audio, tal como se oye, y enseña el fotograma en el que
+ * entra o se calla.
+ */
+export const showAudio = (
+  video: VideoSource,
+  clip: VideoClip,
+  next: AudioClip,
+  edge: Edge
+) => {
+  video.element.pause();
+  setHeardAudio(video, clip, next, edge);
+  seekVideo(
+    video.element,
+    clip.start + (edge === "end" ? videoAudioEnd(next) : next.startsAt)
+  );
+};
+
+/**
+ * Mueve el audio, tal como se oye, sin mover el video: la canción pasa por
+ * debajo de la línea.
+ */
+export const moveAudio = (
+  video: VideoSource,
+  clip: VideoClip,
+  next: AudioClip
+) => {
+  video.element.pause();
+  setHeardAudio(video, clip, next, "whole");
 };

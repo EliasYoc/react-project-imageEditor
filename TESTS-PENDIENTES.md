@@ -15,6 +15,18 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone):** a 320 px de ancho (iPhone SE de 2016) caben los cuatro
   botones de la cabecera.
 
+## El video, encima de las barras de Reproductor
+
+- **e2e:** con zoom hecho, pasar de Reproductor a Dibujar y volver no cambia el
+  zoom.
+- **manual (iPhone y Android):** girar el móvil con un video abierto lo vuelve a
+  ajustar, también al volver a ponerlo derecho.
+- **e2e:** con las barras ocultas, el video ocupa toda la pantalla, y al
+  mostrarlas vuelve a caber encima.
+- **e2e (móvil):** poner una notificación desde Reproductor deja el video encima
+  de la hoja de su panel y, al cerrarla, en Texto, ocupa toda la pantalla.
+- **e2e:** el ▶ queda en el centro del video, también con la barra del audio.
+
 ## El historial del video
 
 - **e2e:** desde Reproductor, cambiar el color en Fondo no cambia de sección, y
@@ -30,10 +42,22 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   reproducir.
 - **e2e:** con el video al 0 %, se exporta solo el audio, y el diálogo no dice
   «sin sonido».
-- **e2e:** arrastrar la onda cambia la parte de la canción, y una nota más corta
-  que el video cambia de momento.
-- **unit:** la línea arrastrada desde la barra inactiva mueve el video sin activar
-  esa barra.
+- **e2e:** con la barra pulsada, una nota más corta que el video cambia de
+  momento.
+- **e2e:** con el principio del video recortado, el MP4 empieza con la misma
+  parte de la canción que antes de recortarlo.
+- **unit:** una nota más corta que el video, a mitad de él, sigue en su segundo
+  al recortar el principio; si ya no cabe, se adelanta.
+- **unit:** mover el dedo más de 8 px antes de tiempo recorre el video, aunque
+  después se quede quieto.
+- **unit:** si el video estaba en marcha, al soltar la canción sigue.
+- **unit:** una canción que ya suena entera no lleva aviso.
+- **manual (iPhone y Android):** mantener pulsada la canción no abre el menú del
+  sistema ni selecciona nada, y en Android vibra.
+- **e2e:** «Seguir editando» un video con audio lo abre sin ninguna barra
+  seleccionada, y sin la papelera ni el disco.
+- **unit:** deshacer «añadir el audio» con la barra del video seleccionada no la
+  suelta.
 - **manual (iPhone):** el audio y el video suenan a la vez, también con
   auriculares Bluetooth y con el interruptor de silencio.
 
@@ -49,16 +73,43 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone con iOS anterior al 26):** el botón solo quita y devuelve el
   sonido.
 
-## La tira del video
+## La línea de tiempo de Reproductor
 
-- **e2e:** con el video recortado, arrastrar la tira por el medio mueve el trozo
-  sin cambiar lo que dura.
+- **e2e:** lanzar las barras las desliza y frenan solas, con el dedo y con el
+  ratón; tocar ▶ mientras tanto reproduce desde donde van.
+- **e2e:** en un video largo, llevar un asa al lado de la pantalla sigue
+  recortando, y un asa que ya estaba ahí se lleva hacia dentro sin que las
+  barras empujen.
+- **e2e:** sin la barra seleccionada, lo recortado no sale en gris a los lados, y
+  tocar el gris la suelta.
+- **manual (iPhone y Android):** lo recortado del video se ve en gris, y no en
+  negro ni a color.
+- **e2e:** ensanchar la ventana con un video corto lo sigue dejando al 60 % del
+  ancho, con sus miniaturas.
+- **unit:** con el movimiento reducido, al soltar un asa su borde salta a la
+  línea sin deslizarse.
+- **unit:** `createTimelineView` pinta una vez por frame aunque cambie varias, y
+  `flush`, solo si algo cambió.
+- **manual (iPhone y Android):** lanzar las barras y reproducir van fluidos, con
+  la imagen detrás, en un video de 10 minutos en 4K.
 - **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
   momento.
-- **unit:** un segundo dedo en la tira no cambia el arrastre del primero.
+- **unit:** el asa del audio también se pega a la línea, y si la línea cae fuera
+  de lo que puede recortarse, no cuenta como pegada.
+- **manual (Android):** al pegarse el asa a la línea, vibra una vez.
+- **unit:** con un tercer dedo, o al levantar uno y volver a ponerlo, las barras
+  no dan un salto.
+- **unit:** con los dos dedos casi juntos, pellizcar no da un salto.
+- **e2e (móvil):** poner el segundo dedo mientras las barras se deslizan solas las
+  para y las acerca.
+- **e2e:** al acercar, mientras se leen las miniaturas nuevas se ven las de antes.
+- **manual (iPhone y Android):** acercar del todo un video de 10 minutos va
+  fluido, y los bordes de la barra seleccionada se ven bien.
+- **unit:** Escape dentro de un panel o con el volumen abierto no suelta la barra
+  seleccionada.
 - **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde
   iba y no cuenta como un toque.
-- **unit:** `readThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
+- **unit:** `openThumbnails` usa el fotograma clave del tramo y, sin ninguno, el
   del centro.
 - **manual (iPhone):** arrastrar las asas desde los bordes no cambia de página
   (el gesto de Safari), en Safari, en Chrome y con la app instalada.
@@ -233,7 +284,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** mientras se dibuja (se aprieta el lienzo), las manchas se quedan
   quietas y siguen al soltar.
 - **e2e:** con un video de fondo, las manchas siguen el tiempo del video: se
-  paran con él y saltan con la tira del video.
+  paran con él y saltan al deslizar las barras del video.
 - **e2e:** con trazos del pincel de desenfoque, lo desenfocado se mueve con
   las manchas.
 - **e2e:** si se pierde el contexto WebGL (`WEBGL_lose_context`), el lienzo
@@ -378,7 +429,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** dos elementos con el mismo GIF se mueven los dos (comparten el
   decodificador y el canvas).
 - **e2e:** con un video de fondo, el GIF se para cuando el video está en pausa
-  y cambia de fotograma al mover la línea de la tira.
+  y cambia de fotograma al deslizar las barras.
 - **e2e:** sin `ImageDecoder` (como en Safari; se simula borrándolo con
   `page.addInitScript`), el GIF se inserta quieto (solo se ve rojo) y no hay
   errores en la consola.

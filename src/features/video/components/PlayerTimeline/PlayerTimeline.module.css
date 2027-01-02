@@ -1,73 +1,30 @@
+/*
+ * De lado a lado de la ventana: el pie deja un margen que aquí sobra. Las
+ * barras se deslizan por debajo de la línea, que no se mueve del centro.
+ */
 .timeline {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-}
-
-/*
- * La barra del audio, la del video y la línea que las cruza. El video ocupa las
- * barras menos el ancho de un asa a cada lado (`--track-width`).
- */
-.lanes {
-  --track-width: calc(100% - 2 * var(--handle-width));
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  /* El dedo mueve las barras o la línea, no desplaza la página. */
+  gap: 6px;
+  margin-inline: calc(-1 * var(--space-2));
+  /* Las barras se salen por los lados. */
+  overflow-x: clip;
+  cursor: grab;
+  /* El dedo mueve las barras, no desplaza la página. */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* La línea. Lo que se toca es más ancho que lo que se ve. */
-.playhead {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  /* Pegada a las asas del video, sin meterse debajo. */
-  left: clamp(
-    var(--frame-left) + var(--handle-width) + 1.5px,
-    var(--handle-width) + var(--at) * var(--track-width),
-    100% - var(--frame-right) - var(--handle-width) - 1.5px
-  );
-  z-index: 1;
-  width: 40px;
-  margin-left: -20px;
-  border-radius: var(--radius-sm);
-  cursor: ew-resize;
-  touch-action: none;
+.timeline[data-dragging] {
+  cursor: grabbing;
 }
 
-.playhead::before {
-  content: "";
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 50%;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 3px;
-  background: var(--color-text-strong);
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
-}
-
-.playhead:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* Cifras del mismo ancho: el texto no baila al recortar. */
-.times {
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-strong);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px #000;
-}
-
-.length {
-  color: var(--color-text-active);
+.lanes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 3px;
 }

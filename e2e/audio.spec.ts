@@ -10,6 +10,7 @@ import {
   openBlankCanvas,
   openMenuItem,
   openVideo,
+  pointIn,
   readVideo,
   screenPixels,
   tapAt,
@@ -296,11 +297,14 @@ test.describe("Audio", () => {
       loudTo: 20,
       hz: 1000,
     });
-    // Se oye en Reproductor: ni panel ni píldora.
+    // Se oye en Reproductor: su título solo está en su barra, sin panel ni
+    // píldora.
     await expect(
       page.getByRole("radio", { name: "Reproductor" })
     ).toBeChecked();
-    await expect(page.getByText("Mi canción")).toBeHidden();
+    await expect(page.locator('[data-strip="audio"]')).toBeVisible();
+    await expect(page.getByText("Mi canción")).toHaveCount(1);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Reproducir el video" }).focus();
     await page.keyboard.press("Enter");
@@ -317,7 +321,7 @@ test.describe("Audio", () => {
     expect(songTone).toBeGreaterThan(0.5);
   });
 
-  test("en un video, las asas de su barra eligen cuándo suena; tocar la otra barra la activa, y la papelera lo quita", async ({
+  test("en un video, las asas de su barra eligen cuándo suena y mantenerla pulsada, qué parte; tocar la otra la selecciona, y la papelera lo quita", async ({
     page,
     isMobile,
   }) => {
@@ -336,26 +340,51 @@ test.describe("Audio", () => {
 
     const strip = (name: string) => page.locator(`[data-strip="${name}"]`);
     const centerY = (box: Rect) => box.y + box.height / 2;
-    const audioBox = (await strip("audio").boundingBox())!;
-    const y = centerY(audioBox);
+    const boxOf = async (name: string) => (await strip(name).boundingBox())!;
+    const wholeBox = await boxOf("audio");
+    const y = centerY(wholeBox);
     await drag(
       page,
       [
-        { x: audioBox.x + 7, y },
-        { x: audioBox.x + audioBox.width * 0.4, y },
+        { x: wholeBox.x - 7, y },
+        { x: wholeBox.x - 7 + wholeBox.width * 0.4, y },
       ],
       isMobile
     );
     expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
     expect(await seconds("Final del audio")).toBeCloseTo(VIDEO.duration, 1);
+    // Al soltar, el borde llega a la línea.
+    const entersAt = await seconds("Inicio del audio");
+    await expect.poll(() => seconds("Momento del video")).toBe(entersAt);
+
+    // Mantenerla pulsada y arrastrar elige otra parte de la canción, sin mover
+    // el video; sin mantenerla, se recorre el video.
+    const audioBox = await boxOf("audio");
+    const at = (fraction: number) => ({
+      x: audioBox.x + audioBox.width * fraction,
+      y,
+    });
+    const length = VIDEO.duration - entersAt;
+    const part = await seconds("Parte del audio");
+    await drag(page, [at(0.8), at(0.5)], isMobile, { holdMs: 500 });
+    await expect
+      .poll(() => seconds("Parte del audio"))
+      .toBeCloseTo(part + 0.3 * length, 1);
+    expect(await seconds("Momento del video")).toBe(entersAt);
+    const chosen = await seconds("Parte del audio");
+    await drag(page, [at(0.9), at(0.2)], isMobile, {
+      // Quieto un momento: lanzadas, las barras seguirían.
+      beforeRelease: () => page.waitForTimeout(100),
+    });
     await expect
       .poll(() => seconds("Momento del video"))
-      .toBeCloseTo(await seconds("Inicio del audio"), 1);
+      .toBeGreaterThan(entersAt + 0.5);
+    expect(await seconds("Parte del audio")).toBe(chosen);
 
-    const videoBox = (await strip("video").boundingBox())!;
+    const videoBox = await boxOf("video");
     await tapAt(
       page,
-      { x: videoBox.x + videoBox.width * 0.8, y: centerY(videoBox) },
+      { x: videoBox.x + videoBox.width / 2, y: centerY(videoBox) },
       isMobile
     );
     await expect(slider("Inicio del video")).toBeVisible();
@@ -381,13 +410,17 @@ test.describe("Audio", () => {
     test.setTimeout(120_000);
     if (isMobile) await fakeShareSheet(page);
     await openVideo(page);
-    const video = await videoRect(page);
+    // Se mide en cada sección: en Dibujar se ve más grande.
+    await page.getByRole("radio", { name: "Dibujar" }).click();
+    const canvas = await videoRect(page);
     await addToneWav(page, {
       name: "Marea alta.wav",
       seconds: 5,
       loudFrom: 0,
       loudTo: 5,
     });
+    await expect(page.locator('[data-strip="audio"]')).toBeVisible();
+    const video = await videoRect(page);
     await page.getByRole("button", { name: "Tarjeta de la canción" }).click();
     const panel = page.getByRole("dialog", { name: "Tarjeta de la canción" });
     await panel.getByRole("radio", { name: "Casete" }).click();
@@ -416,7 +449,11 @@ test.describe("Audio", () => {
 
     // Para moverla, se toca en el lienzo: el panel es el mismo.
     await page.getByRole("radio", { name: "Dibujar" }).click();
-    await tapAt(page, { x: video.x + label.x, y: video.y + label.y }, isMobile);
+    await tapAt(
+      page,
+      pointIn(canvas, label.x / video.width, label.y / video.height),
+      isMobile
+    );
     await page.getByRole("button", { name: "Estilo de la tarjeta" }).click();
     await expect(panel.getByRole("radio", { name: "Casete" })).toBeChecked();
   });

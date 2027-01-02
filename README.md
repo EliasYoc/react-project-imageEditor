@@ -153,11 +153,13 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Abrir una foto               | En el inicio: botón, arrastrarla a la ventana o Ctrl/⌘ + V                            | Botón "Abrir una foto"                  |
 | Abrir un video               | En el inicio: botón "Agregar video"                                                   | Igual                                   |
 | Reproducir / pausar          | En "Reproductor", clic en el lienzo; en cualquier sección, K                          | En "Reproductor", tocar el lienzo       |
-| Ir a otro momento            | En "Reproductor", clic en la tira o arrastrar la línea; con el foco en ella, flechas  | Tocar la tira o arrastrar la línea      |
-| Recortar el video            | En "Reproductor", arrastrar las asas de la tira; con el foco en una, flechas          | Arrastrar las asas de la tira           |
-| Elegir cuándo suena el audio | En "Reproductor", arrastrar las asas de su barra; arrastrar la onda cambia qué parte  | Igual                                   |
-| Tarjeta de la canción        | En "Reproductor", con la barra del audio activa, el botón del disco                   | Igual                                   |
-| Volumen del video y su audio | En "Reproductor", el botón redondo de encima de la tira                               | Igual                                   |
+| Ir a otro momento            | En "Reproductor", arrastrar las barras o la rueda; con el foco en la línea, flechas   | Deslizar las barras                     |
+| Acercar o alejar las barras  | En "Reproductor", Ctrl/⌘ + rueda encima de ellas, o pellizcar en el trackpad          | Pellizcarlas con dos dedos              |
+| Seleccionar una barra        | En "Reproductor", clic en ella o Enter; otro clic, uno fuera o Escape la suelta       | Tocarla; otra vez, o fuera, la suelta   |
+| Recortar el video            | En "Reproductor", con su barra seleccionada, arrastrar las asas o usar las flechas    | Tocar su barra y arrastrar las asas     |
+| Elegir cuándo suena el audio | En "Reproductor", las asas de su barra; mantenerla pulsada y arrastrar, qué parte     | Igual                                   |
+| Tarjeta de la canción        | En "Reproductor", con la barra del audio seleccionada, el botón del disco             | Igual                                   |
+| Volumen del video y su audio | En "Reproductor", el botón redondo de encima de las barras                            | Igual                                   |
 | Deshacer / rehacer el video  | En "Reproductor", los botones al lado del volumen, o los mismos atajos del dibujo     | Botones al lado del volumen             |
 
 El zoom funciona en todos los modos. En modo Texto, un dedo mueve el elemento y dos dedos hacen zoom. Al exportar desde el móvil se abre la hoja de "Compartir" del sistema. Con un video abierto, Exportar guarda el video en MP4 (ver [Video](docs/video.md)).

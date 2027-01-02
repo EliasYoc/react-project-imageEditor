@@ -1,6 +1,7 @@
 import { MAX_CLIP_SECONDS } from "../../../editor/model/audioClip";
 import { BAND_COUNT, bandLevelAt } from "../../../lib/audio/bandLevels";
 import { PEAK_SECONDS } from "../../../lib/audio/peaks";
+import { prepareCanvas } from "../../../lib/canvas";
 
 /** Cada barra de la onda: 2 px de ancho y 2 px de hueco. */
 const BAR_WIDTH = 2;
@@ -41,24 +42,6 @@ export const readWaveColors = (canvas: HTMLCanvasElement): WaveColors => {
     playhead: read("--playhead-color"),
     playheadFill: read("--playhead-fill"),
   };
-};
-
-/** Prepara el canvas para dibujar en píxeles CSS, nítido en pantallas densas. */
-export const prepareCanvas = (
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number
-) => {
-  const ratio = window.devicePixelRatio || 1;
-  const pixelWidth = Math.round(width * ratio);
-  const pixelHeight = Math.round(height * ratio);
-  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.clearRect(0, 0, width, height);
-  return context;
 };
 
 /** El volumen de la onda en el segundo `time`, entre dos tramos (de 0 a 1). */
@@ -267,7 +250,31 @@ export const drawOverview = (
   context.stroke();
 };
 
+/** Los colores de la barra del audio de un video, de las variables CSS del canvas. */
+export interface VideoWaveColors {
+  bar: string;
+  wave: string;
+  /** Lo que no suena, a los lados. */
+  rest: string;
+  restWave: string;
+}
+
+export const readVideoWaveColors = (
+  canvas: HTMLCanvasElement
+): VideoWaveColors => {
+  const style = getComputedStyle(canvas);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    bar: read("--bar-color"),
+    wave: read("--wave-color"),
+    rest: read("--rest-color"),
+    restWave: read("--rest-wave-color"),
+  };
+};
+
 export interface VideoWaveFrame {
+  width: number;
+  height: number;
   peaks: Float32Array | null;
   bandLevels: Uint8Array | null;
   /** Lo que dura el archivo. */
@@ -279,9 +286,10 @@ export interface VideoWaveFrame {
   /** De dónde a dónde suena (en px). */
   from: number;
   to: number;
-  /** Los px que quedan a cada lado del video. */
-  inset: number;
-  isCompact: boolean;
+  /** El radio de las esquinas de la barra. */
+  radius: number;
+  /** Se ve también lo que no suena. */
+  isSelected: boolean;
 }
 
 /**
@@ -313,36 +321,62 @@ const detailedLevel = (
   return level * (0.25 + (0.75 * sum) / BAND_COUNT);
 };
 
+/** Lo que mide la onda más alta: encima queda sitio para el título. */
+const VIDEO_WAVE_HEIGHT = 14;
+/** Lo que queda debajo de la onda. */
+const VIDEO_WAVE_BOTTOM = 4;
+
 /**
- * La onda de un audio debajo de su video: lo que suena, en claro, y a los
- * lados, el resto del archivo.
+ * La barra del audio debajo de su video: lo que suena y, seleccionada, el resto
+ * del archivo a los lados. Solo se dibuja lo que se ve.
  */
 export const drawVideoWave = (
   canvas: HTMLCanvasElement,
-  colors: WaveColors,
-  { width, height }: { width: number; height: number },
+  colors: VideoWaveColors,
   frame: VideoWaveFrame
 ) => {
+  const { width, height, scale, origin, duration, radius } = frame;
   const context = prepareCanvas(canvas, width, height);
   if (!context) return;
-  const { scale, origin, duration, inset, isCompact } = frame;
-  const bars: Bars = {
-    levelAt: (time) => detailedLevel(frame, time, BAR_PITCH / scale),
-    scale,
-    origin,
-    duration,
-    // Antes del principio del archivo no hay nada que dibujar.
-    from: Math.max(inset, origin),
-    to: width - inset,
-    ...(isCompact
-      ? { middle: height - 6.5, maxHeight: 9, minHeight: 2, isGrounded: true }
-      : { middle: height / 2, maxHeight: 30, minHeight: 2 }),
+  const drawPart = (
+    { from, to }: { from: number; to: number },
+    [color, waveColor]: [string, string],
+    corners: number
+  ) => {
+    context.save();
+    context.beginPath();
+    context.roundRect(from, 0, to - from, height, corners);
+    context.clip();
+    context.fillStyle = color;
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = waveColor;
+    drawBars(context, {
+      levelAt: (time) => detailedLevel(frame, time, BAR_PITCH / scale),
+      scale,
+      origin,
+      duration,
+      middle: height - VIDEO_WAVE_BOTTOM - VIDEO_WAVE_HEIGHT / 2,
+      maxHeight: VIDEO_WAVE_HEIGHT,
+      minHeight: 2,
+      isGrounded: true,
+      // La primera puede asomar solo por un lado.
+      from: Math.max(from, -BAR_PITCH),
+      to: Math.min(to, width),
+    });
+    context.restore();
   };
-  if (!isCompact) {
-    context.fillStyle = colors.wave;
-    drawBars(context, { ...bars, to: frame.from - inset });
-    drawBars(context, { ...bars, from: frame.to + inset });
+
+  if (frame.isSelected) {
+    drawPart(
+      { from: origin, to: origin + duration * scale },
+      [colors.rest, colors.restWave],
+      radius
+    );
   }
-  context.fillStyle = colors.selectedWave;
-  drawBars(context, { ...bars, from: frame.from, to: frame.to });
+  drawPart(
+    frame,
+    [colors.bar, colors.wave],
+    // Seleccionada, las esquinas las pone el marco.
+    frame.isSelected ? 0 : radius
+  );
 };

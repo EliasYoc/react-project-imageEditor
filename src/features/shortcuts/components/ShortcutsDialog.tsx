@@ -81,7 +81,10 @@ const GROUPS: ShortcutGroup[] = [
 /** Solo aparece con un video abierto. */
 const VIDEO_GROUP: ShortcutGroup = {
   title: "Video",
-  items: [["Reproducir / pausar", KEYS.togglePlayback, Play]],
+  items: [
+    ["Reproducir / pausar", KEYS.togglePlayback, Play],
+    ["Soltar la barra", KEYS.deselect, SquareDashed],
+  ],
 };
 
 /** Lista de atajos de teclado (se abre con "?" o desde el menú ⋮). */

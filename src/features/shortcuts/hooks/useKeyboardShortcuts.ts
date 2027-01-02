@@ -13,7 +13,7 @@ import {
   selectSelectedText,
 } from "../../../editor/store/selectors";
 import { toggledFontWeight } from "../../text";
-import { toggleDocumentPlayback } from "../../video";
+import { selectStrip, toggleDocumentPlayback } from "../../video";
 import { isTypingTarget } from "../../../lib/isTypingTarget";
 import {
   getShortcutAction,
@@ -51,7 +51,9 @@ const run = (action: ShortcutAction, isInOverlay: boolean) => {
       return editTextStyle(text.id, { fontWeight: toggledFontWeight(text) });
     }
     case "deselect":
-      return editor.selectElement(null);
+      return editor.mode === "player"
+        ? selectStrip(null)
+        : editor.selectElement(null);
     case "export":
       // No mientras ya se exporta o hay otro diálogo abierto.
       if (editor.status !== "idle" || uiStore.getState().dialog) return;

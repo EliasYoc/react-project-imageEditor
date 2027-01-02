@@ -44,6 +44,7 @@ export const BRUSH_SIZE_STEP = 1.25;
  * - Supr / Retroceso: eliminar el elemento seleccionado · Ctrl/⌘ + D:
  *   duplicarlo (en el navegador, «añadir a favoritos») · Escape: quitar la
  *   selección · Ctrl/⌘ + B: negrita (modo Texto)
+ * - Escape: soltar la barra seleccionada (modo Reproductor)
  *
  * Es una función pura (sin DOM ni store) para poder probarla sin más.
  */
@@ -80,6 +81,8 @@ export const getShortcutAction = (
     if (key === "Escape") return { type: "deselect" };
     return null;
   }
+
+  if (mode === "player" && key === "Escape") return { type: "deselect" };
 
   if (!isDrawing || shiftKey) return null;
   if (lowerKey === "b") return { type: "drawBrush" };

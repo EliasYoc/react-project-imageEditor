@@ -1912,17 +1912,19 @@ test.describe("Texto", () => {
     // El dedo sale de un botón: desliza la barra y no lo pulsa. Dos veces: con
     // una no llega al final.
     const start = centerOf(
-      await boxOf(bar.getByRole("button", { name: /^Grosor/ }))
+      await boxOf(bar.getByRole("button", { name: /^Filtros/ }))
     );
+    // A la vista: desde fuera de la barra, el dedo no la deslizaría.
+    expect(start.x).toBeLessThan(rightOf(barBox));
     for (let slide = 0; slide < 2; slide++) {
       await drag(page, [start, { x: start.x - 140, y: start.y }], true);
     }
     await expect
       .poll(async () => rightOf(await boxOf(lastButton)))
       .toBeLessThan(rightOf(barBox));
-    await expect(
-      bar.getByRole("button", { name: "Grosor: Normal" })
-    ).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Filtros" })).toHaveCount(
+      0
+    );
     expect(await boxOf(addTextButton)).toEqual(addTextBox);
     // Sigue escribiendo.
     await expect(page.getByRole("textbox", { name: "Texto" })).toBeFocused();

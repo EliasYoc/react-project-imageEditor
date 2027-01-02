@@ -17,12 +17,14 @@ import {
   openPhoto,
   openSection,
   openVideo,
+  pinch,
   pointIn,
   readVideo,
   scratchFileNames,
   tapAt,
   videoRect,
   webAudioLevel,
+  type Rect,
   type Rgba,
 } from "./helpers";
 import { SITE_NAME } from "../src/lib/site";
@@ -64,24 +66,52 @@ const timeSlider = (page: Page) =>
 const currentTime = async (page: Page) =>
   Number(await timeSlider(page).getAttribute("aria-valuenow"));
 
-/** El punto de la tira de una proporción (0–1) del video, y a esa altura (px). */
+/** La barra del video: mide lo que su trozo y se desliza debajo de la línea. */
+async function videoBar(page: Page) {
+  const box = await page.locator('[data-strip="video"]').boundingBox();
+  if (!box) throw new Error("No se ve la barra del video");
+  return box;
+}
+
+/** El punto de la barra de una proporción (0–1) del trozo, y a esa altura (px). */
 async function stripPoint(page: Page, fraction: number, y = 24) {
-  const box = await videoTrimmer(page).locator("canvas").boundingBox();
-  if (!box) throw new Error("No se ve la tira del video");
+  const box = await videoBar(page);
   return { x: box.x + box.width * fraction, y: box.y + y };
 }
 
+/** Dónde está la línea, que no se mueve del centro. */
+async function lineX(page: Page) {
+  const box = await timeSlider(page).boundingBox();
+  if (!box) throw new Error("No se ve la línea");
+  return box.x + box.width / 2;
+}
+
 /**
- * Toca la tira en una proporción (0–1) del video. Al llegar a la sección, los
- * toques se pierden mientras dura su transición: se repite hasta que el video
- * salta.
+ * Desliza las barras hasta dejar debajo de la línea una proporción (0–1) del
+ * video. Al llegar a la sección, los toques se pierden mientras dura su
+ * transición: se repite hasta que el video salta.
  */
 async function seekTo(page: Page, fraction: number) {
   await expect(async () => {
     const { x, y } = await stripPoint(page, fraction);
-    await page.mouse.click(x, y);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(await lineX(page), y, { steps: 3 });
+    // Quieto un momento: lanzadas, las barras seguirían.
+    await page.waitForTimeout(100);
+    await page.mouse.up();
     const distance = (await currentTime(page)) - fraction * VIDEO.duration;
     expect(Math.abs(distance)).toBeLessThan(0.1);
+  }).toPass({ timeout: 5000 });
+}
+
+/** Toca la barra del video, que sale seleccionada: se ven sus asas. */
+async function selectVideoStrip(page: Page, isMobile: boolean) {
+  await expect(async () => {
+    await tapAt(page, await stripPoint(page, 0.4), isMobile);
+    await expect(
+      page.getByRole("slider", { name: "Inicio del video" })
+    ).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 5000 });
 }
 
@@ -89,6 +119,9 @@ async function seekTo(page: Page, fraction: number) {
 const isReddish = ({ r, g, b }: Rgba) => r - g > 30 && r - b > 30;
 const isBluish = ({ r, g, b }: Rgba) => b - r > 30 && b - g > 30;
 const isUntinted = (color: Rgba) => !isReddish(color) && !isBluish(color);
+/** Una miniatura de lo recortado: en gris, pero más clara que el fondo. */
+const isDimmedGray = (color: Rgba) =>
+  isUntinted(color) && color.r > 26 && color.r < 140;
 
 test.describe("Video", () => {
   test("se pausa al enfocar otra ventana y sigue donde estaba al volver", async ({
@@ -120,6 +153,27 @@ test.describe("Video", () => {
     await expectColorAt(page, pointIn(video, 0.75, 0.6), isWhite);
     await expectColorAt(page, pointIn(video, 0.75, 1 / 12), isRed);
     await expectColorAt(page, pointIn(video, 0.75, 0.25), isWhite);
+  });
+
+  test("en Reproductor se ve entero, encima de sus botones, y en Dibujar usa toda la pantalla", async ({
+    page,
+  }) => {
+    await openVideo(page);
+    const video = await videoRect(page);
+    const volume = await page
+      .getByRole("button", { name: /^Volumen/ })
+      .boundingBox();
+    if (!volume) throw new Error("No se ve el botón del volumen");
+    expect(video.y + video.height).toBeLessThan(volume.y);
+
+    await openSection(page, "Dibujar");
+    const center = video.y + video.height / 2;
+    await expect
+      .poll(async () => {
+        const { y, height } = await videoRect(page);
+        return y + height / 2;
+      })
+      .toBeGreaterThan(center + 20);
   });
 
   test("se dibuja encima del video y se puede deshacer", async ({
@@ -188,8 +242,10 @@ test.describe("Reproducción del video", () => {
     await openVideo(page);
     const video = await videoRect(page);
     const strip = pointIn(video, 0.75, 1 / 12);
-    await expect(videoTrimmer(page)).toContainText("0:00 – 0:02 · 2 s");
+    await expect(videoTrimmer(page)).toContainText("0:00 / 0:02");
     await expectColorAt(page, strip, isRed);
+    const line = await lineX(page);
+    expect((await videoBar(page)).x).toBeCloseTo(line, 0);
 
     await playButton(page).press("Enter");
     // La franja pasa a azul en el segundo 1: el lienzo se repinta solo.
@@ -198,6 +254,10 @@ test.describe("Reproducción del video", () => {
     await expect(playButton(page)).toBeVisible();
     expect(await currentTime(page)).toBeCloseTo(VIDEO.duration, 1);
     await expectColorAt(page, strip, isBlue);
+    // La barra avanzó debajo de la línea hasta su final.
+    const bar = await videoBar(page);
+    expect(Math.abs(bar.x + bar.width - line)).toBeLessThan(bar.width * 0.05);
+    await expect(videoTrimmer(page)).toContainText("/ 0:02");
   });
 
   test("pausa con el botón y con la tecla K", async ({ page, isMobile }) => {
@@ -249,7 +309,9 @@ test.describe("Reproducción del video", () => {
     expect(leftAt).toBeLessThan(VIDEO.duration - 0.1);
   });
 
-  test("la tira lleva el video a otro momento", async ({ page }) => {
+  test("deslizar las barras lleva el video a otro momento", async ({
+    page,
+  }) => {
     await openVideo(page);
     const video = await videoRect(page);
     const strip = pointIn(video, 0.75, 1 / 12);
@@ -267,6 +329,100 @@ test.describe("Reproducción del video", () => {
     await page.keyboard.press("Home");
     await expectColorAt(page, strip, isRed);
     expect(await currentTime(page)).toBe(0);
+  });
+
+  test("con el móvil girado, el video ocupa también la fila de los botones", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Solo en un móvil");
+    await openVideo(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    const volume = page.getByRole("button", { name: /^Volumen/ });
+    await expect
+      .poll(async () => {
+        const video = await videoRect(page);
+        const button = (await volume.boundingBox()) as Rect;
+        return video.y + video.height - (button.y + button.height);
+      })
+      .toBeGreaterThan(0);
+    // Sin tapar los botones ni el video con el ▶.
+    const video = await videoRect(page);
+    const button = (await volume.boundingBox()) as Rect;
+    expect(video.x).toBeGreaterThan(button.x + button.width);
+    const play = (await page
+      .getByRole("button", { name: "Reproducir el video" })
+      .boundingBox()) as Rect;
+    expect(play.height).toBeLessThan(video.height / 2);
+    expect(play.y + play.height / 2).toBeCloseTo(
+      video.y + video.height / 2,
+      -1
+    );
+  });
+
+  test("pellizcar las barras, o Ctrl + rueda, las acerca sin mover el video", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    await seekTo(page, 0.5);
+    const time = await currentTime(page);
+    const before = await videoBar(page);
+    const center = { x: await lineX(page), y: before.y + before.height / 2 };
+    if (isMobile) {
+      await pinch(page, center, 60, 180);
+    } else {
+      await page.mouse.move(center.x, center.y);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -500);
+      await page.keyboard.up("Control");
+    }
+    await expect
+      .poll(async () => (await videoBar(page)).width)
+      .toBeGreaterThan(before.width * 1.3);
+    // A la mitad del video, la barra crece igual hacia los dos lados.
+    const after = await videoBar(page);
+    expect(after.x + after.width / 2).toBeCloseTo(center.x, -1);
+    expect(await currentTime(page)).toBe(time);
+    await expect(
+      page.getByRole("slider", { name: "Inicio del video" })
+    ).toHaveCount(0);
+    // La página no se amplía.
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  });
+
+  test("tocar la barra la selecciona, y tocarla otra vez, fuera o Escape la suelta, sin mover el video", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    await seekTo(page, 0.75);
+    const pausedAt = await currentTime(page);
+    const handle = page.getByRole("slider", { name: "Inicio del video" });
+    const video = await videoRect(page);
+    await expect(handle).toHaveCount(0);
+
+    await selectVideoStrip(page, isMobile);
+    // Seleccionar no cambia el alto de las barras: el video no se mueve.
+    expect(await videoRect(page)).toEqual(video);
+    await tapAt(page, await stripPoint(page, 0.4), isMobile);
+    await expect(handle).toHaveCount(0);
+
+    await selectVideoStrip(page, isMobile);
+    const times = videoTrimmer(page).getByText("/ 0:02");
+    await tapAt(
+      page,
+      pointIn((await times.boundingBox())!, 0.5, 0.5),
+      isMobile
+    );
+    await expect(handle).toHaveCount(0);
+
+    await selectVideoStrip(page, isMobile);
+    await page.keyboard.press("Escape");
+    await expect(handle).toHaveCount(0);
+
+    expect(await currentTime(page)).toBe(pausedAt);
+    await expect(playButton(page)).toBeVisible();
   });
 
   test("el volumen se baja con su slider, y las barras ocultas se llevan la reproducción", async ({
@@ -337,16 +493,22 @@ test.describe("Reproducción del video", () => {
     const undo = page.getByRole("button", { name: "Deshacer" });
     const redo = page.getByRole("button", { name: "Rehacer" });
     const start = page.getByRole("slider", { name: "Inicio del video" });
-    const trimmed = videoTrimmer(page).getByText("· 1,5 s");
+    const length = (text: string) =>
+      videoTrimmer(page).getByText(text, { exact: true });
+    const trimmed = length("1,5 s");
+    await page
+      .getByRole("button", { name: "Recortar el video" })
+      .press("Enter");
     await start.press("End");
     await start.press("Home");
     for (let i = 0; i < 5; i++) await start.press("ArrowRight");
     await expect(trimmed).toBeVisible();
 
-    const video = await videoRect(page);
-    const onWhite = pointIn(video, 0.75, 0.6);
+    const onWhiteInPlayer = pointIn(await videoRect(page), 0.75, 0.6);
     await openSection(page, "Dibujar");
     await expect(undo).toBeDisabled();
+    const video = await videoRect(page);
+    const onWhite = pointIn(video, 0.75, 0.6);
     await drag(
       page,
       [pointIn(video, 0.6, 0.6), pointIn(video, 0.9, 0.6)],
@@ -359,8 +521,8 @@ test.describe("Reproducción del video", () => {
     await openSection(page, "Reproductor");
     await expect(trimmed).toBeVisible();
     while (await undo.isEnabled()) await undo.press("Enter");
-    await expect(videoTrimmer(page)).toContainText("0:00 – 0:02 · 2 s");
-    await expectColorAt(page, onWhite, isDark);
+    await expect(length("2 s")).toBeVisible();
+    await expectColorAt(page, onWhiteInPlayer, isDark);
     while (await redo.isEnabled()) await redo.press("Enter");
     await expect(trimmed).toBeVisible();
 
@@ -377,14 +539,14 @@ test.describe("Reproducción del video", () => {
     isMobile,
   }) => {
     await openVideo(page);
-    const video = await videoRect(page);
-    await openSection(page, "Dibujar");
-    await chooseBrush(page, "Desenfoque");
-
     // Un punto justo debajo del borde entre la franja de color y el blanco
     // (a 1,4 px del video): nítido, es blanco.
-    const belowEdge = pointIn(video, 0.75, 1 / 6 + 0.006);
-    await expectColorAt(page, belowEdge, isUntinted);
+    const belowEdgeOf = (video: Rect) => pointIn(video, 0.75, 1 / 6 + 0.006);
+    const belowEdge = belowEdgeOf(await videoRect(page));
+    await openSection(page, "Dibujar");
+    const video = await videoRect(page);
+    await chooseBrush(page, "Desenfoque");
+    await expectColorAt(page, belowEdgeOf(video), isUntinted);
 
     // Un trazo de desenfoque por ese borde. En Dibujar, el video solo se pone
     // en marcha con el teclado.
@@ -533,14 +695,14 @@ test.describe("Exportar el video", () => {
   }) => {
     if (isMobile) await fakeShareSheet(page);
     await openVideo(page);
-    // Las miniaturas: rojas al principio y azules al final.
-    await expectColorAt(page, await stripPoint(page, 0.05, 5), isRed);
-    await expectColorAt(page, await stripPoint(page, 0.95, 5), isBlue);
+    // Las miniaturas: rojas al principio y azules al final. La franja de color
+    // está en su mitad derecha.
+    await expectColorAt(page, await stripPoint(page, 0.17, 5), isRed);
+    await seekTo(page, 0.75);
+    await expectColorAt(page, await stripPoint(page, 0.92, 5), isBlue);
 
     // De 0,5 a 1,5 s.
-    const { width } = (await videoTrimmer(page)
-      .locator("canvas")
-      .boundingBox())!;
+    const { width } = await videoBar(page);
     const trim = async (name: string, fraction: number) => {
       const handle = page.getByRole("slider", { name });
       const box = (await handle.boundingBox())!;
@@ -550,12 +712,21 @@ test.describe("Exportar el video", () => {
         [from, { ...from, x: from.x + width * fraction }],
         isMobile
       );
+      // Al soltar, el borde va a la línea: el video se queda en él.
+      const edge = Number(await handle.getAttribute("aria-valuenow"));
+      await expect.poll(() => currentTime(page)).toBe(edge);
     };
+    await selectVideoStrip(page, isMobile);
     await trim("Inicio del video", 0.25);
+    expect(await currentTime(page)).toBeCloseTo(0.5, 1);
+    // Lo recortado sigue a la vista, en gris, al otro lado del asa.
+    const bar = await videoBar(page);
+    await expectColorAt(page, { x: bar.x - 30, y: bar.y + 5 }, isDimmedGray);
     await trim("Final del video", -0.25);
-    await expect(videoTrimmer(page)).toContainText("0:00 – 0:01 · 1 s");
-    const start = await currentTime(page);
-    expect(start).toBeCloseTo(0.5, 1);
+    expect(await currentTime(page)).toBeCloseTo(1.5, 1);
+    const length = (text: string) =>
+      videoTrimmer(page).getByText(text, { exact: true });
+    await expect(length("1 s")).toBeVisible();
 
     await playButton(page).press("Enter");
     await expect(pauseButton(page)).toBeVisible();
@@ -576,7 +747,7 @@ test.describe("Exportar el video", () => {
     const undo = page.getByRole("button", { name: "Deshacer" });
     await undo.click();
     await undo.click();
-    await expect(videoTrimmer(page)).toContainText("0:00 – 0:02 · 2 s");
+    await expect(length("2 s")).toBeVisible();
     await expect(undo).toBeDisabled();
   });
 
