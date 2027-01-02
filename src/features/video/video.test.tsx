@@ -183,6 +183,18 @@ describe("PlayerTimeline", () => {
     expect(video.currentTime).toBeCloseTo(1);
   });
 
+  it("en pausa y sin ninguna barra seleccionada, avisa de que se tocan", () => {
+    const { strip, video } = renderTimeline();
+    const hint = () => screen.queryByText(/Toca una barra para recortarla/);
+    expect(hint()).toBeInTheDocument();
+    act(() => void video.play());
+    expect(hint()).not.toBeInTheDocument();
+    act(() => video.pause());
+    expect(hint()).toBeInTheDocument();
+    tap(strip);
+    expect(hint()).not.toBeInTheDocument();
+  });
+
   describe("acercar y alejar", () => {
     /** Un dedo en las barras, a `x` px de la línea. */
     const finger = (

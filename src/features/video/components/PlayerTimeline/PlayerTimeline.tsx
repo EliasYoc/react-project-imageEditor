@@ -257,9 +257,11 @@ const PlayerTimeline = ({ video }: { video: VideoSource }) => {
         />
       </div>
       <PlayerTimes
+        video={element}
         timeline={timeline}
         clip={clip}
-        audio={selectedStrip === "audio" ? audio : null}
+        audio={audio}
+        selectedStrip={selectedStrip}
         isEditing={gesture === "trim" || gesture === "hold"}
       />
     </div>

@@ -34,6 +34,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - **Un toque selecciona la barra** (`selectedStripStore`): sale la píldora blanca con sus asas y lo que dura. Otro toque, o uno fuera de las barras, la suelta; el video no se mueve ni se pausa. Al abrir un video no hay nada seleccionado. Tocar el lienzo reproduce, como siempre, y no la suelta.
     - **No cambia el alto de las barras:** el video se ajusta encima de ellas, y cambiaría de tamaño con cada toque.
     - Es de la vista: no va en el documento, ni en el historial, ni en el guardado. Sigue al ir a otra sección y volver.
+    - **El aviso** «Toca una barra para recortarla» sale al lado de los tiempos (`PlayerTimes`), en pausa y sin ninguna seleccionada: entonces no hay asas a la vista.
   - **Las asas** cambian el inicio y el final, con 1 s como mínimo, y el lienzo muestra el fotograma de ese borde. Al soltar, el borde va a la línea y el video se queda en él.
     - **Lo recortado no se ve:** la barra mide lo que su trozo, y al estirar el asa vuelve.
     - **En un lado de la pantalla,** las barras siguen solas debajo del asa, más deprisa cuanto más dentro esté el dedo (`pushAtEdges`). Solo si el dedo va hacia ese lado.
