@@ -328,6 +328,35 @@ test.describe("Reproducción del video", () => {
     expect(await currentTime(page)).toBe(0);
   });
 
+  test("con el móvil girado, el video ocupa también la fila de los botones", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Solo en un móvil");
+    await openVideo(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    const volume = page.getByRole("button", { name: /^Volumen/ });
+    await expect
+      .poll(async () => {
+        const video = await videoRect(page);
+        const button = (await volume.boundingBox()) as Rect;
+        return video.y + video.height - (button.y + button.height);
+      })
+      .toBeGreaterThan(0);
+    // Sin tapar los botones ni el video con el ▶.
+    const video = await videoRect(page);
+    const button = (await volume.boundingBox()) as Rect;
+    expect(video.x).toBeGreaterThan(button.x + button.width);
+    const play = (await page
+      .getByRole("button", { name: "Reproducir el video" })
+      .boundingBox()) as Rect;
+    expect(play.height).toBeLessThan(video.height / 2);
+    expect(play.y + play.height / 2).toBeCloseTo(
+      video.y + video.height / 2,
+      -1
+    );
+  });
+
   test("pellizcar las barras, o Ctrl + rueda, las acerca sin mover el video", async ({
     page,
     isMobile,

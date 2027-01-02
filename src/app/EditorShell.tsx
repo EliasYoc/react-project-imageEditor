@@ -147,7 +147,6 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       const readHeight = (name: string) =>
         parseFloat(getComputedStyle(stage).getPropertyValue(name)) || 0;
       const top = areBarsHidden ? 0 : readHeight("--header-height");
-      const controlsHeight = readHeight("--player-controls-height");
       // Para colocar el slider de tamaño (0 con las barras ocultas).
       stage.style.setProperty("--header-offset", `${top}px`);
 
@@ -155,6 +154,8 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       const update = () => {
         const footerHeight = areBarsHidden ? 0 : (footer?.offsetHeight ?? 0);
         stage.style.setProperty("--footer-height", `${footerHeight}px`);
+        // Con poca altura (un móvil girado) es menor.
+        const controlsHeight = readHeight("--player-controls-height");
         viewStore.getState().setInsets({
           ...NO_INSETS,
           top,
@@ -164,9 +165,10 @@ const EditorShell = ({ isOpen }: { isOpen: boolean }) => {
       };
       update();
       if (!footer) return;
-      // Su altura cambia con el modo.
+      // La altura del pie cambia con el modo, y la del lienzo, al girar el móvil.
       const observer = new ResizeObserver(update);
       observer.observe(footer);
+      observer.observe(stage);
       return () => observer.disconnect();
     },
     [isOpen, areBarsHidden, isInPlayer]

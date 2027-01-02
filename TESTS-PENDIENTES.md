@@ -19,6 +19,8 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 
 - **e2e:** con zoom hecho, pasar de Reproductor a Dibujar y volver no cambia el
   zoom.
+- **manual (iPhone y Android):** girar el móvil con un video abierto lo vuelve a
+  ajustar, también al volver a ponerlo derecho.
 - **e2e:** con las barras ocultas, el video ocupa toda la pantalla, y al
   mostrarlas vuelve a caber encima.
 - **e2e (móvil):** poner una notificación desde Reproductor deja el video encima
