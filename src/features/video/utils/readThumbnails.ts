@@ -32,19 +32,21 @@ export interface ThumbnailReader {
 const BEFORE_END_SECONDS = 0.001;
 
 /**
- * De qué segundo es la miniatura de un tramo. Sirve cualquier fotograma clave
- * que caiga en él: se decodifica él solo. Si no hay ninguno (un video corto o
- * con pocos), el del centro, que obliga a decodificar desde el fotograma clave
- * anterior.
+ * De qué segundo es la miniatura de un tramo. Un fotograma clave se decodifica
+ * él solo: el último antes del centro del tramo o, si no, el último de la otra
+ * mitad. Si no hay ninguno (un video corto o con pocos), el del centro, que
+ * obliga a decodificar desde el fotograma clave anterior.
  */
 const thumbnailTime = async (
   packets: EncodedPacketSink,
   { start, end }: ThumbnailSlot
 ) => {
-  const key = await packets.getKeyPacket(end - BEFORE_END_SECONDS, {
-    metadataOnly: true,
-  });
-  return key && key.timestamp >= start ? key.timestamp : (start + end) / 2;
+  const middle = (start + end) / 2;
+  for (const before of [middle, end - BEFORE_END_SECONDS]) {
+    const key = await packets.getKeyPacket(before, { metadataOnly: true });
+    if (key && key.timestamp >= start) return key.timestamp;
+  }
+  return middle;
 };
 
 /**

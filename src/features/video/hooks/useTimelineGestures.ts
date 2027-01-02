@@ -6,6 +6,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
+import type { Point } from "../../../editor/model/types";
 import { clamp } from "../../../lib/clamp";
 import {
   addFingerMove,
@@ -51,11 +52,33 @@ interface Drag {
   startX: number;
   startNow: number;
   x: number;
+  y: number;
   moves: FingerMove[];
   wasPlaying: boolean;
   holdTimer?: ReturnType<typeof setTimeout>;
 }
 
+/** Dos dedos que se juntan o se separan. */
+interface Pinch {
+  /** Por su `pointerId`. */
+  fingers: Map<number, Point>;
+  /** Al empezar, o al poner o levantar un dedo. */
+  startDistance: number;
+  startScale: number;
+}
+
+/** Con los dedos más juntos que esto, en px, cualquier temblor ampliaría mucho. */
+const MIN_PINCH_DISTANCE = 20;
+
+/** Lo que separa a los dos primeros dedos, en px. */
+const fingerDistance = ({ fingers }: Pinch) => {
+  const [a, b] = fingers.values();
+  const distance = b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  return Math.max(MIN_PINCH_DISTANCE, distance);
+};
+
+/** Sensibilidad de Ctrl + rueda, y del pellizco del trackpad. */
+const WHEEL_ZOOM_SPEED = 0.004;
 /** A los lados de la pantalla, las barras siguen solas debajo del asa. */
 const EDGE_WIDTH = 34;
 /** Lo que avanzan, en px por ms, por cada px que el dedo entra en ese lado. */
@@ -85,6 +108,8 @@ interface Options {
  *   lado de la pantalla; al soltar, el borde va a la línea.
  * - **Mantener pulsado** arrastra lo que hay debajo; si el video estaba en
  *   marcha, al soltar sigue.
+ * - **Pellizcar**, o Ctrl + rueda, acerca o aleja las barras. La línea se queda
+ *   en el mismo segundo.
  *
  * No es el scroll del navegador: en iOS hay que cancelar el `touchstart` para
  * no cambiar de página (`useBlockBackSwipe`), y eso lo anula.
@@ -97,6 +122,7 @@ export const useTimelineGestures = ({
   ref,
 }: Options) => {
   const dragRef = useRef<Drag | null>(null);
+  const pinchRef = useRef<Pinch | null>(null);
   /** El frame pedido mientras algo se mueve solo. */
   const motionRef = useRef<number | null>(null);
   const [gesture, setGesture] = useState<TimelineGesture | null>(null);
@@ -222,6 +248,43 @@ export const useTimelineGestures = ({
     setGesture(next);
   };
 
+  /** Con otro dedo en las barras, o uno menos, se mide desde donde están. */
+  const restartPinch = (pinch: Pinch) => {
+    pinch.startDistance = fingerDistance(pinch);
+    pinch.startScale = timeline.getState().scale;
+  };
+
+  /**
+   * Otro dedo mientras uno ya toca las barras: pellizcan. Si ese uno recorta o
+   * lleva la canción, no: pudo ser sin querer.
+   */
+  const addFinger = (event: PointerEvent<HTMLElement>, drag: Drag) => {
+    if (drag.gesture === "trim" || drag.gesture === "hold") return;
+    clearTimeout(drag.holdTimer);
+    dragRef.current = null;
+    setGesture(null);
+    video.pause();
+    seekVideoNow(video, timeline.getState().now);
+    const pinch: Pinch = {
+      fingers: new Map([
+        [drag.pointerId, { x: drag.x, y: drag.y }],
+        [event.pointerId, { x: event.clientX, y: event.clientY }],
+      ]),
+      startDistance: 0,
+      startScale: 0,
+    };
+    restartPinch(pinch);
+    pinchRef.current = pinch;
+  };
+
+  const movePinch = (event: PointerEvent<HTMLElement>, pinch: Pinch) => {
+    if (!pinch.fingers.has(event.pointerId)) return;
+    pinch.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinch.fingers.size < 2) return;
+    const ratio = fingerDistance(pinch) / pinch.startDistance;
+    timeline.zoomTo(pinch.startScale * ratio);
+  };
+
   const startDrag = (
     event: PointerEvent<HTMLElement>,
     target: GestureTarget
@@ -229,8 +292,18 @@ export const useTimelineGestures = ({
     // Las asas están dentro de su barra, y las barras, de la línea de tiempo: el
     // toque es solo de lo de más adentro.
     event.stopPropagation();
-    if (event.button !== 0 || dragRef.current) return;
+    if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (pinchRef.current) {
+      const { clientX: x, clientY: y } = event;
+      pinchRef.current.fingers.set(event.pointerId, { x, y });
+      restartPinch(pinchRef.current);
+      return;
+    }
+    if (dragRef.current) {
+      addFinger(event, dragRef.current);
+      return;
+    }
     // Tocar lo que se desliza lo para: no es un toque.
     const onTap = stopMotion() ? undefined : target.onTap;
     const drag: Drag = {
@@ -240,6 +313,7 @@ export const useTimelineGestures = ({
       startX: event.clientX,
       startNow: timeline.getState().now,
       x: event.clientX,
+      y: event.clientY,
       moves: [{ time: event.timeStamp, x: event.clientX }],
       wasPlaying: !video.paused,
     };
@@ -255,10 +329,15 @@ export const useTimelineGestures = ({
   };
 
   const moveDrag = (event: PointerEvent<HTMLElement>) => {
+    if (pinchRef.current) {
+      movePinch(event, pinchRef.current);
+      return;
+    }
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const { handle, hold } = drag.target;
     drag.x = event.clientX;
+    drag.y = event.clientY;
     drag.moves = addFingerMove(drag.moves, {
       time: event.timeStamp,
       x: event.clientX,
@@ -281,7 +360,18 @@ export const useTimelineGestures = ({
     }
   };
 
+  /** El dedo que queda no mueve nada: al levantar los dos, nunca van a la vez. */
+  const removeFinger = (event: PointerEvent<HTMLElement>, pinch: Pinch) => {
+    pinch.fingers.delete(event.pointerId);
+    if (pinch.fingers.size === 0) pinchRef.current = null;
+    else restartPinch(pinch);
+  };
+
   const endDrag = (event: PointerEvent<HTMLElement>) => {
+    if (pinchRef.current) {
+      removeFinger(event, pinchRef.current);
+      return;
+    }
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     clearTimeout(drag.holdTimer);
@@ -306,15 +396,20 @@ export const useTimelineGestures = ({
   };
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
-    // Con Ctrl es un pellizco del trackpad.
-    if (event.ctrlKey || dragRef.current) return;
+    // Sin esto, Ctrl + rueda haría zoom de toda la página.
     event.preventDefault();
-    stopMotion();
-    video.pause();
+    if (dragRef.current) return;
     const { deltaX, deltaY, deltaMode } = event;
     const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
     const pixels = deltaMode === WheelEvent.DOM_DELTA_LINE ? delta * 16 : delta;
     const { now, scale } = timeline.getState();
+    // El pellizco del trackpad también llega como Ctrl + rueda.
+    if (event.ctrlKey || event.metaKey) {
+      timeline.zoomTo(scale * Math.exp(-pixels * WHEEL_ZOOM_SPEED));
+      return;
+    }
+    stopMotion();
+    video.pause();
     scrollTo(now + pixels / scale);
   });
   useEffect(

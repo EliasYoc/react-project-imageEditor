@@ -84,7 +84,14 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   la imagen detrás, en un video de 10 minutos en 4K.
 - **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
   momento.
-- **unit:** un segundo dedo en las barras no cambia el arrastre del primero.
+- **unit:** con un tercer dedo, o al levantar uno y volver a ponerlo, las barras
+  no dan un salto.
+- **unit:** con los dos dedos casi juntos, pellizcar no da un salto.
+- **e2e (móvil):** poner el segundo dedo mientras las barras se deslizan solas las
+  para y las acerca.
+- **e2e:** al acercar, mientras se leen las miniaturas nuevas se ven las de antes.
+- **manual (iPhone y Android):** acercar del todo un video de 10 minutos va
+  fluido, y los bordes de la barra seleccionada se ven bien.
 - **unit:** Escape dentro de un panel o con el volumen abierto no suelta la barra
   seleccionada.
 - **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde

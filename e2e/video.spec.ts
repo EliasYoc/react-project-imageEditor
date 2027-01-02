@@ -17,6 +17,7 @@ import {
   openPhoto,
   openSection,
   openVideo,
+  pinch,
   pointIn,
   readVideo,
   scratchFileNames,
@@ -325,6 +326,37 @@ test.describe("Reproducción del video", () => {
     await page.keyboard.press("Home");
     await expectColorAt(page, strip, isRed);
     expect(await currentTime(page)).toBe(0);
+  });
+
+  test("pellizcar las barras, o Ctrl + rueda, las acerca sin mover el video", async ({
+    page,
+    isMobile,
+  }) => {
+    await openVideo(page);
+    await seekTo(page, 0.5);
+    const time = await currentTime(page);
+    const before = await videoBar(page);
+    const center = { x: await lineX(page), y: before.y + before.height / 2 };
+    if (isMobile) {
+      await pinch(page, center, 60, 180);
+    } else {
+      await page.mouse.move(center.x, center.y);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -500);
+      await page.keyboard.up("Control");
+    }
+    await expect
+      .poll(async () => (await videoBar(page)).width)
+      .toBeGreaterThan(before.width * 1.3);
+    // A la mitad del video, la barra crece igual hacia los dos lados.
+    const after = await videoBar(page);
+    expect(after.x + after.width / 2).toBeCloseTo(center.x, -1);
+    expect(await currentTime(page)).toBe(time);
+    await expect(
+      page.getByRole("slider", { name: "Inicio del video" })
+    ).toHaveCount(0);
+    // La página no se amplía.
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
   });
 
   test("tocar la barra la selecciona, y tocarla otra vez, fuera o Escape la suelta, sin mover el video", async ({

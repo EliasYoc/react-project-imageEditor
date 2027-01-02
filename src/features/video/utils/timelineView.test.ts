@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { rulerMarks, rulerStep } from "./rulerMarks";
-import { thumbnailStep, visibleThumbnails } from "./thumbnailSlots";
-import { initialScale, secondsAt, xAt } from "./timelineView";
+import {
+  similarThumbnails,
+  thumbnailStep,
+  visibleThumbnails,
+} from "./thumbnailSlots";
+import { initialScale, scaleLimits, secondsAt, xAt } from "./timelineView";
 
 const PHONE = 390;
 /** Un móvil con el segundo 30 debajo de la línea. */
@@ -13,6 +17,19 @@ describe("la escala de la línea de tiempo", () => {
     expect(initialScale(1200, PHONE)).toBe(20);
     // Ocupa al menos el 60 % del ancho.
     expect(initialScale(2, PHONE) * 2).toBeCloseTo(0.6 * PHONE);
+  });
+
+  it("se aleja hasta ver el video entero y se acerca hasta 160 px por segundo, o el doble de entero si es muy corto", () => {
+    const { min, max } = scaleLimits(1200, PHONE);
+    expect(min * 1200).toBeCloseTo(0.6 * PHONE);
+    expect(max).toBe(160);
+    expect(scaleLimits(1, PHONE).max).toBeCloseTo(2 * 0.6 * PHONE);
+    for (const duration of [0.5, 2, 64, 1200]) {
+      const limits = scaleLimits(duration, PHONE);
+      const initial = initialScale(duration, PHONE);
+      expect(initial).toBeGreaterThanOrEqual(limits.min);
+      expect(initial).toBeLessThan(limits.max);
+    }
   });
 
   it("lo que hay en el centro es el segundo de ahora, y de píxeles a segundos se vuelve al mismo", () => {
@@ -49,6 +66,20 @@ describe("las miniaturas", () => {
     expect(thumbnailStep(37)).toBe(2);
     expect(thumbnailStep(39)).toBe(1);
     expect(thumbnailStep(160)).toBe(0.25);
+  });
+
+  it("mientras se lee una, hace de ella la que enseña lo mismo en otra escala", () => {
+    const slots = similarThumbnails({ start: 30, end: 32 }, 20, 33);
+    expect(slots.slice(0, 2)).toEqual([
+      { start: 28, end: 32 },
+      { start: 30, end: 31 },
+    ]);
+    // La clave es la misma con la que se guardó: sin pasar del final.
+    expect(slots).toContainEqual({ start: 24, end: 32 });
+    expect(similarThumbnails({ start: 32, end: 33 }, 20, 33)[0]).toEqual({
+      start: 32,
+      end: 33,
+    });
   });
 
   it("solo las que se ven y media pantalla más a cada lado, desde el segundo 0 del video", () => {

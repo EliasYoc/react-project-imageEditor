@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { useLayoutEffect, useMemo, type RefObject } from "react";
 import type { VideoSource } from "../../../editor/model/types";
 import { videoClipEnd } from "../../../editor/model/videoClip";
 import { editorStore } from "../../../editor/store/editorStore";
@@ -6,11 +6,7 @@ import { selectVideoClip } from "../../../editor/store/selectors";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { clamp } from "../../../lib/clamp";
 import { seekTarget } from "../../../lib/seekVideo";
-import {
-  createTimelineView,
-  initialScale,
-  type TimelineView,
-} from "../utils/timelineView";
+import { createTimelineView, type TimelineView } from "../utils/timelineView";
 import { watchPlayback } from "../utils/watchPlayback";
 
 /**
@@ -37,14 +33,13 @@ const followVideo = (timeline: TimelineView, element: HTMLVideoElement) => {
 
 /** La vista de la línea de tiempo de `video`, a la medida de `ref`. */
 export const useTimelineView = (
-  { element, duration }: VideoSource,
+  video: VideoSource,
   ref: RefObject<HTMLElement | null>
 ) => {
-  const [timeline] = useState(createTimelineView);
+  const timeline = useMemo(() => createTimelineView(video), [video]);
 
   const fitWidth = () => {
-    const width = ref.current?.clientWidth ?? 0;
-    timeline.setState({ width, scale: initialScale(duration, width) });
+    timeline.setWidth(ref.current?.clientWidth ?? 0);
     // Sin esperar: al cambiar de tamaño, las barras irían un frame por detrás.
     timeline.flush();
   };
@@ -54,11 +49,11 @@ export const useTimelineView = (
   // segundo 0.
   useLayoutEffect(
     function keepUpWithVideo() {
-      return followVideo(timeline, element);
+      return followVideo(timeline, video.element);
     },
-    [timeline, element]
+    [timeline, video]
   );
-  useLayoutEffect(fitWidth, [timeline, ref, duration]);
+  useLayoutEffect(fitWidth, [timeline, ref]);
 
   return timeline;
 };

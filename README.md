@@ -154,6 +154,7 @@ hooks/   lib/                   lo genérico: no sabe nada del editor ni de las 
 | Abrir un video               | En el inicio: botón "Agregar video"                                                   | Igual                                   |
 | Reproducir / pausar          | En "Reproductor", clic en el lienzo; en cualquier sección, K                          | En "Reproductor", tocar el lienzo       |
 | Ir a otro momento            | En "Reproductor", arrastrar las barras o la rueda; con el foco en la línea, flechas   | Deslizar las barras                     |
+| Acercar o alejar las barras  | En "Reproductor", Ctrl/⌘ + rueda encima de ellas, o pellizcar en el trackpad          | Pellizcarlas con dos dedos              |
 | Seleccionar una barra        | En "Reproductor", clic en ella o Enter; otro clic, uno fuera o Escape la suelta       | Tocarla; otra vez, o fuera, la suelta   |
 | Recortar el video            | En "Reproductor", con su barra seleccionada, arrastrar las asas o usar las flechas    | Tocar su barra y arrastrar las asas     |
 | Elegir cuándo suena el audio | En "Reproductor", las asas de su barra; mantenerla pulsada y arrastrar, qué parte     | Igual                                   |

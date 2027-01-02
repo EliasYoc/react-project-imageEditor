@@ -19,6 +19,33 @@ interface ThumbnailRange {
   duration: number;
 }
 
+/** El tramo de la miniatura número `index`, con ese paso. */
+const slotAt = (
+  index: number,
+  step: number,
+  duration: number
+): ThumbnailSlot => ({
+  start: index * step,
+  end: Math.min(duration, (index + 1) * step),
+});
+
+/** Las de otras escalas, de la más parecida a la que menos. */
+const SIMILAR_STEPS = [2, 0.5, 4, 0.25, 8];
+
+/**
+ * Las miniaturas de otras escalas que enseñan casi lo mismo que esa: al acercar
+ * o alejar las barras, hacen de ella mientras se lee.
+ */
+export const similarThumbnails = (
+  { start }: ThumbnailSlot,
+  scale: number,
+  duration: number
+): ThumbnailSlot[] =>
+  SIMILAR_STEPS.map((factor) => {
+    const step = thumbnailStep(scale) * factor;
+    return slotAt(Math.floor(start / step), step, duration);
+  });
+
 /**
  * Las miniaturas del trozo que se ven, y las de media pantalla más a cada lado,
  * para que estén listas al deslizar. Se reparten desde el segundo 0 del video,
@@ -33,10 +60,7 @@ export const visibleThumbnails = (
   const to = Math.min(end, secondsAt(frame, frame.width * 1.5));
   const slots: ThumbnailSlot[] = [];
   for (let index = Math.floor(from / step); index * step < to; index++) {
-    slots.push({
-      start: index * step,
-      end: Math.min(duration, (index + 1) * step),
-    });
+    slots.push(slotAt(index, step, duration));
   }
   return slots;
 };

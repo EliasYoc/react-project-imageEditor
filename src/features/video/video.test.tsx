@@ -94,7 +94,7 @@ describe("PlayerTimeline", () => {
     );
     // jsdom no dibuja.
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    const { container } = render(<PlayerTimeline video={source} />, {
+    const { container, unmount } = render(<PlayerTimeline video={source} />, {
       wrapper: TooltipProvider,
     });
     const find = (selector: string) =>
@@ -103,6 +103,8 @@ describe("PlayerTimeline", () => {
       strip: find('[data-strip="video"]'),
       audioStrip: () => find('[data-strip="audio"]'),
       video: source.element as FakeVideo,
+      source,
+      unmount,
     };
   };
   const slider = (name: string) => screen.getByRole("slider", { name });
@@ -179,6 +181,79 @@ describe("PlayerTimeline", () => {
     expect(video.currentTime).toBeCloseTo(2);
     fireEvent.wheel(strip, { deltaX: -SCALE, deltaY: 5 });
     expect(video.currentTime).toBeCloseTo(1);
+  });
+
+  describe("acercar y alejar", () => {
+    /** Un dedo en las barras, a `x` px de la línea. */
+    const finger = (
+      type: "pointerDown" | "pointerMove" | "pointerUp",
+      target: HTMLElement,
+      pointerId: number,
+      x: number
+    ) => {
+      target.setPointerCapture = vi.fn();
+      fireEvent[type](target, { ...pointerAt(CENTER + x), pointerId });
+    };
+    const barWidth = (strip: HTMLElement) => parseFloat(strip.style.width);
+
+    it("pellizcar amplía las barras con la línea en el mismo segundo, sin contar como un toque", async () => {
+      const { strip, video } = renderTimeline();
+      drag(strip, -4)();
+      expect(barWidth(strip)).toBeCloseTo(10 * SCALE);
+
+      finger("pointerDown", strip, 1, -50);
+      finger("pointerDown", strip, 2, 50);
+      finger("pointerMove", strip, 1, -100);
+      finger("pointerMove", strip, 2, 100);
+      await waitFor(() => expect(barWidth(strip)).toBeCloseTo(20 * SCALE));
+      expect(video.currentTime).toBeCloseTo(4);
+
+      // El dedo que queda no desliza las barras.
+      finger("pointerUp", strip, 1, -100);
+      finger("pointerMove", strip, 2, 0);
+      finger("pointerUp", strip, 2, 0);
+      expect(video.currentTime).toBeCloseTo(4);
+      expect(barWidth(strip)).toBeCloseTo(20 * SCALE);
+      expect(strip).not.toHaveAttribute("data-selected");
+    });
+
+    it("sigue ampliado al volver de otra sección", async () => {
+      const { strip, source, unmount } = renderTimeline();
+      fireEvent.wheel(strip, { deltaY: -150, ctrlKey: true });
+      await waitFor(() => expect(barWidth(strip)).toBeGreaterThan(1000));
+      const zoomed = barWidth(strip);
+      unmount();
+      const { container } = render(<PlayerTimeline video={source} />, {
+        wrapper: TooltipProvider,
+      });
+      const bar = container.querySelector<HTMLElement>('[data-strip="video"]')!;
+      expect(barWidth(bar)).toBeCloseTo(zoomed);
+    });
+
+    it("Ctrl + rueda acerca y aleja hasta sus topes, y el video sigue en marcha", async () => {
+      const { strip, video } = renderTimeline();
+      void video.play();
+      // Cancelada: la página no se amplía.
+      expect(fireEvent.wheel(strip, { deltaY: -5000, ctrlKey: true })).toBe(
+        false
+      );
+      await waitFor(() => expect(barWidth(strip)).toBeCloseTo(1600));
+      fireEvent.wheel(strip, { deltaY: 5000, ctrlKey: true });
+      await waitFor(() => expect(barWidth(strip)).toBeCloseTo(600));
+      expect(video.paused).toBe(false);
+      expect(video.currentTime).toBe(0);
+    });
+
+    it("otro dedo mientras se recorta no amplía", () => {
+      const { strip } = renderTimeline("video");
+      const release = drag(slider("Inicio del video"), 2);
+      finger("pointerDown", strip, 2, 300);
+      finger("pointerMove", strip, 2, 400);
+      expect(clip()).toEqual([2, 10]);
+      release();
+      expect(clip()).toEqual([2, 10]);
+      expect(barWidth(strip)).toBeCloseTo(8 * SCALE);
+    });
   });
 
   it("las asas cambian el trozo en un solo paso, y el video se queda en el fotograma del borde", async () => {

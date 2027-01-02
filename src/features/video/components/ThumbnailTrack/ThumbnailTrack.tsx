@@ -7,6 +7,7 @@ import type { ThumbnailImage } from "../../utils/readThumbnails";
 import { createThumbnailLoader } from "../../utils/thumbnailLoader";
 import {
   MIN_THUMBNAIL_WIDTH,
+  similarThumbnails,
   thumbnailStep,
   visibleThumbnails,
 } from "../../utils/thumbnailSlots";
@@ -108,7 +109,11 @@ const ThumbnailTrack = ({
         // Todas del mismo ancho, también la última, que el final del video corta.
         const width = thumbnailStep(frame.scale) * frame.scale;
         for (const slot of slots) {
-          const image = loader.get(slot);
+          const image =
+            loader.get(slot) ??
+            similarThumbnails(slot, frame.scale, duration)
+              .map(loader.get)
+              .find(Boolean);
           if (image) {
             drawThumbnail(context, image, xAt(frame, slot.start), width - GAP);
           }
