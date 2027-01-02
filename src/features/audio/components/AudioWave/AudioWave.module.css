@@ -1,9 +1,9 @@
 .wave {
   /* Los colores de la onda (los lee waveformDrawing). */
-  --bar-color: #3a3a3a;
-  --wave-color: #a0a0a0;
-  --rest-color: #262626;
-  --rest-wave-color: #6a6a6a;
+  --bar-color: var(--color-audio-strip);
+  --wave-color: var(--color-audio-strip-wave);
+  --rest-color: var(--color-audio-rest);
+  --rest-wave-color: var(--color-audio-rest-wave);
   position: absolute;
   inset: 0;
   width: 100%;

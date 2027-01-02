@@ -41,6 +41,13 @@
   --color-change-improvement: rgba(0, 173, 255, 0.25);
   --color-change-fix: rgba(255, 140, 40, 0.25);
   --color-focus: rgb(68, 171, 255);
+  /* Las barras de Reproductor: cada una, de un color vivo, con lo escrito en
+     uno oscuro (el audio, 6,3:1). Lo que no suena de la canción, en gris. */
+  --color-audio-strip: #7aa2ff;
+  --color-audio-strip-wave: #3f6be0;
+  --color-audio-strip-text: #0d2050;
+  --color-audio-rest: #262626;
+  --color-audio-rest-wave: #858585;
   /* El lienzo en blanco (EditorStage lo pinta de blanco debajo del fondo). */
   --color-paper: #fff;
   /*
