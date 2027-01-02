@@ -39,7 +39,7 @@ Un video se abre como **fondo del documento**, igual que una foto: se dibuja, se
   - **Las asas** cambian el inicio y el final, con 1 s como mínimo, y el lienzo muestra el fotograma de ese borde. Al soltar, el borde va a la línea y el video se queda en él.
     - **Un imán las pega a la línea** (`SCREEN_MAGNET`, el mismo de las guías del lienzo): se para el video en un momento y se corta justo ahí. Mientras el asa está en ella, la línea se ve entera en vez de apagada, y en Android vibra.
     - **Lo recortado no se ve:** la barra mide lo que su trozo, y al estirar el asa vuelve.
-    - **En un lado de la pantalla,** las barras siguen solas debajo del asa, más deprisa cuanto más dentro esté el dedo (`pushAtEdges`). Solo si el dedo va hacia ese lado.
+    - **En un lado de la pantalla,** las barras siguen solas debajo del asa, más deprisa cuanto más cerca del borde esté el dedo (`pushAtEdges`). Cada lado es un 15 % del ancho (`EDGE_ZONE`): el asa no llega al borde, y se ve lo que se recorta. Solo si el dedo va hacia ese lado.
     - Van por fuera de la barra: no tapan nada, y las áreas que se tocan son más anchas que lo que se ve.
   - **La escala:** 20 px por segundo. En un video corto, los que hagan falta para que ocupe el 60 % del ancho (`initialScale`).
     - **Pellizcar las barras, o Ctrl + rueda,** las acerca o las aleja, con la línea en el mismo segundo: desde el video entero en el 60 % del ancho hasta 160 px por segundo (`scaleLimits`). En uno muy corto, hasta el doble de verlo entero. Pellizcar pausa el video; Ctrl + rueda, no.

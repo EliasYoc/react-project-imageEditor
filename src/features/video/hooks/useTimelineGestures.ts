@@ -91,10 +91,14 @@ const fingerDistance = ({ fingers }: Pinch) => {
 
 /** Sensibilidad de Ctrl + rueda, y del pellizco del trackpad. */
 const WHEEL_ZOOM_SPEED = 0.004;
-/** A los lados de la pantalla, las barras siguen solas debajo del asa. */
-const EDGE_WIDTH = 34;
-/** Lo que avanzan, en px por ms, por cada px que el dedo entra en ese lado. */
-const EDGE_SPEED = 0.06;
+/**
+ * A los lados de la pantalla, las barras siguen solas debajo del asa. Lo que
+ * mide cada lado, como parte del ancho: el asa no llega al borde, y se ve lo que
+ * se recorta.
+ */
+const EDGE_ZONE = 0.15;
+/** Lo que avanzan con el dedo en el borde, en px por ms. */
+const EDGE_SPEED = 2;
 /** Tras un parón, no avanzan de golpe todo lo que no avanzaron. */
 const MAX_FRAME_MS = 50;
 /** Al soltar un asa, lo que tarda su borde en llegar a la línea, en ms. */
@@ -102,6 +106,21 @@ const SETTLE_MS = 220;
 
 /** En Android se nota en el dedo; los demás no vibran. */
 const vibrate = () => navigator.vibrate?.(12);
+
+/**
+ * Cuánto ha entrado el dedo en un lado de la pantalla, de 0 (nada) a 1 (está en
+ * el borde). Las distancias son hasta el borde, en px. Si ya empezó dentro del
+ * lado, se mide desde ahí: un asa que estaba cerca del borde se puede llevar
+ * hacia dentro sin que las barras empujen en contra.
+ */
+const edgeProgress = (
+  distance: number,
+  startDistance: number,
+  zoneWidth: number
+) => {
+  const from = Math.max(1, Math.min(startDistance, zoneWidth));
+  return clamp(1 - distance / from, 0, 1);
+};
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -253,17 +272,17 @@ export const useTimelineGestures = ({
     setIsAtLine(isAtLineNow);
   };
 
-  /**
-   * Cuánto ha entrado el dedo en un lado de la pantalla, en px (negativo en el
-   * izquierdo). Solo si va hacia él: un asa que ya estaba ahí se puede llevar
-   * hacia dentro sin que las barras empujen en contra.
-   */
-  const edgeDepth = ({ x, startX }: Drag) => {
-    const inside = x - (ref.current?.getBoundingClientRect().left ?? 0);
+  /** A qué velocidad siguen las barras, en px por ms: negativa, a la izquierda. */
+  const edgeSpeed = ({ x, startX }: Drag) => {
+    const left = ref.current?.getBoundingClientRect().left ?? 0;
     const { width } = timeline.getState();
-    return x < startX
-      ? Math.min(0, inside - EDGE_WIDTH)
-      : Math.max(0, inside - width + EDGE_WIDTH);
+    const right = left + width;
+    const zoneWidth = width * EDGE_ZONE;
+    return (
+      EDGE_SPEED *
+      (edgeProgress(right - x, right - startX, zoneWidth) -
+        edgeProgress(x - left, startX - left, zoneWidth))
+    );
   };
 
   /** Con el asa en un lado de la pantalla, las barras siguen hasta su tope. */
@@ -275,7 +294,7 @@ export const useTimelineGestures = ({
       const frameMs = Math.min(MAX_FRAME_MS, elapsed - last);
       last = elapsed;
       const moved = clamp(
-        (edgeDepth(drag) * EDGE_SPEED * frameMs) / scale,
+        (edgeSpeed(drag) * frameMs) / scale,
         Math.min(0, handle.min - wanted),
         Math.max(0, handle.max - wanted)
       );

@@ -318,8 +318,9 @@ describe("PlayerTimeline", () => {
 
   it("con el asa en un lado de la pantalla, las barras siguen hasta su tope", async () => {
     renderTimeline("video");
-    const release = drag(slider("Final del video"), -8);
-    expect(clip()).toEqual([0, 2]);
+    // El dedo se para al 11 % del ancho: no hace falta llegar al borde.
+    const release = drag(slider("Final del video"), -6.5);
+    expect(clip()).toEqual([0, 3.5]);
     await waitFor(() => expect(clip()).toEqual([0, 1]));
     release();
     expect(clip()).toEqual([0, 1]);
