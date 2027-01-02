@@ -1,80 +1,125 @@
-import { useEffect, useRef, useState } from "react";
-import type { VideoSource } from "../../../../editor/model/types";
-import { useResizeObserver } from "../../../../hooks/useResizeObserver";
-import { get2dContext, resizeCanvas } from "../../../../lib/canvas";
-import type { ThumbnailSlot } from "../../utils/readThumbnails";
+import { useLayoutEffect, useRef } from "react";
+import type { VideoClip, VideoSource } from "../../../../editor/model/types";
+import { videoClipEnd } from "../../../../editor/model/videoClip";
+import { prepareCanvas } from "../../../../lib/canvas";
+import { BAR_RADIUS, VIDEO_STRIP_HEIGHT } from "../../constants/timeline";
+import type { ThumbnailImage } from "../../utils/readThumbnails";
 import { createThumbnailLoader } from "../../utils/thumbnailLoader";
+import {
+  MIN_THUMBNAIL_WIDTH,
+  thumbnailStep,
+  visibleThumbnails,
+} from "../../utils/thumbnailSlots";
+import { xAt, type TimelineView } from "../../utils/timelineView";
 import styles from "./ThumbnailTrack.module.css";
 
-/** Lo que mide cada miniatura en pantalla, más o menos: caben enteras. */
-const THUMBNAIL_WIDTH = 38;
-const THUMBNAIL_HEIGHT = 48;
-const MIN_THUMBNAILS = 4;
 /** Píxeles por píxel de CSS: más no se nota en algo tan pequeño. */
 const PIXEL_RATIO = 2;
-/** La separación entre dos miniaturas, en píxeles del canvas. */
-const GAP = 1;
+/** Lo que llenan las imágenes: una miniatura de ancho mediano. */
+const IMAGE_BOX = {
+  width: 1.5 * MIN_THUMBNAIL_WIDTH * PIXEL_RATIO,
+  height: VIDEO_STRIP_HEIGHT * PIXEL_RATIO,
+};
+/** La separación entre dos miniaturas, en px. */
+const GAP = 0.5;
 
-const CELL_WIDTH = THUMBNAIL_WIDTH * PIXEL_RATIO;
-const CELL_HEIGHT = THUMBNAIL_HEIGHT * PIXEL_RATIO;
-
-const thumbnailCount = (width: number) =>
-  Math.max(MIN_THUMBNAILS, Math.round(width / THUMBNAIL_WIDTH));
-
-const THUMBNAIL_SIZE = { width: CELL_WIDTH - GAP, height: CELL_HEIGHT };
-
-/** El video repartido en `count` tramos iguales, uno por miniatura. */
-const thumbnailSlots = (duration: number, count: number): ThumbnailSlot[] =>
-  Array.from({ length: count }, (_, index) => ({
-    start: (index / count) * duration,
-    end: ((index + 1) / count) * duration,
-  }));
-
-/** Pinta en `canvas` las miniaturas del video según llegan. Devuelve cómo parar. */
-const paintThumbnails = (
-  canvas: HTMLCanvasElement,
-  { file, duration }: VideoSource,
-  count: number
+/** Pinta la imagen desde `x`, recortada por los lados que sobran para llenarlo. */
+const drawThumbnail = (
+  context: CanvasRenderingContext2D,
+  image: ThumbnailImage,
+  x: number,
+  width: number
 ) => {
-  resizeCanvas(canvas, { width: count * CELL_WIDTH, height: CELL_HEIGHT });
-  const ctx = get2dContext(canvas);
-  const slots = thumbnailSlots(duration, count);
-  const draw = () => {
-    slots.forEach((slot, index) => {
-      const image = loader.get(slot);
-      if (image) ctx.drawImage(image, index * CELL_WIDTH, 0);
-    });
-  };
-  const loader = createThumbnailLoader(file, THUMBNAIL_SIZE, draw);
-  draw();
-  loader.show(slots);
-  return loader.stop;
+  const height = VIDEO_STRIP_HEIGHT;
+  const scale = Math.min(image.width / width, image.height / height);
+  const crop = { width: width * scale, height: height * scale };
+  context.drawImage(
+    image,
+    (image.width - crop.width) / 2,
+    (image.height - crop.height) / 2,
+    crop.width,
+    crop.height,
+    x,
+    0,
+    width,
+    height
+  );
 };
 
-/** El fondo de la tira del video: miniaturas de todo él, de lado a lado. */
-const ThumbnailTrack = ({ video }: { video: VideoSource }) => {
+interface ThumbnailTrackProps {
+  video: VideoSource;
+  clip: VideoClip;
+  timeline: TimelineView;
+  isSelected: boolean;
+}
+
+/**
+ * Las miniaturas del trozo del video. Solo se pintan y se leen las que se ven:
+ * con el video entero, el canvas pasaría del tamaño que admite iOS.
+ */
+const ThumbnailTrack = ({
+  video: { file, duration },
+  clip,
+  timeline,
+  isSelected,
+}: ThumbnailTrackProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Entre dos cantidades, el canvas solo se estira unos píxeles: no se vuelven
-  // a leer con cada cambio de tamaño de la ventana.
-  const [count, setCount] = useState(0);
-  useResizeObserver(canvasRef, ({ contentRect }) =>
-    setCount(contentRect.width > 0 ? thumbnailCount(contentRect.width) : 0)
-  );
+  const loaderRef = useRef<ReturnType<typeof createThumbnailLoader>>(null);
 
-  useEffect(
-    function showThumbnails() {
-      const canvas = canvasRef.current;
-      if (!canvas || count === 0) return;
-      return paintThumbnails(canvas, video, count);
+  useLayoutEffect(
+    function openVideo() {
+      const loader = createThumbnailLoader(file, IMAGE_BOX, timeline.repaint);
+      loaderRef.current = loader;
+      return loader.stop;
     },
-    [video, count]
+    [file, timeline]
   );
 
-  return (
-    <div className={styles.track} aria-hidden="true">
-      <canvas ref={canvasRef} className={styles.canvas} />
-    </div>
+  useLayoutEffect(
+    function drawThumbnails() {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const emptyColor = getComputedStyle(canvas).color;
+      const range = { start: clip.start, end: videoClipEnd(clip), duration };
+      let asked = "";
+      return timeline.onPaint((frame) => {
+        const loader = loaderRef.current;
+        const context = prepareCanvas(canvas, frame.width, VIDEO_STRIP_HEIGHT);
+        if (!context || !loader) return;
+        const slots = visibleThumbnails(frame, range);
+        // Solo se piden otras cuando asoma o se va alguna.
+        const shown = `${slots[0]?.start} ${slots.at(-1)?.end} ${slots.length}`;
+        if (shown !== asked) loader.show(slots);
+        asked = shown;
+
+        const left = xAt(frame, range.start);
+        context.save();
+        context.beginPath();
+        context.roundRect(
+          left,
+          0,
+          xAt(frame, range.end) - left,
+          VIDEO_STRIP_HEIGHT,
+          isSelected ? 0 : BAR_RADIUS
+        );
+        context.clip();
+        context.fillStyle = emptyColor;
+        context.fillRect(0, 0, frame.width, VIDEO_STRIP_HEIGHT);
+        // Todas del mismo ancho, también la última, que el final del video corta.
+        const width = thumbnailStep(frame.scale) * frame.scale;
+        for (const slot of slots) {
+          const image = loader.get(slot);
+          if (image) {
+            drawThumbnail(context, image, xAt(frame, slot.start), width - GAP);
+          }
+        }
+        context.restore();
+      });
+    },
+    [timeline, file, clip, duration, isSelected]
   );
+
+  return <canvas ref={canvasRef} className={styles.track} aria-hidden="true" />;
 };
 
 export default ThumbnailTrack;

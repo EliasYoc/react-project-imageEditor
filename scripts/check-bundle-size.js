@@ -417,12 +417,16 @@
 // - 133 / 362 / Video 139 / Stickers 121: la barra del audio en Reproductor.
 //   Editor mide 360,1 (antes 358,4, +1,7): su onda a la escala del video, sus
 //   asas, las cuentas del trozo y cuál de las dos barras está activa.
+// - 133 / 365 / Video 139 / Stickers 121: la línea de Reproductor, fija en el
+//   centro. Editor mide 363,0 (antes 361,4, +1,6): los gestos para deslizar las
+//   barras (el impulso, la rueda, empujar en los lados), la vista que las mueve
+//   fuera de React y los segundos de encima.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUILD_DIR = "build";
-const BUDGETS_KB = { Inicio: 133, Editor: 362, Video: 139, Stickers: 121 };
+const BUDGETS_KB = { Inicio: 133, Editor: 365, Video: 139, Stickers: 121 };
 /** Los trozos que solo se descargan al abrir o exportar un video o usar audio. */
 const VIDEO_CHUNK =
   /^assets\/(mediabunny|encodeVideo|VideoExportDialog|audioFile|readThumbnails|videoFormats)-/;

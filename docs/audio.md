@@ -55,16 +55,16 @@ Un elemento del lienzo con la carátula, el título y el artista del audio, como
 
 - **Cuándo suena:** `startsAt` es un segundo del archivo del video, no de su trozo: al recortar el principio, la música sigue en las mismas imágenes. Solo suena dentro del trozo: `audioInVideo` (`editor/model/videoAudio.ts`) calcula qué parte se oye, sin guardarla, así que al alargar el video el audio vuelve entero. Si el trozo se aleja tanto que no lo tocaría, el audio se pega a su borde más cercano y se oye 1 s. Suena una vez: no se repite.
 - **Añadirlo:** «Audio», en Insertar, lo pone desde el principio del trozo, empezando por su parte más fuerte, y abre Reproductor. `fillVideo` llena también el resto del video hasta donde llega el archivo: al alargar el trozo, la música sigue.
-- **Su barra** (`AudioStrip`, en `features/video`) va encima de la del video, las dos a la misma escala: lo que hay bajo la línea es lo que se ve y lo que suena.
-  - **Como mucho hay una barra seleccionada** (`selectedStripStore`): tiene las asas, y tocarla otra vez la suelta (ver [Video](video.md), «La tira»). Al añadir un audio, o si vuelve al deshacer, sale seleccionada la suya (`watchSelectedStrip`). Seleccionada mide 48 px y la del video, 32; si no, al revés: las dos juntas miden siempre lo mismo.
+- **Su barra** (`AudioStrip`, en `features/video`) va debajo de la del video, las dos a la misma escala: lo que hay bajo la línea es lo que se ve y lo que suena. Lleva su título, que se queda a la vista aunque la barra se salga de la pantalla.
+  - **Como mucho hay una barra seleccionada** (`selectedStripStore`): tiene las asas, y tocarla otra vez la suelta (ver [Video](video.md), «La línea de tiempo»). Al añadir un audio, o si vuelve al deshacer, sale seleccionada la suya (`watchSelectedStrip`), y a los lados se ve en gris el resto de la canción.
   - **Las asas** dicen cuándo entra y cuándo se calla, con 1 s como mínimo y sin salir del trozo del video (`trimAudioStart`, `trimAudioEnd`).
-  - **Mantenerla pulsada y arrastrar** cambia qué parte de la canción suena entre las asas; un audio más corto que el trozo del video se mueve entero a otro momento (`slideAudio`). Sin mantenerla pulsada, se arrastra la línea.
+  - **Mantenerla pulsada y arrastrar** cambia qué parte de la canción suena entre las asas; un audio más corto que el trozo del video se mueve entero a otro momento (`slideAudio`). Sin mantenerla pulsada, arrastrarla recorre el video.
     - Son 340 ms (`HOLD_MS`), y mientras tanto el dedo puede moverse hasta 8 px (`HOLD_TOLERANCE`): quieto del todo no se queda. Entonces sale seleccionada, con el borde azul, y en Android vibra.
     - **El video se queda donde estaba** (`moveAudio`): la canción pasa por debajo de la línea. Si estaba en marcha, al soltar sigue, y se oye la parte nueva.
     - **El aviso,** debajo de las barras (`PlayerTimes`), sale con ella seleccionada: «Mantén pulsado para elegir otra parte» o «… para moverlo». Si ya suena entera, no sale.
     - Con el teclado no hace falta: la onda es un slider.
   - **Si llega a un borde del trozo, sigue por fuera** (`fillPastClip`): al alargar el video no queda un hueco sin música.
-  - **La onda** (`AudioWave`, en `features/audio`) va a la escala del video. En uno corto caben varias barras en cada medio segundo de la onda: el detalle lo ponen las bandas (`bandLevels`).
+  - **La onda** (`AudioWave`, en `features/audio`) va a la escala del video, y solo se dibuja la parte que se ve. En uno corto caben varias barras en cada medio segundo de la onda: el detalle lo ponen las bandas (`bandLevels`).
   - **Su volumen** está en el botón del volumen, junto al del video (`VolumeMixer`), y se oye cambiar sin cortar el sonido.
   - **Quitarlo:** la papelera de encima, que sale con su barra seleccionada, como el disco de la tarjeta. Deshacer lo devuelve.
 - **La tarjeta de la canción:** el disco, al lado de la papelera (`MusicCardButton`), abre su panel (`MusicCardPanel`), con el estilo y el color y nada más: el trozo y el volumen ya están en Reproductor. Es el mismo que abre «Estilo de la tarjeta» en Texto, donde se mueve. Una nueva no cambia de sección: se ve en Reproductor.

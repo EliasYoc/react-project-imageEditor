@@ -42,7 +42,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
   «sin sonido».
 - **e2e:** con la barra pulsada, una nota más corta que el video cambia de
   momento.
-- **unit:** mover el dedo más de 8 px antes de tiempo arrastra la línea, aunque
+- **unit:** mover el dedo más de 8 px antes de tiempo recorre el video, aunque
   después se quede quieto.
 - **unit:** si el video estaba en marcha, al soltar la canción sigue.
 - **unit:** una canción que ya suena entera no lleva aviso.
@@ -67,13 +67,24 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **manual (iPhone con iOS anterior al 26):** el botón solo quita y devuelve el
   sonido.
 
-## La tira del video
+## La línea de tiempo de Reproductor
 
-- **e2e:** con el video recortado, arrastrar la tira por el medio mueve el trozo
-  sin cambiar lo que dura.
+- **e2e:** lanzar las barras las desliza y frenan solas, con el dedo y con el
+  ratón; tocar ▶ mientras tanto reproduce desde donde van.
+- **e2e:** en un video largo, llevar un asa al lado de la pantalla sigue
+  recortando, y un asa que ya estaba ahí se lleva hacia dentro sin que las
+  barras empujen.
+- **e2e:** ensanchar la ventana con un video corto lo sigue dejando al 60 % del
+  ancho, con sus miniaturas.
+- **unit:** con el movimiento reducido, al soltar un asa su borde salta a la
+  línea sin deslizarse.
+- **unit:** `createTimelineView` pinta una vez por frame aunque cambie varias, y
+  `flush`, solo si algo cambió.
+- **manual (iPhone y Android):** lanzar las barras y reproducir van fluidos, con
+  la imagen detrás, en un video de 10 minutos en 4K.
 - **e2e:** al volver a Reproductor desde Dibujar, las miniaturas salen enteras al
   momento.
-- **unit:** un segundo dedo en la tira no cambia el arrastre del primero.
+- **unit:** un segundo dedo en las barras no cambia el arrastre del primero.
 - **unit:** Escape dentro de un panel o con el volumen abierto no suelta la barra
   seleccionada.
 - **unit:** si el arrastre se cancela (`pointercancel`), el trozo se queda donde
@@ -253,7 +264,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** mientras se dibuja (se aprieta el lienzo), las manchas se quedan
   quietas y siguen al soltar.
 - **e2e:** con un video de fondo, las manchas siguen el tiempo del video: se
-  paran con él y saltan con la tira del video.
+  paran con él y saltan al deslizar las barras del video.
 - **e2e:** con trazos del pincel de desenfoque, lo desenfocado se mueve con
   las manchas.
 - **e2e:** si se pierde el contexto WebGL (`WEBGL_lose_context`), el lienzo
@@ -398,7 +409,7 @@ pida (regla 4 de `CLAUDE.md`). Al escribir uno, se quita de la lista.
 - **e2e:** dos elementos con el mismo GIF se mueven los dos (comparten el
   decodificador y el canvas).
 - **e2e:** con un video de fondo, el GIF se para cuando el video está en pausa
-  y cambia de fotograma al mover la línea de la tira.
+  y cambia de fotograma al deslizar las barras.
 - **e2e:** sin `ImageDecoder` (como en Safari; se simula borrándolo con
   `page.addInitScript`), el GIF se inserta quieto (solo se ve rojo) y no hay
   errores en la consola.

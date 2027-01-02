@@ -1,5 +1,6 @@
 import {
   act,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -78,118 +79,157 @@ describe("togglePlayback", () => {
 });
 
 describe("PlayerTimeline", () => {
-  const HANDLE = 14;
+  /** Con este ancho, un video de 10 s mide 60 px por segundo. */
+  const WIDTH = 1000;
+  const SCALE = 60;
+  /** La línea, en el centro. */
+  const CENTER = WIDTH / 2;
 
-  /**
-   * La tira de un video de 10 s, con 100 px por segundo: el segundo `s` está
-   * en `at(s)`.
-   */
-  const renderTrimmer = (selected: StripName | null = null) => {
+  /** La línea de tiempo de un video de 10 s, al principio. */
+  const renderTimeline = (selected: StripName | null = null) => {
     const source = openVideo();
     selectStrip(selected);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      WIDTH
+    );
+    // jsdom no dibuja.
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const { container } = render(<PlayerTimeline video={source} />, {
       wrapper: TooltipProvider,
     });
     const find = (selector: string) =>
       container.querySelector<HTMLElement>(selector)!;
-    const strip = find('[data-strip="video"]');
-    vi.spyOn(strip.parentElement!, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 1000 + 2 * HANDLE, 48)
-    );
-    // Debajo de la del audio, cuando la hay.
-    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, VIDEO_TOP, 1000 + 2 * HANDLE, 48)
-    );
     return {
-      strip,
+      strip: find('[data-strip="video"]'),
       audioStrip: () => find('[data-strip="audio"]'),
       video: source.element as FakeVideo,
     };
   };
-  const VIDEO_TOP = 52;
-  const at = (seconds: number) => HANDLE + seconds * 100;
   const slider = (name: string) => screen.getByRole("slider", { name });
-  const drag = (target: Element, from: number, to: number, clientY = 60) => {
+  const pointerAt = (clientX: number) => ({ pointerId: 1, button: 0, clientX });
+
+  /**
+   * Arrastra `seconds` segundos hacia la derecha, desde la línea. Cada paso
+   * tarda `stepMs`: despacio, al soltar no sigue. Devuelve cómo soltar.
+   */
+  const drag = (target: Element, seconds: number, stepMs = 100) => {
     // jsdom no captura el puntero.
     target.setPointerCapture = vi.fn();
-    const pointer = (seconds: number) => ({
-      pointerId: 1,
-      button: 0,
-      clientX: at(seconds),
-      clientY,
-    });
-    fireEvent.pointerDown(target, pointer(from));
-    fireEvent.pointerMove(target, pointer((from + to) / 2));
-    fireEvent.pointerMove(target, pointer(to));
-    return () => fireEvent.pointerUp(target, pointer(to));
+    let timeStamp = 0;
+    const fire = (
+      type: "pointerDown" | "pointerMove" | "pointerUp",
+      x: number
+    ) => {
+      const event = createEvent[type](target, pointerAt(x));
+      timeStamp += stepMs;
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      fireEvent(target, event);
+    };
+    const end = CENTER + seconds * SCALE;
+    fire("pointerDown", CENTER);
+    if (seconds !== 0) {
+      fire("pointerMove", (CENTER + end) / 2);
+      fire("pointerMove", end);
+    }
+    return () => fire("pointerUp", end);
   };
+  const tap = (target: Element) => drag(target, 0)();
   const clip = () => {
     const { start, length } = state().videoClip!;
     return [start, start + length].map((value) => Number(value.toFixed(3)));
   };
 
-  it("las asas cambian el trozo en un solo paso, y se ve el fotograma del borde", () => {
-    const { video } = renderTrimmer("video");
+  it("arrastrar las barras recorre el video, en pausa y sin salirse del trozo", () => {
+    const { strip, video } = renderTimeline();
     void video.play();
-    const release = drag(slider("Inicio del video"), 0, 3);
+    const release = drag(strip, -4);
+    expect(video.paused).toBe(true);
+    expect(video.currentTime).toBeCloseTo(4);
+    expect(screen.getByText("0:04")).toBeInTheDocument();
+    release();
+    expect(video.currentTime).toBeCloseTo(4);
+    expect(strip).not.toHaveAttribute("data-selected");
+    expect(state().videoClip).toBeNull();
+
+    act(() => state().setVideoClip({ start: 1, length: 4, volume: 1 }));
+    drag(strip, -5)();
+    expect(video.currentTime).toBeCloseTo(5);
+    drag(strip, 7)();
+    expect(video.currentTime).toBeCloseTo(1);
+    // Desde el principio del trozo.
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+  });
+
+  it("lanzarlas las desliza, y tocarlas las para sin seleccionar ninguna", async () => {
+    const { strip, video } = renderTimeline();
+    drag(strip, -1, 20)();
+    await waitFor(() => expect(video.currentTime).toBeGreaterThan(1.5));
+    tap(strip);
+    const stoppedAt = video.currentTime;
+    expect(strip).not.toHaveAttribute("data-selected");
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(video.currentTime).toBe(stoppedAt);
+    expect(stoppedAt).toBeLessThan(10);
+  });
+
+  it("la rueda también recorre el video, de arriba abajo o de lado", () => {
+    const { strip, video } = renderTimeline();
+    // Cancelada: la página no se desplaza.
+    expect(fireEvent.wheel(strip, { deltaY: 2 * SCALE })).toBe(false);
+    expect(video.currentTime).toBeCloseTo(2);
+    fireEvent.wheel(strip, { deltaX: -SCALE, deltaY: 5 });
+    expect(video.currentTime).toBeCloseTo(1);
+  });
+
+  it("las asas cambian el trozo en un solo paso, y el video se queda en el fotograma del borde", async () => {
+    const { video } = renderTimeline("video");
+    void video.play();
+    const release = drag(slider("Inicio del video"), 3);
     expect(video.paused).toBe(true);
     expect(video.currentTime).toBeCloseTo(3);
+    expect(screen.getByText("· 7 s")).toBeInTheDocument();
     release();
     expect(clip()).toEqual([3, 10]);
     expect(state().videoPast).toHaveLength(1);
     state().endMerge();
 
-    const releaseEnd = drag(slider("Final del video"), 10, 8);
+    const releaseEnd = drag(slider("Final del video"), -2);
     expect(video.currentTime).toBeCloseTo(8);
     releaseEnd();
     expect(clip()).toEqual([3, 8]);
-    // Al soltar, vuelve al principio del trozo.
-    expect(video.currentTime).toBeCloseTo(3);
-    expect(screen.getByText("· 5 s")).toBeInTheDocument();
+    expect(video.currentTime).toBeCloseTo(8);
+    // El borde llega a la línea.
+    expect(await screen.findByText("0:05")).toBeInTheDocument();
+    expect(slider("Momento del video")).toHaveAttribute("aria-valuenow", "8");
     expect(state().videoPast).toHaveLength(2);
   });
 
-  it("arrastrar la tira mueve la línea o, seleccionada y con el video recortado, el trozo", () => {
-    const { strip, video } = renderTrimmer();
-    void video.play();
-    const release = drag(strip, 4, 6);
-    expect(screen.getByText("0:06")).toBeInTheDocument();
+  it("con el asa en un lado de la pantalla, las barras siguen hasta su tope", async () => {
+    renderTimeline("video");
+    const release = drag(slider("Final del video"), -8);
+    expect(clip()).toEqual([0, 2]);
+    await waitFor(() => expect(clip()).toEqual([0, 1]));
     release();
-    expect(video.currentTime).toBeCloseTo(6);
-    // Estaba en marcha: sigue.
-    expect(video.paused).toBe(false);
-    expect(state().videoClip).toBeNull();
-
-    act(() => state().setVideoClip({ start: 1, length: 4, volume: 1 }));
-    drag(strip, 2, 4)();
-    expect(video.currentTime).toBeCloseTo(4);
-    expect(clip()).toEqual([1, 5]);
-    expect(strip).not.toHaveAttribute("data-selected");
-
-    act(() => selectStrip("video"));
-    drag(strip, 4, 6)();
-    expect(clip()).toEqual([3, 7]);
-    expect(video.paused).toBe(true);
+    expect(clip()).toEqual([0, 1]);
   });
 
   it("un toque selecciona la barra, y otro, o uno fuera, la suelta: el video sigue donde iba", () => {
-    const { strip, video } = renderTrimmer();
+    const { strip, video } = renderTimeline();
     void video.play();
     expect(strip).not.toHaveAttribute("data-selected");
     expect(screen.getAllByRole("slider")).toHaveLength(1);
 
-    drag(strip, 5, 5)();
+    tap(strip);
     expect(strip).toHaveAttribute("data-selected");
     expect(slider("Inicio del video")).toBeInTheDocument();
-    drag(strip, 5, 5)();
+    tap(strip);
     expect(strip).not.toHaveAttribute("data-selected");
 
-    // También con la línea encima. Tocar un asa no la suelta.
-    drag(slider("Momento del video"), 0, 0)();
+    tap(strip);
+    // Tocar un asa no la suelta.
+    tap(slider("Final del video"));
     expect(strip).toHaveAttribute("data-selected");
-    drag(slider("Final del video"), 10, 10)();
-    expect(strip).toHaveAttribute("data-selected");
-    drag(screen.getByText("· 10 s"), 5, 5)();
+    tap(screen.getByText("/ 0:10"));
     expect(strip).not.toHaveAttribute("data-selected");
 
     expect(video.currentTime).toBe(0);
@@ -197,7 +237,7 @@ describe("PlayerTimeline", () => {
   });
 
   it("el toque en la tira o en un asa se cancela: en iOS, deslizar desde el borde no cambia de página", () => {
-    const { strip } = renderTrimmer("video");
+    const { strip } = renderTimeline("video");
     for (const target of [
       strip,
       slider("Inicio del video"),
@@ -210,7 +250,7 @@ describe("PlayerTimeline", () => {
 
   it("con el teclado, Enter selecciona la barra, Escape la suelta y las flechas mueven las asas y la línea", async () => {
     const user = userEvent.setup();
-    const { video } = renderTrimmer();
+    const { video } = renderTimeline();
     const button = () =>
       screen.getByRole("button", { name: "Recortar el video" });
     act(() => button().focus());
@@ -248,25 +288,22 @@ describe("PlayerTimeline", () => {
           length: 10,
         })
       );
-    const AUDIO_Y = 20;
     const HINT = "/ 0:10 · Mantén pulsado para elegir otra parte";
-    /** Mantiene pulsada la barra del audio y la arrastra. Devuelve cómo soltarla. */
-    const holdAndDrag = (target: HTMLElement, from: number, to: number) => {
+    /**
+     * Mantiene pulsada la barra del audio y la arrastra esos segundos hacia la
+     * derecha. Devuelve cómo soltarla.
+     */
+    const holdAndDrag = (target: HTMLElement, seconds: number) => {
       vi.useFakeTimers();
-      const pointer = (seconds: number) => ({
-        pointerId: 1,
-        button: 0,
-        clientX: at(seconds),
-        clientY: AUDIO_Y,
-      });
+      const end = pointerAt(CENTER + seconds * SCALE);
       target.setPointerCapture = vi.fn();
-      fireEvent.pointerDown(target, pointer(from));
+      fireEvent.pointerDown(target, pointerAt(CENTER));
       // El dedo no se queda quieto del todo.
-      fireEvent.pointerMove(target, pointer(from + 0.06));
+      fireEvent.pointerMove(target, pointerAt(CENTER + 6));
       act(() => vi.advanceTimersByTime(HOLD_MS));
       vi.useRealTimers();
-      if (to !== from) fireEvent.pointerMove(target, pointer(to));
-      return () => fireEvent.pointerUp(target, pointer(to));
+      if (seconds !== 0) fireEvent.pointerMove(target, end);
+      return () => fireEvent.pointerUp(target, end);
     };
     /** De qué segundo a qué segundo del video suena, y desde cuál del audio. */
     const heard = () => {
@@ -277,7 +314,7 @@ describe("PlayerTimeline", () => {
     };
 
     it("al añadirlo, su barra sale seleccionada; tocar la otra la cambia, sin mover el video", () => {
-      const { strip, video, audioStrip } = renderTrimmer();
+      const { strip, video, audioStrip } = renderTimeline();
       addSong();
       expect(slider("Inicio del audio")).toBeInTheDocument();
       expect(screen.queryByRole("slider", { name: "Inicio del video" })).toBe(
@@ -285,21 +322,20 @@ describe("PlayerTimeline", () => {
       );
       expect(screen.getByText(HINT)).toBeInTheDocument();
 
-      drag(strip, 5, 5)();
+      tap(strip);
       expect(slider("Inicio del video")).toBeInTheDocument();
       expect(screen.getByText("Mi canción")).toBeInTheDocument();
       expect(video.currentTime).toBe(0);
-      // La línea está encima de las dos: cuenta la barra que hay debajo.
-      drag(slider("Momento del video"), 0, 0, AUDIO_Y)();
+      tap(audioStrip());
       expect(audioStrip()).toHaveAttribute("data-selected");
-      drag(audioStrip(), 5, 5, AUDIO_Y)();
+      tap(audioStrip());
       expect(audioStrip()).not.toHaveAttribute("data-selected");
       expect(strip).not.toHaveAttribute("data-selected");
       expect(video.currentTime).toBe(0);
     });
 
     it("al abrir un video que ya lo tiene, no hay ninguna barra seleccionada", () => {
-      const { audioStrip } = renderTrimmer("video");
+      const { audioStrip } = renderTimeline("video");
       const { photo } = state();
       addSong();
       const { audio } = state();
@@ -311,29 +347,26 @@ describe("PlayerTimeline", () => {
     });
 
     it("sus asas eligen cuándo suena, y mantenerla pulsada, qué parte: cada gesto, un paso", () => {
-      const { video, audioStrip } = renderTrimmer();
+      const { video, audioStrip } = renderTimeline();
       addSong();
-      drag(slider("Inicio del audio"), 0, 3, AUDIO_Y)();
+      drag(slider("Inicio del audio"), 3)();
       expect(heard()).toEqual([3, 10, 43]);
       expect(video.currentTime).toBeCloseTo(3);
       act(() => state().endMerge());
 
-      const release = drag(slider("Final del audio"), 10, 8, AUDIO_Y);
-      expect(video.currentTime).toBeCloseTo(8);
-      release();
+      drag(slider("Final del audio"), -2)();
       expect(heard()).toEqual([3, 8, 43]);
-      // Al soltar, vuelve a donde entra.
-      expect(video.currentTime).toBeCloseTo(3);
+      expect(video.currentTime).toBeCloseTo(8);
       act(() => state().endMerge());
 
-      const releaseSong = holdAndDrag(audioStrip(), 6, 4);
+      const releaseSong = holdAndDrag(audioStrip(), -2);
       expect(audioStrip()).toHaveAttribute("data-held");
       expect(screen.getByText(/Audio: 0:45 – 0:50/)).toBeInTheDocument();
       releaseSong();
       expect(audioStrip()).not.toHaveAttribute("data-held");
       expect(heard()).toEqual([3, 8, 45]);
-      // La canción pasa por debajo de la línea, que sigue donde estaba.
-      expect(video.currentTime).toBeCloseTo(3);
+      // La canción pasa por debajo de la línea: el video sigue donde estaba.
+      expect(video.currentTime).toBeCloseTo(8);
       // Añadirlo, las dos asas y la onda.
       expect(state().videoPast).toHaveLength(4);
       act(() => state().undoVideo());
@@ -341,19 +374,19 @@ describe("PlayerTimeline", () => {
       expect(state().videoClip).toBeNull();
     });
 
-    it("sin mantenerla pulsada, arrastrar su barra mueve la línea", () => {
-      const { video, audioStrip } = renderTrimmer();
+    it("sin mantenerla pulsada, arrastrar su barra recorre el video", () => {
+      const { video, audioStrip } = renderTimeline();
       addSong();
-      drag(audioStrip(), 6, 4, AUDIO_Y)();
+      drag(audioStrip(), -4)();
       expect(video.currentTime).toBeCloseTo(4);
       expect(heard()).toEqual([0, 10, 40]);
     });
 
-    it("mantenerla pulsada la selecciona, también con la línea encima, y soltarla sin moverla no cuenta como un toque", () => {
-      const { audioStrip } = renderTrimmer();
+    it("mantenerla pulsada la selecciona, y soltarla sin moverla no cuenta como un toque", () => {
+      const { audioStrip } = renderTimeline();
       addSong();
       act(() => selectStrip(null));
-      const release = holdAndDrag(slider("Momento del video"), 0, 0);
+      const release = holdAndDrag(audioStrip(), 0);
       expect(audioStrip()).toHaveAttribute("data-selected");
       release();
       expect(audioStrip()).toHaveAttribute("data-selected");
@@ -362,7 +395,7 @@ describe("PlayerTimeline", () => {
     });
 
     it("uno más corto que el video cambia de momento", () => {
-      const { audioStrip } = renderTrimmer();
+      const { audioStrip } = renderTimeline();
       addSong();
       act(() => {
         const { audio } = state();
@@ -371,13 +404,13 @@ describe("PlayerTimeline", () => {
       expect(
         screen.getByText("/ 0:10 · Mantén pulsado para moverlo")
       ).toBeInTheDocument();
-      holdAndDrag(audioStrip(), 1, 4)();
+      holdAndDrag(audioStrip(), 3)();
       expect(heard()).toEqual([3, 7, 0]);
     });
 
     it("el disco abre la tarjeta de la canción, que se pone sin salir de Reproductor", async () => {
       const user = userEvent.setup();
-      renderTrimmer();
+      renderTimeline();
       render(
         <>
           <PlayerControls />
@@ -405,7 +438,7 @@ describe("PlayerTimeline", () => {
 
     it("la papelera lo quita, y deshacer lo devuelve", async () => {
       const user = userEvent.setup();
-      renderTrimmer();
+      renderTimeline();
       render(<PlayerControls />, { wrapper: TooltipProvider });
       expect(screen.queryByRole("button", { name: "Quitar audio" })).toBe(null);
       addSong();

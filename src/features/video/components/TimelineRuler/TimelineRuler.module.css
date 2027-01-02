@@ -1,0 +1,8 @@
+/* La letra y el color los lee el canvas. */
+.ruler {
+  display: block;
+  width: 100%;
+  height: var(--ruler-height);
+  font-size: 11px;
+  color: var(--color-text);
+}

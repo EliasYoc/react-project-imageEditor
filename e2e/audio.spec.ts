@@ -297,11 +297,14 @@ test.describe("Audio", () => {
       loudTo: 20,
       hz: 1000,
     });
-    // Se oye en Reproductor: ni panel ni píldora.
+    // Se oye en Reproductor: su título solo está en su barra, sin panel ni
+    // píldora.
     await expect(
       page.getByRole("radio", { name: "Reproductor" })
     ).toBeChecked();
-    await expect(page.getByText("Mi canción")).toBeHidden();
+    await expect(page.locator('[data-strip="audio"]')).toBeVisible();
+    await expect(page.getByText("Mi canción")).toHaveCount(1);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Reproducir el video" }).focus();
     await page.keyboard.press("Enter");
@@ -337,47 +340,51 @@ test.describe("Audio", () => {
 
     const strip = (name: string) => page.locator(`[data-strip="${name}"]`);
     const centerY = (box: Rect) => box.y + box.height / 2;
-    const audioBox = (await strip("audio").boundingBox())!;
-    const y = centerY(audioBox);
+    const boxOf = async (name: string) => (await strip(name).boundingBox())!;
+    const wholeBox = await boxOf("audio");
+    const y = centerY(wholeBox);
     await drag(
       page,
       [
-        { x: audioBox.x + 7, y },
-        { x: audioBox.x + audioBox.width * 0.4, y },
+        { x: wholeBox.x - 7, y },
+        { x: wholeBox.x - 7 + wholeBox.width * 0.4, y },
       ],
       isMobile
     );
     expect(await seconds("Inicio del audio")).toBeGreaterThan(0.6);
     expect(await seconds("Final del audio")).toBeCloseTo(VIDEO.duration, 1);
-    await expect
-      .poll(() => seconds("Momento del video"))
-      .toBeCloseTo(await seconds("Inicio del audio"), 1);
+    // Al soltar, el borde llega a la línea.
+    const entersAt = await seconds("Inicio del audio");
+    await expect.poll(() => seconds("Momento del video")).toBe(entersAt);
 
     // Mantenerla pulsada y arrastrar elige otra parte de la canción, sin mover
-    // el video; sin mantenerla, se mueve la línea.
+    // el video; sin mantenerla, se recorre el video.
+    const audioBox = await boxOf("audio");
     const at = (fraction: number) => ({
       x: audioBox.x + audioBox.width * fraction,
       y,
     });
+    const length = VIDEO.duration - entersAt;
     const part = await seconds("Parte del audio");
-    const entersAt = await seconds("Momento del video");
     await drag(page, [at(0.8), at(0.5)], isMobile, { holdMs: 500 });
     await expect
       .poll(() => seconds("Parte del audio"))
-      .toBeCloseTo(part + 0.3 * VIDEO.duration, 0);
-    expect(await seconds("Parte del audio")).toBeGreaterThan(part + 0.3);
-    expect(await seconds("Momento del video")).toBeCloseTo(entersAt, 1);
+      .toBeCloseTo(part + 0.3 * length, 1);
+    expect(await seconds("Momento del video")).toBe(entersAt);
     const chosen = await seconds("Parte del audio");
-    await drag(page, [at(0.5), at(0.9)], isMobile);
+    await drag(page, [at(0.9), at(0.2)], isMobile, {
+      // Quieto un momento: lanzadas, las barras seguirían.
+      beforeRelease: () => page.waitForTimeout(100),
+    });
     await expect
       .poll(() => seconds("Momento del video"))
       .toBeGreaterThan(entersAt + 0.5);
     expect(await seconds("Parte del audio")).toBe(chosen);
 
-    const videoBox = (await strip("video").boundingBox())!;
+    const videoBox = await boxOf("video");
     await tapAt(
       page,
-      { x: videoBox.x + videoBox.width * 0.8, y: centerY(videoBox) },
+      { x: videoBox.x + videoBox.width / 2, y: centerY(videoBox) },
       isMobile
     );
     await expect(slider("Inicio del video")).toBeVisible();

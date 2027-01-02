@@ -29,6 +29,24 @@ export const get2dContext = (
   return ctx;
 };
 
+/** Prepara el canvas para dibujar en píxeles CSS, nítido en pantallas densas. */
+export const prepareCanvas = (
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number
+) => {
+  const ratio = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * ratio);
+  const pixelHeight = Math.round(height * ratio);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  return context;
+};
+
 /** Versión con promesa de `canvas.toBlob`. */
 export const canvasToBlob = (
   canvas: HTMLCanvasElement,

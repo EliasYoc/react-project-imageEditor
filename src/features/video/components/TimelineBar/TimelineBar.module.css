@@ -1,0 +1,58 @@
+/* Dónde va y lo que mide lo pone `placeBar`. */
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.select {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--bar-radius);
+  background: none;
+  cursor: inherit;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Lo que se ve de la barra en la pantalla: lo escrito no se va con ella. Sin
+   relleno: cuando casi no queda barra, asomaría por fuera. */
+.visiblePart {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  overflow: hidden;
+  padding-top: 4px;
+  color: var(--color-text-strong);
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.length {
+  flex: none;
+  margin: 0 5px 0 auto;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.66);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* En una barra muy corta no cabe. */
+@container (max-width: 40px) {
+  .length {
+    display: none;
+  }
+}

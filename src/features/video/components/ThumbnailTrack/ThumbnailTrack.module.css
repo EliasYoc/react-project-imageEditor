@@ -1,18 +1,9 @@
 .track {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  background: var(--color-surface-strong);
-}
-
-.canvas {
-  position: absolute;
-  /* Siempre del mismo alto: con la barra más baja se recortan por arriba y
-     por abajo en vez de aplastarse. */
-  top: 50%;
-  left: var(--handle-width);
-  width: calc(100% - 2 * var(--handle-width));
-  height: 48px;
-  margin-top: -24px;
+  width: 100%;
+  height: 100%;
+  /* El de las miniaturas que faltan: lo lee el canvas. */
+  color: var(--color-surface-strong);
+  pointer-events: none;
 }

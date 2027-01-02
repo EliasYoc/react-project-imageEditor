@@ -17,6 +17,12 @@ import {
 import type { AudioClip } from "../../../../editor/model/types";
 import { editorStore } from "../../../../editor/store/editorStore";
 import { useResizeObserver } from "../../../../hooks/useResizeObserver";
+import {
+  addFingerMove,
+  flingDistance,
+  flingProgress,
+  type FingerMove,
+} from "../../../../lib/fling";
 import { formatTime } from "../../../../lib/formatTime";
 import { TAP_TOLERANCE } from "../../../../lib/tapTolerance";
 import {
@@ -44,15 +50,6 @@ const HANDLE_WIDTH = 44;
  * la del asa: a su lado hay que poder arrastrar la onda.
  */
 const PLAYHEAD_WIDTH = 32;
-/**
- * Al soltar la onda sigue deslizándose y frena poco a poco, como en
- * Instagram: recorre `velocidad × GLIDE_MS` y tarda unas 5 veces eso.
- */
-const GLIDE_MS = 325;
-/** Más despacio que esto (px/ms) al soltar, no se desliza. */
-const MIN_GLIDE_SPEED = 0.1;
-/** Los movimientos del dedo con los que se calcula la velocidad al soltar. */
-const VELOCITY_WINDOW_MS = 80;
 
 const START_MERGE_KEY = "audio-start";
 const LENGTH_MERGE_KEY = "audio-length";
@@ -64,7 +61,7 @@ interface Drag {
   value: number;
   /** Si no llega a moverse, es un toque. */
   hasMoved: boolean;
-  moves: { time: number; x: number }[];
+  moves: FingerMove[];
 }
 
 interface Glide {
@@ -73,8 +70,9 @@ interface Glide {
   startedAt: number;
 }
 
+/** La onda, al soltarla: sigue deslizándose y frena. */
 const glideProgress = (glide: Glide, now: number) =>
-  1 - Math.exp(-(now - glide.startedAt) / GLIDE_MS);
+  flingProgress(now - glide.startedAt);
 
 export interface AudioTrimmerProps {
   audio: AudioClip;
@@ -168,7 +166,7 @@ const AudioTrimmer = ({
     if (!isPlaying && !glide) return;
     let frame = requestAnimationFrame(function tick(time) {
       setNow(time);
-      if (glide && glideProgress(glide, time) > 0.995) {
+      if (glide && glideProgress(glide, time) === 1) {
         setGlide(null);
         onAdjustingChange(false);
         return;
@@ -239,12 +237,10 @@ const AudioTrimmer = ({
       beginDrag(drag);
     }
     const seconds = (event.clientX - drag.x) / scale;
-    drag.moves = [
-      ...drag.moves.filter(
-        ({ time }) => event.timeStamp - time < VELOCITY_WINDOW_MS
-      ),
-      { time: event.timeStamp, x: event.clientX },
-    ];
+    drag.moves = addFingerMove(drag.moves, {
+      time: event.timeStamp,
+      x: event.clientX,
+    });
     if (drag.kind === "playhead") {
       setSeekSeconds(draggedPlayhead(drag, event.clientX));
     } else if (drag.kind === "start") {
@@ -255,15 +251,6 @@ const AudioTrimmer = ({
         LENGTH_MERGE_KEY
       );
     }
-  };
-
-  /** La velocidad del dedo al soltar, en px/ms (0 si ya se había parado). */
-  const releaseSpeed = (drag: Drag, releasedAt: number) => {
-    const [first] = drag.moves;
-    const last = drag.moves[drag.moves.length - 1];
-    const time = last.time - first.time;
-    if (releasedAt - last.time > VELOCITY_WINDOW_MS || time <= 0) return 0;
-    return (last.x - first.x) / time;
   };
 
   const endDrag = (event: PointerEvent<HTMLElement>) => {
@@ -286,13 +273,15 @@ const AudioTrimmer = ({
       }
       return;
     }
-    const speed =
-      event.type === "pointerup" ? releaseSpeed(drag, event.timeStamp) : 0;
-    if (drag.kind === "start" && Math.abs(speed) > MIN_GLIDE_SPEED) {
+    const distance =
+      event.type === "pointerup"
+        ? flingDistance(drag.moves, event.timeStamp)
+        : 0;
+    if (drag.kind === "start" && distance !== 0) {
       // El sitio final va ya al documento, en el mismo paso del arrastre
       // (antes de que el `pointerup` llegue a `window` y lo cierre); la onda
       // llega a él deslizándose.
-      const target = moveClip(audio, audio.start - (speed * GLIDE_MS) / scale);
+      const target = moveClip(audio, audio.start - distance / scale);
       setAudio(target, START_MERGE_KEY);
       setGlide({
         from: audio.start,

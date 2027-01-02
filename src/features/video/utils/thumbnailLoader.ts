@@ -1,22 +1,26 @@
 import type { Size } from "../../../editor/model/types";
-import type { ThumbnailReader, ThumbnailSlot } from "./readThumbnails";
+import type {
+  ThumbnailImage,
+  ThumbnailReader,
+  ThumbnailSlot,
+} from "./readThumbnails";
 
 /**
- * Cuántas miniaturas se guardan de cada video: varias pantallas de un
- * escritorio ancho. Cada una ocupa unos 30 kB.
+ * Cuántas miniaturas se guardan de cada video: tres pantallas de un escritorio
+ * ancho. Cada una ocupa unos 90 kB.
  */
-export const MAX_THUMBNAILS = 240;
+export const MAX_THUMBNAILS = 160;
 
 /**
  * Las miniaturas ya leídas de cada video, de la que hace más que no se ve a la
  * última. Duran lo que el archivo esté abierto: al volver a la sección
  * Reproductor no se leen otra vez.
  */
-const loadedThumbnails = new WeakMap<File, Map<string, CanvasImageSource>>();
+const loadedThumbnails = new WeakMap<File, Map<string, ThumbnailImage>>();
 
 const thumbnailsOf = (file: File) => {
   const loaded =
-    loadedThumbnails.get(file) ?? new Map<string, CanvasImageSource>();
+    loadedThumbnails.get(file) ?? new Map<string, ThumbnailImage>();
   loadedThumbnails.set(file, loaded);
   return loaded;
 };
@@ -25,7 +29,7 @@ const keyOf = ({ start, end }: ThumbnailSlot) => `${start}-${end}`;
 
 export interface ThumbnailLoader {
   /** La miniatura de un tramo, si ya está leída. */
-  get: (slot: ThumbnailSlot) => CanvasImageSource | undefined;
+  get: (slot: ThumbnailSlot) => ThumbnailImage | undefined;
   /**
    * Los tramos que se ven ahora, en orden: lee los que falten. Si al llamar
    * otra vez ya se mira otra parte, deja los de antes.
@@ -40,7 +44,8 @@ export interface ThumbnailLoader {
  */
 export const createThumbnailLoader = (
   file: File,
-  size: Size,
+  /** Lo que tienen que llenar, en píxeles. */
+  box: Size,
   onLoad: () => void
 ): ThumbnailLoader => {
   const loaded = thumbnailsOf(file);
@@ -53,7 +58,7 @@ export const createThumbnailLoader = (
   let canRead = true;
   let isStopped = false;
 
-  const save = (slot: ThumbnailSlot, image: CanvasImageSource) => {
+  const save = (slot: ThumbnailSlot, image: ThumbnailImage) => {
     loaded.set(keyOf(slot), image);
     for (const key of loaded.keys()) {
       if (loaded.size <= MAX_THUMBNAILS) return;
@@ -89,7 +94,7 @@ export const createThumbnailLoader = (
     isReading = true;
     try {
       const { openThumbnails } = await import("./readThumbnails");
-      reader ??= await openThumbnails(file, size);
+      reader ??= await openThumbnails(file, box);
       canRead = reader !== null;
       while (reader && !isStopped) {
         const slots = missingSlots();

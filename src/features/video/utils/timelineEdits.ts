@@ -14,30 +14,25 @@ import { editorStore } from "../../../editor/store/editorStore";
 import { selectVideoClip } from "../../../editor/store/selectors";
 import { seekVideo } from "../../../lib/seekVideo";
 
-/** Qué se mueve: el inicio, el final o todo entre los dos. */
-type EditedPart = "start" | "end" | "whole";
+/** El borde que se mueve. */
+type Edge = "start" | "end";
 
-/**
- * Cambia el trozo del video y enseña el fotograma del borde que se mueve.
- * Devuelve de qué segundo es.
- */
+/** Cambia el trozo del video y enseña el fotograma del borde que se mueve. */
 export const showVideoClip = (
   { element }: VideoSource,
   next: VideoClip,
-  part: EditedPart
+  edge: Edge
 ) => {
-  const seconds = part === "end" ? videoClipEnd(next) : next.start;
   element.pause();
-  editorStore.getState().setVideoClip(next, `video-${part}`);
-  seekVideo(element, seconds);
-  return seconds;
+  editorStore.getState().setVideoClip(next, `video-${edge}`);
+  seekVideo(element, edge === "end" ? videoClipEnd(next) : next.start);
 };
 
 /** Cambia el audio del documento para que se oiga `next` (ver `audioInVideo`). */
 const setHeardAudio = (
   { duration }: VideoSource,
   next: AudioClip,
-  part: EditedPart
+  part: Edge | "whole"
 ) => {
   const state = editorStore.getState();
   const clip = selectVideoClip(state);
@@ -61,26 +56,22 @@ const setHeardAudio = (
 
 /**
  * Cambia un borde del audio, tal como se oye, y enseña el fotograma en el que
- * entra o se calla. Devuelve de qué segundo es.
+ * entra o se calla.
  */
-export const showAudio = (
-  video: VideoSource,
-  next: AudioClip,
-  edge: "start" | "end"
-) => {
-  const seconds = edge === "end" ? videoAudioEnd(next) : next.startsAt;
+export const showAudio = (video: VideoSource, next: AudioClip, edge: Edge) => {
   video.element.pause();
   setHeardAudio(video, next, edge);
-  seekVideo(video.element, seconds);
-  return seconds;
+  seekVideo(
+    video.element,
+    edge === "end" ? videoAudioEnd(next) : next.startsAt
+  );
 };
 
 /**
  * Mueve el audio, tal como se oye, sin mover el video: la canción pasa por
- * debajo de la línea. Devuelve el segundo en el que sigue el video.
+ * debajo de la línea.
  */
 export const moveAudio = (video: VideoSource, next: AudioClip) => {
   video.element.pause();
   setHeardAudio(video, next, "whole");
-  return video.element.currentTime;
 };

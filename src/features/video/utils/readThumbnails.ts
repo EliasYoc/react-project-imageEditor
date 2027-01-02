@@ -14,6 +14,9 @@ export interface ThumbnailSlot {
   end: number;
 }
 
+/** Un fotograma entero, en pequeño. */
+export type ThumbnailImage = HTMLCanvasElement | OffscreenCanvas;
+
 export interface ThumbnailReader {
   /**
    * Las miniaturas de esos tramos, de una en una y en orden. Las de un tramo
@@ -21,9 +24,12 @@ export interface ThumbnailReader {
    */
   read: (
     slots: readonly ThumbnailSlot[]
-  ) => AsyncGenerator<{ slot: ThumbnailSlot; image: CanvasImageSource }, void>;
+  ) => AsyncGenerator<{ slot: ThumbnailSlot; image: ThumbnailImage }, void>;
   close: () => void;
 }
+
+/** El fotograma clave que cae justo al final de un tramo ya es del siguiente. */
+const BEFORE_END_SECONDS = 0.001;
 
 /**
  * De qué segundo es la miniatura de un tramo. Sirve cualquier fotograma clave
@@ -35,19 +41,21 @@ const thumbnailTime = async (
   packets: EncodedPacketSink,
   { start, end }: ThumbnailSlot
 ) => {
-  const key = await packets.getKeyPacket(end, { metadataOnly: true });
+  const key = await packets.getKeyPacket(end - BEFORE_END_SECONDS, {
+    metadataOnly: true,
+  });
   return key && key.timestamp >= start ? key.timestamp : (start + end) / 2;
 };
 
 /**
- * Abre el video para leer sus miniaturas de `size` píxeles (el fotograma las
- * llena, recortado). Queda abierto entre una lectura y otra: abrirlo obliga a
+ * Abre el video para leer sus miniaturas: el fotograma entero, lo justo de
+ * grande para llenar `box`. Queda abierto entre una lectura y otra: abrirlo obliga a
  * leer el índice de todo el archivo. Null si el navegador no puede
  * decodificarlo.
  */
 export const openThumbnails = async (
   file: File,
-  { width, height }: Size
+  box: Size
 ): Promise<ThumbnailReader | null> => {
   const input = new Input({
     source: new BlobSource(file),
@@ -60,7 +68,16 @@ export const openThumbnails = async (
       return null;
     }
     const packets = new EncodedPacketSink(track);
-    const sink = new CanvasSink(track, { width, height, fit: "cover" });
+    const [width, height] = await Promise.all([
+      track.getDisplayWidth(),
+      track.getDisplayHeight(),
+    ]);
+    const scale = Math.max(box.width / width, box.height / height);
+    const sink = new CanvasSink(track, {
+      width: Math.round(width * scale),
+      height: Math.round(height * scale),
+      fit: "fill",
+    });
     return {
       read: async function* (slots) {
         const times = await Promise.all(
